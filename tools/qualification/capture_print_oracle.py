@@ -474,6 +474,65 @@ add("table-spaced-header", SMALL, grid_table(SPACED, 2, 8), box(1, 20))
 add("table-spaced-header-footer", SMALL, grid_table(SPACED + "; border: 6px solid #205080; padding: 3px", 2, 8, foot=True),
     box(1, 20))
 add("table-spaced-in-a-card", SMALL, ["div", CARD, text(3), grid_table(SPACED, 2, 8, foot=True)], box(1, 20))
+def span_table(style: str, cell: list, *, head: bool = False, rows: int = 5, height: int = 40, before: int = 1) -> list:
+    """A table in which a cell goes over three rows, the first of them after `before` others."""
+    def line(index: int, *cells: list) -> list:
+        side = f"padding: 0; height: {height}px; vertical-align: top; background: {COLORS[index % 4]}"
+        return ["tr", "", *cells, ["td", side, "ab"]]
+    lone = ["td", "padding: 0; background: #804020"]
+    body = [line(index, *([cell] if index == before else [] if before < index < before + 3 else [lone]))
+            for index in range(rows)]
+    parts = [["tbody", "", *body]]
+    if head:
+        cells = [["th", "padding: 0; height: 20px; font-weight: 400; background: #c0a000", word] for word in ("cd", "ef")]
+        parts.insert(0, ["thead", "", ["tr", "", *cells]])
+    return ["table", style + "; width: 100%", *parts]
+
+
+def span_cell(count: int, more: str = "") -> list:
+    return ["td", {"rowspan": "3", "style": "padding: 5px; background: #a000c0; " + more}, text(count)]
+
+
+for name, style in (("separate", TABLE), ("spaced", SPACED), ("collapsed", COLLAPSED)):
+    for kind, more in (("middle", ""), ("top", "vertical-align: top"), ("bottom", "vertical-align: bottom")):
+        add(f"span-{name}-{kind}", SMALL, box(5, 30), span_table(style, span_cell(3, more)), box(1, 20))
+    add(f"span-{name}-header", SMALL, box(5, 30), span_table(style, span_cell(3), head=True), box(1, 20))
+    add(f"span-{name}-many-lines", SMALL, box(5, 50),
+        span_table(style, span_cell(5, "vertical-align: top"), head=True), box(1, 20))
+    add(f"span-{name}-longer-than-its-rows", SMALL, box(5, 50),
+        span_table(style, span_cell(8, "vertical-align: top"), height=20), box(1, 20))
+    add(f"span-{name}-row-moves", SMALL, box(5, 45), span_table(style, span_cell(2), head=True, height=50), box(1, 20))
+add("span-collapsed-lines", SMALL, box(5, 30),
+    span_table(COLLAPSED, span_cell(3, "border: 4px solid #101010"), head=True), box(1, 20))
+add("span-in-its-last-row", SMALL, box(5, 45), span_table(TABLE, span_cell(3), before=2, rows=5), box(1, 20))
+add("span-row-background", SMALL, box(5, 30), ["table", TABLE + "; width: 100%", ["tbody", "",
+    ["tr", "background: #00a0c0", ["td", {"rowspan": "3", "style": "padding: 0"}, text(2)],
+     ["td", "padding: 0; height: 60px", "ab"]],
+    *(["tr", "", ["td", "padding: 0; height: 60px", "ab"]] for _ in range(3))]], box(1, 20))
+
+# The padding of a cell that does not fit under its lines.
+for name, style in (("separate", TABLE), ("collapsed", COLLAPSED)):
+    for count in (2, 3, 5):
+        add(f"cell-padding-{name}-{count}", SMALL, box(5, 150 - 20 * count), ["table", style + "; width: 100%",
+            ["tbody", "", *(["tr", "", ["td", "padding: 5px 5px 15px; background: " + color, text(count)],
+                             ["td", "padding: 0; background: #c0a000", "ab"]]
+                            for color in ("#00a0c0", "#00a000"))]], box(1, 20))
+
+for lead in (55, 70, 90, 110, 130):
+    add(f"cell-lines-after-{lead}", SMALL, box(5, lead), ["table", TABLE + "; width: 100%",
+        ["tbody", "", *(["tr", "", ["td", "padding: 5px; background: " + color, text(5)],
+                         ["td", "padding: 0; background: #c0a000", "ab"]] for color in ("#00a0c0", "#00a000"))]],
+        box(1, 20))
+
+# What a box paints outside of itself stays on its own page.
+OUTLINED = "outline: 6px solid #101010; width: 100px; "
+add("around-next-page", SMALL, box(5, 130), box(0, 50, OUTLINED + "break-inside: avoid"), box(1, 20))
+add("around-at-the-end", SMALL, box(5, 110), box(0, 50, OUTLINED), box(1, 20))
+add("around-cut-box", SMALL, box(5, 110), box(0, 100, OUTLINED), box(1, 20))
+add("around-flex", SMALL, ["div", "display: flex; flex-wrap: wrap; gap: 0 20px",
+    *(box(index, 55, OUTLINED + "break-inside: avoid") for index in range(8))], box(1, 20))
+add("around-grid", SMALL, ["div", "display: grid; grid-template-columns: 100px 100px; gap: 0 20px",
+    *(box(index, 55, OUTLINED + "break-inside: avoid") for index in range(8))], box(1, 20))
 add("table-as-it-comes", SMALL, ["table", "", ["thead", "", ["tr", "", ["td", "", "ab"], ["td", "", "cd"]]],
     ["tbody", "", *(["tr", "", ["td", "", "ab"], ["td", "", "abcd"]] for _ in range(14))]], box(1, 20))
 FILLED = "background: %s"

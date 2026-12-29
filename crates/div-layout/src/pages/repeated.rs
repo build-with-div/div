@@ -128,8 +128,18 @@ impl Paginator<'_> {
         area: &Area<'_>,
     ) {
         let mut copies = Vec::new();
+        let zero = LayoutUnit::zero();
+        let rows = Area {
+            outer: Some(area),
+            head: repeated.head,
+            foot: repeated.foot,
+            first: header_page,
+        };
         if let Some(header) = repeated.header {
             for page in header_page + 1..=last {
+                if self.taken(page, &rows).0 == zero {
+                    continue;
+                }
                 let mut copy = originals[header].clone();
                 copy.offset.top = self.start(page, area) + repeated.above - origin;
                 copies.push(copy);
@@ -140,7 +150,7 @@ impl Paginator<'_> {
                 let children = fragment.children.iter().enumerate();
                 children.filter(|(index, child)| is_section(child) && *index != footer)
             };
-            let rows: Vec<(LayoutUnit, LayoutUnit)> = sections()
+            let places: Vec<(LayoutUnit, LayoutUnit)> = sections()
                 .flat_map(|(_, section)| {
                     let top = origin + section.offset.top;
                     section.children.iter().map(move |row| {
@@ -150,11 +160,14 @@ impl Paginator<'_> {
                 })
                 .collect();
             for page in header_page..last {
+                if self.taken(page, &rows).1 == zero {
+                    continue;
+                }
                 let mut copy = originals[footer].clone();
                 let start = self.page(page).top;
                 let end = self.end(page, area);
                 let lowest = end - repeated.below - copy.size.height;
-                let last_row = rows
+                let last_row = places
                     .iter()
                     .filter(|&&(top, bottom)| top < end && bottom > start)
                     .map(|&(_, bottom)| bottom)

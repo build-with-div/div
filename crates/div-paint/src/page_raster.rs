@@ -4,6 +4,7 @@
 //! boxes, and the document's content for the page area, which lies on it.
 
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::ffi::CString;
 
 use div_dom::Document;
@@ -61,8 +62,9 @@ pub struct PageBitmap {
 }
 
 impl PageBitmap {
-    /// The color of a pixel.
+    /// The color of a pixel. Panics outside of the page.
     pub fn pixel(&self, x: u32, y: u32) -> [u8; 4] {
+        assert!(x < self.width && y < self.height, "outside of the page");
         let at = (y as usize * self.width as usize + x as usize) * 4;
         [
             self.pixels[at],
@@ -177,15 +179,15 @@ pub fn write_pdf(pages: &[PdfPage<'_>], title: &str, resolution: f32) -> Result<
         raster_dpi: Some(resolution),
         ..Default::default()
     };
-    let mut places: Vec<(usize, f32)> = Vec::new();
-    for (_, target) in pages.iter().flat_map(|page| &page.links) {
-        match target {
-            PdfLinkTarget::Page(page, top) if !places.contains(&(*page, *top)) => {
-                places.push((*page, *top));
-            }
-            _ => {}
-        }
-    }
+    // The places that links go to: a page, and the bits of how far down.
+    let places: BTreeSet<(usize, u32)> = pages
+        .iter()
+        .flat_map(|page| &page.links)
+        .filter_map(|(_, target)| match target {
+            PdfLinkTarget::Page(page, top) => Some((*page, top.to_bits())),
+            PdfLinkTarget::Address(_) => None,
+        })
+        .collect();
     let mut file = Vec::new();
     let mut document = pdf::new_document(&mut file, Some(&metadata));
     for (index, page) in pages.iter().enumerate() {
@@ -199,7 +201,8 @@ pub fn write_pdf(pages: &[PdfPage<'_>], title: &str, resolution: f32) -> Result<
                 PdfLinkTarget::Page(..) => annotate::link_to_destination(canvas, rect, &data),
             }
         }
-        for &(page, top) in places.iter().filter(|(page, _)| *page == index) {
+        for &(page, top) in places.range((index, 0)..=(index, u32::MAX)) {
+            let top = f32::from_bits(top);
             let name = PdfLinkTarget::Page(page, top).data()?;
             annotate::named_destination(canvas, (0.0, top), &name);
         }

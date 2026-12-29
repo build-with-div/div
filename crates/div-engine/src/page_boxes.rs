@@ -16,7 +16,9 @@ use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
 use div_paint::RecordedPicture;
 use div_style::selector::Selector;
 use div_style::selector_parser::parse_selector_list;
-use div_style::stylesheet::page_rule::{MarginBox, PageKind, PageRule, PageSize};
+use div_style::stylesheet::page_rule::{
+    MarginBox, PageKind, PagePseudoClass, PageRule, PageSize,
+};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
     BoxSizing, ComputedStyle, CounterOperation, RendererStyleValue, Style, StyleProperty,
@@ -24,6 +26,7 @@ use div_style::{
 };
 use div_text::FontCollection;
 
+use crate::css_images::Loader;
 use crate::printed_text::{texts, Place};
 use crate::{Engine, EngineError, EngineOptions, NodeHandle, PageMargins, StyleSheetId};
 
@@ -73,7 +76,6 @@ struct MarginBoxNode {
 
 struct Sheet {
     engine: Engine,
-    page: NodeHandle,
     border: NodeHandle,
     probe: NodeHandle,
     size: NodeHandle,
@@ -104,21 +106,46 @@ impl PageBoxes {
         rules: Vec<PageRule>,
         fonts: &Arc<FontCollection>,
         raster_configuration: RasterConfiguration,
+        images: Option<Loader>,
         options: &crate::PrintOptions,
         html: &ComputedStyle,
     ) -> Result<Self, EngineError> {
         let paper = options.paper_size();
         let scale = options.scale();
+        let sheet = |scale: f64| -> Result<Sheet, EngineError> {
+            let mut sheet = Sheet::new(paper, scale, fonts, raster_configuration, html)?;
+            // The images of `@page` rules come from where the document's do.
+            sheet.engine.css_images.loader.clone_from(&images);
+            Ok(sheet)
+        };
         Ok(Self {
             rules,
             paper,
             default_margins: options.margins,
-            measure: Sheet::new(paper, 1.0, fonts, raster_configuration, html)?,
-            paint: Sheet::new(paper, scale, fonts, raster_configuration, html)?,
+            measure: sheet(1.0)?,
+            paint: sheet(scale)?,
             scale,
             geometry: HashMap::new(),
             counters: BTreeMap::new(),
         })
+    }
+
+    /// What the `@page` rules can tell of `page`. Pages that are the same to
+    /// them share a geometry and a style sheet.
+    fn seen(&self, page: &PageKind) -> PageKind {
+        let asks = |pseudos: &[PagePseudoClass]| {
+            let mut asked = self.rules.iter().map(|rule| rule.selector.pseudo_class);
+            asked.any(|one| one.is_some_and(|one| pseudos.contains(&one)))
+        };
+        let is_named = |name: &String| {
+            let mut names = self.rules.iter().map(|rule| &rule.selector.name);
+            names.any(|one| one.as_ref() == Some(name))
+        };
+        PageKind {
+            name: page.name.clone().filter(is_named),
+            first: page.first && asks(&[PagePseudoClass::First]),
+            left: page.left && asks(&[PagePseudoClass::Left, PagePseudoClass::Right]),
+        }
     }
 
     /// The rules for `page`, in the order they apply (section 4.4): by
@@ -145,6 +172,7 @@ impl PageBoxes {
 
     /// Where the boxes of `page` are.
     pub(crate) fn geometry(&mut self, page: &PageKind) -> Result<PageGeometry, EngineError> {
+        let page = &self.seen(page);
         if let Some(geometry) = self.geometry.get(page) {
             return Ok(*geometry);
         }
@@ -293,6 +321,7 @@ impl PageBoxes {
         page: &PageKind,
         total: usize,
     ) -> Result<(RecordedPicture, Vec<(String, Place)>), EngineError> {
+        let page = &self.seen(page);
         let geometry = self.geometry(page)?;
         let matching = if geometry.without_rules {
             Vec::new()
@@ -521,7 +550,6 @@ impl Sheet {
         )?;
         Ok(Self {
             engine,
-            page,
             border,
             probe,
             size: measured_size,

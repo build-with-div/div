@@ -9,6 +9,8 @@
 //! one page shows.
 
 mod repeated;
+mod row_spans;
+mod wanted;
 mod window;
 
 use std::collections::{HashMap, HashSet};
@@ -22,7 +24,9 @@ use div_style::{
 };
 
 use self::repeated::Repeated;
-use self::window::{extent, window_of};
+use self::row_spans::{rows_under_cells, spans_rows};
+use self::wanted::{Path, Wanted};
+use self::window::{extent, row_extent, window_of};
 use crate::{ConstraintSpace, Fragment, FragmentKind, FragmentTablePart};
 
 /// More pages than anyone prints, and less than layout has coordinates for.
@@ -333,7 +337,7 @@ pub fn paginate(
         height,
         pages: Vec::new(),
         path: Vec::new(),
-        wanted: Vec::new(),
+        wanted: Wanted::default(),
         failure: None,
     };
     paginator.add_page(breaks.first_name.clone(), false);
@@ -400,6 +404,7 @@ struct Unit {
 #[derive(Clone, Copy)]
 struct Placed {
     top: LayoutUnit,
+    page: usize,
     end: LayoutUnit,
     end_page: usize,
     /// How much further down the next one starts.
@@ -413,10 +418,8 @@ struct Paginator<'a> {
     pages: Vec<FlowPage>,
     /// The place in the tree of the box that is fitted: the index of each box
     /// on the way there among its parent's children.
-    path: Vec<usize>,
-    /// The boxes that start a page so that the lower padding of a box around
-    /// them stays with what is above it.
-    wanted: Vec<Vec<usize>>,
+    path: Path,
+    wanted: Wanted,
     failure: Option<String>,
 }
 
@@ -457,27 +460,35 @@ impl Paginator<'_> {
         &self.pages[index]
     }
 
-    /// Where the content of `area` starts and ends on a page.
-    fn start(&mut self, page: usize, area: &Area<'_>) -> LayoutUnit {
-        let mut start = self.page(page).top;
+    /// What the repeated headers and footers around `area` take from a page:
+    /// nothing from one that would have no room for anything else.
+    fn taken(&mut self, page: usize, area: &Area<'_>) -> (LayoutUnit, LayoutUnit) {
+        let zero = LayoutUnit::zero();
+        let (mut head, mut foot) = (zero, zero);
         let mut area = Some(area);
         while let Some(one) = area {
             if page > one.first {
-                start = start + one.head;
+                head = head + one.head;
             }
+            foot = foot + one.foot;
             area = one.outer;
         }
-        start
+        if head + foot < self.page(page).height {
+            (head, foot)
+        } else {
+            (zero, zero)
+        }
+    }
+
+    /// Where the content of `area` starts and ends on a page.
+    fn start(&mut self, page: usize, area: &Area<'_>) -> LayoutUnit {
+        let (head, _) = self.taken(page, area);
+        self.page(page).top + head
     }
 
     fn end(&mut self, page: usize, area: &Area<'_>) -> LayoutUnit {
-        let mut end = self.page(page).bottom();
-        let mut area = Some(area);
-        while let Some(one) = area {
-            end = end - one.foot;
-            area = one.outer;
-        }
-        end
+        let (_, foot) = self.taken(page, area);
+        self.page(page).bottom() - foot
     }
 
     /// The page that something which ends at `end` ends on.
@@ -563,8 +574,12 @@ impl Paginator<'_> {
         let end = self.end(page, area);
         let crosses = top + fragment.size.height > end;
         let forced = Self::marked(&self.breaks.forced_inside, fragment);
-        let wanted = self.wanted.iter().any(|one| one.starts_with(&self.path));
-        if !crosses && !forced && !wanted && top + extent(fragment).1 <= end {
+        let wanted = self.wanted.is_in(&self.path);
+        let reach = match fragment.table_part {
+            Some(FragmentTablePart::Row) => row_extent(fragment).1,
+            _ => extent(fragment).1,
+        };
+        if !crosses && !forced && !wanted && top + reach <= end {
             return Fit::Done;
         }
         let whole = self.is_whole(fragment);
@@ -589,7 +604,10 @@ impl Paginator<'_> {
             });
         let mut units: Vec<Unit> = Vec::new();
         let mut order: Vec<usize> = (0..fragment.children.len())
-            .filter(|&index| self.moves_with_flow(&fragment.children[index]))
+            .filter(|&index| {
+                let child = &fragment.children[index];
+                self.moves_with_flow(child) && !spans_rows(fragment, child)
+            })
             .collect();
         let is_table = fragment
             .children
@@ -636,6 +654,7 @@ impl Paginator<'_> {
         let zero = LayoutUnit::zero();
         let originals = fragment.children.clone();
         let units = self.units(fragment);
+        let under = rows_under_cells(fragment, &units);
         let height = fragment.size.height;
         let repeated = self.repeated_sections(fragment, page, area);
         let mut rows = Area {
@@ -654,7 +673,7 @@ impl Paginator<'_> {
             let float: &Fragment = &originals[float];
             flow_top(float) + float.size.height + float.margin.bottom
         };
-        let scope = self.wanted.len();
+        self.wanted.start(&self.path, top);
         let known = self.pages[page.min(self.pages.len())..].to_vec();
 
         let mut placed: Vec<Placed> = Vec::with_capacity(units.len());
@@ -672,6 +691,19 @@ impl Paginator<'_> {
                 let unit = &units[index];
                 let is_repeated = unit.items.iter().any(|&item| repeated.has(item));
                 let area = if is_repeated { area } else { &rows };
+                let spaced;
+                let area = match under.get(index).copied().flatten() {
+                    Some(under) if under.spacing > zero => {
+                        spaced = Area {
+                            outer: Some(area),
+                            head: under.spacing,
+                            foot: zero,
+                            first: placed[under.row].page,
+                        };
+                        &spaced
+                    }
+                    _ => area,
+                };
                 let previous = placed.last().copied();
                 let mut shift = previous.map_or(zero, |previous| previous.shift);
                 let mut on = previous.map_or(page, |previous| previous.end_page);
@@ -706,7 +738,7 @@ impl Paginator<'_> {
                 let is_wanted = index > 0 && {
                     let mut place = self.path.clone();
                     place.push(unit.items[0]);
-                    self.wanted.contains(&place)
+                    self.wanted.has(&place)
                 };
                 if previous.is_some() && self.is_forced(&originals, &units, index) {
                     // The margin after a forced break stays (CSS Fragmentation
@@ -743,7 +775,7 @@ impl Paginator<'_> {
                         index = before;
                         continue;
                     } else {
-                        return self.later(scope, page, known);
+                        return self.later(page, known);
                     }
                 } else if index > 0 && placed[index - 1].goes_on(&self.pages, on) {
                     first = index;
@@ -765,7 +797,7 @@ impl Paginator<'_> {
                             fragment, &originals, &units, &repeated, index, first, must,
                         );
                         let Some(before) = before else {
-                            return self.later(scope, page, known);
+                            return self.later(page, known);
                         };
                         placed.truncate(before);
                         beside.retain(|(float, _)| *float < units[before].items[0]);
@@ -812,12 +844,18 @@ impl Paginator<'_> {
             if content + edge <= page_end || content > page_end {
                 break (content + edge, None);
             }
+            let can_move = !is_solid && on == page && !must;
+            // A table's row moves then, instead of a line in it (the
+            // `cell-padding-` cases).
+            if can_move && self.is_cell(fragment) {
+                return self.later(page, known);
+            }
             let start = self.start(on, area);
             let earlier = (!is_solid)
                 .then(|| self.last_break(fragment, top, (start, page_end), &mut self.path.clone()))
                 .flatten();
-            if let Some((_, earlier)) = earlier {
-                self.wanted.push(earlier);
+            let is_new = earlier.is_some_and(|(_, earlier)| self.wanted.add(&self.path, earlier));
+            if is_new {
                 fragment.children = originals.clone();
                 self.pages.truncate(page);
                 self.pages.extend(known.iter().cloned());
@@ -826,14 +864,13 @@ impl Paginator<'_> {
                 (first, index, moved) = (0, 0, None);
                 continue;
             }
-            if !is_solid && on == page && !must {
-                return self.later(scope, page, known);
+            if can_move {
+                return self.later(page, known);
             }
             let next = self.start(on + 1, area);
             let bottom = self.end_of(next, edge, on + 1, area);
             break (bottom, Some((content, page_end)));
         };
-        self.wanted.truncate(scope);
 
         let mut bottom = bottom;
         if self.grows(fragment) && !self.style(fragment).is_some_and(has_most_height) {
@@ -842,6 +879,9 @@ impl Paginator<'_> {
                     bottom = bottom.max_of(top + height + more);
                 }
             }
+        }
+        if self.fit_spanning_cells(fragment, &originals, top, page, area, must) == Fit::Later {
+            return self.later(page, known);
         }
         let last_page = placed.last().map_or(page, |last| last.end_page);
         let grown = bottom - top - height;
@@ -870,8 +910,7 @@ impl Paginator<'_> {
     }
 
     /// Forget what was done for a box from `page` on that starts later.
-    fn later(&mut self, scope: usize, page: usize, known: Vec<FlowPage>) -> Fit {
-        self.wanted.truncate(scope);
+    fn later(&mut self, page: usize, known: Vec<FlowPage>) -> Fit {
         self.pages.truncate(page);
         self.pages.extend(known);
         Fit::Later
@@ -898,8 +937,8 @@ impl Paginator<'_> {
         fragment: &Fragment,
         top: LayoutUnit,
         (start, end): (LayoutUnit, LayoutUnit),
-        path: &mut Vec<usize>,
-    ) -> Option<(u8, Vec<usize>)> {
+        path: &mut Path,
+    ) -> Option<(u8, Path)> {
         let repeats = |child: &Fragment| {
             self.style(child).is_some_and(|style| {
                 matches!(
@@ -913,7 +952,7 @@ impl Paginator<'_> {
             return None;
         }
         let units = self.units(fragment);
-        let mut best: Option<(u8, Vec<usize>)> = None;
+        let mut best: Option<(u8, Path)> = None;
         for index in (0..units.len()).rev() {
             let unit = &units[index];
             let at = top + unit.top;
@@ -984,8 +1023,12 @@ impl Paginator<'_> {
     /// Whether the box is as long as those beside it, and no longer than its
     /// content for itself.
     fn is_stretched(&self, fragment: &Fragment) -> bool {
+        self.style(fragment).is_some() && (self.is_cell(fragment) || self.is_item(fragment))
+    }
+
+    fn is_cell(&self, fragment: &Fragment) -> bool {
         self.style(fragment)
-            .is_some_and(|style| style.display == Display::TableCell || self.is_item(fragment))
+            .is_some_and(|style| style.display == Display::TableCell)
     }
 
     fn is_item(&self, fragment: &Fragment) -> bool {
@@ -1058,6 +1101,7 @@ impl Paginator<'_> {
         }
         Some(Placed {
             top: at,
+            page,
             end,
             end_page: self.page_before(end, page),
             shift: end - origin - unit.bottom,

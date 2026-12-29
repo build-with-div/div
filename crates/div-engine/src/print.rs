@@ -214,6 +214,8 @@ fn joined(texts: &[PrintedText]) -> String {
 /// change or go away before a page is rastered.
 #[derive(Debug, Clone)]
 pub struct PrintedDocument {
+    /// The pages in their order. Take some out for a file of the others: a
+    /// link to a page that is not there is left out.
     pub pages: Vec<PrintedPage>,
     /// Pixels for an inch of paper.
     resolution: f64,
@@ -226,6 +228,9 @@ impl PrintedDocument {
     /// [`PrintOptions::resolution`]. Headings are not marked.
     pub fn to_pdf(&self, title: &str) -> Result<Vec<u8>, EngineError> {
         let points = |length: f64| (length * 72.0 / INCH) as f32;
+        // Where each page is in the file, by its number.
+        let numbers = self.pages.iter().map(|page| page.number);
+        let places: HashMap<usize, usize> = numbers.zip(0..).collect();
         let pages: Vec<_> = self
             .pages
             .iter()
@@ -236,15 +241,15 @@ impl PrintedDocument {
                 links: page
                     .links
                     .iter()
-                    .map(|PrintedLink { rect, target }| {
+                    .filter_map(|PrintedLink { rect, target }| {
                         let rect = [rect.x, rect.y, rect.width, rect.height];
                         let target = match target {
                             LinkTarget::Address(address) => PdfLinkTarget::Address(address),
                             LinkTarget::Page { number, top } => {
-                                PdfLinkTarget::Page(*number - 1, points(*top))
+                                PdfLinkTarget::Page(*places.get(number)?, points(*top))
                             }
                         };
-                        (rect.map(|side| points(side.into())), target)
+                        Some((rect.map(|side| points(side.into())), target))
                     })
                     .collect(),
             })
@@ -283,30 +288,43 @@ struct Flow {
     width: LayoutUnit,
     /// The number of its first page that is used, and which page that is.
     numbered: (usize, usize),
+    /// The first page of each run: from one forced break to the next.
+    starts: Vec<usize>,
     paged: PagedFlow,
 }
 
 impl Flow {
-    /// The pages of the `run`th run: from one forced break to the next, or
-    /// with `whole` all pages.
-    fn run(&self, run: usize, whole: bool) -> Option<Range<usize>> {
-        let pages = &self.paged.pages;
-        if whole {
-            return (run == 0).then_some(0..pages.len());
+    fn new(width: LayoutUnit, numbered: (usize, usize), paged: PagedFlow) -> Self {
+        let pages = &paged.pages;
+        let starts = (0..pages.len()).filter(|&page| page == 0 || pages[page].starts_run);
+        Self {
+            width,
+            numbered,
+            starts: starts.collect(),
+            paged,
         }
-        let mut starts = (0..pages.len()).filter(|&page| page == 0 || pages[page].starts_run);
-        let start = starts.nth(run)?;
-        Some(start..starts.next().unwrap_or(pages.len()))
+    }
+
+    /// The pages of the `run`th run, or with `whole` all pages.
+    fn run(&self, run: usize, whole: bool) -> Option<Range<usize>> {
+        let end = self.paged.pages.len();
+        if whole {
+            return (run == 0).then_some(0..end);
+        }
+        let start = *self.starts.get(run)?;
+        Some(start..self.starts.get(run + 1).copied().unwrap_or(end))
     }
 
     fn run_count(&self) -> usize {
-        1 + self
-            .paged
-            .pages
-            .iter()
-            .skip(1)
-            .filter(|page| page.starts_run)
-            .count()
+        self.starts.len()
+    }
+
+    /// Whether the flow was broken as if `page` had this number: `@page`
+    /// rules can only ask for the first page and for left and right ones.
+    fn has_number(&self, page: usize, number: usize) -> bool {
+        let (first, at) = self.numbered;
+        page + first == number + at
+            || (number > 1 && page + first > 1 + at && (page + first + number + at) % 2 == 0)
     }
 }
 
@@ -440,7 +458,14 @@ impl Engine {
         let root = self.document.document_element();
         let root = root.unwrap_or(self.document.root());
         let html = self.document.node(root).computed_style().clone();
-        let mut boxes = PageBoxes::new(rules, &fonts, self.raster_configuration, options, &html)?;
+        let mut boxes = PageBoxes::new(
+            rules,
+            &fonts,
+            self.raster_configuration,
+            self.css_images.loader.clone(),
+            options,
+            &html,
+        )?;
 
         // The first page's area is the initial containing block. Its name is
         // known only when the document is styled.
@@ -678,9 +703,9 @@ impl Engine {
             for _ in 0..3 {
                 let flow = match flows.iter().position(|flow| {
                     flow.width == width
-                        && flow.run(run_index, whole).is_some_and(|run| {
-                            run.start + flow.numbered.0 == number + flow.numbered.1
-                        })
+                        && flow
+                            .run(run_index, whole)
+                            .is_some_and(|run| flow.has_number(run.start, number))
                 }) {
                     Some(flow) => flow,
                     None => {
@@ -712,11 +737,7 @@ impl Engine {
                         let root = layouts[layout].1.clone();
                         let paged = paginate(&self.document, &breaks, root, &mut height)
                             .map_err(EngineError::Render)?;
-                        flows.push(Flow {
-                            width,
-                            numbered,
-                            paged,
-                        });
+                        flows.push(Flow::new(width, numbered, paged));
                         flows.len() - 1
                     }
                 };
@@ -731,8 +752,7 @@ impl Engine {
                     narrowest = Some(narrowest.map_or(page_width, |one| one.min_of(page_width)));
                 }
                 let narrowest = narrowest.unwrap_or(width);
-                let starts_there =
-                    run.start + flows[flow].numbered.0 == number + flows[flow].numbered.1;
+                let starts_there = flows[flow].has_number(run.start, number);
                 found = Some((flow, run));
                 if narrowest == width && starts_there {
                     break;

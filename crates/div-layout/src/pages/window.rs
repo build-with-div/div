@@ -1,6 +1,6 @@
 //! What one page shows of the flow that [`super::paginate`] has broken.
 //!
-//! Blocks and table sections that are on other pages are left out. A table
+//! Blocks, table sections and rows that are on other pages are left out. A table
 //! with collapsed borders also gets the rows it has on the page: its borders
 //! are painted from its grid and the places of those rows.
 
@@ -34,12 +34,18 @@ pub(super) fn window_of(
                 doc.node(fragment.node_id).style.display,
                 Display::Block | Display::FlowRoot | Display::ListItem
             ));
-    let mut kept = Vec::with_capacity(fragment.children.len());
+    // The rows of a table with collapsed borders are counted first.
+    let is_open_section = is_section(fragment) && fragment.collapsed_table_section.is_none();
+    let mut kept = Vec::new();
     for child in &fragment.children {
         let at = top + child.offset.top;
-        let (start, end) = extent(child);
+        let (start, end) = if is_open_section {
+            row_extent(child)
+        } else {
+            extent(child)
+        };
         let is_shown = at + end > window.0 && at + start < window.1;
-        let can_go = is_flow || (is_table && is_section(child));
+        let can_go = is_flow || is_open_section || (is_table && is_section(child));
         if !is_shown && can_go && start != end {
             continue;
         }
@@ -67,6 +73,16 @@ pub(super) fn extent(fragment: &Fragment) -> (LayoutUnit, LayoutUnit) {
         ),
         _ => (zero, fragment.size.height),
     }
+}
+
+/// The upper and lower end of what a table row shows: a cell over several rows
+/// is in the first of them.
+pub(super) fn row_extent(row: &Fragment) -> (LayoutUnit, LayoutUnit) {
+    row.children.iter().fold(extent(row), |(start, end), cell| {
+        let (above, below) = extent(cell);
+        let top = cell.offset.top;
+        (start.min_of(top + above), end.max_of(top + below))
+    })
 }
 
 fn is_section(fragment: &Fragment) -> bool {
@@ -102,6 +118,14 @@ fn show_rows(doc: &Document, children: &mut Vec<Fragment>, top: LayoutUnit, wind
         let room = if is_repeated { window } else { (start, end) };
         let at = top + child.offset.top;
         show_section_rows(&mut child, (room.0 - at, room.1 - at));
+        let at = top + child.offset.top;
+        let rows = std::mem::take(&mut child.children).into_vec().into_iter();
+        let is_shown = |row: &Fragment| {
+            let (start, end) = row_extent(row);
+            let at = at + row.offset.top;
+            start == end || (at + end > window.0 && at + start < window.1)
+        };
+        child.children = rows.filter(is_shown).collect::<Vec<_>>().into();
         sections.push(child);
     }
     sections.sort_by_key(|section| section.offset.top.raw());
