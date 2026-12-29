@@ -585,6 +585,18 @@ impl Document {
         self.focus_from(target, FocusOrigin::Pointer)
     }
 
+    /// The focus after a press on a scroll bar of `target`: most of them leave
+    /// it where it is.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn press_scroll_bar_for_native_facade(
+        &self,
+        target: NodeHandle,
+        (x, y): (f32, f32),
+    ) -> Result<(), Error> {
+        self.press_focus(target, x, y)
+    }
+
     /// Deliver one bounded native selection/scroll task turn on the owning thread.
     /// Callbacks run after all engine/listener/task borrows are released. Callback
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
@@ -1850,7 +1862,9 @@ impl Document {
     /// Return whether animations or drag autoscroll currently need frames.
     pub fn is_animating(&self) -> Result<bool, Error> {
         // A drag at the edge of a scroller scrolls it a step each frame.
-        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
+        let animates =
+            self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())?;
+        Ok(animates || self.popup_is_animating())
     }
 
     /// Read the state of an animation by ID. Returns an error if the ID is unknown.
@@ -2012,6 +2026,7 @@ impl Document {
         })?;
         self.advance_time(time_ms)?;
         self.repeat_spin(time_ms)?;
+        self.advance_popups(time_ms)?;
         self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;

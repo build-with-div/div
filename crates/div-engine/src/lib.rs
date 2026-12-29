@@ -102,6 +102,7 @@ mod resize_observation;
 mod retained_sizes;
 mod rule_cascade;
 mod runtime_style;
+mod scroll_bar_press;
 mod scroll_button;
 mod scroll_chain;
 mod scroll_into_view;
@@ -157,6 +158,7 @@ pub use rule_cascade::{StyleSheetError, StyleSheetId};
 pub use scroll_notifications::ScrollNotification;
 pub use video_element::{VideoPicture, VideoPoster};
 
+pub use scroll_bar_press::ScrollBarInput;
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 pub use scroll_motion::ScrollToBehavior;
 pub use selector_match::SelectorMatchError;
@@ -668,6 +670,7 @@ pub struct Engine {
     /// press hit, where keyboard scrolling starts without focus.
     mouse_press_node: Option<NodeHandle>,
     scroll_motion: scroll_motion::ScrollMotion,
+    scroll_bars: scroll_bar_press::ScrollBars,
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     navigation_start: Option<focus_navigation::NavigationStart>,
     controls: HashMap<u32, ControlState>,
@@ -837,6 +840,7 @@ impl Engine {
             active_chains: HashMap::new(),
             mouse_press_node: None,
             scroll_motion: scroll_motion::ScrollMotion::default(),
+            scroll_bars: scroll_bar_press::ScrollBars::default(),
             navigation_start: None,
             controls: HashMap::new(),
             canvases: Default::default(),
@@ -3656,6 +3660,30 @@ impl Engine {
         self.layout_of(node)?.find_scroll_box(node)?.scroll_area
     }
 
+    /// The size of a node's scrollport in whole device pixels, at its position
+    /// in the layout.
+    pub(crate) fn scrollport_size(&self, node: NodeId) -> Option<(f64, f64)> {
+        let (origin, area) = self.layout_of(node).and_then(|root| {
+            scroll_box_with_origin(root, node, div_geometry::PhysicalOffset::zero())
+        })?;
+        // Chromium 147's `ToPixelSnappedRect`: whole device pixels from the
+        // rounded start to the rounded end.
+        let snapped = |start: f64, size: f64| {
+            let round = |value: f64| (value + 0.5).floor();
+            round(start + size) - round(start)
+        };
+        Some((
+            snapped(
+                (origin.left + area.client_rect.x()).to_f64(),
+                area.client_rect.width().to_f64(),
+            ),
+            snapped(
+                (origin.top + area.client_rect.y()).to_f64(),
+                area.client_rect.height().to_f64(),
+            ),
+        ))
+    }
+
     /// Apply user wheel input through the document-owned viewport geometry.
     /// A hidden viewport remains available to programmatic scrolling only.
     /// Deltas are CSS pixels; see [`Self::scroll_wheel_by`].
@@ -3703,29 +3731,13 @@ impl Engine {
             // `wheel_during`).
             return Ok(true);
         }
-        let Some((origin, area)) = self.layout_of(node).and_then(|root| {
-            scroll_box_with_origin(root, node, div_geometry::PhysicalOffset::zero())
-        }) else {
+        let (Some(area), Some(client)) =
+            (self.layout_scroll_area(node), self.scrollport_size(node))
+        else {
             return Ok(false);
         };
         let user_x = area.overflow_x.is_scrollable();
         let user_y = area.overflow_y.is_scrollable();
-        // Chromium 147's `ToPixelSnappedRect`: whole device pixels from the
-        // rounded start to the rounded end.
-        let snapped = |start: f64, size: f64| {
-            let round = |value: f64| (value + 0.5).floor();
-            round(start + size) - round(start)
-        };
-        let client = (
-            snapped(
-                (origin.left + area.client_rect.x()).to_f64(),
-                area.client_rect.width().to_f64(),
-            ),
-            snapped(
-                (origin.top + area.client_rect.y()).to_f64(),
-                area.client_rect.height().to_f64(),
-            ),
-        );
         let viewport = self.device_viewport().logical_size();
         let line = self.device_px(40.0);
         let resolve = |delta: f64, client: f64, viewport: f64| match granularity {
@@ -3887,6 +3899,7 @@ impl Engine {
         self.sample_animations()?;
         self.sample_scroll_animations()?;
         self.sample_fling()?;
+        self.sample_scroll_bar()?;
         if self.animations.has_progress_timelines() {
             self.update_once()?;
             self.sample_progress_animations_after_layout()?;

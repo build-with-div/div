@@ -17,6 +17,7 @@ mod control_keys;
 mod datalist;
 mod field_menu;
 mod file_chooser;
+mod frames;
 mod list_box;
 mod options;
 mod overlay;
@@ -529,6 +530,8 @@ impl Document {
         }
         let main = input.button == MouseButton::Main || input.kind == PointerInputKind::Move;
         let place = popup.place.get();
+        // What a scroll bar holds is not for the rows under the pointer.
+        let mut on_scroll_bar = popup.holds_scroll_bar()?;
         popup.document.dispatch_pointer_input(PointerInput {
             x: input.x - place.x,
             y: input.y - place.y,
@@ -549,7 +552,8 @@ impl Document {
                 ..*input
             })?;
         }
-        if main {
+        on_scroll_bar |= popup.holds_scroll_bar()?;
+        if main && !on_scroll_bar {
             let part = popup.part_at(input.x, input.y)?;
             let at = (input.x - place.x, input.y - place.y);
             let after = popup

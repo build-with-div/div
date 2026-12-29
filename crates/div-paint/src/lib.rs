@@ -75,8 +75,8 @@ pub use paint_program::{
 pub use painter::paint_fragment;
 pub use painter::{
     clips_overflow, compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
-    overflow_border_radius_reference_box, OverflowClipContour, OverflowClipContourPurpose,
-    OverflowClipGeometry,
+    overflow_border_radius_reference_box, scroll_bars, OverflowClipContour,
+    OverflowClipContourPurpose, OverflowClipGeometry, ScrollBar,
 };
 #[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};

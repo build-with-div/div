@@ -161,6 +161,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   text pasted into a `contenteditable` one; data of your own on an event with
   `Event::with_detail`.
 - Text inputs, text areas and editable elements have a customizable editing menu on right-click, Menu or Shift+F10.
+- **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
+  which go on while they are held
+  ([record](docs/progress/2026-12-29-scroll-bars.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.

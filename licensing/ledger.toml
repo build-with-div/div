@@ -9321,3 +9321,23 @@ used_by = [
     "tests/fidelity/fixtures/print-state-v1/chromium-linux.json",
     "tools/qualification/capture_print_state_oracle.py",
 ]
+
+[[fact]]
+id = "F0077"
+kind = "observed"
+subject = "What the mouse does on a scroll bar in the pinned Chrome 147"
+facts = [
+    "an arrow scrolls by 40 px and the track by 87.5% of the scrollport; Shift and a press on the track bring the thumb to the pointer; a drag of the thumb follows the pointer, and on Windows the thumb goes back while the pointer is more than eight thicknesses beside the bar",
+    "a held arrow or track scrolls on after 250 ms with 20 steps a second, and the track stops when the thumb is under the pointer; the first step takes from 190 ms, when it is 130 device pixels long or shorter, down to 95 ms from 490 on",
+    "a held thumb or arrow is #636363, or #d1d1d1 in a dark scheme, and so is a hovered thumb on Windows",
+    "the element gets the press and the release but no moves between them and no click; the selection stays; `scrollend` comes at the release",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux and Windows (tools/qualification/capture_scroll_bar_oracle.py): the oracles tests/fidelity/fixtures/scroll-bar-v1/chromium-linux.json (sha256 f86f1d824cbf3019c3fdf8237affb2149642fb9351459c6c2445eb3fb2a34ae0) and tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json (sha256 ca056c5168eaecdc961802f34e7b87f71233378f42e6caacd29ccb0a766d9642)."
+used_by = [
+    "crates/div-engine/src/scroll_bar_press.rs",
+    "crates/div-paint/src/scroll_bar_parts.rs",
+    "crates/divui/tests/scroll_bar_oracle.rs",
+    "tests/fidelity/fixtures/scroll-bar-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json",
+    "tools/qualification/capture_scroll_bar_oracle.py",
+]
