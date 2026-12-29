@@ -74,7 +74,7 @@ impl Document {
     /// Handlers run in the order they were added. While no handler is
     /// added, reported errors go to standard error, as Chromium's go to the
     /// console. So does an error that a handler itself causes. A Windows
-    /// app without a console shows unhandled panics in a message box.
+    /// app without a console shows its first unhandled panic in a message box.
     pub fn on_error(&self, handler: impl Fn(&ReportedError) + 'static) {
         self.inner
             .error_handlers

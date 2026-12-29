@@ -206,8 +206,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
-- Windows apps without a console show startup errors and panics in a
-  message box. Apps started in a terminal keep printing there.
+- Windows apps without a console show one message box per run for the
+  first startup error or unhandled panic. A callback failure leaves
+  the window responsive. Later reports go to standard error. Apps
+  started in a terminal keep printing there.
 - The eleven Windows demos have the Div icon. File properties show the
   demo name, its version and “Div contributors” as the company.
 - The Linux demo packer strips symbols from copies of the programs.

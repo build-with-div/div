@@ -20,6 +20,25 @@ On Linux the runner reported success for
 `cargo test --locked -p divui --features linux,async --test app_resilience`
 and `cargo test --locked -p notes -p settings -p motion --features linux`.
 
+### Repeated callback failures
+
+One notification belongs to the outermost run, across all its windows.
+The first unhandled callback panic takes that notification before starting
+a separate thread for the ownerless dialog. Its message loop cannot
+dispatch events on the window thread while a callback holds the engine.
+The app can close without waiting for the dialog. Later reports go to
+standard error, including a failure on exit. If the notification remains
+available on exit, the app shows a terminal error before returning.
+
+The new test failed before the change because callback reports bypassed
+the test notification. It now holds an engine borrow during the first
+panic and records the reporting thread. It checks a second callback
+while the notification is open, another after dismissal, a failure on
+exit and a fresh run. No test opens a system message box.
+
+`cargo test --locked -p divui --features windows,async --lib --test app_resilience --test animation_frames --test native_scroll_events`
+passed 257 tests on Windows, with one existing ignored test.
+
 ## Executable resources
 
 The eleven demos use the icon encoder of `div build`. On Windows with MSVC
