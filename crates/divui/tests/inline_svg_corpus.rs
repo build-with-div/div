@@ -24,6 +24,8 @@ use div::typed_style::{
 use div::{Document, Element, EngineOptions, RasterConfiguration, ViewportMetrics};
 use serde_json::Value;
 
+#[path = "support/arm_svg.rs"]
+mod arm_svg;
 #[path = "support/svg_markup.rs"]
 mod svg_markup;
 use svg_markup::append;
@@ -284,7 +286,7 @@ fn differences(set_name: &str, total: &mut usize) -> BTreeMap<String, (usize, u8
 fn check(set_name: &str) {
     let mut total = 0;
     let found = differences(set_name, &mut total);
-    let listed: BTreeMap<String, (usize, u8)> = GAPS
+    let mut listed: BTreeMap<String, (usize, u8)> = GAPS
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .map(|line| line.split_whitespace().collect::<Vec<_>>())
@@ -296,6 +298,7 @@ fn check(set_name: &str) {
             )
         })
         .collect();
+    arm_svg::extend(set_name, &mut listed);
     eprintln!("{set_name}: {} of {total} exact", total - found.len());
     if found != listed {
         for (id, (count, largest)) in &found {

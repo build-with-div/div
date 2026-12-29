@@ -51,6 +51,8 @@ pub const WINDOWS_GN_ARGS: &str = gn_args!(r#", "-msse3", "/clang:-ffp-contract=
 /// Chromium on macOS are not recorded yet (`docs/macos.md`).
 pub const MACOS_GN_ARGS: &str = gn_args!(r#", "-O2""#);
 
+mod arm;
+
 /// Variables every platform sets.
 pub const ENV: &[(&str, &str)] = &[
     ("FORCE_SKIA_BUILD", "1"),
@@ -89,6 +91,10 @@ const SYSTEMS: [&str; 3] = ["linux", "windows", "macos"];
 /// `.cargo/config.toml` for an app created on `os` (`std::env::consts::OS`)
 /// that compiles Skia from source.
 pub fn cargo_config(os: &str) -> String {
+    source_config(os, std::env::consts::ARCH)
+}
+
+fn source_config(os: &str, arch: &str) -> String {
     let mut config = String::from(MARKER);
     config.push_str(
         ". Div's pixels depend on how Skia is\n\
@@ -98,12 +104,7 @@ pub fn cargo_config(os: &str) -> String {
          # Variables already set in the environment take precedence.\n\
          [env]\n",
     );
-    let platform = match os {
-        "linux" => LINUX_ENV,
-        "windows" => WINDOWS_ENV,
-        "macos" => MACOS_ENV,
-        _ => OTHER_ENV,
-    };
+    let platform = arm::profile(os, arch);
     for (name, value) in ENV.iter().chain(platform) {
         // TOML literal strings keep the quotes in GN_ARGS as they are.
         debug_assert!(!value.contains('\''));
@@ -117,6 +118,10 @@ pub fn cargo_config(os: &str) -> String {
 /// archive; the Linux compilers do not, because then a system without clang
 /// would lack them for other crates.
 pub fn finished_config(os: &str, address: &str) -> String {
+    archive_config(os, std::env::consts::ARCH, address)
+}
+
+fn archive_config(os: &str, arch: &str, address: &str) -> String {
     let mut config = String::from(MARKER);
     config.push_str(
         ". Div's pixels depend on how Skia is\n\
@@ -131,7 +136,7 @@ pub fn finished_config(os: &str, address: &str) -> String {
         ("FORCE_SKIA_BINARIES_DOWNLOAD", "1"),
         ("SKIA_BINARIES_URL", address),
         ("RUST_MIN_STACK", "4194304"),
-        ("SKIA_GN_ARGS", gn_args_on(os)),
+        ("SKIA_GN_ARGS", arm::profile(os, arch)[0].1),
     ] {
         debug_assert!(!value.contains('\''));
         config.push_str(&format!("{name} = '{value}'\n"));
@@ -141,11 +146,7 @@ pub fn finished_config(os: &str, address: &str) -> String {
 
 /// Skia's options for `os`.
 pub fn gn_args_on(os: &str) -> &'static str {
-    match os {
-        "windows" => WINDOWS_GN_ARGS,
-        "macos" => MACOS_GN_ARGS,
-        _ => GN_ARGS,
-    }
+    arm::profile(os, std::env::consts::ARCH)[0].1
 }
 
 /// Whether `text` is a file as `div` writes it, for any system and archive.
@@ -154,9 +155,11 @@ pub fn is_generated(text: &str) -> bool {
         line.strip_prefix("SKIA_BINARIES_URL = '")?
             .strip_suffix('\'')
     });
-    SYSTEMS.iter().any(|os| match address {
-        Some(address) => text == finished_config(os, address),
-        None => text == cargo_config(os),
+    SYSTEMS.iter().any(|os| {
+        ["x86_64", "aarch64"].iter().any(|arch| match address {
+            Some(address) => text == archive_config(os, arch, address),
+            None => text == source_config(os, arch),
+        })
     })
 }
 
@@ -289,7 +292,7 @@ mod tests {
         env
     }
 
-    fn assert_job_sets(workflow: &str, job: &str, expected: &[(&str, &str)]) {
+    pub(super) fn assert_job_sets(workflow: &str, job: &str, expected: &[(&str, &str)]) {
         let env = job_env(workflow, job);
         for (name, value) in expected {
             let actual = env
@@ -331,11 +334,11 @@ mod tests {
 
     #[test]
     fn cargo_config_sets_the_profile_as_literal_strings() {
-        let windows = cargo_config("windows");
+        let windows = source_config("windows", "x86_64");
         assert!(windows.starts_with("# Written by `div new`"));
         assert!(windows.contains(&format!("SKIA_GN_ARGS = '{WINDOWS_GN_ARGS}'\n")));
         assert!(!windows.contains("CC = "));
-        let linux = cargo_config("linux");
+        let linux = source_config("linux", "x86_64");
         assert!(linux.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
         assert!(linux.contains("CC = 'clang'\nCXX = 'clang++'\n"));
         let macos = cargo_config("macos");

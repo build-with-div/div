@@ -34,6 +34,7 @@ if __package__ in (None, ""):
 
 from tools.licensing import check_dependency_licences  # noqa: E402
 from tools.licensing.common import SpdxError, parse_spdx  # noqa: E402
+from tools import native_target  # noqa: E402
 from tools.release import source_notices  # noqa: E402
 from tools.release.source_notices import SourceNotice, under_copyleft  # noqa: E402
 
@@ -43,10 +44,6 @@ DEPENDENCIES = ROOT / "licensing" / "dependencies.toml"
 SKIA_COPIES = "crates/div-cli/src/licences/skia/"
 # The rust-skia revision that SKIA_COPIES belongs to.
 SKIA_REVISION = "a31b86ba3b767344d39af3b8c30043003d8fc991"
-TARGETS = {
-    "windows": "x86_64-pc-windows-msvc",
-    "linux": "x86_64-unknown-linux-gnu",
-}
 RULE = "=" * 78
 
 # Skia's static libraries, without `lib`: what each is, where it comes from
@@ -265,14 +262,15 @@ def cargo(root: Path, *arguments: str) -> str:
     return done.stdout
 
 
-def linked_packages(root: Path, packages: list[str], system: str, offline: bool = False) -> set[tuple[str, str]]:
+def linked_packages(root: Path, packages: list[str], system: str, offline: bool = False,
+                    arch: str = "x86_64") -> set[tuple[str, str]]:
     """Name and version of each package linked into `packages` when one
     command builds them together with the feature `system`: Cargo joins the
     features that they ask for."""
     selected = [word for package in packages for word in ("--package", package)]
     network = ["--offline"] if offline else []
     common = ["tree", "--locked", *network, "--prefix", "none", "--format", "{p}",
-              "--target", TARGETS[system], "--features", system, *selected]
+              "--target", native_target.target(system, arch), "--features", system, *selected]
     linked = parse_tree(cargo(root, *common, "--edges", "normal"))
     built = parse_tree(cargo(root, *common, "--edges", "normal,build"))
     return linked | {package for package in built if package[0] in GENERATORS}
@@ -597,14 +595,15 @@ class Notices:
         return {(entry.name, entry.version) for entry in self.components}
 
 
-def collect(root: Path, packages: list[str], system: str, libraries: Path | None, offline: bool = False) -> Notices:
+def collect(root: Path, packages: list[str], system: str, libraries: Path | None, offline: bool = False,
+            arch: str = "x86_64") -> Notices:
     """The notices of `packages` built together for `system`. `libraries` is
     the folder with Skia's build, None before there is one."""
     decisions = load_decisions(root / "licensing" / DECISIONS.name)
     comments = load_comment_decisions(root / "licensing" / DECISIONS.name)
     open_rows = load_open_rows(root / "licensing" / DEPENDENCIES.name)
     problems = []
-    linked = linked_packages(root, packages, system, offline)
+    linked = linked_packages(root, packages, system, offline, arch)
     components = package_components(root, linked, offline)
     for entry in components:
         problems += settle(entry, decisions, root, comments)

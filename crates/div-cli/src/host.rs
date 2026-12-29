@@ -17,10 +17,10 @@ fn system_result(os: &str, arch: &str) -> CheckResult {
     match (os, arch) {
         ("windows", "x86_64") => Ok("Windows, 64-bit x86".into()),
         ("linux", "x86_64") => Ok("Linux, 64-bit x86".into()),
-        // Skia is compiled with `-msse3` (skia.rs), which clang refuses for
-        // any other processor.
+        ("windows", "aarch64") => Ok(crate::arm::WINDOWS.into()),
+        ("linux", "aarch64") => Ok(crate::arm::LINUX.into()),
         ("windows" | "linux", _) => Err(format!(
-            "Div needs a 64-bit x86 processor so far; this Rust compiles for {arch}, where Skia's build stops"
+            "Div needs x64 or ARM64. This Rust compiles for {arch}"
         )),
         ("macos", "aarch64") => Ok("macOS on Apple silicon".into()),
         ("macos", _) => Err(format!(
@@ -315,12 +315,18 @@ mod tests {
     fn systems_without_a_div_are_told_before_a_long_build() {
         assert!(system_result("windows", "x86_64").is_ok());
         assert!(system_result("linux", "x86_64").is_ok());
+        assert!(system_result("windows", "aarch64")
+            .unwrap()
+            .contains("aarch64-pc-windows-msvc"));
+        assert!(system_result("linux", "aarch64")
+            .unwrap()
+            .contains("aarch64-unknown-linux-gnu"));
         // What is missing there is a warning of its own (xcode.rs).
         assert!(system_result("macos", "aarch64").is_ok());
         for (os, arch, reason) in [
             ("macos", "x86_64", "Apple silicon only"),
-            ("linux", "aarch64", "compiles for aarch64"),
-            ("windows", "aarch64", "compiles for aarch64"),
+            ("linux", "arm", "compiles for arm"),
+            ("windows", "arm", "compiles for arm"),
             ("windows", "x86", "compiles for x86"),
             ("freebsd", "x86_64", "not on freebsd"),
         ] {

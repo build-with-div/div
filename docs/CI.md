@@ -252,9 +252,14 @@ The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 ## macOS
 
 `.github/workflows/macos.yml` is started by hand only and is no required check.
-On an Apple silicon runner it builds the framework and its tests, runs the tests,
-creates an app from the default template, tests it and draws its first frame, and
-draws the `hello` example. Three tests of `div-platform` are the check of the
+On Apple silicon it compiles test programs and examples separately. A broken
+example leaves the job red and the tests still run. If a test program fails
+to build, `tools/ci/ready_tests.py` runs the executables Cargo reported from
+that build in their package directories. The summary lists build errors.
+Documentation tests and the `window_costs` memory check run separately.
+The workflow also creates an app from the default template, tests it and
+draws its first frame, then draws the `hello` example.
+Three tests of `div-platform` are the check of the
 window runtime: `multi_window` and `wake` open small windows, and `clipboard`
 writes a line and puts the old text back. The run's summary lists the
 failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are

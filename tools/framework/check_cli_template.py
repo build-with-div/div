@@ -43,7 +43,11 @@ import tempfile
 import time
 from pathlib import Path
 
-import check_live_css
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools import native_target  # noqa: E402
+from tools.framework import check_live_css  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = REPO
@@ -67,8 +71,7 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> float:
 
 def host() -> tuple[str, str]:
     system = platform.system().lower()
-    machine = {"amd64": "x86_64"}.get(platform.machine().lower(), platform.machine().lower())
-    return system, machine
+    return system, native_target.native()
 
 
 def from_source(manifest: str) -> str:

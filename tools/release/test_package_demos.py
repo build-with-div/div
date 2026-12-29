@@ -58,7 +58,7 @@ def windows_program(*libraries: str, late: tuple[str, ...] = (), console: bool =
 
 
 def linux_program(*libraries: str, inside: bytes = b"") -> bytes:
-    return b"\x7fELF\x02\x01\x01\0\0" + b"\0".join(map(str.encode, libraries)) + b"\0GLIBC_2.9\0GLIBC_2.39\0" + inside
+    return b"\x7fELF\x02\x01\x01" + bytes(11) + struct.pack("<H", 62) + b"\0".join(map(str.encode, libraries)) + b"\0GLIBC_2.9\0GLIBC_2.39\0" + inside
 
 
 class Texts(unittest.TestCase):
@@ -675,7 +675,7 @@ class Packages(unittest.TestCase):
 
     def pack(self, system: str, output: str = "dist", leave_out: str | None = None, test_package: bool = False) -> Path:
         options = argparse.Namespace(
-            system=system, programs=self.programs(system, leave_out), skia_libraries=self.folder,
+            system=system, arch="x86_64", programs=self.programs(system, leave_out), skia_libraries=self.folder,
             output=self.folder / output, built_with=[], offline=True, commit=COMMIT, epoch=1_700_000_000,
             test_package=test_package)
         with mock.patch.object(demo_notices, "collect", return_value=self.notices), \

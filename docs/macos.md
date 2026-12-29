@@ -1,14 +1,16 @@
 # Div on macOS
 
-Div has not run on a Mac yet. This page says what there is, how to try it,
-and what is missing. Windows, menus and dialogs have
+This page says what works, how to try it and what is missing.
+Windows, menus and dialogs have
 [a page of their own](macos-windows.md). The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**Status, 28 December 2026:** the code for a Mac is written, with and without
-windows, and the compiler accepts it for `aarch64-apple-darwin`. It has not been linked or run
-on a Mac. Treat everything below as untested until the first green run of the
-[macOS workflow](CI.md#macos).
+On 29 December 2026 the [macOS workflow](CI.md#macos) built the framework
+on Apple silicon. An app from the default template passed its four tests
+and rendered a frame. The `hello` example wrote a PNG. A
+[build error in another example](progress/2026-12-29-arm.md#apple-silicon)
+stopped the framework tests before they ran. The window runtime remains
+untested.
 
 ## What is meant to work
 
@@ -55,7 +57,7 @@ cargo test -p div-text
 ```
 
 `div doctor` checks these tools, looks for libclang in the ones that
-`xcode-select` has chosen, and says that nobody has run Div on a Mac yet. A Rust
+`xcode-select` has chosen, and warns that windows are experimental. A Rust
 for Intel Macs is an error there. `div build`
 makes a folder with the program, its assets and the notices, not an `.app`, and
 warns that the app's icon is not used.
@@ -83,7 +85,7 @@ In tests, use the fonts that Div brings along, as on the other systems:
 
 ## What is missing
 
-- A run on a Mac, and packaging as an `.app`.
+- A full run of the framework tests on a Mac and packaging as an `.app`.
 - What [Windows on macOS](macos-windows.md#what-is-missing) lists.
 - Any comparison with Chrome on macOS. Div's reference is Chrome 147, and Chrome
   draws text differently on each system. Until Chrome on macOS is recorded, a
