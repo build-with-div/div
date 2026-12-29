@@ -6,8 +6,8 @@ description: How Div draws your views, and how it is checked against a browser.
 Div has its own layout and paint engine, written in Rust and drawing
 with Skia. It follows the same CSS rules a browser does, so that a view
 styled with CSS looks the way it would on the web, without a browser in the
-app. The processor does the drawing; OpenGL only puts the finished picture on the
-screen. Where it does not yet, the differences are listed below.
+app. Where it does not yet, the differences are listed below. The processor does
+the drawing; OpenGL only puts the finished picture on the screen.
 
 ## How it is checked
 
