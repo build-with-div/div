@@ -182,19 +182,8 @@ fn application_view() -> ViewNode {
         account.set(format!("Account created. {}", summary(data)));
         Ok(())
     });
-    // The answer stands above the form, and the button that asks for it below.
     let answer = create_node_ref();
-    create_effect(move || {
-        if account.with(String::is_empty) {
-            return;
-        }
-        if let Some(answer) = answer.get() {
-            answer
-                .scroll_into_view(Default::default())
-                .expect("show the answer");
-        }
-    });
-    view! {
+    let page = view! {
         <main
             style:display="flex"
             style:justify-content="center"
@@ -226,7 +215,20 @@ fn application_view() -> ViewNode {
                 </Card>
             </div>
         </main>
-    }
+    };
+    // The answer stands above the form, and the button that asks for it below.
+    // This comes after the view, which shows the answer first.
+    create_effect(move || {
+        if account.with(String::is_empty) {
+            return;
+        }
+        if let Some(answer) = answer.get() {
+            answer
+                .scroll_into_view(Default::default())
+                .expect("show the answer");
+        }
+    });
+    page
 }
 
 #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
@@ -344,7 +346,16 @@ mod tests {
         assert_eq!(account(), "", "the server refuses the address");
 
         type_in(&document, "email", "ada@example.com");
+        // In a low window the button and the answer do not show together.
+        document
+            .set_viewport(ViewportMetrics::from_logical_size(560.0, 500.0, 1.0).unwrap())
+            .unwrap();
+        document.update_all().unwrap();
+        send.scroll_into_view(Default::default()).unwrap();
         click(&document, &send);
+        document.update_all().unwrap();
+        let top = by("id", "account").bounding_rect().unwrap().unwrap().y;
+        assert!((0.0..500.0).contains(&top), "the answer is at {top}");
         assert_eq!(
             account(),
             "Account created. name: Ada, email: ada@example.com, country: fr, \
