@@ -91,22 +91,7 @@ fn text_stands_beside_or_under_an_inside_marker_as_in_chromium() {
             wrong.push((name.clone(), text));
         }
     }
-    // The words before a break, whose space hangs.
-    let wider = "a word at a line's end is 1/64 of a pixel wider";
-    let gaps = [
-        "balance",
-        "justify",
-        "min-words",
-        "second-word",
-        "two-long-words",
-    ]
-    .map(|name| (name, wider));
-    let gaps = if cfg!(target_os = "linux") {
-        &gaps[..]
-    } else {
-        &[]
-    };
-    finish(wrong, gaps);
+    finish(wrong, &[]);
 }
 
 /// Compare the rows of the red line, or its columns in vertical text.
@@ -204,18 +189,6 @@ fn vertical_text_has_its_line_where_chromium_puts_it() {
     compare_underlines("vertical", "vertical_cases", 1.0, &[]);
 }
 
-/// Whether two rectangles are equal but for the right edge, and that by at most
-/// a sixty-fourth of a pixel.
-fn is_a_64th(div: &Value, chromium: &Value) -> bool {
-    let sides = |rect: &Value| -> Vec<i64> {
-        (rect.as_array().unwrap().iter())
-            .map(|side| side.as_i64().unwrap())
-            .collect()
-    };
-    let (div, chromium) = (sides(div), sides(chromium));
-    div.len() == 4 && (0..4).all(|side| div[side].abs_diff(chromium[side]) <= u64::from(side == 2))
-}
-
 #[test]
 fn boxes_stand_where_chromium_puts_them() {
     let oracle = oracle();
@@ -242,8 +215,6 @@ fn boxes_stand_where_chromium_puts_them() {
         let expected = chromium["rects"].as_array().unwrap();
         assert_eq!(nodes.len(), expected.len() + 1, "{name}");
         let mut found = Vec::new();
-        // Whether nothing differs but right edges by a sixty-fourth.
-        let mut only_a_64th = true;
         for (node, expected) in nodes[1..].iter().zip(expected) {
             assert_eq!(expected[0], json!(node.tag), "{name}");
             let rects: Vec<_> = (node.element.client_rects().unwrap().iter())
@@ -254,9 +225,6 @@ fn boxes_stand_where_chromium_puts_them() {
                 .map(|rect| part(&units(rect)))
                 .collect();
             if rects != chromium {
-                only_a_64th &= rects.len() == chromium.len()
-                    && (rects.iter().zip(&chromium))
-                        .all(|(div, chromium)| is_a_64th(div, chromium));
                 found.push(format!(
                     "{} in sixty-fourths: Chromium {}, Div {}",
                     node.tag,
@@ -272,18 +240,16 @@ fn boxes_stand_where_chromium_puts_them() {
             false => [left + 1, top, right - 1, bottom],
         });
         if part(&json!(red)) != part(&chromium["red"]) && !markup.contains("<summary>") {
-            only_a_64th = false;
             found.push(format!("red: Chromium {}, Div {red:?}", chromium["red"]));
         }
         if !found.is_empty() {
-            let kind = if only_a_64th { "64th " } else { "" };
             let text = format!("\n    {}", found.join("\n    "));
-            wrong.push((format!("{kind}{name}"), text));
+            wrong.push((name.clone(), text));
         }
     }
     let float = "Chromium puts a float beside the line that an inside marker has alone";
     let place = "a box out of the flow counts the line of an item without its marker";
-    let mut gaps = vec![
+    let gaps = [
         ("in-float-after", float),
         ("in-float-only", float),
         ("in-float-p", float),
@@ -325,9 +291,5 @@ fn boxes_stand_where_chromium_puts_them() {
             "a smaller text in vertical text has its own line in Chromium",
         ),
     ];
-    if cfg!(target_os = "linux") {
-        let edge = "a word at a line's end is a sixty-fourth wider, or narrower by a float";
-        gaps.push(("64th ", edge));
-    }
     finish(wrong, &gaps);
 }

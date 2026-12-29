@@ -1076,7 +1076,12 @@ impl SheetParser<'_> {
                 in_scope: false,
                 ..scope.clone()
             };
-            self.group(block, &inner, Some(&selectors));
+            if parent.is_some() {
+                self.group(block, &inner, Some(&selectors));
+            } else {
+                // In no other rule, it is no level of nesting.
+                self.style_block(block, &selectors, &inner);
+            }
         }
     }
 
