@@ -171,8 +171,9 @@ original working set. The board still spends 9.347 ms recording and
 
 All 930 PNG pairs, 930 client rectangle file pairs and the 238,935,875
 bytes of computed styles matched across the two builds. No demos changed.
-Windows release passed 62 engine tests and 89 integration tests. The
-caret reveal test runs on Linux only. Full suites, census and coverage
+Windows release passed 62 engine tests and 89 integration tests. Linux
+debug at `81c387ca3` passed 62 and 90, including the caret reveal test.
+The Linux commands omit `--release`. Full suites, census and coverage
 were not run.
 
 ```sh
@@ -190,8 +191,90 @@ cargo test --locked --release --no-fail-fast -p div-engine -p divui \
   --test intersection_observer --test touch_and_caret_oracle
 ```
 
+## Recording in-flow children
+
+Recording took 9.347 ms of the board's 15.823 ms elapsed per frame
+at `81c387ca3`. To locate repeated work, I counted function entries in
+one separate run on each build, resetting the counters per recording.
+Each of the 121 board recordings had the same counts. The list column
+shows the most frequent case, 794 recordings on each build.
+
+| Visits per recording | Board before | Board after | List before | List after |
+| --- | ---: | ---: | ---: | ---: |
+| Tracked fragments | 4,004 | 4,004 | 545 | 545 |
+| Negative z descendants | 4,003 | 0 | 506 | 2 |
+| Positioned descendants | 11,003 | 0 | 614 | 2 |
+| Source projection transforms | 21,006 | 0 | 1,122 | 6 |
+| Negative flex descendants | 3,000 | 0 | 612 | 0 |
+| Text glyph calls | 1,000 | 1,000 | 144 | 144 |
+| Groups painted directly in order | 0 | 3,001 | 0 | 360 |
+
+`crates/div-paint/src/in_flow.rs` checks the current fragments and
+styles before searching for stacking entries. The check stops at
+12 levels to bound repeated visits in deep trees. It replaces the four
+searches when every descendant is an ordinary box or text fragment
+with static position, automatic z-index, full opacity and no authored
+projection. Nothing is cached between recordings.
+
+Shallow flex and grid containers with many such items benefit most.
+When children need no separate paint phases the recorder visits them
+in order. It still tracks every painted fragment. Block decorations,
+table backgrounds, column spanners, fragmented flex ordering and
+forced-color text backplates retain their separate handling. Layered
+and deeply nested pages can pay for a partial check and still need the
+original searches.
+
+### Measurements
+
+The same five-process release test without the temporary counters.
+Times are milliseconds. Board recording fell by 17% and list recording
+by 11%. Unchanged layout code also ran a little faster in the second
+series, so some of the difference can come from machine load.
+
+| Case | Before | With the in-flow check |
+| --- | ---: | ---: |
+| Board, CPU | 15.625 [15.625, 18.880] | 13.672 [13.021, 15.625] |
+| Board recording, elapsed | 9.347 [9.071, 11.818] | 7.759 [7.027, 9.321] |
+| Board layout, elapsed | 5.909 [5.691, 6.945] | 5.610 [5.328, 6.790] |
+| List, CPU | 1.451 [1.339, 1.674] | 1.228 [1.116, 1.339] |
+| List recording, elapsed | 1.178 [1.154, 1.414] | 1.052 [1.004, 1.103] |
+| Page step, CPU | 0.977 [0.977, 1.465] | 0.977 [0.977, 1.465] |
+| Page first bitmap, elapsed | 481.698 [460.629, 537.284] | 439.809 [422.200, 495.181] |
+| Page working set, MB | 158.9 [158.5, 159.1] | 158.9 [158.6, 159.2] |
+| Typing, CPU | 0.234 [0.234, 0.234] | 0.234 [0.156, 0.234] |
+| Empty callback, elapsed | 0.000 [0, 0.001] | 0.000 [0, 0.001] |
+
+Board updates still perform layout and record every frame. Meeting
+4 ms will require work on both phases. A reusable paint record would
+need to associate a stable subtree with all its paint inputs, including
+the parent phase, transforms and clipping. It must revalidate placement
+after layout and invalidate both the old and new ink bounds on a move.
+
+### Verification of recording order
+
+The 930 PNGs, 930 client rectangle files and 238,935,875 bytes of
+computed styles matched byte for byte. Windows release passed 42 unit
+tests and 120 integration tests, with two Linux-only forced color
+tests ignored. The damage target had no cases without the platform
+feature. Its one test passed with that feature enabled. No demos
+changed. Full suites, census and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-paint --lib in_flow:: -- \
+  stacking fragmented_ outline prepaint negative_flex positioned_ opacity_
+cargo test --locked --release --no-fail-fast -p div-paint -p divui \
+  --features divui/testing --test stacking_ownership --test grid_z_order_tests \
+  --test paint_program_replay --test sp11_decoration_phase_tests \
+  --test sp12_overflow_clip_tests --test sp13r_multicol_paint_tests \
+  --test item_paint_order_oracle --test forced_colors_oracle \
+  --test scrolled_frames --test paint_only_changes --test present_damage \
+  --test top_layer_paint --test source_layer_program --test text_paint_tests
+cargo test --locked --release -p divui --features windows,testing --test present_damage
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
 fixtures and uses the workspace's existing Windows bindings for timing
-and memory.
+and memory. The painting change follows the phase ordering in CSS 2.2
+Appendix E and the existing Div stacking and decoration rules.

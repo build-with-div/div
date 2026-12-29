@@ -53,6 +53,8 @@ use skia_safe::{
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+#[path = "in_flow.rs"]
+mod in_flow;
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
 
@@ -2446,7 +2448,8 @@ fn paint_fragment_contents(
     // group or clip. Otherwise the scoped child paint handles that phase.
     let _negative_flex_children = (style.visibility == Visibility::Visible
         && style.display.is_flex()
-        && !keeps_stacking_descendants(fragment, doc))
+        && !keeps_stacking_descendants(fragment, doc)
+        && !in_flow::ordinary(&fragment.children, doc))
     .then(|| paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset));
 
     // Table part visibility does not suppress its background inside an
@@ -7778,6 +7781,14 @@ fn paint_children_with_stacking_order(
         .or(source_parent_display);
     let parent_is_flex = parent_display.is_some_and(Display::is_flex);
     let parent_is_grid = parent_display.is_some_and(Display::is_grid);
+    let item_flow = parent_is_flex || parent_is_grid;
+    let ordinary = in_flow::ordinary(children, doc);
+    if ordinary
+        && !fragmented_flex_items
+        && in_flow::paint_in_sequence(canvas, children, doc, offset, table_owner, item_flow)
+    {
+        return;
+    }
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7839,9 +7850,8 @@ fn paint_children_with_stacking_order(
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
     let direct = non_negative_z.len();
-    let item_flow = parent_is_flex || parent_is_grid;
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
-    if is_stacking_context || collects || item_flow {
+    if !ordinary && (is_stacking_context || collects || item_flow) {
         for &idx in &in_flow {
             let child = &children[idx];
             if (is_stacking_context || collects)
@@ -7920,7 +7930,7 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
+    if let Some(owner) = table_owner.filter(|owner| !ordinary && owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
                 &children[index],
