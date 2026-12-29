@@ -4,6 +4,10 @@ use crate::{PlatformApplication, PlatformEvent};
 
 impl ImeState {
     pub(super) fn deliver(&mut self, ime: Ime, app: &mut dyn PlatformApplication) -> bool {
+        #[cfg(any(test, target_os = "linux", target_os = "windows"))]
+        if self.defer_xim_clear(&ime) {
+            return false;
+        }
         let cursor = match &ime {
             Ime::Preedit(_, cursor) => *cursor,
             _ => None,

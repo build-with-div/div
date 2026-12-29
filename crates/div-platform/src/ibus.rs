@@ -1,6 +1,5 @@
-//! X11 IBus clients. XIM can lose the end of a cancelled preview and
-//! deliver further conversions as plain text. Keep the context's own
-//! preedit and commit signals when its D-Bus service is available.
+//! IBus through the desktop portal. XIM can lose the end of a cancelled
+//! preview and deliver further conversions as plain text.
 use super::{ibus_events, Ime};
 use zbus::zvariant::{OwnedValue, Value};
 use zbus::Message;

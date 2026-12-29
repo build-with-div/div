@@ -35,7 +35,14 @@ fn edit(peer: &Peer, name: &str, text: &str) {
 fn pair(
     script: impl FnOnce(&Peer, &mut MessageIterator) + Send + 'static,
 ) -> (Client, mpsc::Receiver<()>) {
+    wire_pair(move |peer, calls, _| script(peer, calls))
+}
+
+fn wire_pair(
+    script: impl FnOnce(&Peer, &mut MessageIterator, UnixStream) + Send + 'static,
+) -> (Client, mpsc::Receiver<()>) {
     let (a, b) = UnixStream::pair().unwrap();
+    let wire = b.try_clone().unwrap();
     let (ready, wait) = async_channel::bounded(1);
     let (done, closed) = mpsc::channel();
     std::thread::spawn(move || {
@@ -48,6 +55,11 @@ fn pair(
         let mut calls = MessageIterator::from(&peer);
         ready.try_send(()).unwrap();
         let create = next(&mut calls, "CreateInputContext");
+        assert_eq!(create.header().destination().unwrap().as_str(), PORTAL);
+        assert_eq!(
+            create.header().interface().unwrap().as_str(),
+            "org.freedesktop.IBus.Portal"
+        );
         let reply = Message::method_return(&create.header())
             .unwrap()
             .sender(OWNER)
@@ -57,9 +69,13 @@ fn pair(
         peer.send(&reply).unwrap();
         for method in ["SetCapabilities", "FocusIn"] {
             let call = next(&mut calls, method);
+            assert_eq!(call.header().interface().unwrap().as_str(), CONTEXT);
+            if method == "SetCapabilities" {
+                assert_eq!(call.body().deserialize::<u32>().unwrap(), 9);
+            }
             peer.reply(&call.header(), &()).unwrap();
         }
-        script(&peer, &mut calls);
+        script(&peer, &mut calls, wire);
         assert!(
             !matches!(calls.next(), Some(Ok(_))),
             "unexpected request after retirement"
@@ -67,14 +83,19 @@ fn pair(
         done.send(()).unwrap();
     });
     let client = Client::spawn(Weak::new(), async move {
-        let conn = Builder::unix_stream(a).p2p().build().await.ok()?;
+        let conn = Builder::unix_stream(a)
+            .internal_executor(false)
+            .p2p()
+            .build()
+            .await
+            .ok()?;
         wait.recv().await.ok()?;
-        Bus::create(conn, SERVICE, SERVICE, "pair").await
+        Some(conn)
     })
     .unwrap();
     assert!(matches!(
         client.updates.recv_timeout(OPEN),
-        Ok(Update::Ready("pair"))
+        Ok(Update::Ready("portal"))
     ));
     client.focus().unwrap();
     (client, closed)
@@ -180,7 +201,7 @@ fn ibus_closing_while_opening_cancels_the_worker() {
     let (guard, stopped) = mpsc::channel::<()>();
     let client = Client::spawn(Weak::new(), async move {
         let _hold = guard;
-        std::future::pending::<Option<Bus>>().await
+        std::future::pending::<Option<Connection>>().await
     })
     .unwrap();
     assert!(matches!(client.poll(), Ok(None)));
@@ -189,4 +210,44 @@ fn ibus_closing_while_opening_cancels_the_worker() {
         stopped.recv_timeout(Duration::from_secs(2)),
         Err(mpsc::RecvTimeoutError::Disconnected)
     );
+}
+
+#[test]
+fn ibus_non_unique_sender_retires_the_context_before_a_key_reply() {
+    use std::io::Write;
+    let (client, closed) = wire_pair(|_, calls, mut wire| {
+        let key = next(calls, "ProcessKeyEvent");
+        let msg = Message::signal(PATH, CONTEXT, "HidePreeditText")
+            .unwrap()
+            .sender(OWNER)
+            .unwrap()
+            .build(&())
+            .unwrap();
+        let mut bytes = msg.data().bytes().to_vec();
+        let pos = bytes
+            .windows(OWNER.len())
+            .position(|s| s == OWNER.as_bytes())
+            .unwrap();
+        bytes[pos..pos + OWNER.len()].copy_from_slice(b"a.bus");
+        // Include a successful reply. Merely ignoring the foreign frame
+        // would now swallow the key instead of taking the fallback.
+        let answer = Message::method_return(&key.header())
+            .unwrap()
+            .build(&true)
+            .unwrap();
+        bytes.extend_from_slice(answer.data().bytes());
+        wire.write_all(&bytes).unwrap();
+    });
+    let mut client = Some(client);
+    assert_eq!(
+        unconsumed("a", |_| Client::key(
+            &mut client,
+            (97, 38, 0),
+            super::super::LIMIT
+        )
+        .is_some_and(|(_, consumed)| consumed)),
+        Some("a")
+    );
+    assert!(client.is_none());
+    closed.recv_timeout(OPEN).unwrap();
 }

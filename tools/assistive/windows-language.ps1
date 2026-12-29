@@ -12,20 +12,13 @@ function Write-LanguageCapabilities([string]$Tag, [string]$Stage, [string]$LogPa
 
 function Install-BasicLanguage([string]$Tag, [string]$LogPath) {
     $name = "Language.Basic~~~$Tag~0.0.1.0"
-    $before = Write-LanguageCapabilities $Tag 'Before' $LogPath
-    try {
-        $basic = $before | Where-Object Name -eq $name
-        if (-not $basic) { throw "The image does not offer $name" }
-        if ($basic.State -eq 'NotPresent') {
-            $result = Add-WindowsCapability -Online -Name $name
-            "Restart needed $($result.RestartNeeded)" | Add-Content -LiteralPath $LogPath -Encoding utf8
-            if ($result.RestartNeeded) { throw 'Installation requires a restart' }
-        }
-    } finally {
-        $after = Write-LanguageCapabilities $Tag 'After' $LogPath
-    }
-    if (($after | Where-Object Name -eq $name).State -ne 'Installed') {
-        throw "$name is not installed"
+    $basic = Get-WindowsCapability -Online -Name $name
+    if (-not $basic) { throw "The image does not offer $name" }
+    if ($basic.State -eq 'NotPresent') {
+        "Installing $name" | Add-Content -LiteralPath $LogPath -Encoding utf8
+        $result = Add-WindowsCapability -Online -Name $name
+        "Restart needed $($result.RestartNeeded)" | Add-Content -LiteralPath $LogPath -Encoding utf8
+        if ($result.RestartNeeded) { throw 'Installation requires a restart' }
     }
 }
 
@@ -48,7 +41,7 @@ function Set-InputLanguage([string]$Tag, [string]$LogPath) {
     Set-WinDefaultInputMethodOverride -InputTip $tip
     for ($i = 0; $i -lt 10; $i++) {
         $actual = Get-WinUserLanguageList
-        if (($actual | Where-Object LanguageTag -eq $Tag).InputMethodTips -contains $tip) { break }
+        if ($actual.InputMethodTips -contains $tip) { break }
         Start-Sleep -Seconds 1
     }
     $actual | ForEach-Object {

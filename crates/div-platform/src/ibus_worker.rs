@@ -1,6 +1,5 @@
 //! One private connection per focused editor. A worker owns all I/O,
 //! including authentication, cursor movement and closing the connection.
-use super::super::ibus_address;
 use super::{Batch, CONTEXT};
 use async_channel::{Receiver, Sender};
 use futures_lite::{future, StreamExt};
@@ -13,10 +12,8 @@ use zbus::{connection::Builder, Connection, Message, MessageStream};
 type Spot = (i32, i32, i32, i32);
 type Key = (u32, u32, u32);
 const OPEN: Duration = Duration::from_secs(5);
-// An old address can still accept the socket but stall on authentication.
-// Reserve time for D-Bus activation even if both direct routes are stale.
-const DIRECT: Duration = Duration::from_secs(2);
-const SERVICE: &str = "org.freedesktop.IBus";
+#[path = "ibus_portal.rs"]
+mod portal;
 const PORTAL: &str = "org.freedesktop.portal.IBus";
 const ROOT: &str = "/org/freedesktop/IBus";
 
@@ -43,12 +40,19 @@ pub(super) struct Client {
 
 impl Client {
     pub fn start(window: Weak<Window>) -> Option<Self> {
-        Self::spawn(window, open())
+        Self::spawn(window, async {
+            Builder::session()
+                .ok()?
+                .internal_executor(false)
+                .build()
+                .await
+                .ok()
+        })
     }
 
     fn spawn(
         window: Weak<Window>,
-        connect: impl std::future::Future<Output = Option<Bus>> + Send + 'static,
+        connect: impl std::future::Future<Output = Option<Connection>> + Send + 'static,
     ) -> Option<Self> {
         let (requests, rx) = async_channel::unbounded();
         let (tx, updates) = mpsc::channel();
@@ -56,17 +60,7 @@ impl Client {
         std::thread::Builder::new()
             .name("Div input context".into())
             .spawn(move || {
-                let work = async {
-                    if let Some(mut bus) = limited(OPEN + DIRECT * 2, connect).await {
-                        bus.run(rx, &tx, &window).await;
-                    }
-                };
-                async_io::block_on(future::or(
-                    async {
-                        let _ = cancel.recv().await;
-                    },
-                    work,
-                ));
+                portal::serve(connect, cancel, rx, &tx, &window);
                 drop(tx);
                 wake(&window);
             })
@@ -150,77 +144,19 @@ struct Bus {
     stream: MessageStream,
     path: OwnedObjectPath,
     sender: String,
-    destination: &'static str,
-    route: &'static str,
-}
-
-async fn direct(address: &str, route: &'static str) -> Option<Bus> {
-    limited(DIRECT, async {
-        let connection = Builder::address(address).ok()?.build().await.ok()?;
-        Bus::create(connection, SERVICE, SERVICE, route).await
-    })
-    .await
-}
-
-async fn open() -> Option<Bus> {
-    if let Ok(address) = std::env::var("IBUS_ADDRESS") {
-        if !address.is_empty() {
-            if let Some(bus) = direct(&address, "environment").await {
-                return Some(bus);
-            }
-        }
-    }
-    let session = Connection::session().await.ok()?;
-    let machine = session
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus.Peer"),
-            "GetMachineId",
-            &(),
-        )
-        .await
-        .ok()
-        .and_then(|reply| reply.body().deserialize::<String>().ok());
-    if let Some(address) = machine.as_deref().and_then(ibus_address::desktop) {
-        if let Some(bus) = direct(&address, "display-file").await {
-            return Some(bus);
-        }
-    }
-    limited(
-        OPEN,
-        Bus::create(session, PORTAL, "org.freedesktop.IBus.Portal", "portal"),
-    )
-    .await
 }
 
 impl Bus {
-    async fn create(
-        connection: Connection,
-        destination: &'static str,
-        interface: &str,
-        route: &'static str,
-    ) -> Option<Self> {
-        let reply = connection
-            .call_method(
-                Some(destination),
-                ROOT,
-                Some(interface),
-                "CreateInputContext",
-                &("Div",),
-            )
-            .await
-            .ok()?;
+    async fn create(connection: Connection) -> Option<Self> {
+        let mut stream = MessageStream::from(&connection);
+        let reply = portal::create_context(&connection, &mut stream).await?;
         let path: OwnedObjectPath = reply.body().deserialize().ok()?;
         let sender = reply.header().sender()?.as_str().to_owned();
-        let stream = MessageStream::from(&connection);
         let mut bus = Self {
             connection,
             stream,
             path,
             sender,
-            destination,
-            route,
         };
         // PREEDIT_TEXT | FOCUS. The engine draws its own candidate list.
         let call = bus.call("SetCapabilities")?.build(&(9u32,)).ok()?;
@@ -233,7 +169,7 @@ impl Bus {
             .ok()?
             .interface(CONTEXT)
             .ok()?
-            .destination(self.destination)
+            .destination(PORTAL)
             .ok()?;
         match self.connection.unique_name() {
             Some(sender) => call.sender(sender.as_str()).ok(),
@@ -259,7 +195,7 @@ impl Bus {
         self.connection.send(&call).await.ok()?;
         let mut batch = Batch::default();
         loop {
-            let msg = self.stream.next().await?.ok()?;
+            let msg = portal::receive(&mut self.stream).await?;
             if msg.header().reply_serial() == Some(serial) {
                 return (msg.message_type() == zbus::message::Type::MethodReturn)
                     .then_some((batch, msg));
@@ -274,7 +210,7 @@ impl Bus {
         tx: &mpsc::Sender<Update>,
         window: &Weak<Window>,
     ) -> Option<()> {
-        tx.send(Update::Ready(self.route)).ok()?;
+        tx.send(Update::Ready("portal")).ok()?;
         wake(window);
         enum Next {
             Request(Request),
@@ -282,7 +218,7 @@ impl Bus {
         }
         loop {
             let next = future::or(async { rx.recv().await.ok().map(Next::Request) }, async {
-                self.stream.next().await?.ok().map(Next::Signal)
+                portal::receive(&mut self.stream).await.map(Next::Signal)
             })
             .await?;
             let batch = match next {

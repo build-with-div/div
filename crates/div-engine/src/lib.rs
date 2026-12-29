@@ -49,6 +49,7 @@ mod image;
 mod image_fallback;
 mod image_playback;
 mod initial_color;
+mod reported_invalid;
 mod static_text_runs;
 mod subtree_walk;
 pub use announcements::AriaNotifyPriority;

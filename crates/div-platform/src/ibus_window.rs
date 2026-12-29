@@ -1,4 +1,4 @@
-//! Winit owns input until this editor's private IBus worker is ready.
+//! Winit owns input until this editor's IBus portal context is ready.
 use super::super::{ibus_focus, window_recovery, WindowState};
 use super::{
     keysym,

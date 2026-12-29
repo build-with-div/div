@@ -853,6 +853,8 @@ impl NativeClipboard {
 
 #[derive(Default)]
 struct ImeState {
+    #[cfg(any(test, target_os = "linux", target_os = "windows"))]
+    pending_clear: bool,
     enabled: bool,
     focused: bool,
     composing: bool,
@@ -861,9 +863,6 @@ struct ImeState {
 #[cfg(target_os = "linux")]
 #[path = "ibus.rs"]
 mod ibus;
-#[cfg(any(test, target_os = "linux"))]
-#[path = "ibus_address.rs"]
-mod ibus_address;
 #[path = "ibus_events.rs"]
 mod ibus_events;
 #[cfg(any(test, target_os = "linux"))]
@@ -871,6 +870,12 @@ mod ibus_events;
 mod ibus_focus;
 #[path = "preedit.rs"]
 mod preedit;
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
+#[path = "xim_clear.rs"]
+mod xim_clear;
+#[cfg(test)]
+#[path = "xim_tests.rs"]
+mod xim_tests;
 
 impl ImeState {
     /// The application ends a composition itself when its window loses the
@@ -1593,6 +1598,10 @@ impl WindowState {
     }
 
     fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        if event.state == ElementState::Pressed {
+            self.finish_xim_clear();
+        }
         #[cfg(target_os = "linux")]
         let Some(event) = ibus_focus::unconsumed(event, |key| self.ibus_key(key)) else {
             return Ok(());
@@ -2494,6 +2503,8 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             return;
         }
         for window in &mut self.windows {
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            window.finish_xim_clear();
             #[cfg(target_os = "linux")]
             window.ibus_pending();
             pending |= window_recovery::call(

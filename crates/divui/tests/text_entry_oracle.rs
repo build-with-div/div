@@ -24,15 +24,7 @@ const GAPS: &[(&str, &str)] = &[
         "compose_lines_text",
         "a preview with a line break reports each line as an `input` of its own",
     ),
-    (
-        "max_compose_cancel_text",
-        "`beforeinput` of an emptied preview comes after the preview is gone",
-    ),
-    ("max_compose_cancel_textarea", "as max_compose_cancel_text"),
-    (
-        "undo_compose_cancel",
-        "as max_compose_cancel_text, and undo selects one character less",
-    ),
+    ("undo_compose_cancel", "undo selects one character less"),
     (
         "commit_blur_in_compositionupdate",
         "`change` of a field blurred in a commit's `compositionupdate` comes before `beforeinput`",
