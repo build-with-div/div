@@ -1268,7 +1268,12 @@ fn paint_v3_matches_chromium_147() {
 
 #[test]
 fn paint_v4_matches_chromium_147() {
-    check("svg-paint-v4", KNOWN_GAPS_V4);
+    let patterns = if cfg!(target_arch = "aarch64") {
+        include_str!("../../../tests/fidelity/fixtures/svg-paint-v4/arm64-patterns.txt")
+    } else {
+        ""
+    };
+    check("svg-paint-v4", &format!("{KNOWN_GAPS_V4}\n{patterns}"));
 }
 
 #[test]

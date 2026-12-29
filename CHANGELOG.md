@@ -210,6 +210,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   message box. Apps started in a terminal keep printing there.
 - The eleven Windows demos have the Div icon. File properties show the
   demo name, its version and “Div contributors” as the company.
+- [Experimental ARM64 builds](docs/progress/2026-12-29-arm.md) on Windows and Linux use native compiler settings and build Skia from source. The demo packer recognizes ARM64 programs. Release downloads remain x64.
 - The Linux demo packer strips symbols from copies of the programs.
   The build folder keeps the original binaries.
 - `DIV_RENDER_PNG` lets finite startup animations finish, up to three

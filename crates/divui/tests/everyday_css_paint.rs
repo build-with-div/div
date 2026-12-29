@@ -12,6 +12,8 @@
 
 #[path = "../../div-canvas/tests/support/cpu_class.rs"]
 mod cpu_class;
+#[path = "support/paint_cpu.rs"]
+mod paint_cpu;
 
 use std::collections::BTreeMap;
 
@@ -108,10 +110,21 @@ fn everyday_effects_draw_what_chromium_draws() {
     let cases = read(&root.join("cases.json"));
     let gaps = read(&root.join("div-gaps.json"));
     let classes = cpu_class::classes(&read(CPU_CLASSES.as_ref()));
-    let class = cpu_class::class_for(&classes, cpu_class::rcpps::fingerprint()).unwrap();
+    let (class, missing) = if cfg!(target_arch = "aarch64") {
+        ("aarch64", paint_cpu::unrecorded(&gaps))
+    } else {
+        (
+            cpu_class::class_for(&classes, cpu_class::rcpps::fingerprint()).unwrap(),
+            Default::default(),
+        )
+    };
     let keep = std::env::var_os("DIV_KEEP_FRAMES").map(std::path::PathBuf::from);
     let mut found = BTreeMap::new();
     for (name, tree) in cases.as_object().unwrap() {
+        if missing.contains(name.as_str()) {
+            eprintln!("{name}: no ARM64 recording for this RCPPS-dependent picture");
+            continue;
+        }
         let ours = frame(tree);
         let theirs = decode(&root.join("chromium-linux").join(format!("{name}.png")));
         let (mut count, mut largest) = (0u64, 0u8);
@@ -128,7 +141,9 @@ fn everyday_effects_draw_what_chromium_draws() {
             encode(&keep.join(format!("{name}.png")), &ours);
         }
     }
-    assert_eq!(found, listed(&gaps, class), "on a CPU of the class {class}");
+    let mut expected = listed(&gaps, class);
+    expected.retain(|name, _| !missing.contains(name.as_str()));
+    assert_eq!(found, expected, "on a CPU of the class {class}");
 }
 
 /// The recordings are Intel's: only another class has numbers of its own, and

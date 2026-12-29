@@ -9,9 +9,11 @@
 //! the test writes Div's bitmap next to the expected one under
 //! `CARGO_TARGET_TMPDIR/canvas-filter-traces`.
 //!
-//! An unknown RCPPS fingerprint fails: no skip, no nearest class, no
-//! tolerance.
+//! There are no CPU-class-specific captures in this suite. On ARM64
+//! support/arm_raster.rs lists each difference against the x64 capture.
 
+#[path = "support/arm_raster.rs"]
+mod arm_raster;
 #[path = "support/cpu_class.rs"]
 mod cpu_class;
 
@@ -221,6 +223,7 @@ fn traces_match_chromium() {
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("canvas-filter-traces");
     let mut failures = Vec::new();
     let mut known = Vec::new();
+    let mut arm = arm_raster::expected(true, platform);
     let mut checked_canvases = 0;
     let mut checked_observations = 0;
     for path in &traces {
@@ -294,7 +297,11 @@ fn traces_match_chromium() {
                 (canvas.width, canvas.height),
                 "{name}.{id}: size"
             );
-            let gap = known_gap(platform, &key);
+            let gap = if cfg!(target_arch = "aarch64") {
+                None
+            } else {
+                known_gap(platform, &key)
+            };
             if rgba == canvas.rgba {
                 if gap.is_some() {
                     failures.push(format!(
@@ -325,6 +332,13 @@ fn traces_match_chromium() {
                     "{key}: {differing} of {} pixels differ (max channel delta {max})",
                     w * h
                 );
+                if cfg!(target_arch = "aarch64") {
+                    match arm.remove(key.as_str()) {
+                        Some(expected) if expected == (differing, max) => known.push(message),
+                        expected => failures.push(format!("{message}, ARM64 listed {expected:?}")),
+                    }
+                    continue;
+                }
                 match gap {
                     Some(why) => {
                         known.push(format!("{message}: known gap: {why}"));
@@ -334,6 +348,10 @@ fn traces_match_chromium() {
             }
         }
     }
+    assert!(
+        arm.is_empty(),
+        "missing or now exact ARM64 differences: {arm:?}"
+    );
     eprintln!(
         "{} traces, {checked_canvases} canvases, {checked_observations} observations checked against Chromium ({platform})",
         traces.len()

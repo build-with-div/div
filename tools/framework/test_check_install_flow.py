@@ -56,9 +56,11 @@ class GuideTest(unittest.TestCase):
         def lock(digest) -> str:
             return json.dumps({"archives": [{"target": "x86_64-unknown-linux-gnu", "sha256": digest}]})
 
-        self.assertTrue(flow.finished_skia(lock("0" * 64), "Linux"))
-        self.assertFalse(flow.finished_skia(lock(None), "Linux"))
-        self.assertFalse(flow.finished_skia(lock("0" * 64), "Windows"))
+        self.assertTrue(flow.finished_skia(lock("0" * 64), "Linux", "x86_64"))
+        self.assertFalse(flow.finished_skia(lock(None), "Linux", "x86_64"))
+        self.assertFalse(flow.finished_skia(lock("0" * 64), "Windows", "x86_64"))
+        self.assertFalse(flow.finished_skia(lock("0" * 64), "Linux", "aarch64"))
+        self.assertTrue(flow.finished_skia(lock("0" * 64).replace("x86_64", "aarch64"), "Linux", "aarch64"))
         flow.finished_skia(flow.LOCK.read_text(encoding="utf-8"), "Linux")
         self.assertTrue(flow.uses_finished_skia("[env]\nFORCE_SKIA_BINARIES_DOWNLOAD = '1'\n"))
         self.assertFalse(flow.uses_finished_skia("[env]\nFORCE_SKIA_BUILD = '1'\n"))

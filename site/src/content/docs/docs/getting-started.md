@@ -13,11 +13,14 @@ imports it as `div`.
 
 ## Before you start
 
-You need a PC with a 64-bit x86 processor and Windows or Linux. There is no
-version for macOS or for ARM processors yet. On it you need
-[Rust](https://rustup.rs) 1.85 or later, Git, C++ build tools and about 8 GB of
-free disk space. They have to be there before step 1; `div doctor` checks them
-after it. Installing, creating an app and its first build need the internet, for
+The release targets x64 Windows and Linux. Native ARM64 builds on both systems
+are experimental. On ARM64, build from a checkout with the ARM64 changes.
+There are no ready-made ARM64 demos or Skia archives. Allow 15 GB and install
+the tools under [Compiling Skia yourself](#compiling-skia-yourself).
+
+For either architecture, install [Rust](https://rustup.rs) 1.85 or later,
+Git and C++ build tools before step 1. Allow about 8 GB of disk space on x64.
+`div doctor` checks the tools after step 1. Installing, creating an app and its first build need the internet, for
 GitHub and crates.io.
 
 Div draws with the Skia graphics library, which is written in C++. Where a
@@ -33,6 +36,10 @@ Install these, then open a new terminal so that it finds them:
 - [Rust](https://rustup.rs) and [Git](https://git-scm.com).
 - The [Visual Studio C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
   with the workload "Desktop development with C++".
+
+For native ARM64, run `rustup default stable-aarch64-pc-windows-msvc`.
+Select the MSVC ARM64 build tools and Windows SDK in Visual Studio Installer
+and install ARM64 LLVM for clang-cl and libclang.dll.
 
 Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
@@ -52,6 +59,9 @@ sudo apt install git curl build-essential pkg-config \
   libxcursor1 libxi6
 ```
 
+For native ARM64, run `rustup default stable-aarch64-unknown-linux-gnu`.
+Use the distribution's native clang and clang++ to compile Skia.
+
 On Fedora, `div doctor` prints the `dnf` command for the libraries that are
 missing.
 
@@ -59,6 +69,12 @@ Div's windows on Linux are X11 windows. On a Wayland desktop they run through
 XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
+
+On ARM64, run `cargo install --locked --path crates/div-cli` from the
+checkout root, then run `div doctor`. When creating the app in step 2, add `--framework-path`
+followed by the absolute path to that checkout.
+
+On x64, install the release from its tag.
 
 ```sh
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli

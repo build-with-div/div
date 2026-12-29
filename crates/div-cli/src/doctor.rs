@@ -197,6 +197,9 @@ fn how_to_get_on(tool: &str, os: &str) -> &'static str {
         ("ninja", _) => {
             "run `sudo apt install ninja-build` (Fedora: `sudo dnf install ninja-build`); Skia builds with it"
         }
+        ("clang" | "libclang", "windows") if cfg!(target_arch = "aarch64") => {
+            "install ARM64 LLVM (clang-cl and libclang.dll) from https://github.com/llvm/llvm-project/releases"
+        }
         ("clang" | "libclang", "windows") => {
             "install LLVM from https://github.com/llvm/llvm-project/releases; Skia and its Rust bindings need it"
         }
@@ -237,7 +240,7 @@ fn rustc() -> std::result::Result<String, String> {
     let version = version_of(
         "rustc",
         &["--version"],
-        "install Rust from https://rustup.rs",
+        crate::arm::rust(std::env::consts::OS, std::env::consts::ARCH),
     )?;
     match parse_rust_version(&version) {
         Some(found) if found >= MIN_RUST => Ok(version),
@@ -311,7 +314,7 @@ fn has_libclang(directory: &Path, file: &str) -> bool {
 
 /// The MSVC C++ build tools, found through Visual Studio's installer.
 pub fn msvc() -> std::result::Result<String, String> {
-    let fix = "install the Visual Studio C++ build tools (Desktop development with C++)";
+    let (component, fix) = crate::arm::msvc(std::env::consts::ARCH);
     let vswhere =
         Path::new(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");
     let output = Command::new(vswhere)
@@ -320,7 +323,7 @@ pub fn msvc() -> std::result::Result<String, String> {
             "-products",
             "*",
             "-requires",
-            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            component,
             "-property",
             "installationPath",
         ])
@@ -353,13 +356,19 @@ mod tests {
     #[test]
     fn a_missing_tool_gets_the_command_of_the_getting_started_guide() {
         let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");
-        let (_, rest) = guide.split_once("### Windows").unwrap();
-        let (windows, linux) = rest.split_once("### Linux").unwrap();
-        let (linux, rest) = linux.split_once("## 1.").unwrap();
+        let (_, rest) = guide
+            .split_once("### Windows")
+            .expect("Windows prerequisites");
+        let (windows, linux) = rest.split_once("### Linux").expect("Linux prerequisites");
+        let (linux, _) = linux.split_once("## ").expect("end of prerequisites");
         // The tools that only compiling Skia needs have a section of their own.
-        let (_, rest) = rest.split_once("## Compiling Skia yourself").unwrap();
-        let (windows_skia, linux_skia) = rest.split_once("On Debian or Ubuntu").unwrap();
-        let (linux_skia, _) = linux_skia.split_once("\n## ").unwrap();
+        let (_, rest) = guide
+            .split_once("\n## Compiling Skia yourself")
+            .expect("the getting-started guide needs its Skia source-build section");
+        let (windows_skia, linux_skia) = rest
+            .split_once("On Debian or Ubuntu")
+            .expect("Linux Skia packages");
+        let (linux_skia, _) = linux_skia.split_once("\n## ").expect("end of Skia section");
         for (windows, linux, tool, on_windows, package) in [
             (windows, linux, "git", "https://git-scm.com", "git"),
             (

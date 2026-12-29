@@ -27370,6 +27370,10 @@ fn shade_3d_light(
 // Already derived in the style crate.
 
 #[cfg(test)]
+#[path = "border_samples.rs"]
+mod border_samples;
+
+#[cfg(test)]
 mod tests {
     #[allow(unused_imports)]
     use super::*;
@@ -29333,7 +29337,12 @@ mod tests {
                 [196, 196, 196, 255],
                 "top-right outer half diagonal",
             ),
-            (141, 8, [185, 185, 185, 255], "top-right half boundary"),
+            (
+                141,
+                8,
+                super::border_samples::GROOVE,
+                "top-right half boundary",
+            ),
             (
                 139,
                 10,
@@ -29392,7 +29401,7 @@ mod tests {
         let pixel_at = |x: usize, y: usize| &pixels[(y * 48 + x) * 4..][..4];
         for (x, y, expected, part) in [
             (30, 50, [0, 255, 0, 255], "light outer half"),
-            (31, 50, [0, 144, 0, 255], "half boundary"),
+            (31, 50, super::border_samples::RIDGE, "half boundary"),
             (32, 50, [0, 171, 0, 255], "dark inner half"),
         ] {
             assert_eq!(pixel_at(x, y), expected, "{part} at ({x}, {y})");
