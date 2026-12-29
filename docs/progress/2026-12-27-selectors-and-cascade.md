@@ -42,11 +42,11 @@ Linux: not run yet.
 
 ## Named gaps
 
-- `prefers-contrast`, `prefers-reduced-transparency`, `display-mode`, `device-width`, `device-height`, `device-aspect-ratio`, `-webkit-transform-3d` and `scan` are still unknown.
+- `display-mode`, `device-width`, `device-height`, `device-aspect-ratio`, `-webkit-transform-3d` and `scan` are still unknown.
 - `:user-valid` after a date or color popup follows HTML, not a recording. Typing and stepping in a date field are recorded.
 - In a sheet read at run time, an `@scope` rule with a limit that Div can't read yet, such as `:fullscreen`, is left out whole: without the limit it would reach too far.
 - `&` outside a style rule and `@scope` is an error, and `:scope` in Chrome.
-- `@import`, `@counter-style`, `@namespace`, `@page`, `@position-try`, `@view-transition`, `@font-feature-values`, `@font-palette-values`, `@function`, `:fullscreen` and `:target` are missing.
+- `@import`, `@namespace`, `@view-transition`, `@font-feature-values`, `@font-palette-values`, `@function`, `:fullscreen` and `:target` are missing.
 
 **Needs census:** yes. A page whose sheet has `@scope`, `@starting-style` or one of the new pseudo-classes or media features is drawn differently now. So is one that uses `:read-only` or `:read-write` in an editing host, or `:invalid` on a form that gets a control later. Others don't change.
 
