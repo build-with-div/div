@@ -240,6 +240,8 @@ mod tests {
             icon: None,
             id: None,
             title: None,
+            skia_from_source: false,
+            target_folder: "target".into(),
         };
         let metadata = json!({ "packages": [
             { "name": "app", "manifest_path": manifest, "dependencies": [
