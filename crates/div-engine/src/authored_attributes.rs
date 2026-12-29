@@ -10,12 +10,28 @@ use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole};
 
 impl Engine {
-    /// Whether the author gave this control no `value` attribute, so that the
-    /// one it has is the engine's. A text area never has one of the engine's.
-    pub(crate) fn has_no_authored_value(&self, handle: NodeHandle) -> bool {
+    /// Whether the control has a value beside its `value` attribute: HTML's
+    /// modes "value" and "filename", and a select. Setting the value of any
+    /// other control sets the attribute.
+    fn has_its_own_value(&self, handle: NodeHandle) -> bool {
+        use FormControlRole as Role;
         self.controls.get(&handle.index).is_some_and(|control| {
-            control.role != FormControlRole::TextArea && control.default_value.is_none()
-        })
+            matches!(
+                control.role,
+                Role::TextInput
+                    | Role::Range
+                    | Role::ColorInput
+                    | Role::DateInput
+                    | Role::FileInput
+                    | Role::Select
+            )
+        }) && !matches!(self.input_type(handle), Ok(Some("hidden" | "image")))
+    }
+
+    /// Whether the author gave this control no `value` attribute, so that the
+    /// one it has is the engine's.
+    pub(crate) fn has_no_authored_value(&self, handle: NodeHandle) -> bool {
+        self.has_its_own_value(handle) && self.controls[&handle.index].default_value.is_none()
     }
 
     /// [`Engine::attributes`] with the authored `value` and `selected`.
@@ -27,13 +43,18 @@ impl Engine {
         let Some(control) = self.controls.get(&handle.index) else {
             return Ok(attributes);
         };
-        if control.role != FormControlRole::TextArea {
-            let authored = control.default_value.as_ref();
-            attributes.retain(|(name, _)| name != "value" || authored.is_some());
-            for (name, value) in &mut attributes {
-                if let (true, Some(authored)) = (name == "value", authored) {
-                    value.clone_from(authored);
+        if self.has_its_own_value(handle) {
+            let place = attributes.iter().position(|(name, _)| name == "value");
+            match (place, &control.default_value) {
+                (Some(place), Some(authored)) => attributes[place].1.clone_from(authored),
+                (Some(place), None) => {
+                    attributes.remove(place);
                 }
+                // The live value was empty before the attribute was set.
+                (None, Some(authored)) => {
+                    attributes.push(("value".to_owned(), authored.clone()));
+                }
+                (None, None) => {}
             }
         }
         if self.element_tag(handle)? == ElementTag::Option {

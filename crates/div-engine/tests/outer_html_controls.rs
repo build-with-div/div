@@ -59,6 +59,45 @@ fn a_value_that_was_set_or_typed_is_not_in_the_markup() {
     );
 }
 
+/// HTML's value modes "default" and "default/on", and the `value` of a button,
+/// a progress bar and a meter, which reflects: there is no other value.
+#[test]
+fn a_value_that_is_the_attribute_is_in_the_markup() {
+    let mut engine = engine();
+    for kind in [
+        "hidden", "submit", "reset", "button", "image", "checkbox", "radio",
+    ] {
+        let control = input(&mut engine, &[("type", kind)]);
+        engine.set_control_value(control, "2").unwrap();
+        engine.set_attribute(control, "id", "a").unwrap();
+        let html = |value| format!("<input type=\"{kind}\" value=\"{value}\" id=\"a\">");
+        assert_eq!(engine.outer_html(control).unwrap(), html(2));
+        engine.set_attribute(control, "value", "3").unwrap();
+        assert_eq!(engine.outer_html(control).unwrap(), html(3));
+    }
+    for (tag, name) in [
+        (ElementTag::Button, "button"),
+        (ElementTag::Progress, "progress"),
+        (ElementTag::Meter, "meter"),
+    ] {
+        let root = engine.root();
+        let control = append(&mut engine, root, tag, name, &[("value", "0")]);
+        engine.set_control_value(control, "1").unwrap();
+        let html = format!("<{name} value=\"1\"></{name}>");
+        assert_eq!(engine.outer_html(control).unwrap(), html);
+    }
+}
+
+#[test]
+fn a_value_attribute_set_after_an_empty_value_is_in_the_markup() {
+    let mut engine = engine();
+    let field = input(&mut engine, &[]);
+    engine.set_control_value(field, "").unwrap();
+    engine.set_attribute(field, "value", "first").unwrap();
+    assert_eq!(engine.control_state(field).unwrap().unwrap().value, "");
+    assert_eq!(engine.outer_html(field).unwrap(), "<input value=\"first\">");
+}
+
 #[test]
 fn the_value_a_range_takes_is_not_in_the_markup() {
     let mut engine = engine();

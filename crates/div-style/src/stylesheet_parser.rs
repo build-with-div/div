@@ -19,7 +19,7 @@
 use std::ops::Range;
 
 use crate::container_query::{parse_container_condition, ContainerQuery};
-use crate::css_newlines::{ends_string, escape_end};
+use crate::declaration_block::css_newlines::{ends_string, escape_end};
 use crate::declaration_block::{
     parse_declaration, strip_comments, trimmed_range, BlockDeclaration, BlockTarget,
 };

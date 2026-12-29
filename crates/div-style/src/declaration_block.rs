@@ -7,10 +7,12 @@
 //! `style` attribute with the browser-compatible parser in `inline_style`,
 //! which shares this module's value handling.
 
+pub(crate) mod css_newlines;
+
 use std::ops::Range;
 
-use crate::css_newlines::{ends_string, escape_end};
 use crate::{CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue};
+use css_newlines::{ends_string, escape_end};
 
 /// One declaration of a block, with its byte range in the source text.
 #[derive(Debug, Clone, PartialEq)]
