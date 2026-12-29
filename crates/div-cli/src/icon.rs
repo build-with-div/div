@@ -234,7 +234,6 @@ fn ico_images(bytes: &[u8]) -> Result<Vec<IconImage>> {
 
 /// The `RT_GROUP_ICON` resource that lists the `RT_ICON` resources numbered
 /// from 1.
-#[cfg(any(target_os = "windows", test))]
 fn group(images: &[IconImage]) -> Vec<u8> {
     let mut bytes = Vec::new();
     for value in [0, 1, images.len() as u16] {
