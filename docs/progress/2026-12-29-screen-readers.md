@@ -528,8 +528,18 @@ before applying the language list. The client host remains selectable.
 The Ctrl+A replay failed before filtering the control byte. On Windows
 the first command passed 26 checks including all four preedit cursor
 tests and the recorded text entry oracle. The input demo test also
-passed. Linux verification of the new context and a fresh hosted
-composition run are pending.
+passed.
+
+On Linux, `d3231cc24` passed 26 checks and the input demo test with
+the same commands, replacing `windows` with `linux` in the feature names.
+The Linux checks included a local D-Bus peer that sent a preedit signal
+before replying to a key event. A separate test confirmed that hiding
+the preview immediately before committing it produces one edit.
+The four preedit cursor tests and the recorded Chrome text entry
+comparison passed. The demo test injected composition into all three
+controls. These checks used no running input method. Real cancellation,
+repeat composition and candidate placement still require a fresh hosted
+build with Mozc and libpinyin.
 
 ```text
 cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --no-fail-fast -- ibus_ preedit ime_ composition text_entry_matches_chromium
