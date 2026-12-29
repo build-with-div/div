@@ -6,16 +6,14 @@ description: What Div is, how an app is put together, and where to read next.
 import { Aside } from '@astrojs/starlight/components';
 import Snippet from '../../../components/Snippet.astro';
 
-Div is a framework for building native desktop apps in Rust. You
-describe the interface with a `view!` macro that reads like HTML, style it
-with CSS properties, and ship one native binary. Div lays out and
-paints your views itself, with Skia.
+Div is a framework for desktop apps in Rust. You write elements with HTML's
+names in a `view!` macro, style them with CSS, and ship one program. Div does
+the layout and the drawing itself, with Skia.
 
-**Div is not a browser.** There is no HTML document, no JavaScript and
-no webview. The tags in `view!` are Div's own native elements, which
-borrow HTML's names; they start unstyled unless the app asks for the browser's
-styles, as the templates do, and some behave differently from their HTML
-namesakes. Knowing the elements is
+**Div is not a browser.** There is no HTML file, no JavaScript and no browser in
+your app. The tags in `view!` make Div's own elements. They start unstyled
+unless the app asks for the browser's styles, as the templates do, and some
+behave differently from their HTML namesakes. Knowing the elements is
 the first step, so they have [their own reference](/elements/).
 
 <Aside type="caution" title="Alpha">
@@ -42,6 +40,8 @@ is written, but has never run on a Mac.
 
 ## Where to read next
 
+- [Is Div for me?](/docs/is-div-for-me/): when to take Div, when not, and how it
+  differs from other Rust UI frameworks.
 - [Getting started](/docs/getting-started/): install the CLI and
   run your first app.
 - **Core concepts**: [views and `view!`](/docs/concepts/views/),

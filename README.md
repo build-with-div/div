@@ -1,16 +1,29 @@
 # Div
 
-Everything you love about web UI, none of the weight.
+Desktop apps in Rust, styled with CSS and checked against Chrome.
 
-Div is a native Rust UI framework for desktop apps. It lays out and paints
-CSS-styled views with Skia: no HTML, no JavaScript, no webview. Its renderer
-is measured pixel by pixel against Chrome for Testing 147.0.7727.50, so
-designs built for the web can be ported and checked.
+Div is a UI framework. You write elements with HTML's names in Rust and style
+them with CSS. There is no HTML file, no JavaScript and no browser in your app:
+Div does the layout and the drawing itself, with the Skia graphics library.
+Whole pages are compared with Chrome for Testing 147.0.7727.50, pixel by pixel,
+so a design made for the web can be carried over and checked.
 
 Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 is its first version, and the API will change. Apps run on Windows and on Linux
 (X11; on Wayland through XWayland). There is no macOS version yet.
-[Status](docs/status.md) says what works, what is measured and what is missing.
+[Status](docs/status.md) says what works, what is measured and what is missing,
+and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) when to take
+it, when not, and how it differs from other Rust UI frameworks.
+
+![The components gallery: a list of components on the left, an accordion in the light theme in the middle and the same in the dark theme on the right](site/src/assets/showcase/demo-components-gallery.png)
+
+<p>
+<img src="site/src/assets/showcase/demo-signup.png" width="49%" alt="The sign-up demo: a form with text fields, a list of countries, radio buttons, a switch, a checkbox and two buttons">
+<img src="site/src/assets/showcase/demo-settings.png" width="49%" alt="The settings demo: three tabs, two text fields and two buttons">
+</p>
+
+Three of the demo programs: `components-gallery`, `signup` and `settings`. Each
+drew its own first frame, with `DIV_RENDER_PNG`.
 
 A whole app, in one file:
 
@@ -40,6 +53,23 @@ fn main() -> Result<(), Error> {
 The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 has eleven demo programs for Windows and Linux. Unpack the archive and start one;
 nothing is installed. [Demos](docs/demos.md) says what each one shows.
+
+## Good to know before you start
+
+- **The processor does the drawing.** OpenGL only puts the finished picture on
+  the screen, and Div does without it where it is missing. Div is not made for
+  very large scenes that move all the time.
+- **Long lists of styled components are slow** to build and to scroll. Give
+  elements only to the rows in view, as the log viewer demo does.
+- **Text fields have no right-click menu yet.** Ctrl+C, Ctrl+X, Ctrl+V and
+  Ctrl+Z work.
+- **The components differ from Chrome in places.** Nine simple ones at rest match
+  shadcn/ui in 251 of 336 pictures, components in use in 654 of 920, and ten with
+  a popup, such as a menu or a dialog, in 72 of 160. All 72 show the popup
+  closed; no open one matches yet
+  ([numbers](docs/status.md#measured-against-chrome)).
+- **Screen readers:** names, roles and states reach Windows and Linux and are
+  tested, but nobody has recorded a session with a real screen reader yet.
 
 ## Start an app
 
@@ -151,6 +181,13 @@ earlier history, the retired C++/Blink backend and the progress logs remain.
 - [Rendering pipeline](docs/architecture/rendering-pipeline-overview.md)
 - [Renderer contract](docs/renderer/contract.md)
 - [C ABI](crates/div-ffi/README.md)
-- [Alpha plan](docs/alpha/plan.md) and [RFCs](docs/alpha/rfcs)
+- [What comes next](site/src/content/docs/docs/roadmap.md)
+- [RFCs](docs/alpha/rfcs) and the [plan](docs/alpha/plan.md) for the first alpha
 
-Div is licensed under Apache-2.0.
+## Licence
+
+Div is licensed under [Apache-2.0](LICENSE). Parts of its layout, style, text
+and drawing code are ported from Chromium and other projects under their own
+permissive licences. [NOTICE](NOTICE) names every ported file with its source,
+and [LICENSING.md](LICENSING.md) has the rules. `div build` puts the notices next
+to your app.

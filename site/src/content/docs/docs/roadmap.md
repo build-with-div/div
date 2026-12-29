@@ -9,7 +9,7 @@ change. The [features page](/features/) lists everything with its state today.
 ## 0.1.0-alpha.1: Windows and Linux
 
 - The `div` CLI: `new`, `dev` (rebuild and restart on save) and `build`.
-- HTML elements with their behavior: forms, labels, links, dialogs, popovers
+- Elements with HTML's names and behavior: forms, labels, links, dialogs, popovers
   and native controls, and a browser preset for their look.
 - Stylesheets with the cascade, layers, custom properties, media queries, and
   states such as `:hover` and `:focus-visible`; transitions, animations and

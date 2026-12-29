@@ -1,8 +1,8 @@
 # Migrating from Div v0.1 to v0.2
 
 Version 0.2 is an intentional API break. It replaces the Blink-backed
-application layer and stringly style mutation with one retained pure-Rust
-engine. No permanent compatibility shim is provided.
+application layer and stringly style mutation with one retained
+engine written in Rust. No permanent compatibility shim is provided.
 
 The generated, exhaustive accountability table is
 [`generated/migration-ledger.csv`](generated/migration-ledger.csv). It maps

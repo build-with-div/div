@@ -5,12 +5,11 @@ description: What a Div element is, how it differs from an HTML element, and how
 
 import { Aside } from '@astrojs/starlight/components';
 
-Every tag in a `view!` creates an **element**: a native node that Div
-styles, lays out, paints, hit-tests and exposes to assistive technology
-itself. There is no HTML document behind it and no browser. The tags borrow
-HTML's names because they are familiar, and the layout and paint follow
-CSS closely, but the set of elements, their attributes and their behavior
-are Div's own.
+Every tag in a `view!` creates an **element**: a node that Div styles, lays
+out, paints, hit-tests and exposes to assistive technology itself. You write
+elements with HTML's names in Rust; there is no HTML file, no JavaScript and no
+browser. Layout and paint follow CSS, and the elements behave like HTML's, with
+the differences that their pages name.
 
 The [Elements reference](/elements/) lists every element with its
 attributes, events, styling, accessibility and differences from HTML. This

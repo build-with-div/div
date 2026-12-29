@@ -7,11 +7,10 @@ import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-Div is not a browser. There is no HTML parser and no JavaScript: you
-build the interface in Rust with `view!`, and every tag in it becomes a
-native element that Div lays out and paints itself. The tags borrow
-HTML's names, so `<div>`, `<button>` and `<input>` mean roughly what you
-expect, but the behavior is Div's own.
+You write elements with HTML's names in Rust, with `view!`. There is no HTML
+file, no JavaScript and no browser: Div lays out and paints every element
+itself. `<div>`, `<button>` and `<input>` mean what you expect, and each page
+says where Div differs from HTML.
 
 This reference has one page per element, or per group of tags that are the
 same element under different names. Each page covers what the element is,

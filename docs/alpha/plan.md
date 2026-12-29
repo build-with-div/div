@@ -12,8 +12,9 @@ below it as history.
 ## Goal
 
 A batteries-included Rust framework for desktop apps. It renders natively, with
-no webview and no JavaScript, and looks pixel-identical to Chromium rendering
-the same HTML and CSS. It should have a native Rust app's startup time,
+no webview and no JavaScript, and aims to look like Chromium rendering the same
+HTML and CSS, compared pixel by pixel. [Status](../status.md) says how far it is.
+It should have a native Rust app's startup time,
 memory and CPU use, and a web framework's UI fidelity, so popular web
 component libraries (shadcn/ui, Tailwind) port with little change.
 
