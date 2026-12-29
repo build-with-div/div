@@ -183,6 +183,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         next_sibling: node.next_sibling,
         prev_sibling: node.prev_sibling,
         text: node.text.clone(),
+        marker: node.marker.clone(),
         label: None,
     }
 }
@@ -456,6 +457,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         next_sibling: _,
         prev_sibling: _,
         text,
+        marker,
         label: _,
     } = now;
     let same = before.tag == *tag
@@ -485,7 +487,8 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         && before.container_query_rules.is_empty()
         && container_query_rules.is_empty()
         && before.parent == *parent
-        && before.text == *text;
+        && before.text == *text
+        && before.marker == *marker;
     if !same {
         return Some(LayoutChange::Subtree);
     }
@@ -519,7 +522,9 @@ fn renumbers(before: &NodeData, now: &NodeData) -> bool {
             value.filter(|_| numbers_items(node, name))
         })
     }
-    before.style.display != now.style.display || numbers(before) != numbers(now)
+    before.style.display != now.style.display
+        || crate::list_ordinals::number_differs(&before.style, &now.style)
+        || numbers(before) != numbers(now)
 }
 
 impl Document {
@@ -654,25 +659,25 @@ impl Document {
         items
     }
 
-    /// Whether a box in the tree is laid out from boxes elsewhere in it: an
-    /// anchor, or the origin of scroll markers and scroll buttons.
+    /// Whether a box in the tree is laid out from boxes elsewhere in it: the
+    /// origin of scroll markers and scroll buttons. What a box takes from its
+    /// anchor is in its style.
     #[doc(hidden)]
     pub fn layout_reads_across_tree(&self) -> bool {
         use crate::PseudoElementKind::{
             Column, ColumnScrollMarker, ScrollButton, ScrollMarker, ScrollMarkerGroup,
         };
         self.nodes.iter().any(|node| {
-            node.style.position_anchor.is_some()
-                || matches!(
-                    node.pseudo_kind,
-                    Some(
-                        ScrollMarker
-                            | ScrollMarkerGroup
-                            | ScrollButton(_)
-                            | Column
-                            | ColumnScrollMarker
-                    )
+            matches!(
+                node.pseudo_kind,
+                Some(
+                    ScrollMarker
+                        | ScrollMarkerGroup
+                        | ScrollButton(_)
+                        | Column
+                        | ColumnScrollMarker
                 )
+            )
         })
     }
 }

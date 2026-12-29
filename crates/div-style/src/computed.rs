@@ -174,26 +174,6 @@ pub enum WebkitBoxOrient {
     Vertical,
 }
 
-/// The cell of the anchor grid that an anchored box is placed in
-/// (`position-area`, CSS Anchor Positioning Level 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "constructor-tokens",
-    derive(crate::constructor_tokens::ConstructorTokens)
-)]
-pub enum PositionArea {
-    None,
-    TopLeft,
-    TopCenter,
-    TopRight,
-    LeftCenter,
-    Center,
-    RightCenter,
-    BottomLeft,
-    BottomCenter,
-    BottomRight,
-}
-
 /// Where a colour stop or a transition hint lies on a gradient line
 /// (CSS Images Level 3, §3.4 "Defining Gradient Color").
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -574,7 +554,7 @@ pub struct ComputedStyleFields {
     pub position: Position,
     pub anchor_name: Option<String>,
     pub position_anchor: Option<String>,
-    pub position_area: PositionArea,
+    pub position_area: crate::PositionArea,
     pub establishes_transform_containing_block: bool,
     pub will_change_transform: bool,
     pub float: Float,
@@ -705,6 +685,7 @@ pub struct ComputedStyleFields {
     pub transform: Transform2D,
     pub native_transform: Option<TransformList>,
     pub transform_matrix: Option<crate::TransformMatrix>,
+    pub own_transform: Option<TransformList>,
     pub transform_origin: (Length, Length),
     pub filter_blur: f32,
     pub filter_grayscale: f32,
@@ -724,6 +705,8 @@ pub struct ComputedStyleFields {
     pub zoom: f32,
     pub field_sizing: crate::FieldSizing,
     pub print_color_adjust: crate::PrintColorAdjust,
+    pub forced_color_adjust: crate::ForcedColorAdjust,
+    pub page_color: Color,
     pub text_stroke_width: Length,
     pub text_stroke_color: StyleColor,
     pub background_images: Vec<Option<CssImage>>,
@@ -940,13 +923,22 @@ pub struct ComputedStyleFields {
     pub native_frame: bool,
     /// The decorations ancestors and this element draw on its text.
     pub decorations: crate::TextDecorations,
+    /// The width and height of the nearest query containers for lengths in
+    /// the children's styles, in CSS pixels; `None` without a container.
+    pub container_axes: [Option<f32>; 2],
+    /// The box's place against its anchor (CSS Anchor Positioning 1).
+    pub anchored: Option<std::sync::Arc<crate::AnchoredBox>>,
+    pub position_try_fallbacks: Vec<crate::PositionTry>,
+    pub position_try_order: crate::PositionTryOrder,
+    pub position_visibility: crate::PositionVisibility,
+    pub anchor_scope: crate::AnchorScope,
     pub transition_property: crate::AnimationList<crate::TransitionTarget>,
     pub transition_duration: crate::AnimationList<crate::AnimationTime>,
     pub transition_timing_function: crate::AnimationList<crate::Easing>,
     pub transition_delay: crate::AnimationList<crate::AnimationTime>,
     pub transition_behavior: crate::AnimationList<crate::TransitionBehavior>,
     pub animation_name: crate::AnimationList<crate::AnimationName>,
-    pub animation_duration: crate::AnimationList<crate::AnimationTime>,
+    pub animation_duration: crate::AnimationList<crate::AnimationDuration>,
     pub animation_timing_function: crate::AnimationList<crate::Easing>,
     pub animation_delay: crate::AnimationList<crate::AnimationTime>,
     pub animation_iteration_count: crate::AnimationList<crate::IterationCount>,
@@ -954,6 +946,17 @@ pub struct ComputedStyleFields {
     pub animation_fill_mode: crate::AnimationList<crate::FillMode>,
     pub animation_play_state: crate::AnimationList<crate::PlayState>,
     pub animation_composition: crate::AnimationList<crate::CompositeOperation>,
+    pub animation_timeline: crate::AnimationList<crate::AnimationTimelineValue>,
+    pub animation_range_start: crate::AnimationList<crate::AnimationRangeEdge>,
+    pub animation_range_end: crate::AnimationList<crate::AnimationRangeEdge>,
+    pub scroll_timeline_name: crate::AnimationList<crate::AnimationName>,
+    pub scroll_timeline_axis: crate::AnimationList<crate::TimelineAxis>,
+    pub view_timeline_name: crate::AnimationList<crate::AnimationName>,
+    pub view_timeline_axis: crate::AnimationList<crate::TimelineAxis>,
+    pub view_timeline_inset: crate::AnimationList<crate::ViewTimelineInset>,
+    pub timeline_scope: crate::TimelineScope,
+    /// `clip`; read it with [`ComputedStyle::clip_rect`].
+    pub clip: Option<crate::ClipRect>,
 }
 
 impl ComputedStyleFields {
@@ -974,7 +977,7 @@ impl ComputedStyleFields {
             position: Position::Static,
             anchor_name: None,
             position_anchor: None,
-            position_area: PositionArea::None,
+            position_area: crate::PositionArea::None,
             establishes_transform_containing_block: false,
             will_change_transform: false,
             float: Float::None,
@@ -1102,6 +1105,7 @@ impl ComputedStyleFields {
             transform: Transform2D::IDENTITY,
             native_transform: None,
             transform_matrix: None,
+            own_transform: None,
             transform_origin: (Length::percent(50.0), Length::percent(50.0)),
             filter_blur: 0.0,
             filter_grayscale: 0.0,
@@ -1121,6 +1125,8 @@ impl ComputedStyleFields {
             zoom: 1.0,
             field_sizing: crate::FieldSizing::Fixed,
             print_color_adjust: crate::PrintColorAdjust::Economy,
+            forced_color_adjust: crate::ForcedColorAdjust::Auto,
+            page_color: Color::BLACK,
             text_stroke_width: Length::zero(),
             text_stroke_color: StyleColor::CurrentColor,
             background_images: Vec::new(),
@@ -1301,6 +1307,12 @@ impl ComputedStyleFields {
             outline_auto: false,
             native_frame: false,
             decorations: None,
+            container_axes: [None; 2],
+            anchored: None,
+            position_try_fallbacks: Vec::new(),
+            position_try_order: crate::PositionTryOrder::Normal,
+            position_visibility: crate::PositionVisibility::INITIAL,
+            anchor_scope: crate::AnchorScope::None,
             transition_property: Default::default(),
             transition_duration: Default::default(),
             transition_timing_function: Default::default(),
@@ -1315,6 +1327,16 @@ impl ComputedStyleFields {
             animation_fill_mode: Default::default(),
             animation_play_state: Default::default(),
             animation_composition: Default::default(),
+            animation_timeline: Default::default(),
+            animation_range_start: Default::default(),
+            animation_range_end: Default::default(),
+            scroll_timeline_name: Default::default(),
+            scroll_timeline_axis: Default::default(),
+            view_timeline_name: Default::default(),
+            view_timeline_axis: Default::default(),
+            view_timeline_inset: Default::default(),
+            timeline_scope: Default::default(),
+            clip: None,
         }
     }
 

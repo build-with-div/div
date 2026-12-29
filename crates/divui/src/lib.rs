@@ -202,6 +202,11 @@ mod sha256;
 pub use node_ref::{__call_ref, __forward_ref};
 pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod printing;
+pub use printing::{
+    LinkTarget, PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedLink, PrintedPage,
+    PrintedText,
+};
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;
@@ -305,7 +310,9 @@ pub use viewport::VisibilityState;
 pub mod typed_style {
     pub use div_style::*;
 }
-pub use div_style::media_query::ColorScheme;
+pub use div_engine::AriaNotifyPriority;
+pub use div_style::media_query::{ColorScheme, ContrastPreference};
+pub use div_style::ForcedColors;
 pub use div_style::{ComputedStyle, Style, StyleProperty, StyleValue};
 pub use div_text::{
     AppliedPlatformFontSettings, AppliedSkFontSettings, FontFaceSourceInfo, FontInstantiation,

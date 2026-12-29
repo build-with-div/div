@@ -47,7 +47,7 @@ impl Document {
         }
         if let Some(range) = update.range_change {
             if self.target_is_live(range)? {
-                self.dispatch_to(range, &Event::keyboard("change", 0, None, modifiers))?;
+                self.dispatch_user_change(range, modifiers)?;
             }
         }
         Ok(())

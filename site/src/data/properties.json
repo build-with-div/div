@@ -424,6 +424,24 @@
       "initial": null
     },
     {
+      "property": "contain-intrinsic-inline-size",
+      "group": "Layout and box model",
+      "setter": "set_contain_intrinsic_inline_size(ContainIntrinsicLength)",
+      "literal": "`0`, `10px`, `none`",
+      "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "contain-intrinsic-block-size",
+      "group": "Layout and box model",
+      "setter": "set_contain_intrinsic_block_size(ContainIntrinsicLength)",
+      "literal": "`0`, `10px`, `none`",
+      "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
       "property": "flex-direction",
       "group": "Flexbox",
       "setter": "set_flex_direction(FlexDirection)",
@@ -706,7 +724,7 @@
       "property": "position-anchor",
       "group": "Positioning",
       "setter": "set_position_anchor(Option<String>)",
-      "literal": "`auto`",
+      "literal": "`auto`, `none`",
       "expr": "no: `view!` cannot name `Option<String>`",
       "inherited": false,
       "initial": null
@@ -715,7 +733,7 @@
       "property": "position-area",
       "group": "Positioning",
       "setter": "set_position_area(PositionArea)",
-      "literal": null,
+      "literal": "`none`, `center`, `start`, `start center`",
       "expr": "no: `PositionArea` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -744,6 +762,42 @@
       "setter": "set_anchor_name(Option<String>)",
       "literal": "`none`",
       "expr": "no: `view!` cannot name `Option<String>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-try-fallbacks",
+      "group": "Positioning",
+      "setter": "set_position_try_fallbacks(Vec<PositionTry>)",
+      "literal": "`none`, `center`, `start`, `start center`",
+      "expr": "no: `view!` cannot name `Vec<PositionTry>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-try-order",
+      "group": "Positioning",
+      "setter": "set_position_try_order(PositionTryOrder)",
+      "literal": "`normal`",
+      "expr": "no: `PositionTryOrder` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-visibility",
+      "group": "Positioning",
+      "setter": "set_position_visibility(PositionVisibility)",
+      "literal": null,
+      "expr": "no: `PositionVisibility` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "anchor-scope",
+      "group": "Positioning",
+      "setter": "set_anchor_scope(AnchorScope)",
+      "literal": "`none`",
+      "expr": "no: `AnchorScope` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
     },
@@ -796,7 +850,7 @@
       "property": "break-after",
       "group": "Multi-column and fragmentation",
       "setter": "set_break_after(BreakValue)",
-      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
+      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`, `recto`, `verso`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": "auto"
@@ -805,7 +859,7 @@
       "property": "break-before",
       "group": "Multi-column and fragmentation",
       "setter": "set_break_before(BreakValue)",
-      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
+      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`, `recto`, `verso`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": "auto"
@@ -1318,7 +1372,7 @@
       "property": "text-transform",
       "group": "Typography",
       "setter": "set_text_transform(TextTransform)",
-      "literal": "`none`, `capitalize`, `uppercase`, `lowercase`, `full-width`, `full-size-kana`, `math-auto`",
+      "literal": "`none`, `capitalize`, `uppercase`, `lowercase`, `math-auto`",
       "expr": "yes, `TextTransform`",
       "inherited": true,
       "initial": "none"
@@ -1597,7 +1651,7 @@
       "property": "text-decoration",
       "group": "Typography",
       "setter": "set_text_decoration(TextDecorationShorthand)",
-      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; **C** except `rgb(255 0 0)`, `rgb(255, 0, 0)`, `rgba(0, 0, 0, 0.5)`, `rgb(255 0 0 / 0.5)`, `oklab(0.7 0.1 -0.1)`, `oklch(0.7 0.1 200)`, `color-mix(in srgb, red 50%, blue)`; `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`, `2px dashed currentcolor`, `0 1px 2px red`, `10px 20px`, `1px 2px 3px 4px`, `underline`, `solid`, `10px 10px`, `0 0`, `50% 50%`, `underline overline`, `2px wavy red underline`, `double`, `dotted`, \u2026 (+8)",
+      "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; **C**; `calc(10px + 5%)`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`, `2px dashed currentcolor`, `0 1px 2px red`, `10px 20px`, `1px 2px 3px 4px`, `underline`, \u2026 (+16)",
       "expr": "yes, `TextDecorationShorthand`",
       "inherited": false,
       "initial": "none"
@@ -1606,7 +1660,7 @@
       "property": "text-emphasis",
       "group": "Typography",
       "setter": "set_text_emphasis(TextEmphasisShorthand)",
-      "literal": "**C** except `rgb(255 0 0)`, `rgb(255, 0, 0)`, `rgba(0, 0, 0, 0.5)`, `rgb(255 0 0 / 0.5)`, `oklab(0.7 0.1 -0.1)`, `oklch(0.7 0.1 200)`, `color-mix(in srgb, red 50%, blue)`; `0`, `1`, `2`, `none`, `1 / 3`, `4 / 3`, `0 0`, ` `, `filled`, `open`, `dot`, `circle`, `double-circle`, `triangle`, `sesame`",
+      "literal": "**C**; `0`, `1`, `2`, `none`, `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`, `1 / 3`, `4 / 3`, `0 0`, ` `, `filled`, \u2026 (+6)",
       "expr": "yes, `TextEmphasisShorthand`",
       "inherited": true,
       "initial": "none"
@@ -2575,6 +2629,42 @@
       "initial": null
     },
     {
+      "property": "scroll-timeline-name",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_timeline_name(AnimationList<AnimationName>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationName>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "scroll-timeline-axis",
+      "group": "Overflow and scrolling",
+      "setter": "set_scroll_timeline_axis(AnimationList<TimelineAxis>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<TimelineAxis>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "overflow-inline",
+      "group": "Overflow and scrolling",
+      "setter": "set_overflow_inline(Overflow)",
+      "literal": "`auto`, `hidden`",
+      "expr": "yes, `Overflow`",
+      "inherited": false,
+      "initial": "visible"
+    },
+    {
+      "property": "overflow-block",
+      "group": "Overflow and scrolling",
+      "setter": "set_overflow_block(Overflow)",
+      "literal": "`auto`, `hidden`",
+      "expr": "yes, `Overflow`",
+      "inherited": false,
+      "initial": "visible"
+    },
+    {
       "property": "list-style",
       "group": "Lists and generated content",
       "setter": "set_list_style(ListStyleType)",
@@ -3000,9 +3090,9 @@
     {
       "property": "animation-duration",
       "group": "Other",
-      "setter": "set_animation_duration(AnimationList<AnimationTime>)",
+      "setter": "set_animation_duration(AnimationList<AnimationDuration>)",
       "literal": "`auto`",
-      "expr": "no: `view!` cannot name `AnimationList<AnimationTime>`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationDuration>`",
       "inherited": false,
       "initial": null
     },
@@ -3346,6 +3436,87 @@
       "literal": "`auto`, `none`",
       "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
       "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "clip",
+      "group": "Other",
+      "setter": "set_clip(Option<ClipRect>)",
+      "literal": "`auto`",
+      "expr": "no: `view!` cannot name `Option<ClipRect>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-timeline",
+      "group": "Other",
+      "setter": "set_animation_timeline(AnimationList<AnimationTimelineValue>)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationTimelineValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-range-start",
+      "group": "Other",
+      "setter": "set_animation_range_start(AnimationList<AnimationRangeEdge>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `normal`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationRangeEdge>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "animation-range-end",
+      "group": "Other",
+      "setter": "set_animation_range_end(AnimationList<AnimationRangeEdge>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `normal`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationRangeEdge>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "view-timeline-name",
+      "group": "Other",
+      "setter": "set_view_timeline_name(AnimationList<AnimationName>)",
+      "literal": "`none`",
+      "expr": "no: `view!` cannot name `AnimationList<AnimationName>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "view-timeline-axis",
+      "group": "Other",
+      "setter": "set_view_timeline_axis(AnimationList<TimelineAxis>)",
+      "literal": null,
+      "expr": "no: `view!` cannot name `AnimationList<TimelineAxis>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "view-timeline-inset",
+      "group": "Other",
+      "setter": "set_view_timeline_inset(AnimationList<ViewTimelineInset>)",
+      "literal": "`0`, `10px`, `50%`, `calc(10px + 5%)`, `auto`, `10px 20px`, `10px 10px`, `0 0`, `50% 50%`",
+      "expr": "no: `view!` cannot name `AnimationList<ViewTimelineInset>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "timeline-scope",
+      "group": "Other",
+      "setter": "set_timeline_scope(TimelineScope)",
+      "literal": "`none`",
+      "expr": "no: `TimelineScope` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "forced-color-adjust",
+      "group": "Other",
+      "setter": "set_forced_color_adjust(ForcedColorAdjust)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `ForcedColorAdjust` has no `Into<StyleValue>`",
+      "inherited": true,
       "initial": null
     }
   ]

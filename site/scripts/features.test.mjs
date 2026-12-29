@@ -59,7 +59,7 @@ test('an entry that works and is not in the source fails', () => {
   fails(({ area }) => area('components').groups[0].names.push('Knob'), 'Knob is listed, but the source has no such name');
   fails(({ area }) => area('svg').groups[0].works.push('<blob>'), '<blob> works, but the source has no such name');
   fails(({ area }) => area('selectors').groups[1].works.push(':sleepy'), ':sleepy works, but the source has no such name');
-  fails(({ names }) => (names.properties.properties = names.properties.properties.filter((row) => row.property !== 'anchor-name')), 'anchor-name');
+  fails(({ names }) => (names.properties.properties = names.properties.properties.filter((row) => row.property !== 'position-anchor')), 'position-anchor');
 });
 
 test('duplicates, unknown states and missing notes fail', () => {

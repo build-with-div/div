@@ -13,6 +13,7 @@ use crate::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
     RelativeSelector, Selector, SelectorList, SimpleSelector,
 };
+use crate::Direction;
 
 /// How deep selector lists may be nested, such as `:is(:is(a))`, with those
 /// `&` stands for. More than any real sheet has; the parser and the matcher
@@ -47,6 +48,40 @@ pub fn parse_selector_list(
         depth: 0,
         in_has: false,
         forgiving: false,
+        scoped: false,
+    };
+    parser.selector_list()
+}
+
+/// The selector `:where(:scope)`: what `&` stands for directly inside
+/// `@scope`, and what a selector there is relative to.
+pub fn scoping_root() -> SelectorList {
+    let simple = |pseudo| Compound {
+        simple: vec![SimpleSelector::PseudoClass(pseudo)],
+    };
+    let of = |subject| Selector {
+        subject,
+        ancestors: Vec::new(),
+        pseudo_element: None,
+    };
+    let scope = vec![of(simple(PseudoClass::Scope))];
+    vec![of(simple(PseudoClass::Where(scope.into())))].into()
+}
+
+/// Parse a selector list written directly inside `@scope`, or one of its
+/// scoping limits: a selector with neither `&` nor `:scope` is relative to
+/// the scoping root.
+pub fn parse_scoped_selector_list(text: &str) -> Result<Vec<Selector>, SelectorError> {
+    let parent = scoping_root();
+    let mut parser = Parser {
+        text,
+        offset: 0,
+        position: 0,
+        parent: Some(&parent),
+        depth: 0,
+        in_has: false,
+        forgiving: false,
+        scoped: true,
     };
     parser.selector_list()
 }
@@ -59,6 +94,21 @@ pub fn parse_selector_list_forgiving(
     text: &str,
     parent: Option<&SelectorList>,
 ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
+    parse_forgiving(text, parent, false)
+}
+
+/// [`parse_scoped_selector_list`], as a browser does it.
+pub fn parse_scoped_selector_list_forgiving(
+    text: &str,
+) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
+    parse_forgiving(text, Some(&scoping_root()), true)
+}
+
+fn parse_forgiving(
+    text: &str,
+    parent: Option<&SelectorList>,
+    scoped: bool,
+) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
     let mut selectors = Vec::new();
     let mut dropped = Vec::new();
     for range in split_commas(text) {
@@ -70,6 +120,7 @@ pub fn parse_selector_list_forgiving(
             depth: 0,
             in_has: false,
             forgiving: true,
+            scoped,
         };
         match parser.selector_list() {
             Ok(list) => selectors.extend(list),
@@ -114,17 +165,12 @@ fn split_commas(text: &str) -> Vec<Range<usize>> {
 const KNOWN_PSEUDO_CLASSES: &[&str] = &[
     "active-view-transition",
     "active-view-transition-type",
-    "autofill",
     "buffering",
-    "default",
     "defined",
-    "dir",
     "fullscreen",
     "host",
     "host-context",
-    "in-range",
     "muted",
-    "out-of-range",
     "paused",
     "picture-in-picture",
     "playing",
@@ -133,8 +179,6 @@ const KNOWN_PSEUDO_CLASSES: &[&str] = &[
     "state",
     "target",
     "target-current",
-    "user-invalid",
-    "user-valid",
     "volume-locked",
     "xr-overlay",
 ];
@@ -187,6 +231,9 @@ struct Parser<'a> {
     in_has: bool,
     /// `:is()` and `:where()` drop arguments they cannot read.
     forgiving: bool,
+    /// Directly inside `@scope`, where a selector with `:scope` in it is not
+    /// relative to the scoping root, as one with `&` is not.
+    scoped: bool,
 }
 
 /// A complex selector as written, left to right, before it is stored right
@@ -639,13 +686,22 @@ impl<'a> Parser<'a> {
                 "last-child" => PseudoClass::LastChild,
                 "only-child" => PseudoClass::OnlyChild,
                 "empty" => PseudoClass::Empty,
-                // Outside `@scope`, `:scope` is the root element.
-                "root" | "scope" => PseudoClass::Root,
+                "root" => PseudoClass::Root,
+                "scope" => {
+                    let scope = SimpleSelector::PseudoClass(PseudoClass::Scope);
+                    return Ok((scope, self.scoped));
+                }
+                "user-valid" => PseudoClass::UserValid,
+                "user-invalid" => PseudoClass::UserInvalid,
+                "in-range" => PseudoClass::InRange,
+                "out-of-range" => PseudoClass::OutOfRange,
+                "default" => PseudoClass::Default,
                 "first-of-type" => PseudoClass::NthOfType { step: 0, offset: 1 },
                 "last-of-type" => PseudoClass::NthLastOfType { step: 0, offset: 1 },
                 "only-of-type" => PseudoClass::OnlyOfType,
                 "link" | "any-link" | "-webkit-any-link" => PseudoClass::Link,
                 "visited" => PseudoClass::Visited,
+                "autofill" | "-webkit-autofill" => PseudoClass::Autofill,
                 "optional" => PseudoClass::Optional,
                 "valid" => PseudoClass::Valid,
                 _ => {
@@ -670,6 +726,7 @@ impl<'a> Parser<'a> {
             depth: self.depth + 1,
             in_has: self.in_has,
             forgiving: self.forgiving,
+            scoped: self.scoped,
         };
         self.position = close + 1;
         let range = start..self.position;
@@ -716,6 +773,7 @@ impl<'a> Parser<'a> {
                 (pseudo, false)
             }
             "lang" => (PseudoClass::Lang(inner.languages(range.clone())?), false),
+            "dir" => (inner.direction(range.clone())?, false),
             _ => {
                 let known = KNOWN_PSEUDO_CLASSES.contains(&name.as_str());
                 return self.unsupported(
@@ -726,6 +784,24 @@ impl<'a> Parser<'a> {
             }
         };
         Ok((SimpleSelector::PseudoClass(pseudo), nesting))
+    }
+
+    /// `:dir()` with one identifier. One that is not a direction is valid and
+    /// matches nothing (Selectors 4, section 7.1).
+    fn direction(mut self, range: Range<usize>) -> Result<PseudoClass, SelectorError> {
+        self.skip_whitespace()?;
+        if self.starts_ident() {
+            let name = self.ident()?.to_ascii_lowercase();
+            self.skip_whitespace()?;
+            if self.peek().is_none() {
+                return Ok(PseudoClass::Dir(match name.as_str() {
+                    "ltr" => Some(Direction::Ltr),
+                    "rtl" => Some(Direction::Rtl),
+                    _ => None,
+                }));
+            }
+        }
+        self.error("`:dir()` needs `ltr` or `rtl`", range)
     }
 
     /// The language ranges of `:lang()`: identifiers and strings.

@@ -4,23 +4,28 @@ mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
 mod active_chain;
+mod anchored_boxes;
 mod animation;
 mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
+mod announcements;
 mod aria;
 mod authored_source;
 mod base_sheets;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
+mod canvas_focus;
 mod client_geometry;
 mod compositor_scene;
 mod container_queries;
 mod contextual_values;
 mod control_geometry;
+mod counter_style_sheets;
 mod css_animations;
 mod css_images;
+mod css_timelines;
 mod custom_properties;
 mod date_fields;
 mod dialog;
@@ -29,7 +34,9 @@ mod focus_navigation;
 mod focus_visible;
 mod font_face_sheet;
 mod font_size_defaults;
+mod forced_style;
 mod foreign_elements;
+mod form_pseudo_classes;
 mod form_validation;
 mod forms;
 mod generated_boxes;
@@ -40,7 +47,9 @@ mod image;
 mod image_fallback;
 mod image_playback;
 mod initial_color;
+mod static_text_runs;
 mod subtree_walk;
+pub use announcements::AriaNotifyPriority;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
@@ -66,10 +75,14 @@ mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_boxes;
 mod page_layout;
 mod page_selection;
 mod page_text;
 mod popover;
+mod print;
+mod print_links;
+mod printed_text;
 mod progress_motion;
 mod range_drag;
 mod removed_nodes;
@@ -90,6 +103,7 @@ mod selected_paint;
 mod selector_match;
 mod sibling_index;
 mod sibling_rules;
+mod starting_style;
 mod svg_html;
 mod svg_presentation;
 mod table_spans;
@@ -99,6 +113,7 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod tree_answers;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -108,6 +123,7 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
+pub use div_paint::PageBitmap;
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
@@ -115,6 +131,8 @@ pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
+pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText};
+pub use print_links::{LinkTarget, PrintedLink};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
@@ -564,6 +582,7 @@ pub struct Engine {
     font_collection_generation: u64,
     /// Rules of adopted sheets whose font could not be loaded.
     font_face_problems: Vec<String>,
+    font_file_loader: Option<Box<font_face_sheet::FontFileLoader>>,
     document: NativeDocument,
     image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
@@ -572,9 +591,14 @@ pub struct Engine {
     removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
+    anchors: anchored_boxes::AnchorTable,
     latest_fragment: Option<Arc<Fragment>>,
+    timeline_boxes: animation_timeline::MeasuredBoxes,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
+    /// Whether a layout that only styles read has changed the tree since the
+    /// last one that is shown.
+    looked_at_layout: bool,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -595,6 +619,8 @@ pub struct Engine {
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
     sibling_index: sibling_index::SiblingIndex,
+    /// Default buttons and directions, kept by a pass that asks for many.
+    tree_answers: tree_answers::TreeAnswers,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -626,6 +652,8 @@ pub struct Engine {
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
     popovers: popover::Popovers,
+    /// The elements that left the top layer and may still be drawn in it.
+    top_layer_exits: Vec<starting_style::LeavingElement>,
     backdrops: top_layer::Backdrops,
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
@@ -636,12 +664,20 @@ pub struct Engine {
     animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
+    /// What `aria_notify` has to say.
+    announcements: announcements::Announcements,
+    /// Where canvases have drawn the focus of their descendants.
+    canvas_focus_places: HashMap<NodeHandle, canvas_focus::FocusPlace>,
     next_animation_id: u64,
     scroll_animations: BTreeMap<ScrollAnimationId, animation::ScrollAnimationInstance>,
     next_scroll_animation_id: u64,
     reduced_motion: bool,
     /// What `prefers-color-scheme` media queries see.
     color_scheme: div_style::media_query::ColorScheme,
+    /// What `prefers-contrast` media queries see without colours of the
+    /// user's own.
+    contrast: div_style::media_query::ContrastPreference,
+    reduced_transparency: bool,
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
@@ -652,6 +688,12 @@ pub struct Engine {
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
+    /// The size `@media` rules see, in CSS pixels, while the document is laid
+    /// out for paper.
+    printing: Option<(f64, f64)>,
+    /// What the root inherits from, instead of the initial style. The page
+    /// box inherits from the root element of the document it is for.
+    root_parent: Option<Box<div_style::ComputedStyle>>,
     _thread_affine: PhantomData<Rc<()>>,
 }
 
@@ -712,6 +754,7 @@ impl Engine {
             raster_configuration: options.raster_configuration,
             font_collection_generation,
             font_face_problems: Vec::new(),
+            font_file_loader: None,
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),
@@ -727,8 +770,11 @@ impl Engine {
                 hit_test: true,
             },
             dirty_generations: DirtyGenerations::default(),
+            anchors: anchored_boxes::AnchorTable::default(),
             latest_fragment: None,
+            timeline_boxes: Default::default(),
             layout_cache: div_layout::LayoutCache::default(),
+            looked_at_layout: false,
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -746,6 +792,7 @@ impl Engine {
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),
+            tree_answers: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -766,6 +813,7 @@ impl Engine {
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
             popovers: popover::Popovers::default(),
+            top_layer_exits: Vec::new(),
             backdrops: top_layer::Backdrops::default(),
             generated: Default::default(),
             css_images: Default::default(),
@@ -776,17 +824,23 @@ impl Engine {
             animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
+            announcements: Default::default(),
+            canvas_focus_places: HashMap::new(),
             next_animation_id: 1,
             scroll_animations: BTreeMap::new(),
             next_scroll_animation_id: 1,
             reduced_motion: false,
             color_scheme: Default::default(),
+            contrast: Default::default(),
+            reduced_transparency: false,
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
             phase_times: PhaseTimes::default(),
             phase_timing: false,
             rule_set: Default::default(),
             selector_restyle_pending: false,
+            printing: None,
+            root_parent: None,
             _thread_affine: PhantomData,
         })
     }
@@ -1286,6 +1340,9 @@ impl Engine {
                 left: None,
             })?;
         }
+        if self.rules_read_tree_state() {
+            self.note_selector_state_change();
+        }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1517,9 +1574,10 @@ impl Engine {
                 left: left_there,
             })?;
         }
-        if !former_parent.is_none() {
+        if !former_parent.is_none() || self.rules_read_tree_state() {
             // A moved node takes its state along, so the ancestors above
-            // both parents can start or stop matching `:focus-within`.
+            // both parents can start or stop matching `:focus-within`. A new
+            // one can make a form `:invalid`.
             self.note_selector_state_change();
         }
         self.text_children_changed(parent_node)?;
@@ -1934,6 +1992,9 @@ impl Engine {
             })?;
         }
         self.text_children_changed(parent)?;
+        if self.rules_read_direction() {
+            self.note_selector_state_change();
+        }
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -2577,6 +2638,7 @@ impl Engine {
         is_root: bool,
         lengths: &div_style::math::MathResolver,
     ) -> Result<ComputedStyle, EngineError> {
+        let declarations = self.declarations_in_use(declarations, &style);
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
         let (custom, substituted) = custom_properties::substitute(
@@ -2595,6 +2657,7 @@ impl Engine {
             Some(settled) => std::borrow::Cow::Owned(settled),
             None => substituted,
         };
+        let initial_color = substituted.iter().any(initial_color::resets_color);
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2608,15 +2671,16 @@ impl Engine {
                     _ => typed.push(contribution.clone()),
                 }
             }
-            if substituted.iter().any(initial_color::resets_color)
-                && self.declares_dark(&typed, style.color_scheme)
-            {
+            if initial_color && self.declares_dark(&typed, style.color_scheme) {
                 style.update_derived(|fields| fields.color = div_style::Color::WHITE);
             }
             std::borrow::Cow::Owned(typed)
         } else {
             substituted
         };
+        let user_agent = declarations.user_agent();
+        let substituted =
+            self.force_colors(substituted, user_agent, &mut style, parent, initial_color);
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
@@ -2749,9 +2813,23 @@ impl Engine {
             None
         };
         let mut authored_line_height = false;
+        let mut functions: Vec<(StyleProperty, Arc<str>)> = Vec::new();
         for contribution in declarations {
             let property = &contribution.property();
             let value = contribution.value();
+            functions.retain(|(other, _)| {
+                !contribution
+                    .fields()
+                    .intersects(div_style::CanonicalStyleFields::for_property(*other))
+            });
+            if let StyleValue::Contextual(value) = value {
+                if value.depends_on_anchors() {
+                    let mut context =
+                        div_style::LengthContext::without_font(font_size, root_font, viewport);
+                    context.metrics = metrics.unwrap_or(context.metrics);
+                    functions.push((*property, value.with_pixel_lengths(&context)));
+                }
+            }
             let value = value.capture_own_current_color(*property, parent.color);
             let value = Self::resolve_native_lengths(
                 *property,
@@ -2803,6 +2881,16 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        if !functions.is_empty() || style.anchored.is_some() {
+            style.update_derived(|fields| {
+                fields.anchored = (!functions.is_empty()).then(|| {
+                    Arc::new(div_style::AnchoredBox {
+                        functions,
+                        ..Default::default()
+                    })
+                });
+            });
+        }
         self.want_css_images(&style);
         Ok(style)
     }
@@ -3740,8 +3828,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
-        self.settle_container_queries()?;
-        self.update_css_animations()?;
+        self.settle_styles()?;
         self.update_image_fallbacks()?;
         self.load_css_images();
         if let Some(phase) = phase {
@@ -3820,7 +3907,8 @@ impl Engine {
             );
             let mut fragment = self.layout_cache.layout(&mut self.document, &space);
             // The same tree again: its hit map is the current one.
-            let mut unchanged = self.layout_cache.is_unchanged();
+            let looked = std::mem::take(&mut self.looked_at_layout);
+            let mut unchanged = self.layout_cache.is_unchanged() && !looked;
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
@@ -4393,6 +4481,27 @@ impl Engine {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
+                            clip_x: true,
+                            clip_y: true,
+                            radii: [(0.0, 0.0); 4],
+                            structural_projection: None,
+                            region: None,
+                        });
+                    }
+                }
+                if let Some(rect) = style.clip_rect().filter(|_| owns_box) {
+                    // Every pixel the rectangle touches takes the pointer
+                    // (`visual-effects-v1`, `clips.fraction`).
+                    let [left, top, right, bottom] = rect.used(box_width, box_height);
+                    let (left, top) = (left.floor(), top.floor());
+                    let (right, bottom) = (right.ceil(), bottom.ceil());
+                    let clipped_world =
+                        box_world.then(WorldTransform::translate(left as f64, top as f64));
+                    if let Some(inverse) = clipped_world.inverse() {
+                        Arc::make_mut(&mut own_clips).push(HitClip {
+                            world_to_local: inverse,
+                            width: right - left,
+                            height: bottom - top,
                             clip_x: true,
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],

@@ -4,14 +4,10 @@
 mod grid_literal;
 
 use crate::{
-    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
-    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
-};
-use crate::{
-    AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
-    BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
-    BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
-    ColumnWrap, ComputedStyle, ContainIntrinsicLength, ContainerType, Containment,
+    AnchorScope, AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip,
+    BackgroundLayer, BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak,
+    BoxShadow, BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill,
+    ColumnSpan, ColumnWrap, ComputedStyle, ContainIntrinsicLength, ContainerType, Containment,
     ContentAlignment, ContentDistribution, ContentPosition, ContentVisibility, CounterOperation,
     Direction, Display, EmptyCells, FlexDirection, FlexWrap, Float, FontFamilyList, FontFeature,
     FontKerning, FontLanguageOverride, FontOpticalSizing, FontPalette, FontShorthand,
@@ -24,25 +20,32 @@ use crate::{
     InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp, LineHeight,
     LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit, ObjectPosition,
     OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
-    PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
-    ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
-    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
-    SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
-    SvgShapeRendering, SvgTextAnchor, SvgVectorEffect, TabSize, TableLayout, TextAlign,
-    TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
-    TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
-    TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
-    TextEmphasisShorthand, TextEmphasisStyle, TextJustify, TextOrientation, TextOverflow,
-    TextRendering, TextShadow, TextShadowList, TextSizeAdjust, TextSpacingTrim, TextTransform,
-    TextUnderlinePosition, TextWrap, TextWrapMode, TextWrapShorthand, TextWrapStyle, Transform2D,
-    TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
-    WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
+    PositionArea, PositionTry, PositionTryOrder, PositionVisibility, QuotePair, Resize, RubyAlign,
+    RubyOverhang, RubyPosition, ScrollMarkerGroup, ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop,
+    ScrollSnapStrictness, ScrollTargetGroup, ScrollbarGutter, ScrollbarWidth, ShapeOutside,
+    StyleColor, SvgDashArray, SvgDominantBaseline, SvgFillRule, SvgLineCap, SvgLineJoin,
+    SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference, SvgShapeRendering, SvgTextAnchor,
+    SvgVectorEffect, TabSize, TableLayout, TextAlign, TextAlignLast, TextAutospace, TextBoxEdge,
+    TextBoxShorthand, TextBoxTrim, TextCombineUpright, TextDecorationLine, TextDecorationShorthand,
+    TextDecorationSkipInk, TextDecorationStyle, TextDecorationThickness, TextEmphasisFill,
+    TextEmphasisMark, TextEmphasisPosition, TextEmphasisShorthand, TextEmphasisStyle, TextJustify,
+    TextOrientation, TextOverflow, TextRendering, TextShadow, TextShadowList, TextSizeAdjust,
+    TextSpacingTrim, TextTransform, TextUnderlinePosition, TextWrap, TextWrapMode,
+    TextWrapShorthand, TextWrapStyle, Transform2D, TypographyValue, UnicodeBidi, VerticalAlign,
+    Visibility, WebkitBoxOrient, WhiteSpace, WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak,
+    WritingMode,
+};
+use crate::{
+    AnimationDuration, AnimationList, AnimationName, AnimationRangeEdge, AnimationTime,
+    AnimationTimelineValue, ClipRect, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TimelineAxis, TimelineScope, TransitionBehavior,
+    TransitionTarget, ViewTimelineInset,
 };
 use crate::{
     Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
-    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering, Isolation,
-    MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
-    TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
+    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ForcedColorAdjust,
+    ImageRendering, Isolation, MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale,
+    ScrollBehavior, TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -1746,8 +1749,6 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             "capitalize" => TextTransform::Capitalize,
             "uppercase" => TextTransform::Uppercase,
             "lowercase" => TextTransform::Lowercase,
-            "full-width" => TextTransform::FullWidth,
-            "full-size-kana" => TextTransform::FullSizeKana,
             "math-auto" => TextTransform::MathAuto,
             _ => return None,
         }),
@@ -2090,7 +2091,7 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
         }
         P::TextDecoration => {
             let mut value = TextDecorationShorthand::default();
-            for token in input.split_whitespace() {
+            for token in crate::css_tokens::words(input) {
                 if let Some(line) = decoration_line(token) {
                     value.line = TextDecorationLine(value.line.0 | line.0);
                     continue;
@@ -2122,19 +2123,25 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             TypographyValue::TextDecoration(value)
         }
         P::TextEmphasis => {
-            let mut tokens: Vec<_> = input.split_whitespace().collect();
-            let emphasis_color = tokens.last().and_then(|token| {
+            // The mark and its colour come in any order, and a part that is
+            // left out has its initial value (CSS Text Decoration 3, 3.3).
+            let mut tokens = crate::css_tokens::words(input);
+            let read_color = |token: &&str| {
                 if token.eq_ignore_ascii_case("currentcolor") {
                     Some(StyleColor::CurrentColor)
                 } else {
                     color(token).map(StyleColor::Resolved)
                 }
-            });
-            if emphasis_color.is_some() {
-                tokens.pop();
-            }
+            };
+            let place = tokens.iter().position(|token| read_color(token).is_some());
+            let emphasis_color = place.and_then(|place| read_color(&tokens.remove(place)));
+            let style = if tokens.is_empty() && emphasis_color.is_some() {
+                TextEmphasisStyle::default()
+            } else {
+                emphasis_style(&tokens.join(" "))?
+            };
             TypographyValue::TextEmphasis(TextEmphasisShorthand {
-                style: emphasis_style(&tokens.join(" "))?,
+                style,
                 color: emphasis_color.unwrap_or(StyleColor::CurrentColor),
                 position: TextEmphasisPosition::INITIAL,
             })
@@ -2166,6 +2173,8 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
         .or_else(|| crate::css_animations::literal(property, input))
+        .or_else(|| crate::scroll_timelines::literal(property, input))
+        .or_else(|| crate::clip_rect::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));
@@ -3118,6 +3127,7 @@ pub fn apply_to_computed(
                 Some(matrix)
             };
             style.fields.native_transform = Some(source);
+            style.fields.own_transform = None;
         }
         (P::Cursor, StyleValue::Cursor(_)) => {}
         (P::PointerEvents, StyleValue::PointerEvents(v)) => style.fields.pointer_events = *v,
@@ -3151,6 +3161,9 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         return style.fields.text_fill_color.into();
     }
     if property == P::Transform {
+        if let Some(own) = &style.fields.own_transform {
+            return StyleValue::Transform(own.clone());
+        }
         return StyleValue::Transform(style.fields.native_transform.clone().unwrap_or_else(|| {
             if style.fields.transform == Transform2D::IDENTITY {
                 TransformList::default()
@@ -3804,10 +3817,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 402);
+        assert_eq!(PROPERTY_METADATA.len(), 421);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::OverscrollBehaviorBlock
+            StyleProperty::ForcedColorAdjust
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -4090,6 +4103,68 @@ mod tests {
                 .unwrap_or_else(|_| panic!("failed to apply {name}"));
             let _ = value_from_computed(&style, property);
         }
+    }
+
+    /// CSS Text Decoration 3, section 3.3: a mark and a colour in any order,
+    /// and a colour with spaces is one value.
+    #[test]
+    fn text_emphasis_takes_a_mark_and_a_color_in_any_order() {
+        let read = |text: &str| match parse_literal(StyleProperty::TextEmphasis, text) {
+            Ok(StyleValue::Typography(TypographyValue::TextEmphasis(value))) => {
+                Some((value.style.mark, value.style.fill, value.color))
+            }
+            _ => None,
+        };
+        let blue = StyleColor::Resolved(color("blue").unwrap());
+        let (filled, open) = (
+            crate::TextEmphasisFill::Filled,
+            crate::TextEmphasisFill::Open,
+        );
+        for text in [
+            "filled dot blue",
+            "filled dot rgb(0, 0, 255)",
+            "rgb(0 0 255) dot filled",
+            "blue dot",
+        ] {
+            let expected = Some((TextEmphasisMark::Dot, filled, blue));
+            assert_eq!(read(text), expected, "{text}");
+        }
+        assert_eq!(
+            read("open circle"),
+            Some((TextEmphasisMark::Circle, open, StyleColor::CurrentColor))
+        );
+        assert_eq!(read("blue").unwrap().0, TextEmphasisMark::None);
+        assert_eq!(read("dot blue red"), None);
+        assert!(parse_literal(
+            StyleProperty::TextDecoration,
+            "underline 2px rgb(0, 0, 255)"
+        )
+        .is_ok());
+    }
+
+    /// `text-transform-v1` records which values pinned Chrome 147 takes. It
+    /// refuses `full-width` and `full-size-kana` (CSS Text 3, section 2.1).
+    #[test]
+    fn text_transform_takes_the_keywords_that_chrome_takes() {
+        let recorded =
+            include_str!("../../../tests/fidelity/fixtures/text-transform-v1/chromium-linux.json");
+        let end = recorded.find("\"results\"").unwrap();
+        let mut keywords = 0;
+        for entry in recorded[..end]
+            .split("\"supports\": ")
+            .collect::<Vec<_>>()
+            .windows(2)
+        {
+            // The keyword is the last name before the answer.
+            let name = entry[0]
+                .trim_end()
+                .trim_end_matches(['{', ':', ' ', '\n', '"']);
+            let name = &name[name.rfind('"').unwrap() + 1..];
+            let taken = parse_literal(StyleProperty::TextTransform, name).is_ok();
+            assert_eq!(taken, entry[1].starts_with("true"), "{name}");
+            keywords += 1;
+        }
+        assert_eq!(keywords, 9);
     }
 
     #[test]

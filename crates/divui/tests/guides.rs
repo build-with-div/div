@@ -42,6 +42,8 @@ mod image_bytes;
 mod lists;
 #[path = "../../../examples/guides/cookbook/modal.rs"]
 mod modal;
+#[path = "../../../examples/guides/motion.rs"]
+mod motion;
 #[path = "../../../examples/guides/notes.rs"]
 mod notes;
 #[cfg(feature = "desktop")]
@@ -50,6 +52,8 @@ mod open_link;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/packaging.rs"]
 mod packaging;
+#[path = "../../../examples/guides/cookbook/print_to_pdf.rs"]
+mod print_to_pdf;
 #[path = "../../../examples/guides/cookbook/resize.rs"]
 mod resize;
 #[cfg(feature = "dialog")]

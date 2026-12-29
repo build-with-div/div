@@ -1354,10 +1354,12 @@ impl Element {
     pub fn click(&self) -> Result<(), Error> {
         // Only a click: the DOM's `click()` presses nothing
         // (`forms-activation-v1`, the `click()` steps).
-        self.document.dispatch_click(
-            self.handle,
-            &Event::keyboard("click", 0, None, crate::Modifiers::NONE),
-        )
+        self.document.as_scripted_click(|| {
+            self.document.dispatch_click(
+                self.handle,
+                &Event::keyboard("click", 0, None, crate::Modifiers::NONE),
+            )
+        })
     }
 
     /// Dispatch an owned, bubbling, cancelable left click event.
@@ -1375,7 +1377,8 @@ impl Element {
             crate::MouseButton::Main,
             crate::Modifiers::NONE,
         );
-        self.document.dispatch_click_event(self.handle, &event)
+        self.document
+            .as_scripted_click(|| self.document.dispatch_click_event(self.handle, &event))
     }
 
     /// Capture `pointer` to this element, as the DOM's `setPointerCapture`.

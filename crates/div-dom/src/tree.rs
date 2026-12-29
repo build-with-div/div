@@ -10,11 +10,11 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;
+use div_style::counter_names::styles::CounterStyles;
 use div_style::{
-    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, CounterStyle,
-    Display, FontFamily, GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow,
-    PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style,
-    StyleProperty, StyleValue,
+    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, Display, FontFamily,
+    GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow, PropertyTypeError,
+    QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style, StyleProperty, StyleValue,
 };
 
 use crate::attributes::Attributes;
@@ -452,6 +452,9 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
+    /// The text of the `content` of a list item's `::marker`.
+    pub marker: Option<String>,
+
     /// How a focused text control's caret is shown.
     pub text_caret: TextCaret,
 
@@ -512,6 +515,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
+            marker: None,
             text_caret: TextCaret::default(),
             label: None,
         }
@@ -563,6 +567,7 @@ pub struct Document {
     released: Vec<bool>,
     root: NodeId,
     pub(crate) image_resources: ImageRegistry,
+    counter_styles: CounterStyles,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
     /// Whether the root element's `color-scheme` is dark, which makes the
@@ -570,6 +575,8 @@ pub struct Document {
     pub dark_canvas: bool,
     /// Whether the user prefers dark colours, for `color-scheme: light dark`.
     pub prefers_dark: bool,
+    /// The user's own colours, while a contrast theme is in use.
+    pub forced_colors: Option<div_style::ForcedColors>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -614,9 +621,11 @@ impl Document {
             released: Vec::new(),
             root: NodeId::NONE,
             image_resources: ImageRegistry::default(),
+            counter_styles: CounterStyles::default(),
             canvas_frames: Vec::new(),
             dark_canvas: false,
             prefers_dark: false,
+            forced_colors: None,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
@@ -1324,7 +1333,9 @@ impl Document {
     pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
         let mut created = Vec::new();
         for (node, generated) in self.generated_texts() {
-            if !generated.is_empty() {
+            if self.node(node).pseudo_kind.is_none() {
+                self.set_marker(node, Some(generated));
+            } else if !generated.is_empty() {
                 created.push(self.append_generated_text(node, generated));
             }
         }
@@ -1340,6 +1351,27 @@ impl Document {
         self.nodes[text.index()].text = Some(generated);
         self.append_child(node, text);
         text
+    }
+
+    /// Set the text that the `content` of a list item's `::marker` gives.
+    /// Returns whether it changed.
+    pub fn set_marker(&mut self, node: NodeId, text: Option<String>) -> bool {
+        if self.node(node).marker == text {
+            return false;
+        }
+        self.nodes[node.index()].marker = text;
+        true
+    }
+
+    /// The counter styles in force.
+    pub fn counter_styles(&self) -> &CounterStyles {
+        &self.counter_styles
+    }
+
+    /// Replace the counter styles. Every number may look different after it.
+    pub fn set_counter_styles(&mut self, styles: CounterStyles) {
+        self.nodes.everything_changed();
+        self.counter_styles = styles;
     }
 
     /// Access a node immutably.
@@ -1449,35 +1481,6 @@ impl Document {
                     .first_line_style
                     .as_deref()
                     .is_some_and(style_uses_lcd)
-        })
-    }
-
-    /// Find the first element exposing a given CSS anchor name.
-    ///
-    /// Generated documents retain computed anchor names directly in style.
-    /// The search follows the tree, so detached nodes never match and the
-    /// first match in tree order wins, whichever arena entries nodes use.
-    pub fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
-        self.tree_order()
-            .find(|node| self.node(*node).style.anchor_name.as_deref() == Some(name))
-    }
-
-    /// Every node attached to the root, in tree order, starting at the root.
-    fn tree_order(&self) -> impl Iterator<Item = NodeId> + '_ {
-        std::iter::successors(Some(self.root), |node| {
-            let data = self.node(*node);
-            if !data.first_child.is_none() {
-                return Some(data.first_child);
-            }
-            let mut current = *node;
-            while current != self.root {
-                let data = self.node(current);
-                if !data.next_sibling.is_none() {
-                    return Some(data.next_sibling);
-                }
-                current = data.parent;
-            }
-            None
         })
     }
 
@@ -1711,6 +1714,7 @@ pub(crate) fn resolve_generated_items(
     items: &[GeneratedContentItem],
     origin: Option<&NodeData>,
     counters: &[Counter],
+    counter_styles: &CounterStyles,
     quote_depth: &mut usize,
     authored_quotes: &[QuotePair],
 ) -> String {
@@ -1746,7 +1750,7 @@ pub(crate) fn resolve_generated_items(
                     .iter()
                     .rfind(|counter| counter.name == *name)
                     .map_or(0, |counter| counter.value);
-                output.push_str(&format_counter(value, *style));
+                output.push_str(&counter_styles.representation(style.name(), value));
             }
             GeneratedContentItem::Counters {
                 name,
@@ -1756,10 +1760,10 @@ pub(crate) fn resolve_generated_items(
                 let mut values: Vec<_> = counters
                     .iter()
                     .filter(|counter| counter.name == *name)
-                    .map(|counter| format_counter(counter.value, *style))
+                    .map(|counter| counter_styles.representation(style.name(), counter.value))
                     .collect();
                 if values.is_empty() {
-                    values.push(format_counter(0, *style));
+                    values.push(counter_styles.representation(style.name(), 0));
                 }
                 output.push_str(&values.join(separator));
             }
@@ -1778,75 +1782,6 @@ pub(crate) fn resolve_generated_items(
         }
     }
     output
-}
-
-fn format_counter(value: i32, style: CounterStyle) -> String {
-    match style {
-        CounterStyle::Decimal => value.to_string(),
-        CounterStyle::DecimalLeadingZero => {
-            if (-9..=9).contains(&value) {
-                if value < 0 {
-                    format!("-0{}", value.unsigned_abs())
-                } else {
-                    format!("0{value}")
-                }
-            } else {
-                value.to_string()
-            }
-        }
-        CounterStyle::LowerAlpha => format_alpha(value, false),
-        CounterStyle::UpperAlpha => format_alpha(value, true),
-        CounterStyle::LowerRoman => format_roman(value, false),
-        CounterStyle::UpperRoman => format_roman(value, true),
-    }
-}
-
-pub(crate) fn format_alpha(mut value: i32, upper: bool) -> String {
-    if value <= 0 {
-        return value.to_string();
-    }
-    let mut bytes = Vec::new();
-    while value > 0 {
-        value -= 1;
-        bytes.push((if upper { b'A' } else { b'a' }) + (value % 26) as u8);
-        value /= 26;
-    }
-    bytes.reverse();
-    String::from_utf8(bytes).expect("ASCII alphabetic counter")
-}
-
-pub(crate) fn format_roman(value: i32, upper: bool) -> String {
-    if !(1..=3999).contains(&value) {
-        return value.to_string();
-    }
-    const ROMAN: &[(i32, &str)] = &[
-        (1000, "M"),
-        (900, "CM"),
-        (500, "D"),
-        (400, "CD"),
-        (100, "C"),
-        (90, "XC"),
-        (50, "L"),
-        (40, "XL"),
-        (10, "X"),
-        (9, "IX"),
-        (5, "V"),
-        (4, "IV"),
-        (1, "I"),
-    ];
-    let mut remaining = value;
-    let mut output = String::new();
-    for &(unit, token) in ROMAN {
-        while remaining >= unit {
-            remaining -= unit;
-            output.push_str(token);
-        }
-    }
-    if upper {
-        output
-    } else {
-        output.to_ascii_lowercase()
-    }
 }
 
 /// Iterator over children of a node.
@@ -1871,6 +1806,7 @@ impl<'a> Iterator for ChildIter<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div_style::CounterStyle;
 
     #[test]
     fn form_control_accent_follows_the_platform_accent() {
@@ -2023,10 +1959,6 @@ mod tests {
         let root = document.root();
         let inside = document.create_node(ElementTag::Span);
         document.append_child(late, inside);
-        assert_eq!(
-            document.tree_order().collect::<Vec<_>>(),
-            [root, late, inside, early]
-        );
         let order = [root, late, inside, early];
         for (left_index, left) in order.iter().enumerate() {
             for (right_index, right) in order.iter().enumerate() {
@@ -2037,22 +1969,6 @@ mod tests {
             }
         }
         assert_eq!(document.compare_tree_order(late, early), Ordering::Less);
-    }
-
-    #[test]
-    fn anchors_are_found_in_tree_order_and_only_when_attached() {
-        let (mut document, late, early) = reused_document();
-        for node in [late, early] {
-            document
-                .node_mut(node)
-                .style
-                .update_derived(|style| style.anchor_name = Some("--a".into()));
-        }
-        assert_eq!(document.find_anchor_named("--a"), Some(late));
-        assert!(document.detach(late));
-        assert_eq!(document.find_anchor_named("--a"), Some(early));
-        assert!(document.detach(early));
-        assert_eq!(document.find_anchor_named("--a"), None);
     }
 
     #[test]

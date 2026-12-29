@@ -58,6 +58,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Styling', link: '/docs/guides/styling/' },
+            { label: 'Motion', link: '/docs/guides/motion/' },
             { label: 'State', link: '/docs/guides/state/' },
             { label: 'Forms', link: '/docs/guides/forms/' },
             { label: 'Lists', link: '/docs/guides/lists/' },
@@ -134,6 +135,7 @@ export default defineConfig({
             { label: 'Menus', link: '/docs/services/menus/' },
             { label: 'File dialogs', link: '/docs/services/dialogs/' },
             { label: 'Clipboard', link: '/docs/services/clipboard/' },
+            { label: 'Accessibility', link: '/docs/services/accessibility/' },
             { label: 'Images and icons', link: '/docs/services/images/' },
             { label: 'Links, folders and system', link: '/docs/services/desktop/' },
             { label: 'HTTP', link: '/docs/services/http/' },

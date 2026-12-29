@@ -1,0 +1,70 @@
+---
+title: Accessibility
+description: What screen readers get from an app, and how an app follows contrast themes and other settings of its user.
+---
+
+import Snippet from '../../../../components/Snippet.astro';
+
+HTML elements, `role` and the `aria-*` attributes reach screen readers as they
+do in a browser: through UI Automation on Windows and AT-SPI on Linux. You
+need no feature and no extra call. The page's text can be read by character,
+word, line and paragraph.
+
+## Messages without a place on the page
+
+<Snippet name="accessibility" title="src/share.rs" />
+
+`Document::aria_notify` is the web's `document.ariaNotify()`: a screen reader
+says the text after what it is saying now, or at once with
+`AriaNotifyPriority::High`. Use it for what has no visible sign. A message
+that is on the page belongs in a live region (`role="status"` or
+`role="alert"`), which is announced by itself. The text stays at the end of what
+a screen reader can read in the window until the next message takes its place.
+
+## Contrast themes
+
+When a contrast theme is on in Windows, an app takes the theme's colors as a
+page in Chrome does:
+
+- System colors such as `Canvas`, `CanvasText`, `LinkText` and `ButtonFace`
+  are the theme's.
+- The colors a style sheet gives text, backgrounds, borders and outlines give
+  way to them, unless the style sheet names a system color. Shadows and
+  gradients go.
+- Buttons, fields, scroll bars and focus rings are drawn in the theme's colors.
+- A picture behind text stays, and the text gets a plain ground of `Canvas`.
+- An element with `forced-color-adjust: none` keeps its own colors, for
+  example a color swatch. An `<svg>` picture keeps its colors by itself.
+  Buttons and fields have the theme's colors in it too, as they have in Chrome.
+
+What a theme takes away, such as a border that was only a shadow, you can put
+back in a media query:
+
+```css
+.card { box-shadow: 0 1px 4px rgb(0 0 0 / 30%); }
+
+@media (forced-colors: active) {
+  .card { border: 1px solid CanvasText; }
+}
+```
+
+`Document::set_forced_colors` shows the same without changing the system's
+settings, for a preview or a test.
+
+## Media queries for the user's settings
+
+| Query | Windows | Linux |
+| --- | --- | --- |
+| `prefers-color-scheme` | App mode, or the contrast theme's background | Color scheme |
+| `prefers-reduced-motion` | Animation effects | Reduced motion |
+| `forced-colors` | Contrast themes | |
+| `prefers-contrast` | `more`, `less` or `custom` by the contrast theme's colors | `more` for high contrast |
+| `prefers-reduced-transparency` | Transparency effects | |
+
+Linux settings come from the desktop's settings portal.
+
+## Focus on a canvas
+
+Elements inside a `<canvas>` take the focus but have no box. When the canvas
+draws their focus with `draw_focus_if_needed`, screen readers and magnifiers
+get the place of the path.

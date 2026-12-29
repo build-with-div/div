@@ -18,7 +18,7 @@ input, button, textarea, select {
   display: inline-block;
   margin: 0;
   font: 13.333333px Arial;
-  color: light-dark(black, white);
+  color: FieldText;
   letter-spacing: normal;
   word-spacing: normal;
   text-transform: none;
@@ -36,14 +36,14 @@ button, textarea, select, progress, meter { appearance: auto; }
 input {
   padding: 1px 2px;
   border: 2px inset light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
-  background-color: light-dark(white, rgb(59, 59, 59));
+  background-color: Field;
   cursor: text;
 }
 textarea {
   font-family: monospace;
   padding: 2px;
   border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
-  background-color: light-dark(white, rgb(59, 59, 59));
+  background-color: Field;
   cursor: text;
   overflow: auto;
   resize: both;
@@ -68,7 +68,7 @@ button, input:is([type=submit i], [type=reset i], [type=button i], [type=color i
   box-sizing: border-box;
   padding: 1px 6px;
   border: 2px outset light-dark(black, white);
-  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
+  background-color: ButtonFace;
   text-align: center;
   cursor: default;
 }
@@ -98,7 +98,7 @@ input[type=range i] {
   margin: 2px;
   padding: 0;
   border: none;
-  background-color: light-dark(white, rgb(59, 59, 59));
+  background-color: Field;
   color: rgb(157, 150, 142);
   cursor: default;
 }
@@ -120,14 +120,14 @@ input[type=image i] {
 select {
   box-sizing: border-box;
   border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
-  background-color: light-dark(rgb(239, 239, 239), rgb(107, 107, 107));
+  background-color: ButtonFace;
   align-items: center;
   white-space: pre;
 }
 select:is([multiple], [size]:not([size="0"], [size="1"])) {
   align-items: flex-start;
   border-radius: 2px;
-  background-color: light-dark(white, rgb(59, 59, 59));
+  background-color: Field;
   overflow-x: hidden;
   overflow-y: scroll;
   white-space: nowrap;
@@ -154,8 +154,8 @@ select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
   color: light-dark(rgb(16, 16, 16), white);
 }
 select:is([multiple], [size]:not([size="0"], [size="1"])):focus option:checked {
-  background-color: light-dark(rgb(25, 103, 210), rgb(153, 200, 255));
-  color: light-dark(white, rgb(59, 59, 59));
+  background-color: SelectedItem;
+  color: SelectedItemText;
 }
 option:disabled, optgroup:disabled { color: light-dark(gray, rgb(170, 170, 170)); }
 select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked:disabled,

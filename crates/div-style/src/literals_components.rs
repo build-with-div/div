@@ -170,9 +170,20 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::CounterSet => counters(input, 0).map(R::CounterSet),
         P::GridAutoFlow => auto_flow(input).map(R::GridAutoFlow),
         P::GridTemplateAreas => template_areas(input).map(R::GridTemplateAreas),
-        P::AnchorName => dashed_name(input).map(R::AnchorName),
+        P::AnchorName => match input {
+            "none" => Some(None),
+            _ => crate::anchor_positioning::dashed_names(input).map(|names| Some(names.join(", "))),
+        }
+        .map(R::AnchorName),
+        P::AnchorScope => crate::AnchorScope::parse(input).map(R::AnchorScope),
+        P::PositionArea => crate::PositionArea::parse(input).map(R::PositionArea),
+        P::PositionTryFallbacks => {
+            crate::anchor_positioning::parse_fallbacks(input).map(R::PositionTryFallbacks)
+        }
+        P::PositionTryOrder => crate::PositionTryOrder::parse(input).map(R::PositionTryOrder),
+        P::PositionVisibility => crate::PositionVisibility::parse(input).map(R::PositionVisibility),
         P::PositionAnchor => match input {
-            "auto" => Some(None),
+            "auto" | "none" => Some(None),
             _ => dashed_name(input).filter(Option::is_some),
         }
         .map(R::PositionAnchor),
@@ -210,6 +221,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::BackfaceVisibility => BackfaceVisibility::from_css(input).map(R::BackfaceVisibility),
         P::FieldSizing => FieldSizing::from_css(input).map(R::FieldSizing),
         P::PrintColorAdjust => PrintColorAdjust::from_css(input).map(R::PrintColorAdjust),
+        P::ForcedColorAdjust => ForcedColorAdjust::from_css(input).map(R::ForcedColorAdjust),
         P::Zoom => {
             let zoom = if input == "normal" {
                 Some(1.0)
@@ -523,6 +535,23 @@ fn custom_ident(part: &Part) -> Option<String> {
     (part.is_ident() && !reserved).then(|| part.decoded())
 }
 
+/// The legacy page break shorthands (CSS Fragmentation 3, section 3.4), each
+/// of one `break-*` property: `always` is `page`, and the rest keep their name.
+pub(crate) fn page_break(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let property = shorthand.longhands()[0];
+    let text = match parts {
+        [part] if part.is("always") && property != StyleProperty::BreakInside => "page",
+        [part] if part.is("auto") || part.is("avoid") => part.text,
+        [part]
+            if (part.is("left") || part.is("right")) && property != StyleProperty::BreakInside =>
+        {
+            part.text
+        }
+        _ => return Err(format!("`{}` has another keyword", shorthand.css_name())),
+    };
+    Ok(vec![(property, parse_value(property, text)?)])
+}
+
 fn container_name(input: &str) -> Option<Vec<String>> {
     if input == "none" {
         return Some(Vec::new());
@@ -817,6 +846,34 @@ pub(crate) fn areas(rows: &[String]) -> Option<GridTemplateAreas> {
         }
     }
     Some(GridTemplateAreas { rows })
+}
+
+/// `position-try`: the order, unless it is `normal`, and the fallbacks.
+pub(crate) fn position_try(_shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let ordered = parts
+        .first()
+        .is_some_and(|part| crate::PositionTryOrder::parse(part.text).is_some());
+    let (order, fallbacks) = match parts {
+        [order, rest @ ..] if ordered => (order.text, rest),
+        parts => ("normal", parts),
+    };
+    let mut text = String::new();
+    for part in fallbacks {
+        if !text.is_empty() && !part.is(",") {
+            text.push(' ');
+        }
+        text.push_str(part.text);
+    }
+    Ok(vec![
+        (
+            StyleProperty::PositionTryOrder,
+            parse_value(StyleProperty::PositionTryOrder, order)?,
+        ),
+        (
+            StyleProperty::PositionTryFallbacks,
+            parse_value(StyleProperty::PositionTryFallbacks, &text)?,
+        ),
+    ])
 }
 
 fn dashed_name(input: &str) -> Option<Option<String>> {

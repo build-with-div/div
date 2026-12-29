@@ -196,7 +196,7 @@ const FOREIGN: &str = "\
 .b, .c:nonsense { color: rgb(255, 0, 0) }
 .b:is(p, :nonsense) { color: rgb(0, 128, 0) }
 @supports (display: grid) and (not (display: nonsense)) { .d { color: rgb(0, 128, 0) } }
-@page { margin: 0 }
+@view-transition { navigation: auto }
 .e { color: rgb(0, 128, 0)";
 
 // CSS Syntax 3, sections 2.2 and 5: what is wrong is left out alone.
@@ -229,7 +229,7 @@ fn a_sheet_read_at_run_time_keeps_what_a_browser_keeps() {
 fn a_foreign_sheet_compiles_in_browser_mode() {
     div::stylesheet!(browser, foreign {
         .a { colr: red; color: rgb(0, 128, 0) }
-        @page { margin: 0 }
+        @view-transition { navigation: auto }
     });
     assert_eq!(foreign::DROPPED.len(), 2);
     assert!(

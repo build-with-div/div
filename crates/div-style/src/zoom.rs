@@ -387,6 +387,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         transform,
         native_transform,
         transform_matrix,
+        own_transform,
         transform_origin,
         filter_blur,
         clip_path_inset,
@@ -427,6 +428,8 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         zoom: _,
         field_sizing: _,
         print_color_adjust: _,
+        forced_color_adjust: _,
+        page_color: _,
         text_stroke_color: _,
         display: _,
         list_item_is_flow_root: _,
@@ -437,6 +440,12 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         anchor_name: _,
         position_anchor: _,
         position_area: _,
+        position_try_fallbacks: _,
+        position_try_order: _,
+        position_visibility: _,
+        anchor_scope: _,
+        container_axes: _,
+        anchored,
         establishes_transform_containing_block: _,
         will_change_transform: _,
         transition_property: _,
@@ -453,6 +462,17 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         animation_fill_mode: _,
         animation_play_state: _,
         animation_composition: _,
+        // Their lengths are zoomed where the timelines are measured.
+        animation_timeline: _,
+        animation_range_start: _,
+        animation_range_end: _,
+        scroll_timeline_name: _,
+        scroll_timeline_axis: _,
+        view_timeline_name: _,
+        view_timeline_axis: _,
+        view_timeline_inset: _,
+        timeline_scope: _,
+        clip,
         float: _,
         clear: _,
         overflow_x: _,
@@ -829,8 +849,14 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     if let Some(list) = native_transform {
         *list = transform_list(list, zoom);
     }
+    if let Some(list) = own_transform {
+        *list = transform_list(list, zoom);
+    }
     if let Some(matrix) = transform_matrix {
         zoom_matrix(matrix, zoom);
+    }
+    if let Some(rect) = clip {
+        *rect = rect.zoomed(zoom);
     }
     if let Some(inset) = clip_path_inset {
         for side in inset {
@@ -841,6 +867,14 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
 
     if let LineHeight::Length(value) = line_height {
         *value = px(*value, zoom);
+    }
+    if let Some(anchored) = anchored {
+        let anchored = std::sync::Arc::make_mut(anchored);
+        anchored.area = anchored.area.map(|inset| inset * zoom as f32);
+        anchored.shift = anchored.shift.map(|by| by * zoom as f32);
+        anchored.center = anchored
+            .center
+            .map(|center| center.map(|center| center * zoom as f32));
     }
     *decorations = crate::decorations::zoomed(decorations, zoom as f32);
     if let TextDecorationThickness::Length(value) = text_decoration_thickness {

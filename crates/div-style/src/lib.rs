@@ -4,6 +4,8 @@
 //! companion files by `tools/style/generate_properties.py`.
 
 pub mod advice;
+mod anchor_functions;
+mod anchor_positioning;
 mod animation;
 mod animation_value;
 mod authored_boxes;
@@ -12,6 +14,7 @@ mod backface;
 mod background_literal;
 mod border_literal;
 mod clip_path;
+mod clip_rect;
 mod color;
 mod color_function;
 mod color_spaces;
@@ -37,6 +40,7 @@ pub mod font_face_rule;
 mod font_keywords;
 mod font_size_keywords;
 mod font_types;
+mod forced_colors;
 mod gradient_literal;
 mod grid_shorthands;
 mod hsl_color;
@@ -44,6 +48,7 @@ mod hue_path;
 mod image_url;
 mod inline_style;
 mod interpolate_css;
+mod interpolate_effects;
 mod layout_systems;
 mod literals_box;
 mod literals_components;
@@ -57,6 +62,7 @@ mod property;
 mod radius_axes;
 #[doc(hidden)]
 pub mod registered_property;
+mod scroll_timelines;
 pub mod selector;
 #[doc(hidden)]
 #[cfg(feature = "constructor-tokens")]
@@ -87,11 +93,20 @@ mod ui_properties;
 mod value_parts;
 mod zoom;
 
+pub use anchor_functions::{
+    flip_anchor_functions, names_in_functions, AnchorDimension, AnchorQuery, AnchorSide,
+};
+pub use anchor_positioning::{
+    anchor_names, position_try_rule_name, starts_low, AnchorScope, AnchoredBox, AreaAxis,
+    AreaKeyword, AreaSpan, PositionArea, PositionTry, PositionTryOrder, PositionVisibility,
+    TryTactic,
+};
 pub use animation::*;
 pub use animation_value::*;
 pub use authored_boxes::any_style_blends;
 pub use authored_style::*;
 pub use clip_path::ClipShape;
+pub use clip_rect::ClipRect;
 pub use color::{Color, StyleColor};
 pub use color_spaces::{parse_css_color_in_space, SpacedColor};
 pub use computed::{
@@ -100,8 +115,7 @@ pub use computed::{
     ComputedStyleBuilder, ComputedStyleFields, ConicGradient, CounterOperation, CounterStyle,
     CssImage, CssLinearGradient, GeneratedContentItem, GradientColorSpace, GradientStop,
     GradientStopPosition, ImageResourceId, LineClamp, LinearGradient, LinearGradientStop,
-    PositionArea, QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
-    WebkitBoxOrient,
+    QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize, WebkitBoxOrient,
 };
 pub use contextual::{ContextualValue, LengthContext};
 pub use css_animations::*;
@@ -112,6 +126,7 @@ pub use enums::*;
 pub use filter::FilterOperation;
 pub use font_size_keywords::*;
 pub use font_types::*;
+pub use forced_colors::{force_colors, force_effect, forced_color_adjust, ForcedColors};
 pub use hue_path::{HueDirection, PolarColorSpace};
 pub use image_url::{image_for_url, url_of_image};
 pub use inline_style::*;
@@ -120,6 +135,9 @@ pub use layout_systems::*;
 pub use logical::settle as settle_virtual_properties;
 pub use property::*;
 pub use radius_axes::*;
+pub use scroll_timelines::{
+    AnimationRangeEdge, AnimationTimelineValue, TimelineScope, TimelineScroller,
+};
 #[doc(hidden)]
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};

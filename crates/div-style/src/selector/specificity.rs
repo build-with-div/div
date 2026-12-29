@@ -149,6 +149,14 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         | PseudoClass::Visited
         | PseudoClass::Optional
         | PseudoClass::Valid
+        | PseudoClass::Scope
+        | PseudoClass::UserValid
+        | PseudoClass::UserInvalid
+        | PseudoClass::InRange
+        | PseudoClass::OutOfRange
+        | PseudoClass::Autofill
+        | PseudoClass::Default
+        | PseudoClass::Dir(_)
         | PseudoClass::Lang(_) => Specificity::from_counts(0, 1, 0),
     }
 }

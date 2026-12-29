@@ -85,6 +85,8 @@ FLOW_RELATIVE = re.compile(
     r"|(Min|Max)?(Inline|Block)Size"
     r"|Scroll(Margin|Padding)(Block|Inline)(Start|End)"
     r"|OverscrollBehavior(Block|Inline)"
+    r"|Overflow(Block|Inline)"
+    r"|ContainIntrinsic(Block|Inline)Size"
 )
 
 # One line of a grid placement: `grid-row` and `grid-column` hold both.
@@ -175,7 +177,7 @@ def field_names(row: dict[str, str]) -> list[str]:
 def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]:
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
-    groups["Transform"] += ["native_transform", "transform_matrix"]
+    groups["Transform"] += ["native_transform", "transform_matrix", "own_transform"]
     for name, fields in companion_fields().items():
         groups[name] += fields
     for name, field in GRID_LINES.items():
@@ -323,6 +325,10 @@ def renderer_variant(name: str) -> str:
     if FLOW_RELATIVE.fullmatch(name):
         if name.startswith("Overscroll"):
             return "OverscrollBehavior" + ("X" if name.endswith("Inline") else "Y")
+        if name.startswith("Overflow"):
+            return "OverflowX" if name.endswith("Inline") else "OverflowY"
+        if name.startswith("ContainIntrinsic"):
+            return "ContainIntrinsicWidth" if "Inline" in name else "ContainIntrinsicHeight"
         for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
             name = name.replace(flow, side)
     return name
@@ -489,6 +495,8 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
             "auto": "Auto", "avoid": "Avoid", "avoid-page": "AvoidPage",
             "avoid-column": "AvoidColumn", "page": "Page", "column": "Column",
             "left": "Left", "right": "Right", "always": "Always",
+            # The sides of a document that is read from left to right.
+            "recto": "Right", "verso": "Left",
         },
         "BreakInside": {
             "auto": "Auto", "avoid": "Avoid", "avoid-page": "AvoidPage",

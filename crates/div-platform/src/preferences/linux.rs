@@ -43,15 +43,17 @@ const WATCH_TIMEOUT: Duration = Duration::from_secs(25);
 enum Key {
     ColorScheme,
     ReducedMotion,
+    Contrast,
 }
 
 impl Key {
-    const ALL: [Key; 2] = [Key::ColorScheme, Key::ReducedMotion];
+    const ALL: [Key; 3] = [Key::ColorScheme, Key::ReducedMotion, Key::Contrast];
 
     fn name(self) -> &'static str {
         match self {
             Key::ColorScheme => "color-scheme",
             Key::ReducedMotion => "reduced-motion",
+            Key::Contrast => "contrast",
         }
     }
 
@@ -61,12 +63,14 @@ impl Key {
 }
 
 /// Set the field that `key` controls from the setting's value: true only
-/// for the value 1, which asks for a dark scheme or for less motion.
+/// for the value 1, which asks for a dark scheme, for less motion or for more
+/// contrast.
 fn apply(preferences: &mut SystemPreferences, key: Key, value: Option<&Value<'_>>) {
     let asks = value.and_then(number) == Some(1);
     match key {
         Key::ColorScheme => preferences.dark = asks,
         Key::ReducedMotion => preferences.reduced_motion = asks,
+        Key::Contrast => preferences.more_contrast = asks,
     }
 }
 
@@ -352,10 +356,16 @@ mod tests {
     const DARK: SystemPreferences = SystemPreferences {
         dark: true,
         reduced_motion: false,
+        more_contrast: false,
+        reduced_transparency: false,
+        contrast_theme: None,
     };
     const BOTH: SystemPreferences = SystemPreferences {
         dark: true,
         reduced_motion: true,
+        more_contrast: false,
+        reduced_transparency: false,
+        contrast_theme: None,
     };
 
     #[test]
@@ -421,12 +431,15 @@ mod tests {
             let mut preferences = SystemPreferences::default();
             apply(&mut preferences, Key::ColorScheme, Some(&value));
             apply(&mut preferences, Key::ReducedMotion, Some(&value));
+            apply(&mut preferences, Key::Contrast, Some(&value));
             let asks = number == 1;
             assert_eq!(
                 preferences,
                 SystemPreferences {
                     dark: asks,
                     reduced_motion: asks,
+                    more_contrast: asks,
+                    ..SystemPreferences::default()
                 },
                 "value {number}"
             );

@@ -103,12 +103,11 @@ fn exit_animations(element: &Element) -> (Rc<Vec<String>>, f64) {
         style.animation_delay.values(),
     );
     // CSS repeats a shorter list to the number of names.
-    let at = |list: &[div::typed_style::AnimationTime], index: usize| {
-        list.get(index % list.len().max(1))
-            .map_or(0.0, |time| time.0)
-    };
     let longest = (0..names.len())
-        .map(|index| at(&delays, index).max(0.0) + at(&durations, index))
+        .map(|index| {
+            let duration = durations[index % durations.len()].milliseconds();
+            delays[index % delays.len()].0.max(0.0) + duration
+        })
         .fold(0.0, f64::max);
     (Rc::new(names), longest)
 }

@@ -9,7 +9,7 @@
 
 use std::ops::Range;
 
-use crate::{CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue};
+use crate::{CustomDeclaration, StyleProperty, StyleValue};
 
 /// One declaration of a block, with its byte range in the source text.
 #[derive(Debug, Clone, PartialEq)]
@@ -114,18 +114,16 @@ pub(crate) fn parse_declaration(
         return Err(error(crate::advice::not_a_declaration(declaration.trim())));
     };
     let name = declaration[..colon].trim();
-    if name.starts_with("--") {
-        let name = CustomPropertyName::new(name).map_err(|literal| error(literal.0))?;
-        let (value, important) = split_important(declaration[colon + 1..].trim());
-        let value = UnparsedValue::parse(value)
-            .map_err(|literal| error(format!("`{name}`: {}", literal.0)))?;
+    let (text, important) = split_important(declaration[colon + 1..].trim());
+    if let Some(parsed) = crate::text_declaration(name, text) {
+        let (name, value) = parsed.map_err(|literal| error(literal.0))?;
         return Ok(vec![BlockDeclaration {
             target: BlockTarget::Custom(CustomDeclaration::new(name, value, 0)),
             important,
             source,
         }]);
     }
-    let (value, important) = split_important(declaration[colon + 1..].trim());
+    let value = text;
     let Some(declarations) = crate::shorthand::expand(name, value) else {
         return Err(error(crate::advice::unknown_property(name)));
     };

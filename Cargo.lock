@@ -1006,6 +1006,7 @@ dependencies = [
  "div-style-derive",
  "proc-macro2",
  "quote",
+ "unicode-segmentation",
 ]
 
 [[package]]

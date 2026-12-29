@@ -52,6 +52,7 @@ mod docs {
 
 #[path = "../../../site/showcase/src/snippets"]
 mod snippets {
+    pub mod accessibility;
     #[cfg(feature = "desktop")]
     pub mod app_minimal;
     pub mod async_tasks;
@@ -102,6 +103,7 @@ const EXAMPLES: &[(&str, fn() -> div::prelude::ViewNode)] = &[
 
 /// The files that `<Snippet>` shows, and the inline samples.
 const SNIPPETS: &[&str] = &[
+    "accessibility",
     "app_minimal",
     "async_tasks",
     "clipboard",

@@ -55,6 +55,11 @@ impl<T: AnimationListItem> AnimationList<T> {
         self.0.is_none()
     }
 
+    /// The items without a copy; none when the list is the initial value.
+    pub fn declared(&self) -> &[T] {
+        self.0.as_deref().unwrap_or_default()
+    }
+
     /// The number of items, at least one.
     pub fn count(&self) -> usize {
         self.0.as_ref().map_or(1, |values| values.len())
@@ -86,6 +91,35 @@ pub struct AnimationTime(pub f64);
 impl AnimationListItem for AnimationTime {
     fn initial() -> Self {
         Self(0.0)
+    }
+}
+
+/// One item of `animation-duration`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
+pub enum AnimationDuration {
+    /// `auto`: no time, or the whole range of a scroll timeline (CSS
+    /// Animations 2, section 3.1).
+    Auto,
+    Time(AnimationTime),
+}
+
+impl AnimationListItem for AnimationDuration {
+    fn initial() -> Self {
+        Self::Auto
+    }
+}
+
+impl AnimationDuration {
+    /// The time in milliseconds; `auto` is none.
+    pub fn milliseconds(self) -> f64 {
+        match self {
+            Self::Auto => 0.0,
+            Self::Time(time) => time.0,
+        }
     }
 }
 
@@ -310,6 +344,15 @@ pub fn is_animation_control(property: P) -> bool {
             | P::AnimationFillMode
             | P::AnimationPlayState
             | P::AnimationComposition
+            | P::AnimationTimeline
+            | P::AnimationRangeStart
+            | P::AnimationRangeEnd
+            | P::ScrollTimelineName
+            | P::ScrollTimelineAxis
+            | P::ViewTimelineName
+            | P::ViewTimelineAxis
+            | P::ViewTimelineInset
+            | P::TimelineScope
     )
 }
 
@@ -569,7 +612,7 @@ fn layers<'a>(parts: &'a [Part<'a>]) -> Option<Vec<&'a [Part<'a>]>> {
         .then_some(layers)
 }
 
-fn list<T: AnimationListItem>(
+pub(crate) fn list<T: AnimationListItem>(
     input: &str,
     item: impl Fn(&Part) -> Option<T>,
 ) -> Option<AnimationList<T>> {
@@ -599,11 +642,10 @@ pub(crate) fn literal(property: P, input: &str) -> Option<Option<StyleValue>> {
         P::TransitionBehavior => list(input, |part| behavior(part.text)).map(R::TransitionBehavior),
         P::AnimationName => list(input, keyframes_name).map(R::AnimationName),
         P::AnimationDuration => list(input, |part| {
-            // Without a scroll timeline `auto` is no time (CSS Animations 2).
             if part.is("auto") {
-                return Some(AnimationTime(0.0));
+                return Some(AnimationDuration::Auto);
             }
-            duration(part.text)
+            duration(part.text).map(AnimationDuration::Time)
         })
         .map(R::AnimationDuration),
         P::AnimationTimingFunction => {
@@ -647,7 +689,7 @@ fn take_time(
     take(length, duration(part.text)) || take(delay, time(part.text))
 }
 
-fn renderer(property: P, value: R) -> (P, StyleValue) {
+pub(crate) fn renderer(property: P, value: R) -> (P, StyleValue) {
     (property, StyleValue::Renderer(value))
 }
 
@@ -714,7 +756,9 @@ fn collapsed<T: AnimationListItem>(mut values: Vec<T>) -> AnimationList<T> {
 
 /// `animation` (CSS Animations 1, section 3.10). A keyword valid for another
 /// longhand is read as that one before it can be the animation's name.
-/// `animation-composition` keeps its value, as in Chromium 147.
+/// `animation-composition` keeps its value, as in Chromium 147. The timeline
+/// and its range cannot be written in the shorthand, which resets them (CSS
+/// Scroll-driven Animations 1, sections 4.1 and 4.3).
 pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
     let invalid = |text: &str| format!("`{text}` is not valid in `{}`", shorthand.css_name());
     let layers = layers(parts).ok_or_else(|| invalid(","))?;
@@ -729,11 +773,15 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
     for layer in layers {
         let (mut length, mut delay, mut easing, mut count) = (None, None, None, None);
         let (mut way, mut fill, mut state, mut name) = (None, None, None, None);
+        // `auto` is a duration, so the first time after it is the delay.
+        let mut auto = false;
         for part in layer {
             let known = match time(part.text) {
+                Some(_) if auto => take(&mut delay, time(part.text)),
                 Some(_) => take_time(&mut length, &mut delay, part),
-                None if part.is("auto") && length.is_none() => {
-                    take(&mut length, Some(AnimationTime(0.0)))
+                None if part.is("auto") && length.is_none() && !auto => {
+                    auto = true;
+                    true
                 }
                 None if part.is_string() => take(&mut name, keyframes_name(part)),
                 None => {
@@ -750,7 +798,7 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
             }
         }
         names.push(name.unwrap_or(AnimationName(None)));
-        durations.push(length.unwrap_or(AnimationTime(0.0)));
+        durations.push(length.map_or(AnimationDuration::Auto, AnimationDuration::Time));
         delays.push(delay.unwrap_or(AnimationTime(0.0)));
         easings.push(easing.unwrap_or_else(css_ease));
         counts.push(count.unwrap_or(IterationCount::Number(1.0)));
@@ -784,6 +832,18 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
         renderer(
             P::AnimationPlayState,
             R::AnimationPlayState(collapsed(states)),
+        ),
+        renderer(
+            P::AnimationTimeline,
+            R::AnimationTimeline(AnimationList::default()),
+        ),
+        renderer(
+            P::AnimationRangeStart,
+            R::AnimationRangeStart(AnimationList::default()),
+        ),
+        renderer(
+            P::AnimationRangeEnd,
+            R::AnimationRangeEnd(AnimationList::default()),
         ),
     ])
 }

@@ -1,0 +1,1666 @@
+{
+ "chromium": "147.0.7727.50",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "platform": "linux",
+ "cases_sha256": "0907a3e2d79ac67e097c9a9c7eb0e2a3a00a519fd760490c949f44ce4ed01e75",
+ "cases": {
+  "scope: root and descendants": [
+   [
+    "0.1",
+    "0.2",
+    "0.1",
+    "0.2",
+    "1"
+   ]
+  ],
+  "scope: limit": [
+   [
+    "1",
+    "0.2",
+    "0.2",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: limit relative to the root": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: limit at a nested root": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: the root is its own limit": [
+   [
+    "1",
+    "1"
+   ]
+  ],
+  "scope: proximity": [
+   [
+    "1",
+    "0.2",
+    "1",
+    "0.3",
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: proximity ranks below specificity and above order": [
+   [
+    "1",
+    "0.2",
+    "0.5",
+    "0.4"
+   ]
+  ],
+  "scope: proximity of important declarations": [
+   [
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.3"
+   ]
+  ],
+  "scope: nested in a scope": [
+   [
+    "1",
+    "0.3",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: an inner scope past the outer limit": [
+   [
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: :scope in an inner root": [
+   [
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: in a style rule": [
+   [
+    "1",
+    "0.3",
+    "0.2",
+    "1",
+    "0.4",
+    "1"
+   ]
+  ],
+  "scope: nested rules": [
+   [
+    "1",
+    "0.4",
+    "0.3"
+   ]
+  ],
+  "scope: declarations have no specificity": [
+   [
+    "0.3",
+    "0.4"
+   ]
+  ],
+  "scope: siblings of the root": [
+   [
+    "1",
+    "1"
+   ]
+  ],
+  "scope: :has and :not": [
+   [
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: layers come first": [
+   [
+    "1",
+    "0.3"
+   ]
+  ],
+  "scope: pseudo-class outside a scope": [
+   [
+    "0.2"
+   ]
+  ],
+  "dir": [
+   [
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.3",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.3"
+   ]
+  ],
+  "in-range": [
+   [
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.2",
+    "0.3",
+    "0.3",
+    "1",
+    "1"
+   ]
+  ],
+  "default": [
+   [
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "1"
+   ]
+  ],
+  "user validity": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.3",
+    "0.2",
+    "0.3",
+    "0.3",
+    "1",
+    "0.3",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "0.3",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.3",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "user validity without validation": [
+   [
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.3"
+   ]
+  ],
+  "starting style: an element that was not there": [
+   [
+    "0.2",
+    "1"
+   ]
+  ],
+  "starting style: no transition": [
+   [
+    "1"
+   ]
+  ],
+  "starting style: nested": [
+   [
+    "0.2"
+   ]
+  ],
+  "starting style: specificity and order": [
+   [
+    "0.9",
+    "0.8",
+    "0.7"
+   ]
+  ],
+  "starting style: important": [
+   [
+    "0.9"
+   ]
+  ],
+  "starting style: inherited from the parent": [
+   [
+    "0.4",
+    "0.1",
+    "0.4"
+   ]
+  ],
+  "starting style: in a scope and a layer": [
+   [
+    "1",
+    "0.3"
+   ]
+  ],
+  "starting style: not rendered": [
+   [
+    "1",
+    "1"
+   ]
+  ],
+  "starting style: shown again": [
+   [
+    "1"
+   ],
+   [
+    "0.2"
+   ]
+  ],
+  "starting style: a parent shown again": [
+   [
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: without a start": [
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: lists give each selector its own specificity": [
+   [
+    "1",
+    "0.2",
+    "0.2",
+    "0.4",
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: a layer and a media query inside": [
+   [
+    "1",
+    "0.2",
+    "0.4"
+   ]
+  ],
+  "scope: a limit in a list with :is": [
+   [
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "0.2"
+   ]
+  ],
+  "dir: text that changes": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "0.2",
+    "1",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "0.2",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "0.2",
+    "0.2",
+    "0.2"
+   ]
+  ],
+  "in-range: values and limits that change": [
+   [
+    "0.2"
+   ],
+   [
+    "0.3"
+   ],
+   [
+    "0.2"
+   ],
+   [
+    "0.2"
+   ],
+   [
+    "1"
+   ]
+  ],
+  "default: a button that comes first": [
+   [
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ]
+  ],
+  "user validity: after a click and a value": [
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.3",
+    "0.2",
+    "1"
+   ],
+   [
+    "1",
+    "0.3",
+    "0.3",
+    "1"
+   ],
+   [
+    "1",
+    "0.3",
+    "0.2",
+    "1"
+   ],
+   [
+    "1",
+    "0.3",
+    "1",
+    "1"
+   ]
+  ],
+  "valid: a control that comes later": [
+   [
+    "0.3",
+    "1",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.4",
+    "1",
+    "1"
+   ]
+  ],
+  "starting style: inserted later": [
+   [
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "0.2"
+   ]
+  ],
+  "starting style: a custom property": [
+   [
+    "0.2"
+   ]
+  ],
+  "starting style: the style attribute": [
+   [
+    "0.7"
+   ]
+  ],
+  "scope: roots and limits that come and go": [
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "0.3",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: a root by its place": [
+   [
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: pseudo-class states of the root": [
+   [
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "0.3"
+   ],
+   [
+    "1",
+    "1",
+    "0.3"
+   ]
+  ],
+  "scope: in :has and with a sibling": [
+   [
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "0.3",
+    "1"
+   ]
+  ],
+  "nesting: starting style and scope in a layer": [
+   [
+    "1",
+    "0.4",
+    "0.5",
+    "0.6"
+   ]
+  ],
+  "read-write: editing hosts": [
+   [
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.3"
+   ],
+   [
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.3",
+    "0.3"
+   ],
+   [
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.3",
+    "0.2",
+    "0.2",
+    "0.3",
+    "0.2",
+    "0.2"
+   ]
+  ],
+  "autofill": [
+   [
+    "0.3",
+    "0.3"
+   ]
+  ],
+  "starting style: a dialog that opens": [
+   [
+    "0",
+    "0.6"
+   ],
+   [
+    "0.3",
+    "0.4"
+   ],
+   [
+    "0",
+    "0.6"
+   ],
+   [
+    "0.3",
+    "0.4"
+   ]
+  ],
+  "scope: a root that :has what comes and goes": [
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    ""
+   ]
+  ],
+  "scope: a limit by its sibling": [
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "1",
+    "0.2"
+   ]
+  ],
+  "scope: a child of & as the root in a style rule in a scope": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: & as the root in a style rule in a scope": [
+   [
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: a class as the root in a style rule in a scope": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: :scope as the root in a style rule in a scope": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: a child as the root in a style rule in a scope": [
+   [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1"
+   ]
+  ],
+  "scope: a root in a list that forgives": [
+   [
+    "1",
+    "0.2",
+    "1",
+    "0.3",
+    "1",
+    "1"
+   ]
+  ],
+  "valid: a control that leaves and comes back": [
+   [
+    "0.2",
+    "0.4",
+    "1",
+    "1"
+   ],
+   [
+    "0.3",
+    "1",
+    "",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.4",
+    "1",
+    "1"
+   ],
+   [
+    "0.3",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "0.2",
+    "0.4",
+    "1",
+    "1"
+   ]
+  ],
+  "default: buttons that leave, and form attributes": [
+   [
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "1",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "0.2",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "",
+    "0.2",
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "1",
+    "1"
+   ]
+  ],
+  "default: a button outside the form": [
+   [
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "0.2",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ],
+   [
+    "0.2",
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1",
+    "0.2"
+   ]
+  ],
+  "dir: text and elements that move": [
+   [
+    "1",
+    "1",
+    "1",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "0.2",
+    "",
+    "0.2",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2"
+   ],
+   [
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2",
+    "0.2"
+   ]
+  ],
+  "starting style: a popover that opens": [
+   [
+    "1"
+   ],
+   [
+    "0.3"
+   ],
+   [
+    "1"
+   ],
+   [
+    "0.3"
+   ]
+  ],
+  "starting style: a modal dialog that opens": [
+   [
+    "0"
+   ],
+   [
+    "0.3"
+   ],
+   [
+    "0"
+   ],
+   [
+    "0.3"
+   ]
+  ],
+  "starting style: an element that moves": [
+   [
+    "1",
+    "1",
+    "1"
+   ],
+   [
+    "1",
+    "0.2",
+    "1"
+   ],
+   [
+    "1",
+    "1",
+    "1"
+   ]
+  ]
+ },
+ "media": {
+  "(color)": true,
+  "(min-color: 8)": true,
+  "(max-color: 7)": false,
+  "(color > 0)": true,
+  "(color: 8)": true,
+  "(color: 8.5)": false,
+  "(color-index)": false,
+  "(color-index: 0)": true,
+  "(min-color-index: 1)": false,
+  "(monochrome)": false,
+  "(monochrome: 0)": true,
+  "(grid)": false,
+  "(grid: 0)": true,
+  "(grid: 1)": false,
+  "(grid: 2)": false,
+  "(color-gamut)": true,
+  "(color-gamut: srgb)": true,
+  "(color-gamut: p3)": false,
+  "(color-gamut: rec2020)": false,
+  "(dynamic-range)": false,
+  "(dynamic-range: standard)": true,
+  "(dynamic-range: high)": false,
+  "(video-dynamic-range)": false,
+  "(video-dynamic-range: standard)": false,
+  "(video-dynamic-range: high)": false,
+  "(inverted-colors)": false,
+  "(inverted-colors: none)": false,
+  "(inverted-colors: inverted)": false,
+  "(overflow-block)": true,
+  "(overflow-block: scroll)": true,
+  "(overflow-block: none)": false,
+  "(overflow-block: paged)": false,
+  "(overflow-inline)": true,
+  "(overflow-inline: scroll)": true,
+  "(overflow-inline: none)": false,
+  "(update)": true,
+  "(update: fast)": true,
+  "(update: slow)": false,
+  "(update: none)": false,
+  "(scripting)": true,
+  "(scripting: enabled)": true,
+  "(scripting: none)": false,
+  "(scripting: initial-only)": false,
+  "not (color)": false,
+  "not (min-color: 8)": false,
+  "not (max-color: 7)": true,
+  "not (color > 0)": false,
+  "not (color: 8)": false,
+  "not (color: 8.5)": false,
+  "not (color-index)": true,
+  "not (color-index: 0)": false,
+  "not (min-color-index: 1)": true,
+  "not (monochrome)": true,
+  "not (monochrome: 0)": false,
+  "not (grid)": true,
+  "not (grid: 0)": false,
+  "not (grid: 1)": true,
+  "not (grid: 2)": false,
+  "not (color-gamut)": false,
+  "not (color-gamut: srgb)": false,
+  "not (color-gamut: p3)": true,
+  "not (color-gamut: rec2020)": true,
+  "not (dynamic-range)": false,
+  "not (dynamic-range: standard)": false,
+  "not (dynamic-range: high)": true,
+  "not (video-dynamic-range)": false,
+  "not (video-dynamic-range: standard)": false,
+  "not (video-dynamic-range: high)": false,
+  "not (inverted-colors)": false,
+  "not (inverted-colors: none)": false,
+  "not (inverted-colors: inverted)": false,
+  "not (overflow-block)": false,
+  "not (overflow-block: scroll)": false,
+  "not (overflow-block: none)": true,
+  "not (overflow-block: paged)": true,
+  "not (overflow-inline)": false,
+  "not (overflow-inline: scroll)": false,
+  "not (overflow-inline: none)": true,
+  "not (update)": false,
+  "not (update: fast)": false,
+  "not (update: slow)": true,
+  "not (update: none)": true,
+  "not (scripting)": false,
+  "not (scripting: enabled)": false,
+  "not (scripting: none)": true,
+  "not (scripting: initial-only)": true,
+  "(color: -1)": false,
+  "not (color: -1)": true,
+  "(0 < color <= 8)": true
+ },
+ "preludes": {
+  "(.card)": true,
+  "(.card, #main)": true,
+  "(.card > .body:hover)": true,
+  "(:is(.x, .y))": true,
+  "(:scope)": true,
+  "(.card) to (.content)": true,
+  "(.card)to(.content)": false,
+  "(.card)TO (.content)": true,
+  "  ( .card )  to  ( .content )  ": true,
+  "(.card) to (> .content)": true,
+  "(.card) to (+ p, ~ p)": true,
+  "(.card) to (:scope > .content)": true,
+  "(.card) to (&)": true,
+  "([data-a=\")\"])": true,
+  "(.card /* a */)": true,
+  "": true,
+  "to (.content)": true,
+  "()": false,
+  "to ()": false,
+  "(.card) to ()": false,
+  "(.card,)": false,
+  "(> .card)": false,
+  "(.card::before)": false,
+  "(.card) to (.content::after)": false,
+  "(.card) (.content)": false,
+  "(.card) until (.content)": false,
+  "(.card) to": false,
+  "(.card) to .content": false,
+  "(.card) to (.content) to (.end)": false,
+  ".card": false,
+  "card": false,
+  "(.card": false,
+  "(..card)": false,
+  "(.card) to (..content)": false,
+  "(.card, ..other)": false,
+  "(:unknown)": false,
+  "(:is(.card, :unknown))": true,
+  "(:is(:unknown))": true,
+  "(.card) /* ) */ to (.content)": true
+ },
+ "user": [
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   [
+    "empty"
+   ]
+  ],
+  [
+   [],
+   [
+    "empty"
+   ]
+  ],
+  [
+   [
+    "empty"
+   ],
+   []
+  ],
+  [
+   [
+    "empty"
+   ],
+   []
+  ],
+  [
+   [
+    "empty"
+   ],
+   []
+  ],
+  [
+   [
+    "empty"
+   ],
+   []
+  ],
+  [
+   [
+    "empty"
+   ],
+   []
+  ],
+  [
+   [
+    "empty"
+   ],
+   [
+    "full"
+   ]
+  ],
+  [
+   [
+    "empty"
+   ],
+   [
+    "full"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "check"
+   ],
+   []
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free",
+    "step"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free",
+    "step"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ],
+  [
+   [
+    "empty",
+    "full",
+    "same",
+    "one",
+    "select",
+    "area",
+    "free",
+    "step",
+    "date"
+   ],
+   [
+    "check",
+    "number"
+   ]
+  ]
+ ]
+}

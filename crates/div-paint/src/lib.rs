@@ -20,11 +20,13 @@ mod collapsed_table_painter;
 mod content_layer;
 mod damage;
 pub mod data_url;
+mod decoration_baseline;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
 mod fixed_background;
 mod focus_ring;
+mod forced_scrollbar;
 pub mod image_decoding;
 mod image_memory;
 pub mod image_probe;
@@ -34,6 +36,7 @@ mod layered_program;
 mod list_marker;
 mod offscreen;
 mod outline;
+mod page_raster;
 pub mod paint_order;
 mod paint_program;
 mod paint_record;
@@ -46,14 +49,22 @@ mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;
+mod table_part_clip;
+mod text_backplate;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod underline_place;
 mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
 pub use content_layer::RecordedContentLayer;
 pub use layered_program::*;
+pub use page_raster::PageBitmap;
+#[doc(hidden)]
+pub use page_raster::{
+    raster_page, record_page_area, write_pdf, PageContent, PdfLinkTarget, PdfPage,
+};
 pub use paint_program::{
     IntrinsicPictureStatus, PaintCaptureIncompleteReason, PaintCaptureStatus, PaintLayoutScopeRole,
     PaintOwnerPhase, PaintProgramChunk, PaintProgramOwner, PaintShaderDependency,

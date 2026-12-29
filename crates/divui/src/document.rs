@@ -7,7 +7,7 @@ use crate::events::{
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
-use crate::{ColorScheme, MediaQueryList};
+use crate::{AriaNotifyPriority, ColorScheme, ContrastPreference, ForcedColors, MediaQueryList};
 use div_compositor::SoftwareCompositor;
 use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
@@ -166,6 +166,8 @@ pub(crate) struct DocumentInner {
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
     pub(crate) view: crate::viewport::ViewState,
     active_clicks: RefCell<HashSet<NodeHandle>>,
+    /// The app's code clicks, not the user.
+    scripted_click: Cell<bool>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     pub(crate) drag: RefCell<crate::drag_drop::DragState>,
@@ -333,6 +335,7 @@ impl Document {
                 media_query_listeners: RefCell::default(),
                 view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                scripted_click: Cell::new(false),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
@@ -351,6 +354,7 @@ impl Document {
             }),
         };
         document.install_css_image_loader()?;
+        document.install_font_file_loader()?;
         Ok(document)
     }
 
@@ -398,6 +402,7 @@ impl Document {
                 media_query_listeners: RefCell::default(),
                 view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                scripted_click: Cell::new(false),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
@@ -415,6 +420,7 @@ impl Document {
             }),
         };
         document.install_css_image_loader()?;
+        document.install_font_file_loader()?;
         Ok(document)
     }
 
@@ -1365,6 +1371,27 @@ impl Document {
         self.with_engine_mut(Engine::accessibility_update)
     }
 
+    /// Have a screen reader say `text`, which the page does not show, after
+    /// what it is saying now: `document.ariaNotify()`.
+    ///
+    /// For what happened without a visible sign, such as "Copied". A message
+    /// that is on the page is better in a live region (`role="status"`).
+    ///
+    /// The text stays at the end of what a screen reader can read in the
+    /// window until the next message takes its place.
+    pub fn aria_notify(&self, text: &str) -> Result<(), Error> {
+        self.aria_notify_with(text, AriaNotifyPriority::Normal)
+    }
+
+    /// Have a screen reader say `text` in turn, or at once:
+    /// `document.ariaNotify(text, { priority })`.
+    pub fn aria_notify_with(&self, text: &str, priority: AriaNotifyPriority) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.aria_notify(text, priority);
+            Ok(())
+        })
+    }
+
     /// Read the setting used to evaluate the `prefers-reduced-motion` media feature.
     pub fn prefers_reduced_motion(&self) -> Result<bool, Error> {
         self.with_engine(Engine::prefers_reduced_motion)
@@ -1375,6 +1402,51 @@ impl Document {
     pub fn set_prefers_reduced_motion(&self, reduced: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_prefers_reduced_motion(reduced);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// The user's own colours, while they replace the page's.
+    pub fn forced_colors(&self) -> Result<Option<ForcedColors>, Error> {
+        self.with_engine(Engine::forced_colors)
+    }
+
+    /// Show the page in the user's own colours, or in its own again:
+    /// `forced-colors: active`. An app follows Windows' contrast themes by
+    /// itself, and the next change of the system's settings takes the place of
+    /// what is set here; this is for a test or a preview.
+    ///
+    /// Every system colour becomes one of `colors`, an author's colours give
+    /// way to them unless `forced-color-adjust` is `none`, shadows and
+    /// gradients go, and `prefers-contrast` and `prefers-color-scheme` follow
+    /// `colors`.
+    pub fn set_forced_colors(&self, colors: Option<ForcedColors>) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_forced_colors(colors);
+            Ok(())
+        })?;
+        self.force_popup_colors(colors)?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// Set the contrast `prefers-contrast` media queries see. While the
+    /// user's own colours are in use it follows from them.
+    pub fn set_prefers_contrast(&self, contrast: ContrastPreference) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_prefers_contrast(contrast);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see.
+    pub fn set_prefers_reduced_transparency(&self, reduced: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_prefers_reduced_transparency(reduced);
             Ok(())
         })?;
         self.note_media_input_change();
@@ -1476,10 +1548,7 @@ impl Document {
         ) {
             for changed in changes.changed {
                 self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-                self.dispatch_to(
-                    changed,
-                    &Event::keyboard("change", 0, None, Modifiers::NONE),
-                )?;
+                self.dispatch_user_change(changed, Modifiers::NONE)?;
             }
         }
         Ok(())
@@ -2574,6 +2643,13 @@ impl Document {
             .map_err(|_| Error::ReentrantMutation)?
             .replace(Rc::new(callback));
         drop(previous);
+        let problems = self.with_engine_mut(|engine| {
+            engine.retry_font_files()?;
+            Ok(engine.take_font_face_problems())
+        })?;
+        for problem in problems {
+            self.report_error(&problem);
+        }
         Ok(())
     }
 
@@ -2986,6 +3062,15 @@ impl Document {
         Ok(!event.default_prevented())
     }
 
+    /// Run a click that comes from the app's code. The user has not changed
+    /// the box it checks, which `:user-invalid` asks.
+    pub(crate) fn as_scripted_click<T>(&self, click: impl FnOnce() -> T) -> T {
+        let before = self.inner.scripted_click.replace(true);
+        let result = click();
+        self.inner.scripted_click.set(before);
+        result
+    }
+
     fn control_target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
         match self.with_engine(|engine| engine.element_tag(target))? {
             Ok(_) => Ok(true),
@@ -3018,7 +3103,7 @@ impl Document {
         }
         self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
         if self.control_target_is_live(target)? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3273,11 +3358,12 @@ impl Document {
     }
 
     pub(crate) fn focus_element(&self, target: NodeHandle) -> Result<(), Error> {
-        // A scroll button's focusability, and a scroller's, follow layout.
+        // A scroll button's focusability, and a scroller's, follow layout. An
+        // inert element may be on its way back.
         if self.with_engine(|engine| {
-            engine
-                .is_scroll_button(target)
-                .map(|button| button || !engine.qualifies_for_focus(target))
+            engine.is_scroll_button(target).map(|button| {
+                button || !engine.qualifies_for_focus(target) || engine.is_inert(target)
+            })
         })?? {
             self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         }
@@ -3389,9 +3475,21 @@ impl Document {
         Ok(())
     }
 
+    /// The `change` event of a control that the user changed.
+    pub(crate) fn dispatch_user_change(
+        &self,
+        target: NodeHandle,
+        modifiers: Modifiers,
+    ) -> Result<(), Error> {
+        if !self.inner.scripted_click.get() {
+            self.with_engine_mut(|engine| engine.note_user_change(target))?;
+        }
+        self.dispatch_to(target, &Event::keyboard("change", 0, None, modifiers))
+    }
+
     pub(crate) fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
         if self.with_engine_mut(|engine| engine.commit_text_edit(target))? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3454,10 +3552,7 @@ impl Document {
         let result = self.with_engine_mut(|engine| engine.adjust_control(target, adjustment))?;
         for changed in result.changed {
             self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-            self.dispatch_to(
-                changed,
-                &Event::keyboard("change", 0, None, Modifiers::NONE),
-            )?;
+            self.dispatch_user_change(changed, Modifiers::NONE)?;
         }
         Ok(())
     }

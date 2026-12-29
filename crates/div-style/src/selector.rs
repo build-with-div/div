@@ -12,6 +12,7 @@ use std::sync::Arc;
 mod specificity;
 mod specificity_value;
 
+pub use crate::Direction;
 pub use specificity_value::Specificity;
 
 /// The selectors of a pseudo-class such as `:is()`. Copies share them: a
@@ -373,6 +374,25 @@ pub enum PseudoClass {
     Valid,
     /// `:lang()` with its language ranges.
     Lang(Vec<String>),
+    /// `:scope`: the root of the `@scope` rule around the selector, or the
+    /// root element outside one.
+    Scope,
+    /// `:user-valid` and `:user-invalid`: like `:valid` and `:invalid`, once
+    /// the user has changed the control or tried to submit its form.
+    UserValid,
+    UserInvalid,
+    /// `:in-range` and `:out-of-range`, for a field with `min` or `max`.
+    InRange,
+    OutOfRange,
+    /// `:autofill`, also with its older prefix: a field that the browser filled
+    /// in. Div fills in none.
+    Autofill,
+    /// `:default`: a form's default button, or a box or option that starts
+    /// out checked or selected.
+    Default,
+    /// `:dir()`. Without a direction its argument is another word, and it
+    /// matches nothing.
+    Dir(Option<Direction>),
 }
 
 /// An argument of `:has()`: a selector and the combinator that relates its
@@ -385,6 +405,22 @@ pub enum PseudoClass {
 pub struct RelativeSelector {
     pub combinator: Combinator,
     pub selector: Selector,
+}
+
+/// An `@scope` rule: where the rules in it apply (CSS Cascade 6, section
+/// 2.5).
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyleScope {
+    /// The selectors of the scoping roots. `:scope` in them is the root of
+    /// the `@scope` rule around this one.
+    pub start: SelectorList,
+    /// The selectors of the scoping limits, which are out of scope with all
+    /// that is in them. `:scope` is a root that `start` selects.
+    pub end: SelectorList,
 }
 
 impl Selector {

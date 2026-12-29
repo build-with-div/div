@@ -406,6 +406,25 @@ pub enum StyleProperty {
     ScrollPaddingInlineEnd = 400,
     OverscrollBehaviorInline = 401,
     OverscrollBehaviorBlock = 402,
+    Clip = 403,
+    AnimationTimeline = 404,
+    AnimationRangeStart = 405,
+    AnimationRangeEnd = 406,
+    ScrollTimelineName = 407,
+    ScrollTimelineAxis = 408,
+    ViewTimelineName = 409,
+    ViewTimelineAxis = 410,
+    ViewTimelineInset = 411,
+    TimelineScope = 412,
+    PositionTryFallbacks = 413,
+    PositionTryOrder = 414,
+    PositionVisibility = 415,
+    AnchorScope = 416,
+    OverflowInline = 417,
+    OverflowBlock = 418,
+    ContainIntrinsicInlineSize = 419,
+    ContainIntrinsicBlockSize = 420,
+    ForcedColorAdjust = 421,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -602,7 +621,7 @@ pub enum RendererStyleValue {
     OverflowX(Overflow),
     OverflowY(Overflow),
     PositionAnchor(Option<String>),
-    PositionArea(PositionArea),
+    PositionArea(crate::PositionArea),
     Resize(Resize),
     Right(Length),
     ScrollMarkerGroup(ScrollMarkerGroup),
@@ -684,7 +703,7 @@ pub enum RendererStyleValue {
     TransitionDelay(crate::AnimationList<crate::AnimationTime>),
     TransitionBehavior(crate::AnimationList<crate::TransitionBehavior>),
     AnimationName(crate::AnimationList<crate::AnimationName>),
-    AnimationDuration(crate::AnimationList<crate::AnimationTime>),
+    AnimationDuration(crate::AnimationList<crate::AnimationDuration>),
     AnimationTimingFunction(crate::AnimationList<crate::Easing>),
     AnimationDelay(crate::AnimationList<crate::AnimationTime>),
     AnimationIterationCount(crate::AnimationList<crate::IterationCount>),
@@ -738,6 +757,21 @@ pub enum RendererStyleValue {
     PrintColorAdjust(crate::PrintColorAdjust),
     WebkitTextStrokeWidth(Length),
     WebkitTextStrokeColor(StyleColor),
+    Clip(Option<crate::ClipRect>),
+    AnimationTimeline(crate::AnimationList<crate::AnimationTimelineValue>),
+    AnimationRangeStart(crate::AnimationList<crate::AnimationRangeEdge>),
+    AnimationRangeEnd(crate::AnimationList<crate::AnimationRangeEdge>),
+    ScrollTimelineName(crate::AnimationList<crate::AnimationName>),
+    ScrollTimelineAxis(crate::AnimationList<crate::TimelineAxis>),
+    ViewTimelineName(crate::AnimationList<crate::AnimationName>),
+    ViewTimelineAxis(crate::AnimationList<crate::TimelineAxis>),
+    ViewTimelineInset(crate::AnimationList<crate::ViewTimelineInset>),
+    TimelineScope(crate::TimelineScope),
+    PositionTryFallbacks(Vec<crate::PositionTry>),
+    PositionTryOrder(crate::PositionTryOrder),
+    PositionVisibility(crate::PositionVisibility),
+    AnchorScope(crate::AnchorScope),
+    ForcedColorAdjust(crate::ForcedColorAdjust),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1077,6 +1111,21 @@ impl RendererStyleValue {
             Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
             Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
             Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
+            Self::Clip(..) => StyleProperty::Clip,
+            Self::AnimationTimeline(..) => StyleProperty::AnimationTimeline,
+            Self::AnimationRangeStart(..) => StyleProperty::AnimationRangeStart,
+            Self::AnimationRangeEnd(..) => StyleProperty::AnimationRangeEnd,
+            Self::ScrollTimelineName(..) => StyleProperty::ScrollTimelineName,
+            Self::ScrollTimelineAxis(..) => StyleProperty::ScrollTimelineAxis,
+            Self::ViewTimelineName(..) => StyleProperty::ViewTimelineName,
+            Self::ViewTimelineAxis(..) => StyleProperty::ViewTimelineAxis,
+            Self::ViewTimelineInset(..) => StyleProperty::ViewTimelineInset,
+            Self::TimelineScope(..) => StyleProperty::TimelineScope,
+            Self::PositionTryFallbacks(..) => StyleProperty::PositionTryFallbacks,
+            Self::PositionTryOrder(..) => StyleProperty::PositionTryOrder,
+            Self::PositionVisibility(..) => StyleProperty::PositionVisibility,
+            Self::AnchorScope(..) => StyleProperty::AnchorScope,
+            Self::ForcedColorAdjust(..) => StyleProperty::ForcedColorAdjust,
         }
     }
 
@@ -1411,6 +1460,21 @@ impl RendererStyleValue {
             (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
             (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
             (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
+            (StyleProperty::Clip, Self::Clip(value)) => { style.fields.clip = value.clone(); true },
+            (StyleProperty::AnimationTimeline, Self::AnimationTimeline(value)) => { style.fields.animation_timeline = value.clone(); true },
+            (StyleProperty::AnimationRangeStart, Self::AnimationRangeStart(value)) => { style.fields.animation_range_start = value.clone(); true },
+            (StyleProperty::AnimationRangeEnd, Self::AnimationRangeEnd(value)) => { style.fields.animation_range_end = value.clone(); true },
+            (StyleProperty::ScrollTimelineName, Self::ScrollTimelineName(value)) => { style.fields.scroll_timeline_name = value.clone(); true },
+            (StyleProperty::ScrollTimelineAxis, Self::ScrollTimelineAxis(value)) => { style.fields.scroll_timeline_axis = value.clone(); true },
+            (StyleProperty::ViewTimelineName, Self::ViewTimelineName(value)) => { style.fields.view_timeline_name = value.clone(); true },
+            (StyleProperty::ViewTimelineAxis, Self::ViewTimelineAxis(value)) => { style.fields.view_timeline_axis = value.clone(); true },
+            (StyleProperty::ViewTimelineInset, Self::ViewTimelineInset(value)) => { style.fields.view_timeline_inset = value.clone(); true },
+            (StyleProperty::TimelineScope, Self::TimelineScope(value)) => { style.fields.timeline_scope = value.clone(); true },
+            (StyleProperty::PositionTryFallbacks, Self::PositionTryFallbacks(value)) => { style.fields.position_try_fallbacks = value.clone(); true },
+            (StyleProperty::PositionTryOrder, Self::PositionTryOrder(value)) => { style.fields.position_try_order = value.clone(); true },
+            (StyleProperty::PositionVisibility, Self::PositionVisibility(value)) => { style.fields.position_visibility = value.clone(); true },
+            (StyleProperty::AnchorScope, Self::AnchorScope(value)) => { style.fields.anchor_scope = value.clone(); true },
+            (StyleProperty::ForcedColorAdjust, Self::ForcedColorAdjust(value)) => { style.fields.forced_color_adjust = value.clone(); true },
             _ => false,
         }
     }
@@ -1990,6 +2054,21 @@ impl RendererStyleValue {
             StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
             StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
             StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
+            StyleProperty::Clip => Some(Self::Clip(style.fields.clip.clone())),
+            StyleProperty::AnimationTimeline => Some(Self::AnimationTimeline(style.fields.animation_timeline.clone())),
+            StyleProperty::AnimationRangeStart => Some(Self::AnimationRangeStart(style.fields.animation_range_start.clone())),
+            StyleProperty::AnimationRangeEnd => Some(Self::AnimationRangeEnd(style.fields.animation_range_end.clone())),
+            StyleProperty::ScrollTimelineName => Some(Self::ScrollTimelineName(style.fields.scroll_timeline_name.clone())),
+            StyleProperty::ScrollTimelineAxis => Some(Self::ScrollTimelineAxis(style.fields.scroll_timeline_axis.clone())),
+            StyleProperty::ViewTimelineName => Some(Self::ViewTimelineName(style.fields.view_timeline_name.clone())),
+            StyleProperty::ViewTimelineAxis => Some(Self::ViewTimelineAxis(style.fields.view_timeline_axis.clone())),
+            StyleProperty::ViewTimelineInset => Some(Self::ViewTimelineInset(style.fields.view_timeline_inset.clone())),
+            StyleProperty::TimelineScope => Some(Self::TimelineScope(style.fields.timeline_scope.clone())),
+            StyleProperty::PositionTryFallbacks => Some(Self::PositionTryFallbacks(style.fields.position_try_fallbacks.clone())),
+            StyleProperty::PositionTryOrder => Some(Self::PositionTryOrder(style.fields.position_try_order.clone())),
+            StyleProperty::PositionVisibility => Some(Self::PositionVisibility(style.fields.position_visibility.clone())),
+            StyleProperty::AnchorScope => Some(Self::AnchorScope(style.fields.anchor_scope.clone())),
+            StyleProperty::ForcedColorAdjust => Some(Self::ForcedColorAdjust(style.fields.forced_color_adjust.clone())),
             _ => None,
         }
     }
@@ -2080,6 +2159,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Right),
+            "verso" => Some(BreakValue::Left),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakAfter(value))),
         StyleProperty::BreakBefore => (match input.trim() {
@@ -2092,6 +2173,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Right),
+            "verso" => Some(BreakValue::Left),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakBefore(value))),
         StyleProperty::BreakInside => (match input.trim() {
@@ -2269,6 +2352,7 @@ pub enum RendererInternalStyleValue {
     BorderRadiusLengths([Option<(Length, Length)>; 4]),
     BackgroundCurrentColor(bool),
     NativeTransform(Option<TransformList>),
+    OwnTransform(Option<TransformList>),
     TransformMatrix(Option<crate::TransformMatrix>),
     AnimationSnapshot(Option<AnimationSnapshot>),
     NativeControlText(bool),
@@ -2288,6 +2372,9 @@ pub enum RendererInternalStyleValue {
     OutlineAuto(bool),
     NativeFrame(bool),
     LineWidthFractions([Option<f32>; 6]),
+    ContainerAxes([Option<f32>; 2]),
+    Anchored(Option<std::sync::Arc<crate::AnchoredBox>>),
+    PageColor(Color),
 }
 
 impl RendererInternalStyleValue {
@@ -2302,6 +2389,7 @@ impl RendererInternalStyleValue {
             Self::BorderRadiusLengths(value) => style.border_radius_lengths = value,
             Self::BackgroundCurrentColor(value) => style.background_current_color = value,
             Self::NativeTransform(value) => style.native_transform = value,
+            Self::OwnTransform(value) => style.own_transform = value,
             Self::TransformMatrix(value) => style.transform_matrix = value,
             Self::AnimationSnapshot(value) => style.animation_snapshot = value,
             Self::NativeControlText(value) => style.native_control_text = value,
@@ -2321,6 +2409,9 @@ impl RendererInternalStyleValue {
             Self::OutlineAuto(value) => style.outline_auto = value,
             Self::NativeFrame(value) => style.native_frame = value,
             Self::LineWidthFractions(value) => style.line_width_fractions = value,
+            Self::ContainerAxes(value) => style.container_axes = value,
+            Self::Anchored(value) => style.anchored = value,
+            Self::PageColor(value) => style.page_color = value,
         });
     }
 }
@@ -2368,6 +2459,7 @@ impl ComputedStyle {
         self.fields.font_variant_position = parent.fields.font_variant_position.clone();
         self.fields.font_variation_settings = parent.fields.font_variation_settings.clone();
         self.fields.font_weight = parent.fields.font_weight.clone();
+        self.fields.forced_color_adjust = parent.fields.forced_color_adjust.clone();
         self.fields.hanging_punctuation = parent.fields.hanging_punctuation.clone();
         self.fields.hyphenate_character = parent.fields.hyphenate_character.clone();
         self.fields.hyphenate_limit_chars = parent.fields.hyphenate_limit_chars.clone();
@@ -2494,7 +2586,7 @@ impl StyleProperty {
             Self::BorderRadius => &["border_top_left_radius.0", "border_radius_percent[0].0", "border_radius_lengths[0].0", "border_top_left_radius.1", "border_radius_percent[0].1", "border_radius_lengths[0].1", "border_top_right_radius.0", "border_radius_percent[1].0", "border_radius_lengths[1].0", "border_top_right_radius.1", "border_radius_percent[1].1", "border_radius_lengths[1].1", "border_bottom_right_radius.0", "border_radius_percent[2].0", "border_radius_lengths[2].0", "border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1", "border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0", "border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
             Self::Cursor => &[],
             Self::ListStyleType => &["list_style_type"],
-            Self::Transform => &["transform", "native_transform", "transform_matrix"],
+            Self::Transform => &["transform", "native_transform", "transform_matrix", "own_transform"],
             Self::PointerEvents => &["pointer_events"],
             Self::Direction => &["direction"],
             Self::FontKerning => &["font_kerning"],
@@ -2852,6 +2944,25 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[],
             Self::OverscrollBehaviorInline => &[],
             Self::OverscrollBehaviorBlock => &[],
+            Self::Clip => &["clip"],
+            Self::AnimationTimeline => &["animation_timeline"],
+            Self::AnimationRangeStart => &["animation_range_start"],
+            Self::AnimationRangeEnd => &["animation_range_end"],
+            Self::ScrollTimelineName => &["scroll_timeline_name"],
+            Self::ScrollTimelineAxis => &["scroll_timeline_axis"],
+            Self::ViewTimelineName => &["view_timeline_name"],
+            Self::ViewTimelineAxis => &["view_timeline_axis"],
+            Self::ViewTimelineInset => &["view_timeline_inset"],
+            Self::TimelineScope => &["timeline_scope"],
+            Self::PositionTryFallbacks => &["position_try_fallbacks"],
+            Self::PositionTryOrder => &["position_try_order"],
+            Self::PositionVisibility => &["position_visibility"],
+            Self::AnchorScope => &["anchor_scope"],
+            Self::OverflowInline => &[],
+            Self::OverflowBlock => &[],
+            Self::ContainIntrinsicInlineSize => &[],
+            Self::ContainIntrinsicBlockSize => &[],
+            Self::ForcedColorAdjust => &["forced_color_adjust"],
         }
     }
 
@@ -3235,6 +3346,25 @@ impl StyleProperty {
             "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
             "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
             "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
+            "clip" => Some(Self::Clip),
+            "animation-timeline" => Some(Self::AnimationTimeline),
+            "animation-range-start" => Some(Self::AnimationRangeStart),
+            "animation-range-end" => Some(Self::AnimationRangeEnd),
+            "scroll-timeline-name" => Some(Self::ScrollTimelineName),
+            "scroll-timeline-axis" => Some(Self::ScrollTimelineAxis),
+            "view-timeline-name" => Some(Self::ViewTimelineName),
+            "view-timeline-axis" => Some(Self::ViewTimelineAxis),
+            "view-timeline-inset" => Some(Self::ViewTimelineInset),
+            "timeline-scope" => Some(Self::TimelineScope),
+            "position-try-fallbacks" => Some(Self::PositionTryFallbacks),
+            "position-try-order" => Some(Self::PositionTryOrder),
+            "position-visibility" => Some(Self::PositionVisibility),
+            "anchor-scope" => Some(Self::AnchorScope),
+            "overflow-inline" => Some(Self::OverflowInline),
+            "overflow-block" => Some(Self::OverflowBlock),
+            "contain-intrinsic-inline-size" => Some(Self::ContainIntrinsicInlineSize),
+            "contain-intrinsic-block-size" => Some(Self::ContainIntrinsicBlockSize),
+            "forced-color-adjust" => Some(Self::ForcedColorAdjust),
             _ => None,
         }
     }
@@ -6208,7 +6338,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
     PropertyMetadata {
         property: StyleProperty::AnimationDuration,
         css_name: "animation-duration",
-        rust_type: "AnimationList<AnimationTime>",
+        rust_type: "AnimationList<AnimationDuration>",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
         inherited: false,
@@ -6392,7 +6522,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
         inherited: false,
-        invalidation: InvalidationClass::Layout,
+        invalidation: InvalidationClass::Composite,
         interpolation: InterpolationKind::Discrete,
     },
     PropertyMetadata {
@@ -6402,7 +6532,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
         inherited: false,
-        invalidation: InvalidationClass::Layout,
+        invalidation: InvalidationClass::Composite,
         interpolation: InterpolationKind::Discrete,
     },
     PropertyMetadata {
@@ -6412,7 +6542,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
         inherited: false,
-        invalidation: InvalidationClass::Layout,
+        invalidation: InvalidationClass::Composite,
         interpolation: InterpolationKind::Discrete,
     },
     PropertyMetadata {
@@ -7265,6 +7395,196 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::Clip,
+        css_name: "clip",
+        rust_type: "Option<ClipRect>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationTimeline,
+        css_name: "animation-timeline",
+        rust_type: "AnimationList<AnimationTimelineValue>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationRangeStart,
+        css_name: "animation-range-start",
+        rust_type: "AnimationList<AnimationRangeEdge>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationRangeEnd,
+        css_name: "animation-range-end",
+        rust_type: "AnimationList<AnimationRangeEdge>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollTimelineName,
+        css_name: "scroll-timeline-name",
+        rust_type: "AnimationList<AnimationName>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollTimelineAxis,
+        css_name: "scroll-timeline-axis",
+        rust_type: "AnimationList<TimelineAxis>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ViewTimelineName,
+        css_name: "view-timeline-name",
+        rust_type: "AnimationList<AnimationName>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ViewTimelineAxis,
+        css_name: "view-timeline-axis",
+        rust_type: "AnimationList<TimelineAxis>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ViewTimelineInset,
+        css_name: "view-timeline-inset",
+        rust_type: "AnimationList<ViewTimelineInset>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TimelineScope,
+        css_name: "timeline-scope",
+        rust_type: "TimelineScope",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryFallbacks,
+        css_name: "position-try-fallbacks",
+        rust_type: "Vec<PositionTry>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryOrder,
+        css_name: "position-try-order",
+        rust_type: "PositionTryOrder",
+        value_kind: ValueKind::Enum,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionVisibility,
+        css_name: "position-visibility",
+        rust_type: "PositionVisibility",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnchorScope,
+        css_name: "anchor-scope",
+        rust_type: "AnchorScope",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowInline,
+        css_name: "overflow-inline",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowBlock,
+        css_name: "overflow-block",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicInlineSize,
+        css_name: "contain-intrinsic-inline-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicBlockSize,
+        css_name: "contain-intrinsic-block-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ForcedColorAdjust,
+        css_name: "forced-color-adjust",
+        rust_type: "ForcedColorAdjust",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Subtree,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7711,6 +8031,25 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().scroll_padding_inline_end(());
 ///     let _ = Style::default().overscroll_behavior_inline(());
 ///     let _ = Style::default().overscroll_behavior_block(());
+///     let _ = Style::default().clip(());
+///     let _ = Style::default().animation_timeline(());
+///     let _ = Style::default().animation_range_start(());
+///     let _ = Style::default().animation_range_end(());
+///     let _ = Style::default().scroll_timeline_name(());
+///     let _ = Style::default().scroll_timeline_axis(());
+///     let _ = Style::default().view_timeline_name(());
+///     let _ = Style::default().view_timeline_axis(());
+///     let _ = Style::default().view_timeline_inset(());
+///     let _ = Style::default().timeline_scope(());
+///     let _ = Style::default().position_try_fallbacks(());
+///     let _ = Style::default().position_try_order(());
+///     let _ = Style::default().position_visibility(());
+///     let _ = Style::default().anchor_scope(());
+///     let _ = Style::default().overflow_inline(());
+///     let _ = Style::default().overflow_block(());
+///     let _ = Style::default().contain_intrinsic_inline_size(());
+///     let _ = Style::default().contain_intrinsic_block_size(());
+///     let _ = Style::default().forced_color_adjust(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8124,6 +8463,25 @@ mod generated_property_compile_pass {
         let _ = Style::default().scroll_padding_inline_end(unimplemented!());
         let _ = Style::default().overscroll_behavior_inline(unimplemented!());
         let _ = Style::default().overscroll_behavior_block(unimplemented!());
+        let _ = Style::default().clip(unimplemented!());
+        let _ = Style::default().animation_timeline(unimplemented!());
+        let _ = Style::default().animation_range_start(unimplemented!());
+        let _ = Style::default().animation_range_end(unimplemented!());
+        let _ = Style::default().scroll_timeline_name(unimplemented!());
+        let _ = Style::default().scroll_timeline_axis(unimplemented!());
+        let _ = Style::default().view_timeline_name(unimplemented!());
+        let _ = Style::default().view_timeline_axis(unimplemented!());
+        let _ = Style::default().view_timeline_inset(unimplemented!());
+        let _ = Style::default().timeline_scope(unimplemented!());
+        let _ = Style::default().position_try_fallbacks(unimplemented!());
+        let _ = Style::default().position_try_order(unimplemented!());
+        let _ = Style::default().position_visibility(unimplemented!());
+        let _ = Style::default().anchor_scope(unimplemented!());
+        let _ = Style::default().overflow_inline(unimplemented!());
+        let _ = Style::default().overflow_block(unimplemented!());
+        let _ = Style::default().contain_intrinsic_inline_size(unimplemented!());
+        let _ = Style::default().contain_intrinsic_block_size(unimplemented!());
+        let _ = Style::default().forced_color_adjust(unimplemented!());
     }
 }
 
@@ -9017,7 +9375,7 @@ impl Style {
     pub fn animation_name(self, value: AnimationList<AnimationName>) -> Self {
         self.with_renderer(StyleProperty::AnimationName, RendererStyleValue::AnimationName(value))
     }
-    pub fn animation_duration(self, value: AnimationList<AnimationTime>) -> Self {
+    pub fn animation_duration(self, value: AnimationList<AnimationDuration>) -> Self {
         self.with_renderer(StyleProperty::AnimationDuration, RendererStyleValue::AnimationDuration(value))
     }
     pub fn animation_timing_function(self, value: AnimationList<Easing>) -> Self {
@@ -9334,5 +9692,62 @@ impl Style {
     }
     pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
         self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
+    }
+    pub fn clip(self, value: Option<ClipRect>) -> Self {
+        self.with_renderer(StyleProperty::Clip, RendererStyleValue::Clip(value))
+    }
+    pub fn animation_timeline(self, value: AnimationList<AnimationTimelineValue>) -> Self {
+        self.with_renderer(StyleProperty::AnimationTimeline, RendererStyleValue::AnimationTimeline(value))
+    }
+    pub fn animation_range_start(self, value: AnimationList<AnimationRangeEdge>) -> Self {
+        self.with_renderer(StyleProperty::AnimationRangeStart, RendererStyleValue::AnimationRangeStart(value))
+    }
+    pub fn animation_range_end(self, value: AnimationList<AnimationRangeEdge>) -> Self {
+        self.with_renderer(StyleProperty::AnimationRangeEnd, RendererStyleValue::AnimationRangeEnd(value))
+    }
+    pub fn scroll_timeline_name(self, value: AnimationList<AnimationName>) -> Self {
+        self.with_renderer(StyleProperty::ScrollTimelineName, RendererStyleValue::ScrollTimelineName(value))
+    }
+    pub fn scroll_timeline_axis(self, value: AnimationList<TimelineAxis>) -> Self {
+        self.with_renderer(StyleProperty::ScrollTimelineAxis, RendererStyleValue::ScrollTimelineAxis(value))
+    }
+    pub fn view_timeline_name(self, value: AnimationList<AnimationName>) -> Self {
+        self.with_renderer(StyleProperty::ViewTimelineName, RendererStyleValue::ViewTimelineName(value))
+    }
+    pub fn view_timeline_axis(self, value: AnimationList<TimelineAxis>) -> Self {
+        self.with_renderer(StyleProperty::ViewTimelineAxis, RendererStyleValue::ViewTimelineAxis(value))
+    }
+    pub fn view_timeline_inset(self, value: AnimationList<ViewTimelineInset>) -> Self {
+        self.with_renderer(StyleProperty::ViewTimelineInset, RendererStyleValue::ViewTimelineInset(value))
+    }
+    pub fn timeline_scope(self, value: TimelineScope) -> Self {
+        self.with_renderer(StyleProperty::TimelineScope, RendererStyleValue::TimelineScope(value))
+    }
+    pub fn position_try_fallbacks(self, value: Vec<PositionTry>) -> Self {
+        self.with_renderer(StyleProperty::PositionTryFallbacks, RendererStyleValue::PositionTryFallbacks(value))
+    }
+    pub fn position_try_order(self, value: PositionTryOrder) -> Self {
+        self.with_renderer(StyleProperty::PositionTryOrder, RendererStyleValue::PositionTryOrder(value))
+    }
+    pub fn position_visibility(self, value: PositionVisibility) -> Self {
+        self.with_renderer(StyleProperty::PositionVisibility, RendererStyleValue::PositionVisibility(value))
+    }
+    pub fn anchor_scope(self, value: AnchorScope) -> Self {
+        self.with_renderer(StyleProperty::AnchorScope, RendererStyleValue::AnchorScope(value))
+    }
+    pub fn overflow_inline(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowInline, RendererStyleValue::OverflowX(value))
+    }
+    pub fn overflow_block(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowBlock, RendererStyleValue::OverflowY(value))
+    }
+    pub fn contain_intrinsic_inline_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicInlineSize, RendererStyleValue::ContainIntrinsicWidth(value))
+    }
+    pub fn contain_intrinsic_block_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicBlockSize, RendererStyleValue::ContainIntrinsicHeight(value))
+    }
+    pub fn forced_color_adjust(self, value: ForcedColorAdjust) -> Self {
+        self.with_renderer(StyleProperty::ForcedColorAdjust, RendererStyleValue::ForcedColorAdjust(value))
     }
 }

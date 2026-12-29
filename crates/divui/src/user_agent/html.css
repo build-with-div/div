@@ -119,7 +119,7 @@ pre[wrap] { white-space: pre-wrap; }
 
 /* Chromium's standard font and `CanvasText`. Div's own initial family is
  * `sans-serif`. */
-:root { font-family: "Times New Roman"; color: light-dark(black, white); }
+:root { font-family: "Times New Roman"; color: CanvasText; }
 
 [dir=ltr i] { direction: ltr; unicode-bidi: isolate; }
 [dir=rtl i] { direction: rtl; unicode-bidi: isolate; }
@@ -164,7 +164,7 @@ rt { font-size: 50%; }
 q::before { content: open-quote; }
 q::after { content: close-quote; }
 
-mark { background-color: yellow; color: black; }
+mark { background-color: Mark; color: MarkText; }
 
 abbr[title], acronym[title] { text-decoration: dotted underline; }
 ins, u { text-decoration: underline; }

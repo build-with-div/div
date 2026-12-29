@@ -22,6 +22,14 @@ impl ComputedStyle {
         &self.fields.anchor_name
     }
     #[inline]
+    pub fn anchor_scope(&self) -> &crate::AnchorScope {
+        &self.fields.anchor_scope
+    }
+    #[inline]
+    pub fn anchored(&self) -> &Option<std::sync::Arc<crate::AnchoredBox>> {
+        &self.fields.anchored
+    }
+    #[inline]
     pub fn animation_composition(&self) -> &crate::AnimationList<crate::CompositeOperation> {
         &self.fields.animation_composition
     }
@@ -34,7 +42,7 @@ impl ComputedStyle {
         &self.fields.animation_direction
     }
     #[inline]
-    pub fn animation_duration(&self) -> &crate::AnimationList<crate::AnimationTime> {
+    pub fn animation_duration(&self) -> &crate::AnimationList<crate::AnimationDuration> {
         &self.fields.animation_duration
     }
     #[inline]
@@ -54,8 +62,20 @@ impl ComputedStyle {
         &self.fields.animation_play_state
     }
     #[inline]
+    pub fn animation_range_end(&self) -> &crate::AnimationList<crate::AnimationRangeEdge> {
+        &self.fields.animation_range_end
+    }
+    #[inline]
+    pub fn animation_range_start(&self) -> &crate::AnimationList<crate::AnimationRangeEdge> {
+        &self.fields.animation_range_start
+    }
+    #[inline]
     pub fn animation_snapshot(&self) -> &Option<AnimationSnapshot> {
         &self.fields.animation_snapshot
+    }
+    #[inline]
+    pub fn animation_timeline(&self) -> &crate::AnimationList<crate::AnimationTimelineValue> {
+        &self.fields.animation_timeline
     }
     #[inline]
     pub fn animation_timing_function(&self) -> &crate::AnimationList<crate::Easing> {
@@ -266,6 +286,10 @@ impl ComputedStyle {
         &self.fields.clear
     }
     #[inline]
+    pub fn clip(&self) -> &Option<crate::ClipRect> {
+        &self.fields.clip
+    }
+    #[inline]
     pub fn clip_path(&self) -> &crate::SvgReference {
         &self.fields.clip_path
     }
@@ -336,6 +360,10 @@ impl ComputedStyle {
     #[inline]
     pub fn contain_intrinsic_width(&self) -> &ContainIntrinsicLength {
         &self.fields.contain_intrinsic_width
+    }
+    #[inline]
+    pub fn container_axes(&self) -> &[Option<f32>; 2] {
+        &self.fields.container_axes
     }
     #[inline]
     pub fn container_names(&self) -> &Vec<String> {
@@ -560,6 +588,10 @@ impl ComputedStyle {
     #[inline]
     pub fn font_weight(&self) -> &FontWeight {
         &self.fields.font_weight
+    }
+    #[inline]
+    pub fn forced_color_adjust(&self) -> &crate::ForcedColorAdjust {
+        &self.fields.forced_color_adjust
     }
     #[inline]
     pub fn grid_auto_columns(&self) -> &Vec<GridTrackSize> {
@@ -874,6 +906,10 @@ impl ComputedStyle {
         &self.fields.overscroll_behavior_y
     }
     #[inline]
+    pub fn own_transform(&self) -> &Option<TransformList> {
+        &self.fields.own_transform
+    }
+    #[inline]
     pub fn padding_bottom(&self) -> &Length {
         &self.fields.padding_bottom
     }
@@ -888,6 +924,10 @@ impl ComputedStyle {
     #[inline]
     pub fn padding_top(&self) -> &Length {
         &self.fields.padding_top
+    }
+    #[inline]
+    pub fn page_color(&self) -> &Color {
+        &self.fields.page_color
     }
     #[inline]
     pub fn paint_order(&self) -> &crate::SvgPaintOrder {
@@ -918,8 +958,20 @@ impl ComputedStyle {
         &self.fields.position_anchor
     }
     #[inline]
-    pub fn position_area(&self) -> &PositionArea {
+    pub fn position_area(&self) -> &crate::PositionArea {
         &self.fields.position_area
+    }
+    #[inline]
+    pub fn position_try_fallbacks(&self) -> &Vec<crate::PositionTry> {
+        &self.fields.position_try_fallbacks
+    }
+    #[inline]
+    pub fn position_try_order(&self) -> &crate::PositionTryOrder {
+        &self.fields.position_try_order
+    }
+    #[inline]
+    pub fn position_visibility(&self) -> &crate::PositionVisibility {
+        &self.fields.position_visibility
     }
     #[inline]
     pub fn print_color_adjust(&self) -> &crate::PrintColorAdjust {
@@ -1032,6 +1084,14 @@ impl ComputedStyle {
     #[inline]
     pub fn scroll_target_group(&self) -> &ScrollTargetGroup {
         &self.fields.scroll_target_group
+    }
+    #[inline]
+    pub fn scroll_timeline_axis(&self) -> &crate::AnimationList<crate::TimelineAxis> {
+        &self.fields.scroll_timeline_axis
+    }
+    #[inline]
+    pub fn scroll_timeline_name(&self) -> &crate::AnimationList<crate::AnimationName> {
+        &self.fields.scroll_timeline_name
     }
     #[inline]
     pub fn scrollbar_gutter(&self) -> &ScrollbarGutter {
@@ -1278,6 +1338,10 @@ impl ComputedStyle {
         &self.fields.text_wrap_style
     }
     #[inline]
+    pub fn timeline_scope(&self) -> &crate::TimelineScope {
+        &self.fields.timeline_scope
+    }
+    #[inline]
     pub fn top(&self) -> &Length {
         &self.fields.top
     }
@@ -1344,6 +1408,18 @@ impl ComputedStyle {
     #[inline]
     pub fn vertical_align(&self) -> &VerticalAlign {
         &self.fields.vertical_align
+    }
+    #[inline]
+    pub fn view_timeline_axis(&self) -> &crate::AnimationList<crate::TimelineAxis> {
+        &self.fields.view_timeline_axis
+    }
+    #[inline]
+    pub fn view_timeline_inset(&self) -> &crate::AnimationList<crate::ViewTimelineInset> {
+        &self.fields.view_timeline_inset
+    }
+    #[inline]
+    pub fn view_timeline_name(&self) -> &crate::AnimationList<crate::AnimationName> {
+        &self.fields.view_timeline_name
     }
     #[inline]
     pub fn visibility(&self) -> &Visibility {

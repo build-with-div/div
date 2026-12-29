@@ -466,16 +466,42 @@ impl CanvasRenderingContext2d {
     /// path when `element` has focus and is fallback content of this canvas
     /// (a descendant of the `<canvas>` element, not the canvas itself). The
     /// ring follows the transform and the clip only, and the path is kept.
+    /// A screen reader and a magnifier are told the place of the path.
     pub fn draw_focus_if_needed(&self, element: &Element) {
         if self.is_focused_fallback(element) {
-            self.with((), |context| context.draw_focus_ring());
+            let place = self.with(None, |context| context.draw_focus_ring());
+            self.tell_focus_place(element, place);
         }
     }
 
     /// `drawFocusIfNeeded(path, element)`: the same, around `path`.
     pub fn draw_focus_if_needed_path2d(&self, path: &Path2D, element: &Element) {
         if self.is_focused_fallback(element) {
-            self.with((), |context| context.draw_focus_ring_path2d(path));
+            let place = self.with(None, |context| context.draw_focus_ring_path2d(path));
+            self.tell_focus_place(element, place);
+        }
+    }
+
+    fn tell_focus_place(&self, element: &Element, place: Option<[f32; 4]>) {
+        let Some([left, top, right, bottom]) = place else {
+            return;
+        };
+        let (Ok(width), Ok(height)) = (self.canvas.width(), self.canvas.height()) else {
+            return;
+        };
+        let (width, height) = (f64::from(width), f64::from(height));
+        if width == 0.0 || height == 0.0 {
+            return;
+        }
+        let rect = [
+            f64::from(left) / width,
+            f64::from(top) / height,
+            f64::from(right) / width,
+            f64::from(bottom) / height,
+        ];
+        let canvas = self.canvas.element.handle;
+        if let Ok(mut engine) = element.document.inner.engine.try_borrow_mut() {
+            engine.set_canvas_focus_place(canvas, element.handle, rect);
         }
     }
 

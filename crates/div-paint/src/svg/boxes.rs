@@ -211,7 +211,14 @@ impl BoxClipRegion {
         })
     }
 
+    /// Whether the region holds the point. A rectangle is without its right
+    /// and bottom edges, like a box.
     pub fn contains(&self, x: f32, y: f32) -> bool {
-        self.path.contains((x, y))
+        match self.path.is_rect() {
+            Some((rect, ..)) => {
+                x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom
+            }
+            None => self.path.contains((x, y)),
+        }
     }
 }

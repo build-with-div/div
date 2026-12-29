@@ -3,16 +3,15 @@
 
 use crate::style::Error;
 use crate::Element;
-use div_style::{CustomPropertyName, Declaration, Style, StyleProperty, UnparsedValue};
+use div_style::{Declaration, Style, StyleProperty};
 
 /// `name: value` as a block of its own: one declaration, or a shorthand's
 /// longhands.
 fn declaration(name: &str, value: &str) -> Result<Style, Error> {
     let name = name.trim();
     let invalid = |reason: &str| Error::InvalidStyle(format!("`{name}: {value}`: {reason}"));
-    if name.starts_with("--") {
-        let custom = CustomPropertyName::new(name).map_err(|error| invalid(&error.0))?;
-        let value = UnparsedValue::parse(value.trim()).map_err(|error| invalid(&error.0))?;
+    if let Some(text) = div_style::text_declaration(name, value.trim()) {
+        let (custom, value) = text.map_err(|error| invalid(&error.0))?;
         return Ok(Style::default().with_custom_property(custom, value));
     }
     let longhands = div_style::expand_declaration(name, value.trim())
@@ -64,8 +63,11 @@ impl Element {
     /// [`Self::apply_style`] or the `style` attribute set for a property, a
     /// shorthand or a custom property. Returns whether there was anything.
     pub fn remove_style(&self, name: &str) -> Result<bool, Error> {
+        let kept_as_text = name.trim().to_ascii_lowercase();
         if name.trim().starts_with("--") {
             return self.remove_custom_property(name.trim());
+        } else if div_style::is_text_declaration(&kept_as_text) {
+            return self.remove_custom_property(&kept_as_text);
         }
         let properties = longhands(name)?;
         self.document

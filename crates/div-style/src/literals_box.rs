@@ -33,6 +33,14 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
             .filter(|number| *number >= 0.0)
             .map(StyleValue::Number),
         P::FlexBasis => flex_basis(input).map(StyleValue::Length),
+        // For the items inside, `anchor-center` is `center`: only a box's own
+        // `align-self` and `justify-self` put it at its anchor's.
+        P::AlignItems | P::JustifyItems if crate::anchor_functions::is_anchor_center(input) => {
+            let center = input
+                .to_ascii_lowercase()
+                .replace("anchor-center", "center");
+            item_alignment_literal(&center).map(StyleValue::ItemAlignment)
+        }
         // The C API parses and encodes every position for these two;
         // `is_css` holds what a style sheet can't say.
         P::AlignItems => item_alignment_literal(input).map(StyleValue::ItemAlignment),
