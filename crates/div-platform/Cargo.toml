@@ -12,6 +12,8 @@ keywords.workspace = true
 
 [features]
 default = []
+# Stage boundaries for the Windows startup probe.
+startup-timing = []
 linux = [
     "dep:accesskit",
     "dep:accesskit_winit",

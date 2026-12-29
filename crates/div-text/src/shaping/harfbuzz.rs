@@ -28,6 +28,9 @@ use super::bidi_runs::BidiRuns;
 use super::script_runs::ScriptRuns;
 use skia_safe::{Font as SkFont, GlyphId, Typeface};
 
+#[path = "table_face.rs"]
+mod table_face;
+
 // ── The C API ───────────────────────────────────────────────────────────
 
 #[repr(C)]
@@ -520,6 +523,8 @@ unsafe extern "C" fn reference_table(
         return std::ptr::null_mut();
     };
     let length = data.len();
+    #[cfg(feature = "startup-timing")]
+    crate::startup::table(length);
     let data = Box::new(data);
     let pointer = data.as_bytes().as_ptr() as *const c_char;
     unsafe {
@@ -543,14 +548,14 @@ unsafe extern "C" fn drop_typeface(user: *mut c_void) {
 /// Skia's units per em; then an OpenType parent font at the typeface's
 /// variation position (`create_typeface_hb_font`).
 fn create_parent_font(typeface: &Typeface) -> *mut HbFont {
-    let index = typeface.to_font_data().map_or(0, |(_, index)| index);
+    let index = table_face::instance_index(typeface).unwrap_or(0);
     unsafe {
         let face = hb_face_create_for_tables(
             Some(reference_table),
             Box::into_raw(Box::new(typeface.clone())) as *mut c_void,
             Some(drop_typeface),
         );
-        hb_face_set_index(face, index as c_uint);
+        hb_face_set_index(face, index);
         hb_face_set_upem(face, typeface.units_per_em().unwrap_or(0).max(0) as c_uint);
         let font = hb_font_create(face);
         hb_face_destroy(face);

@@ -244,6 +244,8 @@ fn open_gl_window(
     #[cfg(target_os = "windows")]
     let (window, template, api) = {
         let window = event_loop.create_window(attributes).map_err(failed)?;
+        #[cfg(feature = "startup-timing")]
+        crate::startup::mark("window");
         let raw_window = window.window_handle().map_err(failed)?.as_raw();
         (
             window,
@@ -711,6 +713,8 @@ fn initialize_presenter(
                         .create_window(attributes)
                         .map_err(|error| PlatformError::Window(error.to_string()))?,
                 );
+                #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+                crate::startup::mark("fallback_window");
                 let presenter = software_presenter(display, window.clone())?;
                 return Ok((
                     window,
@@ -728,6 +732,8 @@ fn initialize_presenter(
             .create_window(attributes)
             .map_err(|error| PlatformError::Window(error.to_string()))?,
     );
+    #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+    crate::startup::mark("window");
     let presenter = software_presenter(display, window.clone())?;
     Ok((
         window,
@@ -989,7 +995,11 @@ impl WindowState {
         options: WindowOptions,
         application: Box<dyn PlatformApplication>,
     ) -> Result<(Self, BackendStatus), PlatformError> {
+        #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+        crate::startup::mark("opening");
         let (window, presenter, status) = initialize_presenter(event_loop, display, &options)?;
+        #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+        crate::startup::mark("presenter");
         #[cfg(all(feature = "windows", target_os = "windows"))]
         if let Ok(raw_window_handle::RawWindowHandle::Win32(handle)) =
             window.window_handle().map(|handle| handle.as_raw())
@@ -1005,6 +1015,8 @@ impl WindowState {
         // AccessKit requires its adapter before the window is first shown.
         let accessibility =
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
+        #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+        crate::startup::mark("adapter");
         window.set_visible(true);
         Ok((
             Self {

@@ -6,6 +6,9 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(all(feature = "startup-timing", feature = "windows", target_os = "windows"))]
+#[doc(hidden)]
+pub mod startup;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "macos", target_os = "macos"),

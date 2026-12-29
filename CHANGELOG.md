@@ -220,6 +220,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   on buttons, links, checkboxes and focusable divs. Shift still shows it.
 - A select that displays several rows, such as `<select size="4">`,
   no longer shows a drop-down arrow.
+- Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
+- The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for

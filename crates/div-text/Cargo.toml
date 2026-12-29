@@ -10,6 +10,9 @@ categories.workspace = true
 keywords.workspace = true
 description = "Deterministic font resolution, metrics, bidi, and shaping for Div"
 
+[features]
+startup-timing = []
+
 [dependencies]
 div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }

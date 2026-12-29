@@ -14,7 +14,8 @@
 
 use std::sync::LazyLock;
 
-use div_style::stylesheet::{CascadeOrigin, StyleSheet};
+use div_style::stylesheet::StyleSheet;
+mod browser;
 
 /// Which user-agent style sheet a document uses.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -101,40 +102,11 @@ impl std::fmt::Debug for StylePreset {
     }
 }
 
-crate::stylesheet!(html_rules, "src/user_agent/html.css");
-crate::stylesheet!(list_rules, "src/user_agent/lists.css");
-crate::stylesheet!(table_rules, "src/user_agent/tables.css");
-crate::stylesheet!(form_rules, "src/user_agent/forms.css");
-crate::stylesheet!(windows_rules, "src/user_agent/windows.css");
-crate::stylesheet!(forced_color_rules, "src/user_agent/forced_colors.css");
-
-/// The browser preset's sheet, in the user-agent origin. `stylesheet!` emits
-/// author sheets, so its rules are moved into a user-agent sheet once.
-pub(crate) static BROWSER_SHEET: LazyLock<StyleSheet> = LazyLock::new(|| {
-    let mut sheet = StyleSheet::new(CascadeOrigin::UserAgent);
-    for part in [
-        &html_rules::SHEET,
-        &list_rules::SHEET,
-        &table_rules::SHEET,
-        &form_rules::SHEET,
-        &windows_rules::SHEET,
-        &forced_color_rules::SHEET,
-    ] {
-        if std::ptr::eq(part, &windows_rules::SHEET) && !cfg!(target_os = "windows") {
-            continue;
-        }
-        for rule in part.rules() {
-            sheet.push(rule.clone());
-        }
-    }
-    sheet
-});
-
 impl UserAgentStyle {
     pub(crate) fn sheet(self) -> Option<&'static StyleSheet> {
         match self {
             Self::None => None,
-            Self::Browser => Some(&BROWSER_SHEET),
+            Self::Browser => Some(&browser::SHEET),
         }
     }
 }
