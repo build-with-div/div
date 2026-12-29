@@ -56,17 +56,25 @@ the contents. A scroller's own shadow stays outside the scrolling contents.
 Nested layers with their own opaque fill can use the picture's LCD
 surface even inside a grey panel. The viewport keeps the page backing.
 
-The moving layers in the capture lose LCD coverage even with a solid
-background. The viewport-fixed ones keep the same smoothing during and
-after motion. A fade alone keeps LCD on an opaque backing.
+At 1× and 1.25× clear scrolling contents stayed on the page backing.
+At 1.5× and 2× they had grey text. Div uses the existing scale boundary
+for composited scrolling. A solid scroller kept LCD at all four scales.
+
+An explicit transform hint loses LCD even on solid white. An ordinary
+transform animation does the same while running and recovers LCD when
+it ends, including with forwards fill. A fade alone keeps LCD on an
+opaque backing. In the viewport-fixed probes the solid box kept LCD
+and the shadowed popup stayed grey throughout opening and after it ended.
 `crates/div-engine/src/authored_source/raster_effects.rs` tracks active
 effects separately from filled CSS values. Phase changes invalidate
 paint even if the final sample has the same value.
 
-At `4ddc5b87` the recorder used a transparent group around the whole
-box to get grey glyphs. This could change the blending of other draws
-in that box. The recorder now chooses the mask before building the web
-font outline and stores the final edging with each run in the text blob.
+The recorder groups the decoration and contents of an axis-aligned
+transparent panel so the shadow blends with the page once. A backdrop
+filter already has its own group. Preserving the surface geometry lets
+an independently backed descendant use LCD. The recorder chooses the mask
+before building the web font outline and stores the final edging with
+each run in the text blob.
 The normal damage fingerprint includes that edging. A transparent shadow
 can change just the text, with identical page pixels everywhere else.
 Backdrop filters keep their LCD flag through recording and replay.
@@ -137,9 +145,10 @@ both renderers against the same Chrome pictures and checks each of the
 1,080 Chrome RGBA hashes against the two evidence files. It fails if
 any picture has more mismatched pixels.
 
-The baseline renderer (SHA-256 prefix `9a616348b5e7`) and the run-mask
-renderer (`fa093f3a39e2`) gave the following results. This comparison
-predates the additional coverage cases. All Chrome hashes agreed.
+The baseline renderer at `ac63b571` (SHA-256 prefix `9a616348b5e7`) and
+the renderer at `182d94fd` (`fa093f3a39e2`) gave the following results.
+This comparison predates the additional coverage cases, the return of
+transparent groups and the static page focus change. All Chrome hashes agreed.
 
 | Pictures | Exact before and after | Fewer differences | Unchanged | Worse | Different pixels before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -170,7 +179,8 @@ popup, then waits for transitions to finish. Static geometry follows the
 same path. The components, traces and `states` keep their original focus
 behaviour. In particular, `states.json` explicitly focuses Cancel at rest.
 
-With grouped panels and explicit glyph masks the Windows rerun passed
+With grouped panels and explicit glyph masks the Windows rerun at
+`771ad3b66` passed
 the three integration commands above (228, 52 and 50 tests), and
 `cargo test --locked -p div-paint --lib FILTER` for `layer_text`,
 `will_change` and `opacity` (3, 2 and 13, with overlap).
@@ -178,8 +188,22 @@ the three integration commands above (228, 52 and 50 tests), and
 passed both tests. All ten panels remained visible. At 800 by 600 in
 the light theme, the static Dialog and its focused state pictures differ
 only around the buttons. Cancel changes 956 pixels in [417,310,503,352)
-and Save changes 1,008 in [505,310,634,352). The separate renderer
-binary unit tests are pending.
+and Save changes 1,008 in [505,310,634,352).
+
+Linux at `771ad3b66` built the renderer and passed both picture tests,
+the same three paint filters (3, 2 and 13) and the three integration
+commands (228, 55 including `native_opacity_lcd_text`, and 50). All
+1,344 line classifications match on both systems. The 24 Linux ink
+counts also match. The separate binary unit tests in `static_page.rs`
+were not run. The Windows queue accepted named integration targets and
+filtered library tests and refused the binary test filter.
+
+Two additional checks at the same revision passed on Windows.
+
+- `cargo test --locked -p div-paint -p div-engine -p divui --features divui/testing --test source_layer_program --test source_layer_raster --test bleed_layer_fold_tests --test text_paint_layout --test text_paint_change --test svg_partial_raster` passed 16 tests.
+- `cargo test --locked -p divui --features windows --test present_damage`
+  passed the test that compares a window updated only in damaged regions
+  with a full frame. This target contains no tests without a platform feature.
 
 ## Differences to check in the next comparison
 

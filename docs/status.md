@@ -44,11 +44,11 @@ What the three rows about components cover:
 - **Popups:** alert dialog, context menu, dialog, dropdown menu, hover card,
   menubar, popover, select, sheet and tooltip. All 72 exact pictures show the
   popup closed, out of 80. None of the 80 open pictures is exact. The
-  [text smoothing change](progress/2026-12-29-popup-text.md) cut the
+  [text smoothing change at `182d94fd`](progress/2026-12-29-popup-text.md) cut the
   number of differing pixels in open pictures from 1,113,005 to 630,258.
   All eight Tooltip pictures stayed the same. The other 72 improved.
   The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
-  at four scales on Windows.
+  at four scales on Windows and Linux at `771ad3b66`.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the
