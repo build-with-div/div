@@ -878,6 +878,12 @@ struct ImeState {
 #[cfg(target_os = "linux")]
 #[path = "ibus.rs"]
 mod ibus;
+#[cfg(any(test, target_os = "linux"))]
+#[path = "ibus_address.rs"]
+mod ibus_address;
+#[cfg(any(test, target_os = "linux"))]
+#[path = "ibus_focus.rs"]
+mod ibus_focus;
 #[path = "ibus_events.rs"]
 mod ibus_events;
 #[path = "preedit.rs"]
@@ -1600,9 +1606,9 @@ impl WindowState {
 
     fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
         #[cfg(target_os = "linux")]
-        if self.ibus_key(&event) {
+        let Some(event) = ibus_focus::unconsumed(event, |key| self.ibus_key(key)) else {
             return Ok(());
-        }
+        };
         let pressed = event.state == ElementState::Pressed;
         let key_text = crate::key_names::event_key_text(&event, self.modifiers.shift);
         let physical = crate::key_names::physical(&event.physical_key, event.location);

@@ -634,6 +634,13 @@ impl App {
 ))]
 #[path = "platform_observer.rs"]
 mod platform_observer;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[path = "text_input_id.rs"]
+mod text_input_id;
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -973,6 +980,10 @@ impl div_platform::PlatformApplication for App {
         self.document
             .text_input_area()
             .map_err(|error| error.to_string())
+    }
+
+    fn text_input_id(&self) -> Option<u128> {
+        self.document.text_input_id()
     }
 
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {

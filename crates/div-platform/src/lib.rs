@@ -827,6 +827,13 @@ pub trait PlatformApplication: 'static {
         Ok(None)
     }
 
+    /// Stable identity of the focused editor within this window. Change it
+    /// when focus moves between fields, even when their caret areas match.
+    /// Applications with a single editor can keep the default.
+    fn text_input_id(&self) -> Option<u128> {
+        Some(0)
+    }
+
     fn is_animating(&self) -> bool {
         false
     }

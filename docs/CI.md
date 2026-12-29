@@ -456,10 +456,12 @@ of speech. The Chrome comparison requests sticky focus mode for controls
 outside Markdown and removes only exact phrases of the pinned browser's
 testing infobar. A key that reaches the browser UI still needs review.
 
-The Linux input run passes the daemon's address to its clients. Check
-`ime/<language>/<control>/errors.txt` for the selected Div backend and
-whether the context consumed keys. The GTK log records the same spelling
-and conversion keys. A successful composition still needs visual review.
+The six Linux input trials pass the daemon's address to the demo. A seventh
+repeats the Japanese input field without `IBUS_ADDRESS` in the demo process.
+Check `ime/ja-JP/name-desktop/route.txt` for `display-file` or `portal`.
+Each control has its own `route.txt` and `errors.txt` with the key decisions.
+The GTK log records the same spelling and conversion keys. A successful
+composition still needs visual review.
 
 Windows Server 2025 builds the x64 programs and runs NVDA and, by
 default, the Windows input trials. A separate

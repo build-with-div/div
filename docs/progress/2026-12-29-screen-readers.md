@@ -551,6 +551,75 @@ Windows. The Unix socket test was not run. Synthetic XWD tests covered
 both byte orders, row padding, short data and plane order. The Narrator
 test used a simulated process list and keyboard.
 
+## Desktop IBus discovery and editor lifetime
+
+The fourth trial started with the earlier client. Its results were
+unavailable for this change. Run 52502558986 exercised XIM. None of its
+observations establish how the direct client behaves on a desktop.
+
+For X11 with `XMODIFIERS=@im=ibus`, Div tries `IBUS_ADDRESS` first.
+It asks the session bus for the machine ID with
+`org.freedesktop.DBus.Peer.GetMachineId`. It looks up just the display's
+address file in `$XDG_CONFIG_HOME/ibus/bus` or `~/.config/ibus/bus`.
+For example, `:99.0` selects `<machine-id>-unix-99`. The file must be a
+small regular file owned by the user with a local socket address and a
+positive daemon PID that passes signal zero. Missing or damaged files
+fall through to the IBus portal on the session bus. Without a session
+bus, automatic discovery is unavailable. Winit remains the fallback.
+
+Each editor has a private connection on a worker. Direct attempts get
+two seconds each and portal activation gets five, within nine seconds
+overall. Winit keeps keys until the worker is ready and any XIM preview
+finishes. A key then has one 500 ms deadline for the complete exchange.
+The worker batches signals through the matching reply. A timeout drops
+the receiver before forwarding the original event. A new focus may
+retry after a two-second delay following failure.
+
+The popup's owner receives keyboard input. Div tracks the document,
+node and generation across those events. Switching editors or closing
+a window retires the old worker, including an incomplete handshake.
+Applications implementing `PlatformApplication` directly with multiple
+editors should supply a stable `text_input_id` per editor. The default
+assumes one editor. Password fields have no direct input context.
+
+Winit 0.30.13 exposes Shift, Control, Alt and Super in `ModifiersState`.
+Div reads X11 Lock and Mod2 on the first relevant key and refreshes them
+on Caps Lock and Num Lock. These bits let an engine distinguish letter
+case and keypad modes. Whether the two tested engines depend on either
+bit is unmeasured. Winit's XKB state produces the key event before Div
+asks IBus. The synthetic dead-key and Compose test checks that an
+unconsumed event retains that text. A real `xkb:de::ger` layout was
+not run. It requires an X server and a running input method.
+
+### Verification before the fifth trial
+
+Two windows initially returned the same editor ID in the new headless
+test. After the repair the first Windows command passed 33 checks,
+including the popup field, password exclusion, address parser, lock
+mask, retry interval and existing preedit and Chrome entry tests.
+The second passed three checks including the three-editor demo.
+
+```text
+cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test ibus_target --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --no-fail-fast -- ibus_ preedit ime_ composition text_entry_matches_chromium the_window_loops_application_passes_on_every_method
+cargo test --locked -p divui -p input-methods --features divui/windows,divui/testing,input-methods/windows --lib --bin input-methods --no-fail-fast -- the_window_loops_application_passes_on_every_method composition
+cargo test --locked -p div-platform -p divui --features div-platform/windows,divui/windows,divui/testing --lib --no-fail-fast
+python -m unittest discover -s tools/assistive -t .
+```
+
+The third command exited 101. The divui library passed 247 tests with
+one ignored. The platform library passed 91 with one ignored and two
+failures. In `windows_clipboard.rs:270` the clipboard refused the data.
+In `shell.rs:382` the loopback ping returned exit code 1. Neither test
+uses the input client. The Python suite passed 38 checks and skipped
+one Unix-only check.
+
+Linux peer checks are pending. They use private socket pairs to exercise
+reply order, timeout and late commit, lock bits, concurrent editors and
+shutdown. The fifth hosted trial retains all six explicit-address runs
+and adds `ime/ja-JP/name-desktop` without the variable in the demo.
+Its `route.txt` must show `display-file` or `portal`. The driver records
+the route separately from the composition and picture checks.
+
 ## Sources
 
 Original work. The reference controls follow the
@@ -568,3 +637,8 @@ The Linux client uses the IBus InputContext D-Bus protocol and the
 existing zbus dependency. The XIM investigation used winit 0.30.13's
 X11 event handling and context interfaces. The window decoder uses the
 X Window Dump version 7 format. No reader or input method source was used.
+Desktop discovery uses the D-Bus Peer interface and the IBus display
+address convention. The state mask uses X11 core modifier bits.
+The Linux platform crate now directly names four packages already in
+the desktop dependency graph, async-channel 2.5.0, async-io 2.6.0,
+futures-lite 2.6.1 and libc 0.2.184. No package version changed.

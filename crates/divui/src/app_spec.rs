@@ -772,6 +772,10 @@ mod desktop {
             self.app.text_input_area()
         }
 
+        fn text_input_id(&self) -> Option<u128> {
+            self.app.text_input_id()
+        }
+
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {
             let dispatched = self.with(|app| app.dispatch_pending_events())?;
             #[cfg(feature = "menu")]
