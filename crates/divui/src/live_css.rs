@@ -16,7 +16,7 @@
 //! would, or `<request> build` when it doesn't use one of the files as a
 //! sheet. `div dev` then builds the app as for any other change.
 //!
-//! So the app has no watcher and no port of its own, and without `div dev`
+//! So the app watches no file and opens no port, and without `div dev`
 //! nothing here runs, even in a program that has this feature.
 
 use std::cell::RefCell;
