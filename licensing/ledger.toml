@@ -8865,3 +8865,110 @@ used_by = [
     "tests/fidelity/fixtures/color-values-v1/chromium-windows.json",
     "tools/qualification/capture_color_values_oracle.py",
 ]
+
+[[fact]]
+id = "F0071"
+kind = "observed"
+subject = "Details, image sources, lazy images and output in the pinned Chrome 147"
+facts = [
+    "a lazy image starts to load when its box is less than 1250 CSS px above or below, or 625 beside, what shows of the page, and of each scroller around it, `overflow: hidden` included; around a box with `overflow: clip` there is no such margin (`lazy`: `page_down`, `page_right`, `auto_down`, `auto_right`, `hidden_right`, `clip_down`)",
+    "of the files of a `srcset` the one with the lowest density that is at least the display's is shown, and the one with the highest density when none is; after a change of the window a shown file that is dense enough stays (`densities`, `chosen`; `resized`)",
+    "the natural size of a file at a density is in 64ths of a pixel: the width is rounded, the height follows from it by the file's pixels, rounded down, and the width again from the height: 59.984375 by 46.65625 for a 90 by 70 file as `1.5x` (`densities`, `sizes`)",
+    "a `source` counts for PNG and JPEG with the types image/png, image/x-png, image/apng, image/jpeg, image/jpg and image/pjpeg in any case and with any parameter, and with an empty type; image/svg and image/tiff do not count (`types`)",
+    "a form's reset leaves an `output` that code gave no value as it is, elements in it included (`output`, `kept`)",
+    "a click on a link, a form control or a label in a `summary` does not open its `details`, and one on another element in it does, also with a `tabindex` (`details`, `clicks`); Enter opens it when it goes down and Space when it is let go, on the summary and on an element with a `tabindex` in it, and neither does on a button in it (`details`, `keys`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_details_and_sources_oracle.py): the oracle tests/fidelity/fixtures/details-and-sources-v1/chromium-windows.json (sha256 b44a2a5a72436170b52e91fe9fb0d3c041a5112a33b34a71166f7e4e5194cee1)."
+used_by = [
+    "crates/div-dom/src/image_density.rs",
+    "crates/div-engine/src/details_summary.rs",
+    "crates/div-engine/src/image.rs",
+    "crates/divui/src/image_element.rs",
+    "crates/divui/src/image_source_set.rs",
+    "crates/divui/src/output_element.rs",
+    "crates/divui/tests/details_and_sources_oracle.rs",
+    "tests/fidelity/fixtures/details-and-sources-v1/chromium-windows.json",
+    "tools/qualification/capture_details_and_sources_oracle.py",
+]
+
+[[fact]]
+id = "F0072"
+kind = "observed"
+subject = "Intersection observations and the end of a scroll in the pinned Chrome 147"
+facts = [
+    "a root or scroll margin in px keeps its whole pixels, rounded down, and takes `5PX`, `+3px`, `.5px` and `1e1px`; `0`, `1em`, `1vw`, `1cm`, `auto`, `calc()`, `5 px`, commas and a fifth value are syntax errors (`margins`)",
+    "a percentage of a margin gives whole units of the root's size, without their fraction: 10.5% and 33.3% of 400 px are 42 and 133 (`root_margin_fractions`)",
+    "the CSS `zoom` of a root makes its margins larger (`zoomed_root`, `zoomed_root_fractions`)",
+    "a scroller between target and root clips at its own edges, which are not moved to whole device pixels (`fractional_scroller_between`), and turned boxes are compared in the root's space (`transformed`, `rotated_between`)",
+    "a frame delivers scroll events and scroll ends in two batches before its animation frame callbacks and leaves the rest to the next frame (`scroll_ends`, `again_and_again`)",
+    "a scroll to where the box already is has no events, smooth or not; an instant scroll that replaces a smooth one gets the `scrollend` of that one before its own `scroll`; a range that shrinks moves the box with a `scroll` and without a `scrollend` (`nowhere`, `smooth_nowhere`, `smooth_then_instant`, `content_shrinks`)",
+    "the scroll of a finger ends when it leaves, not while it rests, and each turn of a wheel has its own end (`scroll_inputs`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_observer_events_oracle.py): the oracle tests/fidelity/fixtures/observer-events-v1/chromium-linux.json (sha256 d32c034fc15d6c4b34f98c8f87787efb5f03934c3fab1b2614b5b0f488bcc2ec)."
+used_by = [
+    "crates/div-engine/src/animation.rs",
+    "crates/div-engine/src/intersection.rs",
+    "crates/div-engine/src/scroll_motion.rs",
+    "crates/div-engine/src/scroll_notifications.rs",
+    "crates/divui/src/intersection_observer.rs",
+    "crates/divui/src/selection_tasks.rs",
+    "crates/divui/tests/observer_events_oracle.rs",
+    "tests/fidelity/fixtures/observer-events-v1/chromium-linux.json",
+    "tools/qualification/capture_observer_events_oracle.py",
+]
+
+[[fact]]
+id = "F0073"
+kind = "observed"
+subject = "Collapsed-border tables with more columns than cells in the pinned Chrome 147"
+facts = [
+    "a `<col>` behind the last cell that asks for nothing is no column of the grid, also with a border (cases `beyond-border-*`, `beyond-hidden-*`, `group-beyond-*`)",
+    "an empty column before the last used one stays, and the border of its `<col>` shows (cases `wide-beyond-*`)",
+    "a group with columns on both sides of that end has its border around the ones that are left (cases `span-in-and-out-*`, `group-in-and-out-*`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures table-collapsed-columns-v1): the oracle tests/fidelity/fixtures/table-collapsed-columns-v1/chromium-linux.json (sha256 c420d9a2b7e560715aedf1641c8950b68bc1cbf94aa53027d63c4ca3861658f0)."
+used_by = [
+    "crates/div-layout/src/table.rs",
+    "crates/div-layout/src/unused_columns.rs",
+    "crates/divui/tests/table_columns_oracle.rs",
+    "tests/fidelity/fixtures/table-collapsed-columns-v1/cases.json",
+    "tests/fidelity/fixtures/table-collapsed-columns-v1/chromium-linux.json",
+    "tools/qualification/capture_everyday_css_boxes_oracle.py",
+]
+
+[[fact]]
+id = "F0074"
+kind = "observed"
+subject = "What a move in the tree does to a running transition or animation in the pinned Chrome 147"
+facts = [
+    "`appendChild` and `insertBefore` cancel a transition, whose element has the end value at once, and start an animation again from its first frame, inside the parent and into another one alike",
+    "`moveBefore` leaves both running, without an event, inside the parent and into another one alike",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_moved_effects_oracle.py): the oracle tests/fidelity/fixtures/moved-effects-v1/chromium-linux.json (sha256 827e9650df4763c95179e43ad0dcd40fc63e3689c3f964020ad6cc4ed349183b)."
+used_by = [
+    "crates/div-engine/src/css_animations.rs",
+    "crates/div-engine/src/lib.rs",
+    "crates/div-engine/src/node_tree.rs",
+    "crates/divui/tests/moved_effects_oracle.rs",
+    "tests/fidelity/fixtures/moved-effects-v1/chromium-linux.json",
+    "tools/qualification/capture_moved_effects_oracle.py",
+]
+
+[[fact]]
+id = "F0075"
+kind = "observed"
+subject = "Which rules a stray semicolon or a broken string takes from a style sheet in the pinned Chrome 147"
+facts = [
+    "a `;` before or between rules takes the rule after it, in a sheet and in the block of a conditional or layer rule; one after the last rule takes nothing (cases `first`, `after-a-rule`, `after-each-rule`, `in-media`, `in-supports`, `in-layer`, `last`)",
+    "a string without a closing quote breaks off at the end of its line, so that the quote on the next line begins another one: after `.a{content:'x`, a newline and `y';width:10px}` the width and every later rule are lost; with a `\\` before the newline the string goes on (cases `newline-in-*`, `escaped-newline-in-a-value`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures sheet-semicolons-v1): the oracle tests/fidelity/fixtures/sheet-semicolons-v1/chromium-linux.json (sha256 2aa5e06578e1a27c91b00405e4d4d0f4cb2cfd673dd4743ef05764cfe6fecaea)."
+used_by = [
+    "crates/div-style/src/declaration_block.rs",
+    "crates/div-style/src/declaration_block/css_newlines.rs",
+    "crates/div-style/src/stylesheet_parser.rs",
+    "crates/divui/tests/sheet_semicolons_oracle.rs",
+    "tests/fidelity/fixtures/sheet-semicolons-v1/cases.json",
+    "tests/fidelity/fixtures/sheet-semicolons-v1/chromium-linux.json",
+    "tools/qualification/capture_everyday_css_boxes_oracle.py",
+]
