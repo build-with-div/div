@@ -205,7 +205,7 @@ mod image_source;
 mod image_source_set;
 mod keyboard;
 pub mod native_popup;
-pub use native_popup::FileChooserRequest;
+pub use native_popup::{FieldMenu, FieldMenuCommand, FileChooserRequest};
 mod node;
 mod node_ref;
 mod sha256;

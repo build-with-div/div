@@ -856,7 +856,7 @@ impl Document {
             pointless: false,
         };
         let menu = self.pointer_event(&step, "contextmenu", target, None, false)?;
-        self.dispatch_to(target, &menu)
+        self.dispatch_field_menu(target, &menu, step.changed.is_some())
     }
 
     fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
@@ -871,7 +871,7 @@ impl Document {
                 .unwrap_or_else(|| engine.root_element()))
         })?;
         let menu = self.pointer_event(step, "contextmenu", target, step.changed, false)?;
-        self.dispatch_to(target, &menu)
+        self.dispatch_field_menu(target, &menu, step.changed.is_some())
     }
 
     /// A tap's compatibility mouse events, sent through the mouse as
