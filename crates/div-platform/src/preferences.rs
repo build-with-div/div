@@ -21,7 +21,8 @@ pub struct SystemPreferences {
     /// The user asked for less motion: `prefers-reduced-motion: reduce`.
     pub reduced_motion: bool,
     /// The user asked for more contrast: `prefers-contrast: more`. Linux
-    /// desktops have this setting; Windows has contrast themes instead.
+    /// desktops and macOS have this setting; Windows has contrast themes
+    /// instead.
     pub more_contrast: bool,
     /// "Transparency effects" are off:
     /// `prefers-reduced-transparency: reduce`.

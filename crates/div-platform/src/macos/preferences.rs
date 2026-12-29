@@ -9,9 +9,13 @@ use objc2_foundation::{ns_string, NSNotification, NSNotificationCenter, NSUserDe
 use std::ptr::NonNull;
 
 pub(crate) fn read() -> SystemPreferences {
+    let workspace = NSWorkspace::sharedWorkspace();
     SystemPreferences {
         dark: dark(),
-        reduced_motion: NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion(),
+        reduced_motion: workspace.accessibilityDisplayShouldReduceMotion(),
+        more_contrast: workspace.accessibilityDisplayShouldIncreaseContrast(),
+        reduced_transparency: workspace.accessibilityDisplayShouldReduceTransparency(),
+        contrast_theme: None,
     }
 }
 

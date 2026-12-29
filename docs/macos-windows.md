@@ -30,7 +30,7 @@ cargo test -p div-platform --features macos,menu,dialog \
 | Input methods | winit's: marked text becomes a composition, its end a commit. They are off in a password field |
 | File dialogs (`dialog`) | The system's open and save panels, as a sheet of the window they belong to |
 | Menus (`menu`) | The menu bar at the top of the screen shows the menus of the window that has the focus |
-| Dark mode, Reduce motion | Read at the start and followed while the app runs |
+| Dark mode, Reduce motion, Increase contrast, Reduce transparency | Read at the start and followed while the app runs |
 | Links, "show in folder" | The user's browser and the Finder, through `/usr/bin/open` |
 | Icon | A program without a bundle, such as one `cargo run` starts, shows its windows' icon in the Dock. In a bundle the icon is the bundle's |
 | App folders | `~/Library/Application Support/<id>/data` and `/config`, and `~/Library/Caches/<id>` |
