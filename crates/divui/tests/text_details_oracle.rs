@@ -321,10 +321,6 @@ fn boxes_stand_where_chromium_puts_them() {
         ),
         ("indent-rows", "text right in a table row has no indent"),
         (
-            "wrap-b-glued-long",
-            "a word wider than the line breaks at the end of an inline box",
-        ),
-        (
             "dec-vertical-nested",
             "a smaller text in vertical text has its own line in Chromium",
         ),

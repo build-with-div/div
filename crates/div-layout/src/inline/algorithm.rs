@@ -41,10 +41,8 @@ use super::items_builder::{style_to_font_description, FloatPlaceholder, InlineIt
 use super::line_breaker::{
     byte_to_char_offset, find_break_opportunities, ByteToCharMap, LineBreaker,
 };
+use super::line_extent::LineExtent;
 use super::line_info::LineInfo;
-use super::line_width::{
-    compute_line_availability, compute_line_availability_for_block_size, next_float_bottom,
-};
 
 mod baseline_type;
 
@@ -62,10 +60,8 @@ fn configure_line_breaker(
     breaker: &mut LineBreaker<'_>,
     style: &ComputedStyle,
     space: &ConstraintSpace,
-    first_float_text_offset: Option<usize>,
     locale: Option<&str>,
 ) {
-    breaker.set_first_float_text_offset(first_float_text_offset);
     breaker.set_writing_direction(space.writing_direction);
     breaker.set_text_align(style.text_align);
     breaker.set_container_white_space(style.white_space);
@@ -108,11 +104,10 @@ fn line_count_at_width(
     line_width: LayoutUnit,
     style: &ComputedStyle,
     space: &ConstraintSpace,
-    first_float_text_offset: Option<usize>,
     locale: Option<&str>,
 ) -> usize {
     let mut breaker = LineBreaker::new(items_data, containing_width);
-    configure_line_breaker(&mut breaker, style, space, first_float_text_offset, locale);
+    configure_line_breaker(&mut breaker, style, space, locale);
     let mut count = 0;
     while !breaker.is_finished() && count <= 7 {
         let Some(line) = breaker.next_line(line_width) else {
@@ -135,7 +130,6 @@ fn balanced_wrap_width(
     available_width: LayoutUnit,
     style: &ComputedStyle,
     space: &ConstraintSpace,
-    first_float_text_offset: Option<usize>,
     locale: Option<&str>,
 ) -> Option<(LayoutUnit, usize)> {
     if style.text_wrap != div_style::TextWrap::Balance
@@ -155,7 +149,6 @@ fn balanced_wrap_width(
         available_width,
         style,
         space,
-        first_float_text_offset,
         locale,
     );
     if !(2..=6).contains(&line_count) {
@@ -167,15 +160,8 @@ fn balanced_wrap_width(
     while low < high {
         let mid = low + (high - low) / 2;
         let candidate = LayoutUnit::from_raw(mid);
-        let candidate_lines = line_count_at_width(
-            items_data,
-            available_width,
-            candidate,
-            style,
-            space,
-            first_float_text_offset,
-            locale,
-        );
+        let candidate_lines =
+            line_count_at_width(items_data, available_width, candidate, style, space, locale);
         if candidate_lines <= line_count {
             high = mid;
         } else {
@@ -183,33 +169,6 @@ fn balanced_wrap_width(
         }
     }
     Some((LayoutUnit::from_raw(low), line_count))
-}
-
-fn node_follows_float_with_in_flow_text(
-    doc: &dyn LayoutDocument,
-    node_id: NodeId,
-    saw_float: &mut bool,
-) -> bool {
-    let node = doc.node(node_id);
-    if node.style.display == Display::None {
-        return false;
-    }
-    if node.style.float != Float::None {
-        *saw_float = true;
-        return false;
-    }
-    if node.style.is_out_of_flow() {
-        return false;
-    }
-    if node.tag == ElementTag::Text {
-        return *saw_float
-            && node
-                .text
-                .as_deref()
-                .is_some_and(|text| text.chars().any(|ch| !ch.is_whitespace()));
-    }
-    doc.children(node_id)
-        .any(|child_id| node_follows_float_with_in_flow_text(doc, child_id, saw_float))
 }
 
 /// Provisional source positions for floats in one IFC.
@@ -321,6 +280,35 @@ fn consume_pending_float_line_reservation(
     }
 }
 
+/// The advance of the collapsible space between a text of `line` and `float`.
+/// The float may take its room: it would go away at the line's end (fixture
+/// inline-gaps-v1, floats: `float-fits-over-space`).
+fn space_before_float(
+    breaker: &LineBreaker<'_>,
+    line: &LineInfo,
+    data: &InlineItemsData,
+    float: &FloatPlaceholder,
+) -> LayoutUnit {
+    let text_before = line.items.iter().rev().find(|result| {
+        result.item_type == InlineItemType::Text && result.text_range.end == float.text_offset
+    });
+    let Some(result) = text_before else {
+        return LayoutUnit::zero();
+    };
+    let range = &result.text_range;
+    let collapses = matches!(
+        data.styles[data.items[result.item_index].style_index].white_space,
+        div_style::WhiteSpace::Normal
+            | div_style::WhiteSpace::Nowrap
+            | div_style::WhiteSpace::PreLine
+    );
+    if !collapses || !data.text[range.clone()].ends_with(' ') {
+        return LayoutUnit::zero();
+    }
+    let kept = breaker.measure_text_range(result.item_index, range.start, range.end - 1);
+    (result.inline_size - kept).clamp_negative_to_zero()
+}
+
 pub(crate) fn inline_float_source_positions(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
@@ -350,7 +338,6 @@ pub(crate) fn inline_float_source_positions(
         &mut breaker,
         style,
         space,
-        None,
         effective_locale(doc, node_id, style),
     );
     let reservations = float_line_break_reservations(doc, floats, available_inline_size, space);
@@ -538,7 +525,8 @@ pub(crate) fn inline_float_source_positions(
                         .fold(LayoutUnit::zero(), |sum, item| sum + item.inline_size);
                     InlineFloatSourcePosition {
                         block_offset: *source_block,
-                        preceding_inline_size,
+                        preceding_inline_size: preceding_inline_size
+                            - space_before_float(&breaker, line, &data, placeholder),
                         line_height,
                     }
                 })
@@ -1891,20 +1879,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let inline_float_reservations =
         float_line_break_reservations(doc, inline_float_placeholders, available_inline_size, space);
     let mut consumed_inline_floats = HashSet::new();
-    let first_float_text_offset = inline_float_placeholders
-        .iter()
-        .filter(|float| !inline_float_reservations.contains_key(&float.node_id))
-        .map(|float| float.text_offset)
-        .min();
     let locale = effective_locale(doc, node_id, style);
     let mut line_breaker = LineBreaker::new(working_items_data, available_inline_size);
-    configure_line_breaker(
-        &mut line_breaker,
-        style,
-        space,
-        first_float_text_offset,
-        locale,
-    );
+    configure_line_breaker(&mut line_breaker, style, space, locale);
     let inherited_first_line_style = space
         .first_line_context
         .as_ref()
@@ -1921,7 +1898,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     });
     let mut first_line_breaker = first_line_items_data.as_ref().map(|data| {
         let mut breaker = LineBreaker::new(data, available_inline_size);
-        configure_line_breaker(&mut breaker, style, space, first_float_text_offset, locale);
+        configure_line_breaker(&mut breaker, style, space, locale);
         breaker
     });
 
@@ -1986,7 +1963,6 @@ pub(crate) fn inline_layout_from_items_with_layout(
             available_inline_size,
             style,
             space,
-            first_float_text_offset,
             locale,
         )
     };
@@ -2031,6 +2007,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let exclusion_ref = space.exclusion_space.as_deref();
     // BFC block offset of this inline content's start within the exclusion space.
     let bfc_block_start = space.bfc_offset.block_offset;
+    let mut line_extent = LineExtent::default();
 
     while clamp_budget != Some(0)
         && if is_first_line {
@@ -2046,14 +2023,14 @@ pub(crate) fn inline_layout_from_items_with_layout(
         // Query float exclusions at this line's block offset.
         // The exclusion space uses content-edge-relative coordinates; add the
         // BFC start offset so we query at the correct absolute position.
-        let line_avail = compute_line_availability(
+        let line_avail = line_extent.room(
             exclusion_ref,
             bfc_block_start + block_offset,
             available_inline_size,
-            LayoutUnit::zero(),
         );
         if line_avail.block_offset > bfc_block_start + block_offset {
             block_offset = line_avail.block_offset - bfc_block_start;
+            line_extent = LineExtent::default();
             continue;
         }
 
@@ -2080,13 +2057,11 @@ pub(crate) fn inline_layout_from_items_with_layout(
             - float_reservation)
             .clamp_negative_to_zero();
 
+        // Where to break this line from again, once its height is known.
+        let line_start = line_breaker.checkpoint();
+        let first_line_start = first_line_breaker.as_ref().map(LineBreaker::checkpoint);
+        let use_first_line_breaker = is_first_line && first_line_breaker.is_some();
         if let Some(mut line_info) = {
-            let use_first_line_breaker = is_first_line && first_line_breaker.is_some();
-            let checkpoint = if use_first_line_breaker {
-                first_line_breaker.as_ref().unwrap().checkpoint()
-            } else {
-                line_breaker.checkpoint()
-            };
             let mut produced = if use_first_line_breaker {
                 first_line_breaker.as_mut().unwrap().next_line(wrap_width)
             } else {
@@ -2121,20 +2096,23 @@ pub(crate) fn inline_layout_from_items_with_layout(
                     && li.used_width - li.hang_width > line_available
                 {
                     if let Some(shift_to) =
-                        next_float_bottom(exclusion_ref, bfc_block_start + block_offset)
+                        line_extent.next_float_end(exclusion_ref, bfc_block_start + block_offset)
                     {
-                        if use_first_line_breaker {
-                            first_line_breaker.as_mut().unwrap().restore(checkpoint);
-                        } else {
-                            line_breaker.restore(checkpoint);
+                        line_breaker.restore(line_start);
+                        if let (Some(breaker), Some(start)) =
+                            (first_line_breaker.as_mut(), first_line_start)
+                        {
+                            breaker.restore(start);
                         }
                         block_offset = shift_to - bfc_block_start;
+                        line_extent = LineExtent::default();
                         produced = None;
                     }
                 }
             }
             produced
         } {
+            let consumed_before_line = consumed_inline_floats.clone();
             if float_reservation > LayoutUnit::zero() {
                 consume_pending_float_line_reservation(
                     inline_float_placeholders,
@@ -2225,7 +2203,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             });
 
             let line_start_boxes = boxes_open_at_line_start.clone();
-            let mut line_fragment = create_line_box(
+            let line_fragment = create_line_box(
                 doc,
                 node_id,
                 space,
@@ -2249,63 +2227,30 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 marker_extent.filter(|_| is_first_line),
             );
 
-            // A line box must avoid every float shelf that intersects its
-            // block extent, not only the shelf at its block-start. This is
-            // especially visible with tall atomic inlines and consecutive
-            // floats: a later float can begin halfway through the line. Use
-            // the already-computed line height and occupied inline measure to
-            // find a continuous opportunity, then rebuild alignment at that
-            // opportunity without changing the selected line content.
-            let has_atomic_inline = line_info
-                .items
-                .iter()
-                .any(|item| item.item_type == InlineItemType::AtomicInline);
-            let float_follows_atomic_on_line = inline_float_placeholders.iter().any(|float| {
-                line_info.items.iter().any(|result| {
-                    result.item_type == InlineItemType::AtomicInline
-                        && result.item_index < float.item_index
-                })
-            });
-            let full_height_line_avail = if has_atomic_inline && !float_follows_atomic_on_line {
-                let occupied_inline_size = (line_info.used_width - line_info.hang_width
-                    + line_indent)
-                    .clamp_negative_to_zero();
-                compute_line_availability_for_block_size(
-                    exclusion_ref,
-                    bfc_block_start + block_offset,
-                    available_inline_size,
-                    occupied_inline_size,
-                    line_fragment.size.height,
-                )
-            } else {
-                line_avail
-            };
-            if full_height_line_avail.block_offset > bfc_block_start + block_offset
-                || full_height_line_avail.inline_start != line_avail.inline_start
-                || full_height_line_avail.available_inline_size != line_avail.available_inline_size
-            {
-                block_offset = full_height_line_avail.block_offset - bfc_block_start;
-                line_fragment = create_line_box(
-                    doc,
-                    node_id,
-                    space,
-                    line_items_data,
-                    &char_map,
-                    &line_info,
-                    full_height_line_avail.available_inline_size,
-                    block_offset,
-                    style,
-                    &block_metrics,
-                    space.percentage_resolution_inline_size,
-                    line_indent,
-                    space.percentage_resolution_block_size,
-                    &line_start_boxes,
-                    normalize_vertical_rtl,
-                    clearance_only_break,
-                    marker_extent.filter(|_| is_first_line),
-                );
+            // The floats beside a line are the ones beside any part of its
+            // height, which is known only now: when one of them starts lower
+            // and leaves less room, break the line again in that room.
+            if let Some(taller) = line_extent.grown(
+                exclusion_ref,
+                bfc_block_start + block_offset,
+                available_inline_size,
+                line_fragment.size.height,
+                &line_info,
+                line_items_data,
+                inline_float_placeholders,
+            ) {
+                line_breaker.restore(line_start);
+                if let (Some(breaker), Some(start)) =
+                    (first_line_breaker.as_mut(), first_line_start)
+                {
+                    breaker.restore(start);
+                }
+                line_item_bounds.pop();
+                consumed_inline_floats = consumed_before_line;
+                line_extent = taller;
+                continue;
             }
-            let line_avail = full_height_line_avail;
+            line_extent = LineExtent::default();
             let static_inline_origin = line_avail.inline_start
                 + compute_text_align_offset(
                     &line_info,
@@ -3574,11 +3519,6 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     let mut line_breaker = LineBreaker::new(&items_data, available_inline_size);
     let char_map = line_breaker.char_map();
-    let mut saw_float = false;
-    let float_precedes_text = children
-        .iter()
-        .any(|child_id| node_follows_float_with_in_flow_text(doc, *child_id, &mut saw_float));
-    line_breaker.set_float_precedes_in_flow_text(float_precedes_text);
     line_breaker.set_writing_direction(space.writing_direction);
     line_breaker.set_text_align(style.text_align);
     line_breaker.set_container_white_space(style.white_space);
@@ -3643,17 +3583,18 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let exclusion_ref = space.exclusion_space.as_deref();
     // BFC block offset of this anonymous wrapper's start within the exclusion space.
     let bfc_block_start = space.bfc_offset.block_offset;
+    let mut line_extent = LineExtent::default();
 
     while clamp_budget != Some(0) && !line_breaker.is_finished() {
         // Query float exclusions at this line's block offset.
-        let line_avail = compute_line_availability(
+        let line_avail = line_extent.room(
             exclusion_ref,
             bfc_block_start + block_offset,
             available_inline_size,
-            LayoutUnit::zero(),
         );
         if line_avail.block_offset > bfc_block_start + block_offset {
             block_offset = line_avail.block_offset - bfc_block_start;
+            line_extent = LineExtent::default();
             continue;
         }
 
@@ -3663,8 +3604,8 @@ pub(crate) fn inline_layout_for_children_with_layout(
             line_avail.available_inline_size
         };
 
+        let line_start = line_breaker.checkpoint();
         if let Some(mut line_info) = {
-            let checkpoint = line_breaker.checkpoint();
             let mut produced = line_breaker.next_line(line_available);
             // CSS 2.1 §9.5.1: shift unfittable float-shortened lines down
             // (see the identical logic in inline_layout_with_layout above).
@@ -3673,10 +3614,11 @@ pub(crate) fn inline_layout_for_children_with_layout(
                     && li.used_width - li.hang_width > line_available
                 {
                     if let Some(shift_to) =
-                        next_float_bottom(exclusion_ref, bfc_block_start + block_offset)
+                        line_extent.next_float_end(exclusion_ref, bfc_block_start + block_offset)
                     {
-                        line_breaker.restore(checkpoint);
+                        line_breaker.restore(line_start);
                         block_offset = shift_to - bfc_block_start;
+                        line_extent = LineExtent::default();
                         produced = None;
                     }
                 }
@@ -3775,6 +3717,23 @@ pub(crate) fn inline_layout_for_children_with_layout(
                 clearance_only_break,
                 marker_extent.filter(|_| is_first_line),
             );
+            // As in inline_layout_from_items_with_layout above.
+            if let Some(taller) = line_extent.grown(
+                exclusion_ref,
+                bfc_block_start + block_offset,
+                available_inline_size,
+                line_fragment.size.height,
+                &line_info,
+                &items_data,
+                inline_float_placeholders,
+            ) {
+                line_breaker.restore(line_start);
+                line_item_bounds.pop();
+                line_static_inline_data.pop();
+                line_extent = taller;
+                continue;
+            }
+            line_extent = LineExtent::default();
 
             // Update open inline box state for the next line.
             let mut current_open = boxes_open_at_line_start.clone();
@@ -4823,6 +4782,9 @@ fn create_line_box(
     // A synthesized inline-block baseline can otherwise add a fractional
     // descent to every line (for example 25.5px for a 25px atomic), causing
     // the clamp edge to drift even though no item is taller than the line.
+    // Whole pixels are no such drift: a box that stands on the baseline has
+    // the descent of the strut below it (fixture inline-gaps-v1, widths:
+    // `wrapped-box-after-spans`, `boxes-alone`).
     let atomic_only_explicit_line = block_style.line_height != LineHeight::Normal
         && line_info
             .items
@@ -4864,7 +4826,8 @@ fn create_line_box(
                     + resolve_margin_or_padding(margins.1, percentage_base);
                 margin_box_height.to_f32() <= used_height
             });
-        if atomics_fit && line_ascent <= used_height {
+        let drifts = line_ascent + line_descent < used_height + 1.0;
+        if atomics_fit && drifts && line_ascent <= used_height {
             line_descent = (used_height - line_ascent).max(0.0);
         }
     }
@@ -4906,7 +4869,9 @@ fn create_line_box(
         let shaper = TextShaper::new();
         let hyphen_text = last_style.hyphenate_character.as_deref().unwrap_or("-");
         let hyphen_sr = shaper.shape(hyphen_text, &hyphen_font, div_text::TextDirection::Ltr);
-        let hyphen_width = LayoutUnit::from_f32(hyphen_sr.width);
+        // Rounded up on its own, as every text of a line is (fixture
+        // inline-gaps-v1, widths: `hyphen`).
+        let hyphen_width = LayoutUnit::from_f32_ceil(hyphen_sr.width);
         Some((
             Arc::new(hyphen_sr),
             hyphen_width,
@@ -5674,34 +5639,9 @@ fn create_line_box(
         }
     }
 
-    // For `box-decoration-break: clone`, boxes still open at line end need
-    // their inline-end MBP added after all items have been positioned.
-    for &index in inline_box_record_stack.iter().rev() {
-        let style = &items_data.styles[inline_boxes[index].style_index];
-        if style.box_decoration_break == BoxDecorationBreak::Clone {
-            inline_offset = inline_offset
-                + resolve_margin_or_padding(&style.padding_right, percentage_base)
-                + LayoutUnit::from_i32(style.effective_border_right());
-            inline_boxes[index].border_end = inline_offset;
-            inline_boxes[index].has_right_edge = true;
-            inline_offset =
-                inline_offset + resolve_margin_or_padding(&style.margin_right, percentage_base);
-        } else {
-            // text-overflow hides descendant ink, not the decoration of an
-            // inline box whose remaining contents continue beyond the clip.
-            // The decoration is therefore clipped at the line's inline-end
-            // edge rather than shortened to the last retained item.
-            inline_boxes[index].border_end = if line_info.has_ellipsis
-                && block_style.text_overflow == div_style::TextOverflow::Ellipsis
-            {
-                inline_offset.max_of(available_width)
-            } else {
-                inline_offset
-            };
-        }
-    }
-
     // === STEP 4b: Append visible hyphen if line was broken at a soft hyphen ===
+    // It is inside the elements that go on (fixture inline-gaps-v1, widths:
+    // `hyphen`), whose edges come next.
     if let Some((ref hyphen_sr, hyphen_width, ref hyphen_style, ref hyphen_text)) =
         hyphen_shape_data
     {
@@ -5766,6 +5706,33 @@ fn create_line_box(
                 InlineLineChild::Fragment(child_index),
             );
             inline_offset = inline_offset + hyphen_width;
+        }
+    }
+
+    // For `box-decoration-break: clone`, boxes still open at line end need
+    // their inline-end MBP added after all items have been positioned.
+    for &index in inline_box_record_stack.iter().rev() {
+        let style = &items_data.styles[inline_boxes[index].style_index];
+        if style.box_decoration_break == BoxDecorationBreak::Clone {
+            inline_offset = inline_offset
+                + resolve_margin_or_padding(&style.padding_right, percentage_base)
+                + LayoutUnit::from_i32(style.effective_border_right());
+            inline_boxes[index].border_end = inline_offset;
+            inline_boxes[index].has_right_edge = true;
+            inline_offset =
+                inline_offset + resolve_margin_or_padding(&style.margin_right, percentage_base);
+        } else {
+            // text-overflow hides descendant ink, not the decoration of an
+            // inline box whose remaining contents continue beyond the clip.
+            // The decoration is therefore clipped at the line's inline-end
+            // edge rather than shortened to the last retained item.
+            inline_boxes[index].border_end = if line_info.has_ellipsis
+                && block_style.text_overflow == div_style::TextOverflow::Ellipsis
+            {
+                inline_offset.max_of(available_width)
+            } else {
+                inline_offset
+            };
         }
     }
 

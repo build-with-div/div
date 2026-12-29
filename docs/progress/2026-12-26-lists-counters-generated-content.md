@@ -115,8 +115,6 @@ each twice with equal results.
 - An empty inline box beside an inside marker is a little higher on the line in
   Chromium. A smaller text in decorated vertical text has a line of its own
   there.
-- A word that is wider than the line and goes on behind the end of an inline box
-  breaks at that end.
 - The least width of a text with a negative indent leaves out its spaces. Text
   that stands right in a table row, without a cell, has no indent.
 - One change in a list with `content` or another font on `::marker` lays out
