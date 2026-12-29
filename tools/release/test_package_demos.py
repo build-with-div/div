@@ -781,6 +781,18 @@ class Packages(unittest.TestCase):
 class Repository(unittest.TestCase):
     """The list of demos agrees with the rest of the repository."""
 
+    def test_windows_apps_have_their_display_name_and_the_div_icon(self) -> None:
+        for demo in package_demos.DEMOS:
+            with self.subTest(demo=demo.name):
+                folder = ROOT / "examples/rust" / demo.name
+                package = tomllib.loads((folder / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+                div = package["metadata"]["div"]
+                self.assertEqual(div["name"], demo.title)
+                self.assertTrue((folder / div["icon"]).samefile(ROOT / "brand/icon/app-icon-512.png"))
+                build = folder / package.get("build", "build.rs")
+                if not build.samefile(ROOT / "examples/rust/demo_build.rs"):
+                    self.assertEqual(build.read_text(encoding="utf-8").strip(), 'include!("../demo_build.rs");')
+
     def test_each_demo_is_an_example_and_in_the_guide(self) -> None:
         guide = (ROOT / "docs/demos.md").read_text(encoding="utf-8")
         for demo in package_demos.DEMOS:

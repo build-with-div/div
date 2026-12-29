@@ -490,6 +490,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -498,6 +500,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -554,6 +558,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -649,6 +655,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -1733,6 +1741,8 @@ version = "0.2.0"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -1741,6 +1751,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -1787,6 +1799,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -1861,6 +1875,8 @@ version = "0.2.0"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -2798,6 +2814,8 @@ version = "0.2.0"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -2822,6 +2840,8 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
 ]
 
 [[package]]
@@ -3061,6 +3081,9 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-components",
  "divui",
+ "png 0.18.1",
+ "toml",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

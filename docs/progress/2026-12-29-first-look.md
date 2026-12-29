@@ -15,8 +15,39 @@ passed 226 unit tests and six integration tests, with one existing ignored
 test. The tests use a recording callback. The native dialog was not opened.
 `cargo test --locked -p notes -p settings -p motion --features windows`
 passed 20 tests, with one existing timing test ignored.
+On Linux the runner reported success for
+`cargo test --locked -p divui --features linux,async --lib startup::`,
+`cargo test --locked -p divui --features linux,async --test app_resilience`
+and `cargo test --locked -p notes -p settings -p motion --features linux`.
+
+## Executable resources
+
+The eleven demos use the icon encoder of `div build`. On Windows with MSVC
+the shared build script links nine sizes of the Div app icon and a version
+resource. Each demo's Cargo manifest supplies the display name and version.
+Notes, Settings and Log Viewer declare 0.2.0. The others declare 0.1.0-alpha.1.
+“Div contributors” is the company in the file details. The files are unsigned.
+
+Before the change Windows found no icon in Todo and the manifest check
+failed for all eleven demos. Windows verification after the change passed
+with these commands.
+
+```
+cargo build --locked --features windows -p components-gallery -p chart-dashboard -p markdown -p canvas-board -p signup -p motion -p notes -p settings -p log-viewer -p canvas-game -p todo
+cargo test --locked -p todo --features windows
+cargo test --locked -p div-cli --bin div icon::
+python -m unittest tools.release.test_package_demos.Repository tools.release.test_package_demos.Packages tools.release.test_package_demos.Programs
+```
+
+All eleven debug builds linked. Three Todo tests passed, including a Windows
+read of the icon group and the file details. Six CLI icon tests and 20
+packaging tests passed. Release archives were not built in this check.
 
 ## Sources
 
 Original work. Windows console, standard handle and message box APIs through
 the existing `windows-sys` dependency.
+The demo build uses the repository's `brand/icon/app-icon-512.png` and
+the CLI's existing icon code, with original code for the Win32 resource
+file and VERSIONINFO formats. Build and test dependencies `png`, `toml`
+and `windows-sys` were already in the lockfile.

@@ -207,6 +207,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 - Windows apps without a console show startup errors and panics in a
   message box. Apps started in a terminal keep printing there.
+- The eleven Windows demos have the Div icon. File properties show the
+  demo name, its version and “Div contributors” as the company.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
