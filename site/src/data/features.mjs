@@ -437,14 +437,14 @@ export const areas = [
       },
       {
         name: 'Typing',
-        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, plain paste and undo; no formatting commands'], 'blinking caret'],
+        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
         partly: [['date and time fields', 'With the browser look; without it time, month, week and date-and-time fields are text fields']],
-        notYet: ['pasting formatted text', 'EditContext', 'spell checking'],
+        notYet: ['EditContext', 'spell checking'],
       },
       {
         name: 'Selecting',
         works: ['selecting text on a page', 'selecting in fields', 'double and triple click', 'keyboard selection', 'user-select', 'finding text in a page'],
-        partly: [['dragging selected text', 'From a page into a text field; text selected inside a field cannot be dragged yet']],
+        partly: [['dragging selected text', 'From a page into a text field or an editable area; text selected inside a field cannot be dragged yet, and a drag inside an editable area does not move its text']],
         notYet: ['Range objects'],
       },
     ],
@@ -580,12 +580,7 @@ export const areas = [
       { name: 'Keyboard and text', works: words`keydown keypress keyup beforeinput input compositionstart compositionupdate compositionend select selectstart selectionchange search` },
       {
         name: 'Clipboard and drag',
-        works: words`dragstart drag dragenter dragover dragleave drop dragend`,
-        partly: [
-          ['copy', 'For selected page text and in editable areas (contenteditable); not in text fields'],
-          ['cut', 'In editable areas (contenteditable); not in text fields'],
-          ['paste', 'In editable areas (contenteditable); not in text fields'],
-        ],
+        works: words`copy cut paste dragstart drag dragenter dragover dragleave drop dragend`,
       },
       { name: 'Forms', works: words`change submit reset invalid` },
       { name: 'Focus', works: words`focus blur focusin focusout` },
@@ -634,7 +629,7 @@ export const areas = [
         works: ['inside the app', 'files dropped from the system', 'drop effects'],
         notYet: ['dragging out to another app', 'custom drag picture'],
       },
-      { name: 'Clipboard', works: ['text'], notYet: ['pictures', 'formatted text'] },
+      { name: 'Clipboard', works: ['text', 'formatted text', ['data of your own', 'Read by apps made with Div']], notYet: ['pictures', 'files'] },
     ],
   },
 

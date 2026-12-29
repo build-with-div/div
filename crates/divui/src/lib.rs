@@ -232,6 +232,7 @@ mod generated_style_setters;
 pub mod app;
 mod app_spec;
 pub mod clipboard;
+mod clipboard_commands;
 #[cfg(feature = "menu")]
 mod context_menu;
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]

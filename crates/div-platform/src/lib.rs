@@ -43,8 +43,12 @@ pub use scale::initial_scale_factor;
 pub use window_icon::WindowIcon;
 pub mod tray;
 
+pub mod clipboard_formats;
+pub use clipboard_formats::ClipboardContent;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
+#[cfg(all(feature = "linux", target_os = "linux"))]
+mod x11_selection;
 
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub mod dialog;
@@ -378,7 +382,7 @@ impl NativeWindow {
     }
 }
 
-/// The system clipboard's text while a native runtime runs. Use it on the
+/// The system clipboard while a native runtime runs. Use it on the
 /// event-loop thread; it is not `Send`.
 #[derive(Clone)]
 pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
@@ -386,6 +390,8 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
     fn store(&self, text: String) -> Result<(), PlatformError>;
+    fn load_content(&self) -> Result<ClipboardContent, PlatformError>;
+    fn store_content(&self, content: ClipboardContent) -> Result<(), PlatformError>;
 }
 
 impl Clipboard {
@@ -413,6 +419,26 @@ impl Clipboard {
             .upgrade()
             .ok_or(PlatformError::Unavailable)?
             .store(text.into())
+    }
+
+    /// The clipboard's text and HTML. A format it does not hold is `None`.
+    /// The HTML is all that the clipboard has, with what the system's format
+    /// puts around the copied part.
+    /// Fails if another program is using it or the runtime has ended.
+    pub fn read_content(&self) -> Result<ClipboardContent, PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .load_content()
+    }
+
+    /// Replace the clipboard's contents with all formats of `content`. Fails
+    /// if another program keeps using the clipboard, or the runtime has ended.
+    pub fn write_content(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store_content(content)
     }
 }
 

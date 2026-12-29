@@ -43,11 +43,18 @@ fn pointer_position(same_screen: bool, x: i16, y: i16, scale_factor: f64) -> Opt
 }
 
 #[cfg(all(feature = "linux", target_os = "linux"))]
-pub(crate) use server::{hand_over, pointer};
+pub(crate) use server::{hand_over, load_content, pointer};
 
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod server {
-    use super::{hands_over, pointer_position, HAND_OVER_LIMIT};
+    use super::{hands_over, pointer_position, HAND_OVER_LIMIT, PASTE_LIMIT};
+    use crate::clipboard_formats::{
+        decode_custom, decode_linux_target, ClipboardContent, LINUX_CUSTOM_TARGET,
+        LINUX_HTML_TARGETS,
+    };
+    use crate::x11_selection::SelectionOwner;
+    use std::time::Instant;
+    use x11_clipboard::error::Error;
     use x11rb::errors::ReplyError;
     use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt as _, PropMode, Window};
     use x11rb::rust_connection::RustConnection;
@@ -69,27 +76,64 @@ mod server {
         })
     }
 
-    /// Ask the desktop's clipboard manager, if there is one, to keep the text
+    /// The clipboard's text and HTML. All of it together takes at most
+    /// [`PASTE_LIMIT`].
+    pub(crate) fn load_content(
+        clipboard: &x11_clipboard::Clipboard,
+    ) -> Result<ClipboardContent, Error> {
+        let started = Instant::now();
+        let client = &clipboard.getter;
+        let load = |target: Atom| {
+            let left = PASTE_LIMIT.saturating_sub(started.elapsed());
+            match clipboard.load(client.atoms.clipboard, target, client.atoms.property, left) {
+                // An owner without the target answers with nothing.
+                Ok(data) => Ok(Some(data).filter(|data| !data.is_empty())),
+                Err(Error::UnexpectedType(_)) => Ok(None),
+                Err(error) => Err(error),
+            }
+        };
+        let text =
+            load(client.atoms.utf8_string)?.map(|data| decode_linux_target("UTF8_STRING", &data));
+        let mut html = None;
+        for target in LINUX_HTML_TARGETS {
+            // A late answer costs the formatting, and not the text.
+            if let Ok(Some(data)) = load(client.get_atom(target)?) {
+                html = Some(decode_linux_target(target, &data));
+                break;
+            }
+        }
+        let custom = match load(client.get_atom(LINUX_CUSTOM_TARGET)?) {
+            Ok(Some(data)) => decode_custom(&data),
+            _ => Vec::new(),
+        };
+        Ok(ClipboardContent { text, html, custom })
+    }
+
+    /// Ask the desktop's clipboard manager, if there is one, to keep what
     /// this process copied, and wait until it has it. X11 has the owner of the
-    /// clipboard serve it, so without this the text ends with the process.
+    /// clipboard serve it, so without this the content ends with the process.
     pub(crate) fn hand_over(
         clipboard: &x11_clipboard::Clipboard,
-    ) -> Result<(), x11_clipboard::error::Error> {
+        own: &SelectionOwner,
+    ) -> Result<(), Error> {
         let client = &clipboard.getter;
         let manager = client.get_atom("CLIPBOARD_MANAGER")?;
         let owner = owner(&client.connection, client.atoms.clipboard)?;
         let manager_window = self::owner(&client.connection, manager)?;
-        if !hands_over(owner, clipboard.setter.window, manager_window) {
+        if !hands_over(owner, own.window(), manager_window) {
             return Ok(());
         }
         let save = client.get_atom("SAVE_TARGETS")?;
-        let targets = client.get_atom("DIV_SAVE_TARGETS")?;
-        let text = client.atoms.utf8_string;
-        name_targets(&client.connection, client.window, targets, &[text])?;
-        // The clipboard's own thread serves the text meanwhile.
-        match clipboard.load(manager, save, targets, HAND_OVER_LIMIT) {
+        let property = client.get_atom("DIV_SAVE_TARGETS")?;
+        let mut targets = Vec::new();
+        for name in own.targets() {
+            targets.push(client.get_atom(name)?);
+        }
+        name_targets(&client.connection, client.window, property, &targets)?;
+        // The clipboard's own thread serves the content meanwhile.
+        match clipboard.load(manager, save, property, HAND_OVER_LIMIT) {
             // The manager answers without data, which is no text to load.
-            Ok(_) | Err(x11_clipboard::error::Error::UnexpectedType(_)) => Ok(()),
+            Ok(_) | Err(Error::UnexpectedType(_)) => Ok(()),
             Err(error) => Err(error),
         }
     }

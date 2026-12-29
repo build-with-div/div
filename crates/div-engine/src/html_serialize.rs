@@ -5,13 +5,13 @@
 use crate::{ElementTag, Engine, EngineError, NodeHandle};
 
 /// Elements without an end tag or children in HTML.
-const VOID: [&str; 18] = [
+pub(crate) const VOID: [&str; 18] = [
     "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
     "keygen", "link", "meta", "param", "source", "track", "wbr",
 ];
 
 /// Elements whose text is serialized as it is.
-const RAW_TEXT: [&str; 8] = [
+pub(crate) const RAW_TEXT: [&str; 8] = [
     "style",
     "script",
     "xmp",

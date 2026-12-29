@@ -3,10 +3,10 @@ use crate::frame_pacing::{frame_interval, FramePacer};
 use crate::mouse_buttons::{over_window, MouseButtons, SystemMouse};
 use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
-    BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
-    Modifiers, PlatformApplication, PlatformError, PlatformEvent, PointerButton, PointerPhase,
-    SoftwareFrame, WheelDeltas, WheelSettings, WindowChange, WindowCommand, WindowController,
-    WindowOptions, WindowStatus,
+    BackendPreference, BackendStatus, Clipboard, ClipboardBackend, ClipboardContent, CursorIcon,
+    KeyPhase, LoopWaker, Modifiers, PlatformApplication, PlatformError, PlatformEvent,
+    PointerButton, PointerPhase, SoftwareFrame, WheelDeltas, WheelSettings, WindowChange,
+    WindowCommand, WindowController, WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
 use glutin::config::{Config, ConfigTemplateBuilder, GlConfig};
@@ -72,7 +72,10 @@ impl From<accesskit_winit::Event> for UserEvent {
 
 enum NativeClipboard {
     #[cfg(target_os = "linux")]
-    X11(Box<x11_clipboard::Clipboard>),
+    X11 {
+        reader: Box<x11_clipboard::Clipboard>,
+        owner: crate::x11_selection::SelectionOwner,
+    },
     #[cfg(target_os = "windows")]
     Windows(crate::windows_clipboard::WindowsClipboard),
 }
@@ -684,7 +687,15 @@ impl ClipboardBackend for NativeClipboard {
     }
 
     fn store(&self, text: String) -> Result<(), PlatformError> {
-        NativeClipboard::store(self, text)
+        NativeClipboard::store_content(self, ClipboardContent::from_text(text))
+    }
+
+    fn load_content(&self) -> Result<ClipboardContent, PlatformError> {
+        NativeClipboard::load_content(self)
+    }
+
+    fn store_content(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        NativeClipboard::store_content(self, content)
     }
 }
 
@@ -700,10 +711,14 @@ impl NativeClipboard {
             .display_handle()
             .map_err(|error| PlatformError::Initialization(error.to_string()))?;
         match handle.as_raw() {
-            RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => x11_clipboard::Clipboard::new()
-                .map(Box::new)
-                .map(Self::X11)
-                .map_err(|error| PlatformError::Initialization(error.to_string())),
+            RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => {
+                let reader = x11_clipboard::Clipboard::new()
+                    .map(Box::new)
+                    .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+                let owner = crate::x11_selection::SelectionOwner::new()
+                    .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+                Ok(Self::X11 { reader, owner })
+            }
             other => Err(PlatformError::Initialization(format!(
                 "unsupported Linux clipboard display {other:?}"
             ))),
@@ -715,7 +730,9 @@ impl NativeClipboard {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.load().map_err(PlatformError::Application),
             #[cfg(target_os = "linux")]
-            Self::X11(clipboard) => {
+            Self::X11 {
+                reader: clipboard, ..
+            } => {
                 let atoms = &clipboard.getter.atoms;
                 clipboard
                     .load(
@@ -730,31 +747,41 @@ impl NativeClipboard {
         }
     }
 
-    fn store(&self, text: String) -> Result<(), PlatformError> {
+    /// The text and the HTML. A clipboard with neither is no error.
+    fn load_content(&self) -> Result<ClipboardContent, PlatformError> {
         match self {
             #[cfg(target_os = "windows")]
-            Self::Windows(clipboard) => clipboard.store(&text).map_err(PlatformError::Application),
-            #[cfg(target_os = "linux")]
-            Self::X11(clipboard) => {
-                let atoms = &clipboard.setter.atoms;
-                clipboard
-                    .store(atoms.clipboard, atoms.utf8_string, text.into_bytes())
-                    .map_err(|error| PlatformError::Application(error.to_string()))
+            Self::Windows(clipboard) => {
+                clipboard.load_content().map_err(PlatformError::Application)
             }
+            #[cfg(target_os = "linux")]
+            Self::X11 { reader, .. } => crate::x11::load_content(reader)
+                .map_err(|error| PlatformError::Application(error.to_string())),
         }
     }
-}
 
-impl NativeClipboard {
-    /// Leave the text this app copied with the desktop before the app ends.
+    fn store_content(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        match self {
+            #[cfg(target_os = "windows")]
+            Self::Windows(clipboard) => clipboard
+                .store_content(&content)
+                .map_err(PlatformError::Application),
+            #[cfg(target_os = "linux")]
+            Self::X11 { owner, .. } => owner
+                .store(content)
+                .map_err(|error| PlatformError::Application(error.to_string())),
+        }
+    }
+
+    /// Leave what this app copied with the desktop before the app ends.
     /// Windows holds it itself.
     fn hand_over(&self) {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(_) => {}
             #[cfg(target_os = "linux")]
-            Self::X11(clipboard) => {
-                if let Err(error) = crate::x11::hand_over(clipboard) {
+            Self::X11 { reader, owner } => {
+                if let Err(error) = crate::x11::hand_over(reader, owner) {
                     window_recovery::stderr("handing over the clipboard", &error.to_string());
                 }
             }

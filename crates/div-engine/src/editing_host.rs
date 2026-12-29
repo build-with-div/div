@@ -7,6 +7,8 @@ use div_dom::{Document, ElementTag, Namespace, NodeId};
 use div_style::{Display, WhiteSpaceCollapse};
 use std::{collections::HashMap, ops::Range};
 
+#[path = "editing_fragment.rs"]
+mod fragment;
 #[path = "editing_history.rs"]
 mod history;
 pub use history::HostEditKind;

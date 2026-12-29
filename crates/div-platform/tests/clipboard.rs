@@ -1,4 +1,5 @@
-//! The runtime's native clipboard round-trips text and is restored after.
+//! The runtime's native clipboard round-trips text and formatted text, and its
+//! text is restored after.
 //!
 //! winit needs the main thread, so this test has its own `main`. Without a
 //! display it reports a skip, unless `DIV_REQUIRE_DISPLAY` is set.
@@ -8,7 +9,7 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod native {
-    use div_platform::{Clipboard, WindowCommand, WindowController};
+    use div_platform::{Clipboard, ClipboardContent, WindowCommand, WindowController};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -28,6 +29,30 @@ mod native {
                     } else {
                         Err(format!("read back {text:?}"))
                     }
+                })
+                .and_then(|text| {
+                    let content = ClipboardContent {
+                        text: Some(text.clone()),
+                        html: Some(format!("<b>{text}</b>")),
+                        custom: vec![("app/x".into(), text.clone())],
+                    };
+                    clipboard
+                        .write_content(content.clone())
+                        .and_then(|()| clipboard.read_content())
+                        .map_err(|error| error.to_string())
+                        .and_then(|read| {
+                            // Each system puts markup of its own around the
+                            // HTML, as programs expect it there.
+                            let html = content.html.as_deref().unwrap_or_default();
+                            let same = read.text == content.text
+                                && read.custom == content.custom
+                                && read.html.as_ref().is_some_and(|read| read.contains(html));
+                            if same {
+                                Ok(text)
+                            } else {
+                                Err(format!("read back {read:?}"))
+                            }
+                        })
                 });
             if let Some(previous) = previous {
                 clipboard

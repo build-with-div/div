@@ -203,7 +203,9 @@ impl Builder<'_> {
             _ => 0,
         };
         if lines > 0 {
-            self.push_break(lines);
+            // The blank line of a paragraph comes after it: there is none
+            // between a heading and a paragraph (`rich-clipboard-v1`).
+            self.push_break(1);
         }
         self.next_order += 1;
         let before = self.page.items.len();

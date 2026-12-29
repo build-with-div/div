@@ -22,8 +22,9 @@ linux = [
     "dep:softbuffer",
     "dep:winit",
     "dep:x11-clipboard",
-    # winit's and x11-clipboard's own, named here for two questions neither
-    # asks: where the pointer is during a file drag, and who owns a selection.
+    # winit's and x11-clipboard's own, named here for three things neither
+    # does: say where the pointer is during a file drag, say who owns a
+    # selection, and offer a selection in more than one format.
     "dep:x11rb",
     # winit's own, named here to ask whether its libraries are installed.
     "dep:xkbcommon-dl",

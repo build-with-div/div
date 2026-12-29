@@ -1,4 +1,4 @@
-//! The system clipboard's text.
+//! The system clipboard: text, formatted text and an app's own data.
 //!
 //! While an app runs on a native runtime these read and write the system
 //! clipboard (Win32 or X11). Without one, for example in headless
@@ -12,13 +12,87 @@
 //! div::clipboard::write_text("Hello").unwrap();
 //! assert_eq!(div::clipboard::read_text().unwrap(), "Hello");
 //! ```
+//!
+//! Formatted text goes with a plain one, for programs that don't take HTML:
+//!
+//! ```no_run
+//! use div::clipboard::{self, ClipboardContent};
+//!
+//! clipboard::write(ClipboardContent {
+//!     text: Some("Hello".into()),
+//!     html: Some("<b>Hello</b>".into()),
+//!     ..ClipboardContent::default()
+//! })
+//! .unwrap();
+//! let html = clipboard::read().unwrap().html;
+//! ```
+//!
+//! HTML from the clipboard is as another program wrote it.
+//! [`clean_html`] takes out what runs or loads something.
 
 use crate::style::Error;
 use std::cell::RefCell;
 
+pub use div_engine::clean_html;
+
+/// What is on the clipboard at one time: the same content in several formats.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ClipboardContent {
+    /// The plain text (`text/plain`).
+    pub text: Option<String>,
+    /// The formatted text (`text/html`).
+    pub html: Option<String>,
+    /// Data in the app's own formats: a name such as `application/x-my-app`
+    /// and a value each. Only apps made with Div read them.
+    pub custom: Vec<(String, String)>,
+}
+
+impl ClipboardContent {
+    /// Plain text alone.
+    pub fn from_text(text: impl Into<String>) -> Self {
+        Self {
+            text: Some(text.into()),
+            ..Self::default()
+        }
+    }
+
+    /// Whether there is nothing in it.
+    pub fn is_empty(&self) -> bool {
+        self.text.is_none() && self.html.is_none() && self.custom.is_empty()
+    }
+}
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+impl From<ClipboardContent> for div_platform::ClipboardContent {
+    fn from(content: ClipboardContent) -> Self {
+        Self {
+            text: content.text,
+            html: content.html,
+            custom: content.custom,
+        }
+    }
+}
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+impl From<div_platform::ClipboardContent> for ClipboardContent {
+    fn from(content: div_platform::ClipboardContent) -> Self {
+        Self {
+            text: content.text,
+            html: content.html,
+            custom: content.custom,
+        }
+    }
+}
+
 enum Backend {
     /// No native runtime: a clipboard for this thread only.
-    Memory(String),
+    Memory(ClipboardContent),
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
@@ -30,14 +104,14 @@ enum Backend {
 }
 
 thread_local! {
-    static CLIPBOARD: RefCell<Backend> = const { RefCell::new(Backend::Memory(String::new())) };
+    static CLIPBOARD: RefCell<Backend> = RefCell::new(Backend::Memory(ClipboardContent::default()));
 }
 
 /// The clipboard's text. Fails if it holds no text or another program is
 /// using it.
 pub fn read_text() -> Result<String, Error> {
     CLIPBOARD.with(|clipboard| match &*clipboard.borrow() {
-        Backend::Memory(text) => Ok(text.clone()),
+        Backend::Memory(content) => Ok(content.text.clone().unwrap_or_default()),
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
             all(feature = "windows", target_os = "windows")
@@ -50,13 +124,40 @@ pub fn read_text() -> Result<String, Error> {
     })
 }
 
+/// Everything on the clipboard that Div knows. A format it does not hold is
+/// missing. Fails if another program is using it.
+///
+/// The HTML is a whole document on Windows, with comments around the part that
+/// was copied, and on Linux it can start with a `meta` element, also when this
+/// app wrote it. [`clean_html`] gives the copied part.
+pub fn read() -> Result<ClipboardContent, Error> {
+    CLIPBOARD.with(|clipboard| match &*clipboard.borrow() {
+        Backend::Memory(content) => Ok(content.clone()),
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        Backend::Native(native) => native
+            .read_content()
+            .map(Into::into)
+            .map_err(|error| Error::Platform(error.to_string())),
+        #[cfg(test)]
+        Backend::InUse => Err(Error::Platform("the clipboard is in use".into())),
+    })
+}
+
 /// Replace the clipboard's contents with `text`. Fails if another program
 /// keeps using the clipboard.
 pub fn write_text(text: impl Into<String>) -> Result<(), Error> {
-    let text = text.into();
+    write(ClipboardContent::from_text(text))
+}
+
+/// Replace the clipboard's contents with every format of `content`. Fails if
+/// another program keeps using the clipboard.
+pub fn write(content: ClipboardContent) -> Result<(), Error> {
     CLIPBOARD.with(|clipboard| match &mut *clipboard.borrow_mut() {
         Backend::Memory(stored) => {
-            *stored = text;
+            *stored = content;
             Ok(())
         }
         #[cfg(any(
@@ -64,14 +165,14 @@ pub fn write_text(text: impl Into<String>) -> Result<(), Error> {
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native
-            .write_text(text)
+            .write_content(content.into())
             .map_err(|error| Error::Platform(error.to_string())),
         #[cfg(test)]
         Backend::InUse => Err(Error::Platform("the clipboard is in use".into())),
     })
 }
 
-/// Whether [`read_text`] and [`write_text`] use the system's clipboard.
+/// Whether [`read`] and [`write`] use the system's clipboard.
 pub(crate) fn is_native() -> bool {
     CLIPBOARD.with(|clipboard| !matches!(&*clipboard.borrow(), Backend::Memory(_)))
 }
@@ -86,14 +187,14 @@ pub(crate) fn set_native(native: Option<div_platform::Clipboard>) {
     CLIPBOARD.with(|clipboard| {
         *clipboard.borrow_mut() = match native {
             Some(native) => Backend::Native(native),
-            None => Backend::Memory(String::new()),
+            None => Backend::Memory(ClipboardContent::default()),
         }
     });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Backend, CLIPBOARD};
+    use super::{Backend, ClipboardContent, CLIPBOARD};
     use crate::{Document, Element, KeyEventType, Modifiers};
 
     /// The keys of cut: Ctrl+X, and Shift+Delete as the older one.
@@ -117,7 +218,7 @@ mod tests {
             assert_eq!(input.control_value().unwrap().as_deref(), Some("keep me"));
             assert_eq!(input.selection().unwrap(), Some((0, 4)));
 
-            CLIPBOARD.set(Backend::Memory(String::new()));
+            CLIPBOARD.set(Backend::Memory(ClipboardContent::default()));
             cut().unwrap();
             assert_eq!(input.control_value().unwrap().as_deref(), Some(" me"));
         }
@@ -144,7 +245,7 @@ mod tests {
             assert_eq!(host.text_content().unwrap(), "keep me");
             assert_eq!(inputs.get(), 0, "{key}: nothing was edited");
 
-            CLIPBOARD.set(Backend::Memory(String::new()));
+            CLIPBOARD.set(Backend::Memory(ClipboardContent::default()));
             cut().unwrap();
             assert_eq!(host.text_content().unwrap(), "");
             assert_eq!(inputs.get(), 1);
@@ -162,5 +263,19 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(other, "", "each thread has its own private clipboard");
+    }
+
+    #[test]
+    fn writing_replaces_every_format() {
+        let content = ClipboardContent {
+            text: Some("a".into()),
+            html: Some("<b>a</b>".into()),
+            custom: vec![("app/x".into(), "1".into())],
+        };
+        super::write(content.clone()).unwrap();
+        assert_eq!(super::read().unwrap(), content);
+        super::write_text("b").unwrap();
+        assert_eq!(super::read().unwrap(), ClipboardContent::from_text("b"));
+        assert!(!content.is_empty() && ClipboardContent::default().is_empty());
     }
 }

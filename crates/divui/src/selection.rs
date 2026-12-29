@@ -40,6 +40,7 @@
 //! Offsets in text are bytes, as everywhere in Div, and not the UTF-16 units
 //! of the DOM.
 
+use crate::clipboard::ClipboardContent;
 use crate::document::Document;
 use crate::element::Element;
 use crate::events::{Event, Modifiers, MouseButton};
@@ -249,30 +250,34 @@ impl Document {
         Ok(moved || !page)
     }
 
-    /// Ctrl+C with no field focused.
+    /// Put the page's selected text on the clipboard, with its formatting.
     pub(crate) fn copy_page_text(&self) -> Result<(), Error> {
-        let Some(selection) = self.with_engine(Engine::page_selection)? else {
+        if self.with_engine(Engine::page_selection)?.is_none() {
             return Ok(());
-        };
-        let text = self.with_engine_mut(|engine| engine.page_selection_text(true))?;
+        }
+        let content = self.selected_content()?;
+        if content.is_empty() {
+            return Ok(());
+        }
+        self.set_clipboard_content(content)
+    }
+
+    /// The page's selection as the clipboard takes it, or nothing.
+    pub(crate) fn selected_content(&self) -> Result<ClipboardContent, Error> {
+        let (text, html) = self.with_engine_mut(|engine| {
+            Ok((
+                engine.page_selection_text(true)?,
+                engine.page_selection_html()?,
+            ))
+        })?;
         if text.is_empty() {
-            return Ok(());
+            return Ok(ClipboardContent::default());
         }
-        // The event goes to the element the selection starts in.
-        let target = self.with_engine(|engine| {
-            let node = selection.anchor.node;
-            Ok::<_, div_engine::EngineError>(if engine.is_authored_element(node)? {
-                node
-            } else {
-                engine.parent(node)?.unwrap_or(node)
-            })
-        })??;
-        let event = Event::keyboard("copy", 0, None, Modifiers::NONE);
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() {
-            return Ok(());
-        }
-        self.set_clipboard_text(text)
+        Ok(ClipboardContent {
+            text: Some(text),
+            html,
+            ..ClipboardContent::default()
+        })
     }
 
     /// Shift with a caret key moves the end of a selection. Whether it did.
