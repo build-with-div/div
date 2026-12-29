@@ -626,8 +626,10 @@ slot with a new generation. No demos changed.
 Windows release passed 20 unit tests, 158 engine and UI integration
 tests, 16 component tests and the Windows UI Automation test. The
 separate screen reader scaling measurement also passed, taking
-3.1635 ms for 100 rows and 13.5365 ms for 400. Full suites, census
-and coverage were not run.
+3.1635 ms for 100 rows and 13.5365 ms for 400. Linux debug at
+`15f6e7ab6` passed the first three commands without `--release`
+(20, 158 and 16 tests). The scaling measurement was ignored there.
+Full suites, census and coverage were not run.
 
 ```sh
 cargo test --locked --release -p div-engine --lib accessibility -- aria:: \
@@ -650,6 +652,91 @@ cargo test --locked --release -p div-engine -p divui --features divui/testing \
   --nocapture
 ```
 
+## Reserving space for flex items
+
+The release scene test at `15f6e7ab6` gave a median working set of
+159.1 MB after the first page bitmap. In a separate diagnostic run
+I counted the net bytes requested from the Rust system allocator by
+allocation size. Of 134,276,202 live bytes, 56,451,024 were in
+allocations the size of one, two or four fragments. That count alone
+cannot tell which parts of layout own the bytes.
+
+A walk of the layout tree, then the retained layouts, counted every
+nonempty child allocation once by address. There were 40,004 such
+lists. At 1,008 bytes per fragment their capacity took 58,468,032
+bytes, of which 8,001 slots were spare. Two thousand lists held one
+fragment in four slots, another two thousand held three in four.
+The retained layout cache also kept 22,003 results in 12,003 boxes,
+with no unused result slots. Those results occupy a further 25.2 MB
+at 1,144 bytes each. The diagnostic counters were removed before timing.
+
+`crates/div-layout/src/flex/item_fragments.rs` now reserves one slot
+per non-collapsed flex item before positioning the lines. That includes
+anonymous text items. Out-of-flow boxes are still handled separately.
+Small rows and columns gain most. A container that already filled its
+allocation saves no space, and counting the items takes an extra pass
+over their collapse flags. Other formatting contexts are unchanged.
+
+The same allocator probe after the change counted 126,212,202 live
+bytes on the page, a reduction of exactly 8,000 fragment slots. The
+board saved 3,000 slots, dropping from 23,520,295 to 20,496,295 bytes.
+These counts exclude allocations made outside the Rust allocator and
+differ from the process working set.
+
+### Measurements
+
+Five fresh release processes as above with accessibility off. Memory
+fell 5.4% for the page and 5.9% for the board. The timing ranges overlap.
+
+| Case | Before | With reservation |
+| --- | ---: | ---: |
+| Page working set, MB | 159.1 [158.4, 159.2] | 150.5 [149.5, 150.9] |
+| Board working set, MB | 49.0 [48.7, 49.3] | 46.1 [45.8, 46.4] |
+| Page first bitmap, elapsed ms | 440.248 [433.945, 461.405] | 438.724 [406.596, 449.258] |
+| Page first bitmap, CPU ms | 437.500 [421.875, 468.750] | 421.875 [406.250, 437.500] |
+| Page initial layout, elapsed ms | 200.182 [195.501, 206.541] | 189.848 [183.475, 199.155] |
+| Page step, CPU ms | 0.977 [0.977, 0.977] | 0.977 [0.488, 0.977] |
+| Board, CPU ms | 10.417 [9.115, 10.417] | 9.766 [9.766, 10.417] |
+| List, CPU ms | 1.116 [1.116, 1.228] | 1.004 [1.004, 1.116] |
+| Typing, CPU ms | 0.234 [0.234, 0.234] | 0.156 [0.156, 0.234] |
+| Empty callback, elapsed ms | 0.000 [0, 0] | 0.000 [0, 0.001] |
+
+The page remains above the 108.5 MB goal. Trimming the last spare
+slot would save only 1,008 bytes. A larger reduction needs a change
+to the representation of fragments. Move rarely used data for table
+decoration, fragmentation and positioned boxes out of the common
+record, and share immutable parts of that record across retained
+measurements and final layout. Keep offsets and other parent-specific
+placement data separate. Check copy-on-write behavior when the parent
+changes a child's geometry and compare retained layouts with full
+layouts, including columns and tables. This affects public fragment
+fields and needs coordination with their readers.
+
+### Verification of flex storage
+
+All 930 pictures, 930 files of client rectangles and 238,935,875 bytes
+of computed styles matched byte for byte. The new test grows a wrapping
+row with collapsed and visible items and checks the capacity and order
+of its children. Windows release passed 82 unit tests and 482
+integration tests. The fractional baseline target is Linux only.
+No demos changed. Full suites, census and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-layout --lib flex:: -- \
+  retained_tests::a_change_lays_out_only_the_boxes_around_it \
+  retained_tests::changed_pages_lay_out_like_new_ones \
+  retained_tests::more_changed_pages_lay_out_like_new_ones
+cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p \
+  divui --features divui/testing --test flex_alignment \
+  --test flex_direction_wrap --test flex_edge_cases --test flex_fixes_validation \
+  --test flex_grow_shrink --test flex_text_run_tests --test flex_wpt_spec \
+  --test sp13_e_baseline_tests --test sp17_auto_height_flex_basis_tests \
+  --test sp17_flex_abspos_safe_alignment_tests \
+  --test sp17_flex_abspos_static_edge_tests --test flex_percentage_axes \
+  --test button_baseline --test fractional_baseline \
+  --test item_paint_order_oracle
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
@@ -659,3 +746,4 @@ Appendix E and the existing Div stacking and decoration rules. The grid
 change uses CSS Grid Layout Level 2 section 12 and Div's sizing rules.
 The font checks follow Div's existing decoration and placement code.
 The accessibility change uses Div's existing AccessKit update format.
+The flex storage change follows Div's existing rules for emitting items.
