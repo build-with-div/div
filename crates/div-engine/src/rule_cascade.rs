@@ -64,7 +64,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
-    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues,
+    PointerAccuracy,
 };
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
@@ -75,7 +76,7 @@ use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::Direction;
 use div_style::{
     AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssWideKeyword,
-    DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
+    DroppedDeclaration, InvalidationClass, RendererStyleValue, Style, StyleProperty, StyleValue,
 };
 
 use crate::container_queries::ContainerTable;
@@ -1718,7 +1719,13 @@ impl Engine {
     pub(crate) fn media_values(&self) -> MediaValues {
         let (width, height) = self.viewport.logical_size();
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
-        values.color_scheme = self.color_scheme;
+        values.color_scheme = self.used_color_scheme();
+        values.contrast = self.contrast;
+        values.reduced_transparency = self.reduced_transparency;
+        if let Some(forced) = &self.document.forced_colors {
+            values.forced_colors = true;
+            values.contrast = forced.contrast();
+        }
         values.reduced_motion = self.reduced_motion;
         if !self.document.mouse_available() {
             values.hover = HoverCapability::None;
@@ -1761,6 +1768,58 @@ impl Engine {
             // must see the flip before anything else asks for a frame.
             self.dirty.ink = true;
             self.dirty_generations.paint += 1;
+        }
+    }
+
+    /// The scheme in use: the one the user's own colours belong to, else the
+    /// one the user prefers.
+    pub(crate) fn used_color_scheme(&self) -> ColorScheme {
+        self.document
+            .forced_colors
+            .as_ref()
+            .and_then(div_style::ForcedColors::color_scheme)
+            .unwrap_or(self.color_scheme)
+    }
+
+    /// The user's own colours, while they are in use.
+    pub fn forced_colors(&self) -> Option<div_style::ForcedColors> {
+        self.document.forced_colors
+    }
+
+    /// Use the user's own colours in place of the page's, or stop doing so:
+    /// `forced-colors: active` (CSS Color Adjustment 1, section 3).
+    pub fn set_forced_colors(&mut self, colors: Option<div_style::ForcedColors>) {
+        if self.document.forced_colors == colors {
+            return;
+        }
+        self.document.forced_colors = colors;
+        self.note_media_change();
+        // A keyframe can name a system colour.
+        self.note_css_keyframes_change();
+        self.evaluate_match_media_lists();
+        // Every system colour changed, and with it what every element shows.
+        let root = self.document.root();
+        self.rule_set.pending.push((root, RestyleScope::Document));
+        self.selector_restyle_pending = true;
+        self.mark_dirty(InvalidationClass::Paint);
+    }
+
+    /// Set the contrast `prefers-contrast` media queries see. While the
+    /// user's own colours are in use it follows from them.
+    pub fn set_prefers_contrast(&mut self, contrast: ContrastPreference) {
+        if self.contrast != contrast {
+            self.contrast = contrast;
+            self.note_media_change();
+            self.evaluate_match_media_lists();
+        }
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see.
+    pub fn set_prefers_reduced_transparency(&mut self, reduced: bool) {
+        if self.reduced_transparency != reduced {
+            self.reduced_transparency = reduced;
+            self.note_media_change();
+            self.evaluate_match_media_lists();
         }
     }
 
@@ -2294,7 +2353,7 @@ impl Engine {
                 author_frame: false,
             });
         }
-        let matched = if self.rule_set.is_empty() {
+        let mut matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
             match slot.node.and_then(|node| self.generated_box(node)) {
@@ -2305,6 +2364,43 @@ impl Engine {
                 None => self.matched_rules(self.handle_for_slot(index), None, starting)?,
             }
         };
+        let mut cascaded = self.cascade_matched(index, &matched)?;
+        let count = matched.len();
+        if self.document.forced_colors.is_some() {
+            self.leave_out_forced_colors(&mut matched);
+        }
+        if matched.len() < count {
+            let kept = self.cascade_matched(index, &matched)?;
+            let declarations = cascaded.declarations.to_mut();
+            declarations.set_kept(kept.declarations.into_owned());
+        }
+        Ok(cascaded)
+    }
+
+    /// Take out the user agent's rules that apply only because the user's own
+    /// colours are in use, except those that say something about
+    /// `forced-color-adjust`: an element that keeps the page's colours does
+    /// not have them (`forced-colors-v1`).
+    fn leave_out_forced_colors(&self, matched: &mut Vec<Matched>) {
+        let mut values = self.media_values();
+        values.forced_colors = false;
+        matched.retain(|m| {
+            let sheet = &self.rule_set.sheets[m.sheet as usize];
+            let rule = &sheet.rules[m.rule as usize];
+            let mut own = rule.normal.contributions().iter();
+            sheet.origin != CascadeOrigin::UserAgent
+                || rule.media.iter().all(|list| list.matches(&values))
+                || own.any(|own| own.property() == StyleProperty::ForcedColorAdjust)
+        });
+    }
+
+    /// The cascade of the rules `matched` with the slot's own declarations.
+    fn cascade_matched(
+        &self,
+        index: u32,
+        matched: &[Matched],
+    ) -> Result<Cascaded<'_>, EngineError> {
+        let slot = &self.slots[index as usize];
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {
             let mut list: Vec<&Matched> = matched
@@ -2353,7 +2449,16 @@ impl Engine {
         for m in ordered(CascadeOrigin::UserAgent, false) {
             fold(&rule(m).normal, &mut out, &none, &none)?;
         }
-        let user_agent = snapshot(&out);
+        let forced = self.document.forced_colors.is_some();
+        let adjust = slot.node.filter(|_| forced);
+        if let Some(adjust) = adjust.and_then(|node| self.svg_color_adjust(node)) {
+            out.try_set_validated(
+                StyleProperty::ForcedColorAdjust,
+                StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(adjust)),
+            )
+            .map_err(|_| EngineError::AllocationFailure)?;
+        }
+        let user_agent = (rollback || forced).then(|| out.clone());
         let origin_base = user_agent.as_ref().unwrap_or(&none);
         fold(
             &slot.presentational_hints,
@@ -2419,6 +2524,9 @@ impl Engine {
         }
         for m in ordered(CascadeOrigin::UserAgent, true) {
             important = important.union(fold(&rule(m).important, &mut out, &none, &none)?);
+        }
+        if forced {
+            out.set_user_agent(user_agent.unwrap_or_default());
         }
         Ok(Cascaded {
             declarations: Cow::Owned(out),

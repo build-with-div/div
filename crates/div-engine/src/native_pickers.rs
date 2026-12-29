@@ -437,7 +437,7 @@ impl Engine {
     /// Whether an element's used colour scheme is dark.
     pub fn is_dark(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         let scheme = self.computed_style(handle)?.color_scheme;
-        Ok(scheme.is_dark(self.color_scheme == div_style::media_query::ColorScheme::Dark))
+        Ok(scheme.is_dark(self.used_color_scheme() == div_style::media_query::ColorScheme::Dark))
     }
 
     /// How many rows a list box shows (HTML's display size).

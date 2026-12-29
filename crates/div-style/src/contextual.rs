@@ -17,7 +17,8 @@ use crate::anchor_functions;
 use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
 use crate::custom_property::matching_close;
-use crate::system_colors::system_color;
+use crate::forced_colors::ForcedColors;
+use crate::system_colors::{system_color, used_system_color};
 use crate::{Color, FontRelativeLengthMetrics, Longhands, Shorthand, StyleProperty, StyleValue};
 
 const FONT_METRICS: u8 = 1;
@@ -170,7 +171,7 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
     let probe = value
-        .bind_colors(Color::BLACK, false)
+        .bind_colors(Color::BLACK, false, None)
         .resolve(property, &sample)?;
     // A calculation of absolute values is the same for every element.
     let has_tree = ["min(", "max(", "clamp("]
@@ -210,7 +211,7 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
         shorthand: Some(shorthand),
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
-    let probe = value.bind_colors(Color::BLACK, false);
+    let probe = value.bind_colors(Color::BLACK, false, None);
     shorthand
         .longhands()
         .iter()
@@ -311,14 +312,21 @@ impl ContextualValue {
         self.needs & COLORS != 0
     }
 
+    /// Whether the value's colour is a system colour itself, not one made
+    /// from it in a function, except for the one `light-dark()` chooses.
+    /// `current` says whether `currentcolor` counts.
+    pub(crate) fn names_system_color(&self, current: bool, dark: bool) -> bool {
+        names_system_color(&self.text, current, dark)
+    }
+
     /// The value with the element's colours written into it.
     #[doc(hidden)]
-    pub fn bind_colors(&self, current: Color, dark: bool) -> Self {
+    pub fn bind_colors(&self, current: Color, dark: bool, forced: Option<&ForcedColors>) -> Self {
         if !self.depends_on_colors() {
             return self.clone();
         }
         let mut out = String::with_capacity(self.text.len());
-        write_colors(&self.text, current, dark, &mut out);
+        write_colors(&self.text, current, dark, forced, &mut out);
         Self {
             text: Arc::from(out),
             needs: self.needs & !COLORS,
@@ -468,7 +476,7 @@ impl ContextualValue {
         }
         let bound;
         let text = if self.depends_on_colors() {
-            bound = self.bind_colors(Color::BLACK, false);
+            bound = self.bind_colors(Color::BLACK, false, None);
             &bound.text
         } else {
             &self.text
@@ -528,7 +536,74 @@ fn color_css(color: Color) -> String {
     )
 }
 
-fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
+fn names_system_color(text: &str, current: bool, dark: bool) -> bool {
+    let tokens = tokenize_spans(text);
+    let mut depth = 0;
+    let mut index = 0;
+    while let Some((token, _)) = tokens.get(index) {
+        match token {
+            Token::Function(name) if depth == 0 && name.eq_ignore_ascii_case("light-dark") => {
+                if let Some((chosen, close)) = light_dark(text, &tokens, index, dark) {
+                    if names_system_color(chosen, current, dark) {
+                        return true;
+                    }
+                    index = close;
+                }
+            }
+            Token::Function(_) | Token::OpenParen => depth += 1,
+            Token::CloseParen => depth -= 1,
+            Token::Ident(name) if depth == 0 => {
+                if current && name.eq_ignore_ascii_case("currentcolor")
+                    || system_color(name, false).is_some()
+                {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    false
+}
+
+/// The side that the `light-dark()` at `index` chooses, and the index of its
+/// closing bracket.
+fn light_dark<'a>(
+    text: &'a str,
+    tokens: &[(Token, std::ops::Range<usize>)],
+    index: usize,
+    dark: bool,
+) -> Option<(&'a str, usize)> {
+    let close = matching_close(tokens, index);
+    let end = tokens
+        .get(close)
+        .map_or(text.len(), |(_, close)| close.start);
+    let mut depth = 0;
+    let (_, comma) = tokens[index + 1..close.min(tokens.len())]
+        .iter()
+        .find(|(token, _)| {
+            match token {
+                Token::Function(_) | Token::OpenParen => depth += 1,
+                Token::CloseParen => depth -= 1,
+                _ => {}
+            }
+            depth == 0 && *token == Token::Comma
+        })?;
+    let chosen = if dark {
+        &text[comma.end..end]
+    } else {
+        &text[tokens[index].1.end..comma.start]
+    };
+    Some((chosen.trim(), close))
+}
+
+fn write_colors(
+    text: &str,
+    current: Color,
+    dark: bool,
+    forced: Option<&ForcedColors>,
+    out: &mut String,
+) {
     let tokens = tokenize_spans(text);
     let mut copied = 0;
     let mut index = 0;
@@ -538,7 +613,7 @@ fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
                 let color = if name.eq_ignore_ascii_case("currentcolor") {
                     Some(current)
                 } else {
-                    system_color(name, dark)
+                    used_system_color(name, dark, forced)
                 };
                 if let Some(color) = color {
                     out.push_str(&text[copied..range.start]);
@@ -547,30 +622,9 @@ fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
                 }
             }
             Token::Function(name) if name.eq_ignore_ascii_case("light-dark") => {
-                let close = matching_close(&tokens, index);
-                let end = tokens
-                    .get(close)
-                    .map_or(text.len(), |(_, close)| close.start);
-                let mut depth = 0;
-                let comma = tokens[index + 1..close.min(tokens.len())]
-                    .iter()
-                    .find(|(token, _)| {
-                        match token {
-                            Token::Function(_) | Token::OpenParen => depth += 1,
-                            Token::CloseParen => depth -= 1,
-                            _ => {}
-                        }
-                        depth == 0 && *token == Token::Comma
-                    })
-                    .map(|(_, range)| range.clone());
-                if let Some(comma) = comma {
+                if let Some((chosen, close)) = light_dark(text, &tokens, index, dark) {
                     out.push_str(&text[copied..range.start]);
-                    let chosen = if dark {
-                        &text[comma.end..end]
-                    } else {
-                        &text[range.end..comma.start]
-                    };
-                    write_colors(chosen.trim(), current, dark, out);
+                    write_colors(chosen, current, dark, forced, out);
                     copied = tokens.get(close).map_or(text.len(), |(_, close)| close.end);
                     index = close;
                 }
@@ -666,7 +720,7 @@ mod tests {
     fn colors_are_written_into_the_text() {
         let bind = |text, dark| {
             ContextualValue::from_checked(text)
-                .bind_colors(Color::from_rgba8(10, 20, 30, 255), dark)
+                .bind_colors(Color::from_rgba8(10, 20, 30, 255), dark, None)
                 .text
                 .to_string()
         };

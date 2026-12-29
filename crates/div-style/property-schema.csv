@@ -419,3 +419,4 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 418,OverflowBlock,overflow-block,Overflow,overflow,visible,false,intrinsic,discrete,-
 419,ContainIntrinsicInlineSize,contain-intrinsic-inline-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-
 420,ContainIntrinsicBlockSize,contain-intrinsic-block-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-
+421,ForcedColorAdjust,forced-color-adjust,ForcedColorAdjust,compound,renderer-initial,true,subtree,discrete,forced_color_adjust

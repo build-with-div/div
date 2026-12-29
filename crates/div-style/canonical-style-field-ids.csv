@@ -399,3 +399,4 @@ id,canonical_group
 397,OverflowBlock
 398,ContainIntrinsicInlineSize
 399,ContainIntrinsicBlockSize
+400,ForcedColorAdjust

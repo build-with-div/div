@@ -438,8 +438,9 @@ def style_inventory() -> dict[str, object]:
     # `clip` and the nine longhands of scroll timelines make ten more.
     # `position-area`, `position-try-fallbacks`, `position-try-order`,
     # `position-visibility` and `anchor-scope` make five more.
-    if public_count != 307:
-        raise ValueError(f"expected 307 consumed author fields, found {public_count}")
+    # `forced-color-adjust` is the last.
+    if public_count != 308:
+        raise ValueError(f"expected 308 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

@@ -216,6 +216,22 @@ pub(crate) fn apply_system_preferences(
     preferences: div_platform::SystemPreferences,
 ) -> Result<(), Error> {
     document.set_prefers_reduced_motion(preferences.reduced_motion)?;
+    document.set_prefers_reduced_transparency(preferences.reduced_transparency)?;
+    document.set_prefers_contrast(if preferences.more_contrast {
+        crate::ContrastPreference::More
+    } else {
+        crate::ContrastPreference::NoPreference
+    })?;
+    document.set_forced_colors(preferences.contrast_theme.map(|theme| crate::ForcedColors {
+        canvas: theme.window,
+        canvas_text: theme.window_text,
+        link_text: theme.hot_light,
+        gray_text: theme.gray_text,
+        highlight: theme.highlight,
+        highlight_text: theme.highlight_text,
+        button_face: theme.button_face,
+        button_text: theme.button_text,
+    }))?;
     document.set_color_scheme(if preferences.dark {
         crate::ColorScheme::Dark
     } else {
@@ -1005,6 +1021,21 @@ impl div_platform::PlatformApplication for App {
             .map_err(|error| error.to_string())
     }
 
+    fn accessibility_requested(&mut self) -> Result<(), String> {
+        self.document
+            .with_engine_mut(|engine| {
+                engine.restart_accessibility_updates();
+                Ok(())
+            })
+            .map_err(|error| error.to_string())
+    }
+
+    fn accessibility_changed(&self) -> bool {
+        self.document
+            .with_engine(div_engine::Engine::has_accessibility_changes)
+            .unwrap_or(false)
+    }
+
     fn accessibility_update(&mut self) -> Result<div_platform::TreeUpdate, String> {
         self.document
             .accessibility_update()
@@ -1486,6 +1517,40 @@ mod tests {
         assert!(!app.needs_redraw());
     }
 
+    /// What only a screen reader gets, such as the end of a task in the
+    /// background, doesn't wait for the next frame. One that is turned off and
+    /// on again gets the whole tree, without which its adapter would panic.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_screen_reader_is_told_without_a_frame_and_after_a_restart() {
+        use div_platform::PlatformApplication;
+        let document = Document::new(80, 40).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        app.accessibility_requested().unwrap();
+        assert!(app.accessibility_update().unwrap().tree.is_some());
+        assert!(!app.accessibility_changed());
+
+        document.aria_notify("Copied").unwrap();
+        assert!(!app.needs_redraw());
+        assert!(app.accessibility_changed());
+        let told = app.accessibility_update().unwrap();
+        assert!(told.tree.is_none());
+        assert!(told
+            .nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Copied")));
+        assert!(!app.accessibility_changed());
+
+        app.accessibility_requested().unwrap();
+        let again = app.accessibility_update().unwrap();
+        let root = again.tree.unwrap().root;
+        assert!(again.nodes.iter().any(|(id, _)| *id == root));
+    }
+
     /// The start of a window on X11 without a window manager: the system maps
     /// it and says that it does not have the focus. The events are those of
     /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.
@@ -1644,6 +1709,7 @@ mod tests {
         app.event(PlatformEvent::SystemPreferencesChanged(SystemPreferences {
             dark: true,
             reduced_motion: true,
+            ..SystemPreferences::default()
         }))
         .unwrap();
         assert_eq!(document.color_scheme().unwrap(), crate::ColorScheme::Dark);

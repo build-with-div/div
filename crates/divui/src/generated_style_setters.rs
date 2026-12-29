@@ -2106,4 +2106,9 @@ impl Element {
     pub fn set_contain_intrinsic_block_size(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
         self.set_property(StyleProperty::ContainIntrinsicBlockSize, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicHeight(value)))
     }
+    /// Set the inline `forced-color-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_forced_color_adjust(&self, value: ForcedColorAdjust) -> Result<(), Error> {
+        self.set_property(StyleProperty::ForcedColorAdjust, StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(value)))
+    }
 }

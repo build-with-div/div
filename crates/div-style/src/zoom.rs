@@ -428,6 +428,8 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         zoom: _,
         field_sizing: _,
         print_color_adjust: _,
+        forced_color_adjust: _,
+        page_color: _,
         text_stroke_color: _,
         display: _,
         list_item_is_flow_root: _,

@@ -255,18 +255,31 @@ impl Tree {
         if !is_text {
             self.states(id, node, &mut fields);
         }
+        let mut children = self.children(node);
+        if node.role() == Role::Label && !children.is_empty() {
+            // The recording leaves out what Chromium has here, a box for the
+            // text of each line. Together they are the text.
+            let lines: String = node
+                .children()
+                .iter()
+                .filter_map(|line| self.nodes[line].value())
+                .collect();
+            let whole = node.value().unwrap_or_default();
+            assert_eq!(lines.trim_end_matches('\n'), whole.trim_end_matches('\n'));
+            children.retain(|child| child.role != "StaticText");
+        }
         let says_nothing = role == "generic"
             && fields
                 .iter()
                 .all(|(name, value)| *name == "level" || is_default(value));
         if says_nothing {
-            return self.children(node);
+            return children;
         }
         vec![Seen {
             role: role.to_owned(),
             id: node.html_id().unwrap_or("").to_owned(),
             fields,
-            children: self.children(node),
+            children,
         }]
     }
 

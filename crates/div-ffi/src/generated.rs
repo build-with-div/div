@@ -424,6 +424,7 @@ pub(crate) fn property_from_raw(value: i32) -> Option<StyleProperty> {
         418 => Some(StyleProperty::OverflowBlock),
         419 => Some(StyleProperty::ContainIntrinsicInlineSize),
         420 => Some(StyleProperty::ContainIntrinsicBlockSize),
+        421 => Some(StyleProperty::ForcedColorAdjust),
         _ => None,
     }
 }
@@ -850,6 +851,7 @@ pub(crate) fn expected_value_tag(property: StyleProperty) -> u32 {
         StyleProperty::OverflowBlock => 5,
         StyleProperty::ContainIntrinsicInlineSize => 6,
         StyleProperty::ContainIntrinsicBlockSize => 6,
+        StyleProperty::ForcedColorAdjust => 6,
     }
 }
 

@@ -9,12 +9,14 @@ mod animation;
 mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
+mod announcements;
 mod aria;
 mod authored_source;
 mod base_sheets;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
+mod canvas_focus;
 mod client_geometry;
 mod compositor_scene;
 mod container_queries;
@@ -32,6 +34,7 @@ mod focus_navigation;
 mod focus_visible;
 mod font_face_sheet;
 mod font_size_defaults;
+mod forced_style;
 mod foreign_elements;
 mod form_pseudo_classes;
 mod form_validation;
@@ -44,7 +47,9 @@ mod image;
 mod image_fallback;
 mod image_playback;
 mod initial_color;
+mod static_text_runs;
 mod subtree_walk;
+pub use announcements::AriaNotifyPriority;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
@@ -652,12 +657,20 @@ pub struct Engine {
     animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
+    /// What `aria_notify` has to say.
+    announcements: announcements::Announcements,
+    /// Where canvases have drawn the focus of their descendants.
+    canvas_focus_places: HashMap<NodeHandle, canvas_focus::FocusPlace>,
     next_animation_id: u64,
     scroll_animations: BTreeMap<ScrollAnimationId, animation::ScrollAnimationInstance>,
     next_scroll_animation_id: u64,
     reduced_motion: bool,
     /// What `prefers-color-scheme` media queries see.
     color_scheme: div_style::media_query::ColorScheme,
+    /// What `prefers-contrast` media queries see without colours of the
+    /// user's own.
+    contrast: div_style::media_query::ContrastPreference,
+    reduced_transparency: bool,
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
@@ -798,11 +811,15 @@ impl Engine {
             animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
+            announcements: Default::default(),
+            canvas_focus_places: HashMap::new(),
             next_animation_id: 1,
             scroll_animations: BTreeMap::new(),
             next_scroll_animation_id: 1,
             reduced_motion: false,
             color_scheme: Default::default(),
+            contrast: Default::default(),
+            reduced_transparency: false,
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
             phase_times: PhaseTimes::default(),
@@ -2606,6 +2623,7 @@ impl Engine {
         is_root: bool,
         lengths: &div_style::math::MathResolver,
     ) -> Result<ComputedStyle, EngineError> {
+        let declarations = self.declarations_in_use(declarations, &style);
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
         let (custom, substituted) = custom_properties::substitute(
@@ -2624,6 +2642,7 @@ impl Engine {
             Some(settled) => std::borrow::Cow::Owned(settled),
             None => substituted,
         };
+        let initial_color = substituted.iter().any(initial_color::resets_color);
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2637,15 +2656,16 @@ impl Engine {
                     _ => typed.push(contribution.clone()),
                 }
             }
-            if substituted.iter().any(initial_color::resets_color)
-                && self.declares_dark(&typed, style.color_scheme)
-            {
+            if initial_color && self.declares_dark(&typed, style.color_scheme) {
                 style.update_derived(|fields| fields.color = div_style::Color::WHITE);
             }
             std::borrow::Cow::Owned(typed)
         } else {
             substituted
         };
+        let user_agent = declarations.user_agent();
+        let substituted =
+            self.force_colors(substituted, user_agent, &mut style, parent, initial_color);
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;

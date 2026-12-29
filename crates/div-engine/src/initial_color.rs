@@ -37,7 +37,7 @@ impl Engine {
             Some(StyleValue::Wide(CssWideKeyword::Initial)) => ColorScheme::default(),
             _ => inherited,
         };
-        scheme.is_dark(self.color_scheme == div_style::media_query::ColorScheme::Dark)
+        scheme.is_dark(self.used_color_scheme() == div_style::media_query::ColorScheme::Dark)
     }
 
     /// What the root element inherits. It has no parent, so an inherited
@@ -47,6 +47,12 @@ impl Engine {
         declarations: &AuthoredStyleDeclarations,
         parent: &'a ComputedStyle,
     ) -> Cow<'a, ComputedStyle> {
+        if let Some(palette) = &self.document.forced_colors {
+            return Cow::Owned(parent.derive(|style| {
+                style.color = palette.canvas_text_color();
+                style.page_color = style.color;
+            }));
+        }
         // A `color-scheme` may come from a custom property.
         let lengths = div_style::math::MathResolver {
             font_size: parent.font_size,

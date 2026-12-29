@@ -424,6 +424,7 @@ pub enum StyleProperty {
     OverflowBlock = 418,
     ContainIntrinsicInlineSize = 419,
     ContainIntrinsicBlockSize = 420,
+    ForcedColorAdjust = 421,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -770,6 +771,7 @@ pub enum RendererStyleValue {
     PositionTryOrder(crate::PositionTryOrder),
     PositionVisibility(crate::PositionVisibility),
     AnchorScope(crate::AnchorScope),
+    ForcedColorAdjust(crate::ForcedColorAdjust),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1123,6 +1125,7 @@ impl RendererStyleValue {
             Self::PositionTryOrder(..) => StyleProperty::PositionTryOrder,
             Self::PositionVisibility(..) => StyleProperty::PositionVisibility,
             Self::AnchorScope(..) => StyleProperty::AnchorScope,
+            Self::ForcedColorAdjust(..) => StyleProperty::ForcedColorAdjust,
         }
     }
 
@@ -1471,6 +1474,7 @@ impl RendererStyleValue {
             (StyleProperty::PositionTryOrder, Self::PositionTryOrder(value)) => { style.fields.position_try_order = value.clone(); true },
             (StyleProperty::PositionVisibility, Self::PositionVisibility(value)) => { style.fields.position_visibility = value.clone(); true },
             (StyleProperty::AnchorScope, Self::AnchorScope(value)) => { style.fields.anchor_scope = value.clone(); true },
+            (StyleProperty::ForcedColorAdjust, Self::ForcedColorAdjust(value)) => { style.fields.forced_color_adjust = value.clone(); true },
             _ => false,
         }
     }
@@ -2064,6 +2068,7 @@ impl RendererStyleValue {
             StyleProperty::PositionTryOrder => Some(Self::PositionTryOrder(style.fields.position_try_order.clone())),
             StyleProperty::PositionVisibility => Some(Self::PositionVisibility(style.fields.position_visibility.clone())),
             StyleProperty::AnchorScope => Some(Self::AnchorScope(style.fields.anchor_scope.clone())),
+            StyleProperty::ForcedColorAdjust => Some(Self::ForcedColorAdjust(style.fields.forced_color_adjust.clone())),
             _ => None,
         }
     }
@@ -2365,6 +2370,7 @@ pub enum RendererInternalStyleValue {
     LineWidthFractions([Option<f32>; 6]),
     ContainerAxes([Option<f32>; 2]),
     Anchored(Option<std::sync::Arc<crate::AnchoredBox>>),
+    PageColor(Color),
 }
 
 impl RendererInternalStyleValue {
@@ -2401,6 +2407,7 @@ impl RendererInternalStyleValue {
             Self::LineWidthFractions(value) => style.line_width_fractions = value,
             Self::ContainerAxes(value) => style.container_axes = value,
             Self::Anchored(value) => style.anchored = value,
+            Self::PageColor(value) => style.page_color = value,
         });
     }
 }
@@ -2448,6 +2455,7 @@ impl ComputedStyle {
         self.fields.font_variant_position = parent.fields.font_variant_position.clone();
         self.fields.font_variation_settings = parent.fields.font_variation_settings.clone();
         self.fields.font_weight = parent.fields.font_weight.clone();
+        self.fields.forced_color_adjust = parent.fields.forced_color_adjust.clone();
         self.fields.hanging_punctuation = parent.fields.hanging_punctuation.clone();
         self.fields.hyphenate_character = parent.fields.hyphenate_character.clone();
         self.fields.hyphenate_limit_chars = parent.fields.hyphenate_limit_chars.clone();
@@ -2950,6 +2958,7 @@ impl StyleProperty {
             Self::OverflowBlock => &[],
             Self::ContainIntrinsicInlineSize => &[],
             Self::ContainIntrinsicBlockSize => &[],
+            Self::ForcedColorAdjust => &["forced_color_adjust"],
         }
     }
 
@@ -3351,6 +3360,7 @@ impl StyleProperty {
             "overflow-block" => Some(Self::OverflowBlock),
             "contain-intrinsic-inline-size" => Some(Self::ContainIntrinsicInlineSize),
             "contain-intrinsic-block-size" => Some(Self::ContainIntrinsicBlockSize),
+            "forced-color-adjust" => Some(Self::ForcedColorAdjust),
             _ => None,
         }
     }
@@ -7561,6 +7571,16 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Intrinsic,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::ForcedColorAdjust,
+        css_name: "forced-color-adjust",
+        rust_type: "ForcedColorAdjust",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Subtree,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -8025,6 +8045,7 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().overflow_block(());
 ///     let _ = Style::default().contain_intrinsic_inline_size(());
 ///     let _ = Style::default().contain_intrinsic_block_size(());
+///     let _ = Style::default().forced_color_adjust(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8456,6 +8477,7 @@ mod generated_property_compile_pass {
         let _ = Style::default().overflow_block(unimplemented!());
         let _ = Style::default().contain_intrinsic_inline_size(unimplemented!());
         let _ = Style::default().contain_intrinsic_block_size(unimplemented!());
+        let _ = Style::default().forced_color_adjust(unimplemented!());
     }
 }
 
@@ -9720,5 +9742,8 @@ impl Style {
     }
     pub fn contain_intrinsic_block_size(self, value: ContainIntrinsicLength) -> Self {
         self.with_renderer(StyleProperty::ContainIntrinsicBlockSize, RendererStyleValue::ContainIntrinsicHeight(value))
+    }
+    pub fn forced_color_adjust(self, value: ForcedColorAdjust) -> Self {
+        self.with_renderer(StyleProperty::ForcedColorAdjust, RendererStyleValue::ForcedColorAdjust(value))
     }
 }

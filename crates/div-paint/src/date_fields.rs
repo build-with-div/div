@@ -91,9 +91,11 @@ pub(super) fn paint(
 }
 
 /// The ground and the text of the part that is edited: the system's selection,
-/// or the browser's where the system has none.
+/// or the browser's where the system has none. A contrast theme names both.
 fn highlight(doc: &Document, dark: bool) -> (Color, Color) {
-    if dark {
+    if let Some(theme) = &doc.forced_colors {
+        (theme.highlight_color(), theme.highlight_text_color())
+    } else if dark {
         (Color::from_rgba8(153, 200, 255, 255), Color::BLACK)
     } else {
         let ground = doc

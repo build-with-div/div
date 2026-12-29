@@ -36,6 +36,7 @@ impl Engine {
                 .map(AuthoredStyleContribution::value)
         };
         let dark = self.declares_dark(declarations, style.color_scheme);
+        let forced = self.document.forced_colors.as_ref();
         let current = match winner(CanonicalStyleField::Color) {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {
@@ -46,7 +47,7 @@ impl Engine {
                 );
                 // In `color` itself, `currentcolor` is the inherited colour.
                 match value
-                    .bind_colors(parent.color, dark)
+                    .bind_colors(parent.color, dark, forced)
                     .resolve(StyleProperty::Color, &context)
                 {
                     Some(StyleValue::Color(color)) => color,
@@ -102,7 +103,7 @@ impl Engine {
                         current
                     };
                     let mut value = value
-                        .bind_colors(own, dark)
+                        .bind_colors(own, dark, forced)
                         .bind_font_weight(parent.font_weight.0);
                     if let Some(root) = root {
                         value = value.bind_root_metrics(root);

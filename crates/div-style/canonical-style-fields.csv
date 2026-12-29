@@ -419,3 +419,4 @@ OverflowInline,OverflowInline,-
 OverflowBlock,OverflowBlock,-
 ContainIntrinsicInlineSize,ContainIntrinsicInlineSize,-
 ContainIntrinsicBlockSize,ContainIntrinsicBlockSize,-
+ForcedColorAdjust,ForcedColorAdjust,forced_color_adjust

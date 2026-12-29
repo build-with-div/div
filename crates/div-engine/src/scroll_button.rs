@@ -229,7 +229,7 @@ fn snap_axes(style: &ComputedStyle) -> [bool; 2] {
     }
 }
 
-fn length_pixels(length: Length, reference: f32) -> f32 {
+pub(crate) fn length_pixels(length: Length, reference: f32) -> f32 {
     let value = match length.length_type() {
         LengthType::Fixed => length.value(),
         LengthType::Percent => length.value() * reference / 100.0,

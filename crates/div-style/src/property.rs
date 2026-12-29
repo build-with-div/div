@@ -43,9 +43,9 @@ use crate::{
 };
 use crate::{
     Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
-    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering, Isolation,
-    MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
-    TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
+    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ForcedColorAdjust,
+    ImageRendering, Isolation, MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale,
+    ScrollBehavior, TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -3817,10 +3817,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 420);
+        assert_eq!(PROPERTY_METADATA.len(), 421);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::ContainIntrinsicBlockSize
+            StyleProperty::ForcedColorAdjust
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

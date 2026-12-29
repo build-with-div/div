@@ -407,6 +407,7 @@ pub enum CanonicalStyleField {
     OverflowBlock = 397,
     ContainIntrinsicInlineSize = 398,
     ContainIntrinsicBlockSize = 399,
+    ForcedColorAdjust = 400,
 }
 
 const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
@@ -810,6 +811,7 @@ const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
     CanonicalStyleField::OverflowBlock,
     CanonicalStyleField::ContainIntrinsicInlineSize,
     CanonicalStyleField::ContainIntrinsicBlockSize,
+    CanonicalStyleField::ForcedColorAdjust,
 ];
 
 #[rustfmt::skip]
@@ -1217,6 +1219,7 @@ impl CanonicalStyleField {
             Self::OverflowBlock => {  },
             Self::ContainIntrinsicInlineSize => {  },
             Self::ContainIntrinsicBlockSize => {  },
+            Self::ForcedColorAdjust => { target.fields.forced_color_adjust = source.fields.forced_color_adjust.clone(); },
         }
     }
     fn dependent_mutation_groups(self) -> CanonicalStyleFields {
@@ -1621,6 +1624,7 @@ impl CanonicalStyleField {
             Self::OverflowBlock => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
             Self::ContainIntrinsicInlineSize => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
             Self::ContainIntrinsicBlockSize => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
+            Self::ForcedColorAdjust => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 65536]),
         }
     }
 }
@@ -2050,6 +2054,7 @@ impl StyleProperty {
             Self::OverflowBlock => &[CanonicalStyleField::OverflowBlock],
             Self::ContainIntrinsicInlineSize => &[CanonicalStyleField::ContainIntrinsicInlineSize],
             Self::ContainIntrinsicBlockSize => &[CanonicalStyleField::ContainIntrinsicBlockSize],
+            Self::ForcedColorAdjust => &[CanonicalStyleField::ForcedColorAdjust],
         }
     }
 }

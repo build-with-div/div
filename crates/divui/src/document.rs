@@ -7,7 +7,7 @@ use crate::events::{
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
-use crate::{ColorScheme, MediaQueryList};
+use crate::{AriaNotifyPriority, ColorScheme, ContrastPreference, ForcedColors, MediaQueryList};
 use div_compositor::SoftwareCompositor;
 use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
@@ -1371,6 +1371,27 @@ impl Document {
         self.with_engine_mut(Engine::accessibility_update)
     }
 
+    /// Have a screen reader say `text`, which the page does not show, after
+    /// what it is saying now: `document.ariaNotify()`.
+    ///
+    /// For what happened without a visible sign, such as "Copied". A message
+    /// that is on the page is better in a live region (`role="status"`).
+    ///
+    /// The text stays at the end of what a screen reader can read in the
+    /// window until the next message takes its place.
+    pub fn aria_notify(&self, text: &str) -> Result<(), Error> {
+        self.aria_notify_with(text, AriaNotifyPriority::Normal)
+    }
+
+    /// Have a screen reader say `text` in turn, or at once:
+    /// `document.ariaNotify(text, { priority })`.
+    pub fn aria_notify_with(&self, text: &str, priority: AriaNotifyPriority) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.aria_notify(text, priority);
+            Ok(())
+        })
+    }
+
     /// Read the setting used to evaluate the `prefers-reduced-motion` media feature.
     pub fn prefers_reduced_motion(&self) -> Result<bool, Error> {
         self.with_engine(Engine::prefers_reduced_motion)
@@ -1381,6 +1402,51 @@ impl Document {
     pub fn set_prefers_reduced_motion(&self, reduced: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_prefers_reduced_motion(reduced);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// The user's own colours, while they replace the page's.
+    pub fn forced_colors(&self) -> Result<Option<ForcedColors>, Error> {
+        self.with_engine(Engine::forced_colors)
+    }
+
+    /// Show the page in the user's own colours, or in its own again:
+    /// `forced-colors: active`. An app follows Windows' contrast themes by
+    /// itself, and the next change of the system's settings takes the place of
+    /// what is set here; this is for a test or a preview.
+    ///
+    /// Every system colour becomes one of `colors`, an author's colours give
+    /// way to them unless `forced-color-adjust` is `none`, shadows and
+    /// gradients go, and `prefers-contrast` and `prefers-color-scheme` follow
+    /// `colors`.
+    pub fn set_forced_colors(&self, colors: Option<ForcedColors>) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_forced_colors(colors);
+            Ok(())
+        })?;
+        self.force_popup_colors(colors)?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// Set the contrast `prefers-contrast` media queries see. While the
+    /// user's own colours are in use it follows from them.
+    pub fn set_prefers_contrast(&self, contrast: ContrastPreference) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_prefers_contrast(contrast);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see.
+    pub fn set_prefers_reduced_transparency(&self, reduced: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_prefers_reduced_transparency(reduced);
             Ok(())
         })?;
         self.note_media_input_change();

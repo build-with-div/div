@@ -575,6 +575,8 @@ pub struct Document {
     pub dark_canvas: bool,
     /// Whether the user prefers dark colours, for `color-scheme: light dark`.
     pub prefers_dark: bool,
+    /// The user's own colours, while a contrast theme is in use.
+    pub forced_colors: Option<div_style::ForcedColors>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -623,6 +625,7 @@ impl Document {
             canvas_frames: Vec::new(),
             dark_canvas: false,
             prefers_dark: false,
+            forced_colors: None,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,

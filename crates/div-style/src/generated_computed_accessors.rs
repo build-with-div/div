@@ -590,6 +590,10 @@ impl ComputedStyle {
         &self.fields.font_weight
     }
     #[inline]
+    pub fn forced_color_adjust(&self) -> &crate::ForcedColorAdjust {
+        &self.fields.forced_color_adjust
+    }
+    #[inline]
     pub fn grid_auto_columns(&self) -> &Vec<GridTrackSize> {
         &self.fields.grid_auto_columns
     }
@@ -920,6 +924,10 @@ impl ComputedStyle {
     #[inline]
     pub fn padding_top(&self) -> &Length {
         &self.fields.padding_top
+    }
+    #[inline]
+    pub fn page_color(&self) -> &Color {
+        &self.fields.page_color
     }
     #[inline]
     pub fn paint_order(&self) -> &crate::SvgPaintOrder {

@@ -726,6 +726,14 @@ mod desktop {
             self.with(|app| app.cursor_icon(x, y))
         }
 
+        fn accessibility_requested(&mut self) -> Result<(), String> {
+            self.app.accessibility_requested()
+        }
+
+        fn accessibility_changed(&self) -> bool {
+            self.app.accessibility_changed()
+        }
+
         fn accessibility_update(&mut self) -> Result<TreeUpdate, String> {
             self.with(|app| app.accessibility_update())
         }

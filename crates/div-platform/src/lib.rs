@@ -90,7 +90,7 @@ pub use linux_text_raster::fontconfig_raster_configuration;
 mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;
-pub use preferences::SystemPreferences;
+pub use preferences::{ContrastTheme, SystemPreferences};
 mod damage;
 pub use damage::DamageRect;
 
@@ -737,6 +737,21 @@ pub trait PlatformApplication: 'static {
 
     fn cursor_icon(&mut self, _x: f32, _y: f32) -> Result<CursorIcon, String> {
         Ok(CursorIcon::Default)
+    }
+
+    /// A screen reader starts to look at the window, for the first time or
+    /// again. It knows nothing yet, so the next [`Self::accessibility_update`]
+    /// holds the whole tree.
+    #[cfg(any(feature = "linux", feature = "windows"))]
+    fn accessibility_requested(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Whether the last [`Self::accessibility_update`] is out of date. A
+    /// change for a screen reader alone needs no frame.
+    #[cfg(any(feature = "linux", feature = "windows"))]
+    fn accessibility_changed(&self) -> bool {
+        false
     }
 
     #[cfg(any(feature = "linux", feature = "windows"))]

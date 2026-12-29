@@ -423,3 +423,4 @@
 | 418 | `overflow-block` | `-` | `Overflow` | `visible` | false | intrinsic | discrete |
 | 419 | `contain-intrinsic-inline-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |
 | 420 | `contain-intrinsic-block-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |
+| 421 | `forced-color-adjust` | `forced_color_adjust` | `ForcedColorAdjust` | `renderer-initial` | true | subtree | discrete |

@@ -345,6 +345,7 @@ pub(crate) fn unprefixed(name: &str) -> &str {
         | "perspective"
         | "perspective-origin"
         | "print-color-adjust"
+        | "forced-color-adjust"
         | "transform-origin"
         | "transform-style"
         | "user-select" => plain,

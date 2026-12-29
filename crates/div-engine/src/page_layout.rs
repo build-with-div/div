@@ -244,6 +244,43 @@ impl Piece {
         }
     }
 
+    /// The box from the first to the last of `characters`, in the viewport,
+    /// and how far each of them is from the side the text starts at, in units
+    /// of the layout; the third value is whether that is the right side.
+    /// `None` for vertical text and for text that runs both ways.
+    pub fn reading_box(&self, characters: &[usize]) -> Option<(SceneRect, Vec<f32>, bool)> {
+        if self.is_vertical() {
+            return None;
+        }
+        let (first, last) = (*characters.first()?, *characters.last()?);
+        let backwards = self.is_rtl_at(first);
+        let other_way = |run: &div_text::ShapeResultRun| {
+            let end = run.start_index + run.num_characters;
+            run.start_index < last && end > first && run.direction.is_rtl() != backwards
+        };
+        if self.shape.runs.iter().any(other_way) {
+            return None;
+        }
+        // A shape counts from the side its text starts at.
+        let edges: Vec<f32> = characters.iter().map(|at| self.edge(*at)).collect();
+        let (first, last) = (*edges.first()?, *edges.last()?);
+        if edges.windows(2).any(|pair| pair[1] < pair[0]) {
+            return None;
+        }
+        let left = if backwards {
+            self.shape.width - last
+        } else {
+            first
+        };
+        let [_, top, _, bottom] = self.line;
+        let bounds = self
+            .world
+            .then(WorldTransform::translate(left.into(), top.into()))
+            .map_rect(last - first, bottom - top);
+        let places = edges.iter().map(|edge| edge - first).collect();
+        Some((bounds, places, backwards))
+    }
+
     /// A glyph edge over the font's ascent and descent, in fragment space.
     pub fn caret(
         &self,

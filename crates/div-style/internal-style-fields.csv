@@ -29,3 +29,4 @@ native_frame,"Marks a form control whose frame the browser draws, because its ca
 line_width_fractions,Retains line widths before they are rounded to whole CSS pixels so that the root zoom rounds them once in device pixels.
 container_axes,"The query container sizes that container query lengths of the box's children refer to, by physical axis."
 anchored,"What the engine worked out from the box's anchor: its anchor functions, its area and the anchor's centre."
+page_color,"The `color` the page gives an element while the user's own colours are in use, which `forced-color-adjust: none` descendants inherit."
