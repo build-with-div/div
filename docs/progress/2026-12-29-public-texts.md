@@ -7,8 +7,8 @@
   fields; long lists of styled components are slow; what the component numbers cover.
 - **Components, counted from `tests/fidelity/components/evidence`:** 654 of 920 in use are 459 of 648 with a state and 195 of 272 at rest. 72 of 160 with
   a popup are 72 of 80 closed and 0 of 80 open.
-- **Pictures:** `site/src/assets/showcase/demo-*.png` are the first frames of three demos, drawn on Windows with `DIV_RENDER_PNG` by debug builds. The chart
-  dashboard and the canvas board use the system's fonts, so they are not pictured.
+- **Pictures:** the first frames of three demos, drawn with `DIV_RENDER_PNG`, stood in the README at first. Later that day four demos in use took their
+  place, the chart dashboard first: all eleven demos bring their fonts now ([record](2026-12-29-demo-pictures.md)).
 - **New page:** `site/src/content/docs/docs/is-div-for-me.md`. The table's facts were read at the linked pages on 29 December 2026; nothing was tried.
 - **Verify:** in `site`, `npm test`, `npm run check-reference`, `npm run build`.
 
