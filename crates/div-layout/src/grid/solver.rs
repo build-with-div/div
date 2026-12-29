@@ -36,6 +36,9 @@ use super::text_run::{text_run_sizes, TextRuns};
 use super::track_sizing::{cyclic_ratio_contribution, grid_item_min_contribution};
 use super::vertical_sizes::vertical_inline_sizes;
 
+#[path = "fixed_tracks.rs"]
+mod fixed_tracks;
+
 /// The space of a grid container in one axis, before its tracks have sizes.
 #[derive(Clone, Copy)]
 pub(super) struct AxisSpace {
@@ -269,7 +272,7 @@ impl<'a> Grid<'a> {
         constraint: SizingConstraint,
         measure: &mut Measure<'_>,
     ) -> (TrackBaselines, Vec<LayoutUnit>) {
-        let mut contributions = self.contributions(columns, other, measure);
+        let mut contributions = self.sizing_contributions(columns, other, measure);
         let axis = self.axis(columns).1;
         let tracks = if columns {
             &mut self.columns.tracks

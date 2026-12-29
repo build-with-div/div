@@ -256,8 +256,11 @@ The 930 PNGs, 930 client rectangle files and 238,935,875 bytes of
 computed styles matched byte for byte. Windows release passed 42 unit
 tests and 120 integration tests, with two Linux-only forced color
 tests ignored. The damage target had no cases without the platform
-feature. Its one test passed with that feature enabled. No demos
-changed. Full suites, census and coverage were not run.
+feature. Its one test passed with that feature enabled. Linux debug at
+`e53250c85` passed 42 unit tests, 122 integration tests and the damage
+test. The Linux commands omit `--release` and use the `linux` feature
+for the separate damage test. No demos changed. Full suites, census
+and coverage were not run.
 
 ```sh
 cargo test --locked --release -p div-paint --lib in_flow:: -- \
@@ -272,9 +275,85 @@ cargo test --locked --release --no-fail-fast -p div-paint -p divui \
 cargo test --locked --release -p divui --features windows,testing --test present_damage
 ```
 
+## Sizing fixed grid tracks
+
+In a separate release run at `e53250c85`, timing the grid algorithm
+put track sizing first. From the end of placement up to final item
+layout it took a median 3.216 ms of 6.984 ms in the grid over 120
+board updates. The retained layout counters showed that only 53 boxes
+needed layout. But each of the 50 changed items was laid out twice,
+once for its contribution to row sizing and again for its final size.
+Unchanged items also needed two lookups each.
+
+In `crates/div-layout/src/grid/fixed_tracks.rs`, a grid can now omit
+contributions to an axis made entirely of fixed lengths. Each track's
+base size and growth limit are already equal. The grid still places
+and lays out items, aligns tracks and applies fragmentation breaks.
+It still measures for shared baselines, subgrids, percentages, flexible
+tracks and intrinsic sizing functions. Each axis qualifies independently,
+so a grid with fixed columns and automatic rows can save column work.
+
+| Layout cache counts | Before | After |
+| --- | ---: | ---: |
+| First board layout, distinct boxes | 1,003 | 1,003 |
+| First board layout, layouts in a constraint space | 2,003 | 1,003 |
+| Each update, distinct boxes | 53 | 53 |
+| Each update, layouts in a constraint space | 103 | 53 |
+| Each update, reused results | 1,900 | 950 |
+
+The counts held on every update. The same instrumented run after the
+change measured 0.110 ms for track sizing out of 2.866 ms in the grid.
+These single-run probes were removed for the frame measurements.
+
+### Measurements
+
+Same Windows release procedure as above. Board layout fell by 26%
+and frame CPU by 14%. The ranges for board layout do not overlap.
+Recording still costs more than the entire 4 ms target. The page did
+zero layouts during scrolling in both builds. Its higher median CPU
+time cannot be attributed to grid track sizing on those steps.
+
+| Case | Before | Fixed tracks |
+| --- | ---: | ---: |
+| Board, CPU ms | 13.672 [13.021, 15.625] | 11.719 [11.068, 15.625] |
+| Board layout, elapsed ms | 5.610 [5.328, 6.790] | 4.175 [3.515, 4.915] |
+| Board recording, elapsed ms | 7.759 [7.027, 9.321] | 7.701 [7.190, 10.405] |
+| Page step, CPU ms | 0.977 [0.977, 1.465] | 1.465 [0.488, 1.465] |
+| Page first bitmap, elapsed ms | 439.809 [422.200, 495.181] | 497.041 [404.434, 547.664] |
+| Page working set, MB | 158.9 [158.6, 159.2] | 158.9 [158.7, 159.3] |
+| List, CPU ms | 1.228 [1.116, 1.339] | 1.228 [1.228, 1.451] |
+| Typing, CPU ms | 0.234 [0.156, 0.234] | 0.234 [0.234, 0.234] |
+| Empty callback, elapsed ms | 0.000 [0, 0.001] | 0.000 [0, 0.001] |
+
+### Verification of fixed tracks
+
+The new test changes text in one of two cells, then changes alignment
+to share a baseline. In each state it compares every fragment field
+with a full layout using equivalent `minmax()` tracks that still measure
+the items. The counters check that the ordinary case lays out changed
+boxes only once. Across builds all 930 PNGs, all 930 client rectangle
+files and all 238,935,875 bytes of computed styles matched exactly.
+Windows release passed 11 unit tests and 83 integration tests. No
+demos changed. Full suites, census and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-layout --lib grid:: -- \
+  retained_tests::a_change_lays_out_only_the_boxes_around_it \
+  retained_tests::changed_pages_lay_out_like_new_ones
+cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p divui \
+  --features divui/testing --test grid_area_name_tests \
+  --test grid_auto_placement_cursor_tests --test grid_auto_track_max_tests \
+  --test grid_reversed_lines_tests --test grid_text_run_tests \
+  --test sp13_e_baseline_tests --test sp13_f_fragmentation_tests \
+  --test fragmented_grid_positioned_ownership --test grid_z_order_hit_testing \
+  --test grid_layout_oracle --test grid_tracks_oracle --test grid_text_run \
+  --test item_paint_order_oracle
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
 fixtures and uses the workspace's existing Windows bindings for timing
 and memory. The painting change follows the phase ordering in CSS 2.2
-Appendix E and the existing Div stacking and decoration rules.
+Appendix E and the existing Div stacking and decoration rules. The grid
+change uses CSS Grid Layout Level 2 section 12 and Div's sizing rules.
