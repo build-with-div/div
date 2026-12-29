@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Components</title>
+<title>Div components gallery</title>
 <link rel="stylesheet" href="page.css">
 <nav>
   <button data-shows="Accordion" aria-current="true">Accordion</button>
@@ -56,9 +56,9 @@
           <div id="emoji" role="option" aria-selected="false">Search Emoji</div>
           <div id="calculator" role="option" aria-selected="false">Calculator</div></div></div>
         <div role="presentation"><div id="set" aria-hidden="true">Settings</div><div role="group" aria-labelledby="set">
-          <div id="person" role="option" aria-selected="false">Profile<span>⌘P</span></div>
-          <div id="billing" role="option" aria-selected="false">Billing<span>⌘B</span></div>
-          <div id="settings" role="option" aria-selected="false">Settings<span>⌘S</span></div></div></div>
+          <div id="person" role="option" aria-selected="false">Profile <span>⌘P</span></div>
+          <div id="billing" role="option" aria-selected="false">Billing <span>⌘B</span></div>
+          <div id="settings" role="option" aria-selected="false">Settings <span>⌘S</span></div></div></div>
       </div>
     </dialog>
   </div>
@@ -77,8 +77,8 @@
     <button aria-haspopup="menu" aria-controls="menu" aria-expanded="false" id="menu-button">Open</button>
     <div id="menu" role="menu" aria-labelledby="menu-button" aria-orientation="vertical" hidden>
       <div role="group"><div>My Account</div>
-        <div role="menuitem" tabindex="-1">Profile<span>⇧⌘P</span></div>
-        <div role="menuitem" tabindex="-1">Billing<span>⌘B</span></div></div>
+        <div role="menuitem" tabindex="-1">Profile <span>⇧⌘P</span></div>
+        <div role="menuitem" tabindex="-1">Billing <span>⌘B</span></div></div>
       <div role="separator" aria-orientation="horizontal"></div>
       <div role="group">
         <div role="menuitem" tabindex="-1">Team</div>
@@ -93,7 +93,7 @@
         <div role="menuitemradio" tabindex="-1" aria-checked="true">Bottom</div>
         <div role="menuitemradio" tabindex="-1" aria-checked="false" aria-disabled="true">Right</div></div>
       <div role="separator" aria-orientation="horizontal"></div>
-      <div role="menuitem" tabindex="-1">Log out<span>⇧⌘Q</span></div>
+      <div role="menuitem" tabindex="-1">Log out <span>⇧⌘Q</span></div>
     </div>
     <div id="invitation" role="menu" aria-labelledby="invite" aria-orientation="vertical" hidden>
       <div role="menuitem" tabindex="-1">Email</div>
@@ -106,24 +106,22 @@
     <div role="radiogroup">
       <button type="button" role="radio" id="r1" aria-checked="false" tabindex="-1"></button><label for="r1">Default</label>
       <button type="button" role="radio" id="r2" aria-checked="true" tabindex="0"></button><label for="r2">Comfortable</label>
-      <button type="button" role="radio" id="r3" aria-checked="false" tabindex="-1"></button><label for="r3">Compact</label>
+      <button type="button" role="radio" id="r3" aria-checked="false" tabindex="-1" disabled></button><label for="r3">Compact</label>
     </div>
   </div>
   <div data-page="Select" hidden>
-    <button type="button" role="combobox" aria-controls="themes" aria-autocomplete="none" aria-expanded="false"><span>Theme</span></button>
+    <button type="button" role="combobox" aria-label="Theme" aria-controls="themes" aria-autocomplete="none" aria-expanded="false"><span>Theme</span></button>
     <div id="themes" role="listbox" hidden>
-      <div role="group" aria-labelledby="themes-label"><div id="themes-label">Themes</div>
-        <div role="option" tabindex="-1" aria-selected="false">Light</div>
-        <div role="option" tabindex="-1" aria-selected="false">Dark</div>
-        <div role="option" tabindex="-1" aria-selected="false">System</div></div>
-      <div role="option" tabindex="-1" aria-selected="false" aria-disabled="true">Custom</div>
+      <div role="option" tabindex="-1" aria-selected="false">Light</div>
+      <div role="option" tabindex="-1" aria-selected="false">Dark</div>
+      <div role="option" tabindex="-1" aria-selected="false">System</div>
     </div>
   </div>
   <div data-page="Slider" hidden>
     <span role="slider" tabindex="0" aria-label="Minimum price" aria-orientation="horizontal"
-      aria-valuemin="0" aria-valuemax="100" aria-valuenow="25">&nbsp;&nbsp;</span>
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">&nbsp;&nbsp;</span>
     <span role="slider" tabindex="0" aria-label="Maximum price" aria-orientation="horizontal"
-      aria-valuemin="0" aria-valuemax="100" aria-valuenow="75">&nbsp;&nbsp;</span>
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">&nbsp;&nbsp;</span>
   </div>
   <div data-page="Switch" hidden>
     <button type="button" role="switch" id="s1" aria-checked="false"></button><label for="s1">Off</label>
@@ -158,8 +156,8 @@
     <div id="tip" role="tooltip" hidden>Add to library</div>
   </div>
 </main>
-<section aria-label="Notifications alt+T" aria-live="polite" aria-relevant="additions text" aria-atomic="false"
-  tabindex="-1"><ol id="toasts" tabindex="-1"></ol></section>
+<div id="toasts"></div>
+<script src="tab-cycle.js"></script>
 <script src="behave.js"></script>
 <script src="menu-feedback.js"></script>
 <script src="tooltip.js"></script>

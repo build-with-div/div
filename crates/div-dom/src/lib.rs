@@ -18,6 +18,7 @@ mod image_registry;
 mod layout_changes;
 mod list_ordinals;
 mod namespace;
+mod scroll_bar;
 mod selected_text;
 mod shared_styles;
 mod style_images;
@@ -35,6 +36,7 @@ pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
 };
+pub use scroll_bar::{ScrollBarHighlight, ScrollBarPart};
 pub use selected_text::{PageCaret, PageCaretOwner, SelectedText, SelectionColors};
 pub use shared_styles::{one_allocation, same_style, SharedStyles};
 pub use style_images::visit_style_images;

@@ -48,7 +48,7 @@ env:
 
 jobs:
   linux:
-    if: true || 'both' == 'both' || 'both' == 'linux'
+    if: true || true || true
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -77,7 +77,7 @@ jobs:
         if: true
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
+          python3 -m tools.assistive.ubuntu \
             build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
@@ -126,29 +126,33 @@ jobs:
         id: ready
         run: python3 -m tools.assistive.prepare identify
 
-      - name: Install the X session and Ubuntu packages
+      - name: Install the X session
         id: desktop
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
+          python3 -m tools.assistive.ubuntu \
             dbus-x11 xvfb xauth xdotool x11-utils x11-apps xclip openbox \
-            apparmor dconf-gsettings-backend gsettings-desktop-schemas \
-            libxkbcommon-x11-0 libgl1-mesa-dri libasound2t64 libnss3 fonts-noto-cjk \
-            orca at-spi2-core python3-speechd speech-dispatcher \
-            ibus ibus-gtk3 ibus-mozc ibus-libpinyin
-          dpkg-query -W orca at-spi2-core ibus ibus-mozc ibus-libpinyin | tee out/results/packages.txt
+            dconf-gsettings-backend gsettings-desktop-schemas \
+            libxkbcommon-x11-0 libgl1-mesa-dri fonts-noto-cjk
 
       - name: Read the demos and Chrome with Orca
         if: true
         timeout-minutes: 90
         run: |
+          python3 -m tools.assistive.ubuntu apparmor libasound2t64 libnss3 \
+            orca at-spi2-core gir1.2-atspi-2.0 python3-gi python3-speechd speech-dispatcher
+          dpkg-query -W orca at-spi2-core speech-dispatcher | tee -a out/results/packages.txt
           python3 -m tools.assistive.prepare chrome
           bash tools/assistive/linux.sh orca
 
       - name: Try Japanese and Chinese with IBus
-        if: "!cancelled() && steps.desktop.outcome == 'success' && ('both' == 'both' || 'both' == 'linux')"
+        if: "!cancelled() && steps.desktop.outcome == 'success' && (true || true)"
         timeout-minutes: 15
-        run: bash tools/assistive/linux.sh ime
+        run: |
+          python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin \
+            x11-xkb-utils python3-gi gir1.2-gtk-3.0
+          dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
+          bash tools/assistive/linux.sh ime
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -159,8 +163,10 @@ jobs:
           retention-days: 14
 
   windows:
-    if: false
+    if: true || true || true || true
     runs-on: windows-2025
+    outputs:
+      ready: ${{ steps.ready.outcome }}
     timeout-minutes: 180
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}\out\demos
@@ -248,7 +254,7 @@ jobs:
 
       - name: Get Chrome for Testing
         id: browser
-        if: true || false
+        if: true
         run: python -m tools.assistive.prepare chrome
 
       - name: Read the demos and Chrome with portable NVDA
@@ -259,21 +265,60 @@ jobs:
           python -m tools.assistive.read_aloud --reader nvda --reader-program out/nvda/nvda.exe \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistive-results-windows
+          path: out/results/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-client:
+    needs: windows
+    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (true || true || true)"
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        if: true
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+      # The x64 job already checked the origin of this run before identifying it.
+      - uses: actions/download-artifact@v8
+        if: false
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+          run-id: ''
+          github-token: ${{ github.token }}
+      - name: Identify the x64 programs
+        id: ready
+        run: python -m tools.assistive.prepare identify
+
       - name: Read the demos and Chrome with Narrator
-        if: "!cancelled() && steps.browser.outcome == 'success' && false"
-        timeout-minutes: 115
+        if: true
+        shell: bash
         run: |
+          python -m tools.assistive.prepare chrome
           python -m tools.assistive.read_aloud --reader narrator --reader-program "$WINDIR/System32/Narrator.exe" \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
 
       - name: Try Windows input (ja-JP)
-        if: "!cancelled() && steps.ready.outcome == 'success' && ('both' == 'both' || 'both' == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && (true || true)"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 ja-JP
 
       - name: Try Windows input (zh-CN)
-        if: "!cancelled() && steps.ready.outcome == 'success' && ('both' == 'both' || 'both' == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && (true || true)"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 zh-CN
@@ -281,7 +326,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: assistive-results-windows
+          name: assistive-results-windows-client
           path: out/results/
           if-no-files-found: error
           retention-days: 14

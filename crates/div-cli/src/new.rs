@@ -5,12 +5,17 @@ use std::path::{Path, PathBuf};
 
 use crate::args::NewOptions;
 use crate::cargo;
+use crate::path_length;
 use crate::skia;
+use crate::skia_route::{self, Plan, Route};
 use crate::template::{self, FrameworkSource};
 use crate::Result;
 
 pub fn run(options: &NewOptions) -> Result<()> {
     let template = template::find(&options.template)?;
+    validate_name(&options.name)?;
+    refuse_taken_name(&options.name, template, cfg!(windows))?;
+    check_path(options)?;
     let Created {
         directory,
         claimed_by,
@@ -43,15 +48,61 @@ pub fn run(options: &NewOptions) -> Result<()> {
             _ => error,
         }
     })?;
+    let app = cargo::app(Some(&directory.join("Cargo.toml")))?;
+    let route = skia_route::prepare(&Plan::new(&app, true), || {
+        skia_route::used_by(&app.manifest_path, false)
+    })
+    .map_err(|error| {
+        format!(
+            "the app is in {}, but it cannot be built yet: {error}",
+            directory.display()
+        )
+    })?;
     println!(
-        "\nNext:\n  cd {}\n  div dev\n\nThe first build compiles Skia from source and takes a while; \
-         `div doctor` checks the tools it needs.",
+        "\nNext:\n  cd {}\n  div dev\n",
         shell_word(&directory.to_string_lossy(), cfg!(windows))
     );
+    match route {
+        Route::Source(reason) => println!(
+            "Skia is compiled from source: {reason}\nThat makes the first build long; \
+             `div doctor` checks the tools it needs."
+        ),
+        Route::Finished | Route::NotOurs => {
+            println!("The first build compiles Div and takes a while; Skia is already compiled.")
+        }
+    }
     if !template.next_steps.is_empty() {
         println!("\n{}", template.next_steps);
     }
     Ok(())
+}
+
+/// Before anything is written: whether Skia can be compiled in the new folder,
+/// if it will be.
+fn check_path(options: &NewOptions) -> Result<()> {
+    if !cfg!(windows) {
+        return Ok(());
+    }
+    let folder = folder_of(options);
+    let folder = std::path::absolute(&folder)
+        .map_err(|error| format!("cannot tell where {} is: {error}", folder.display()))?;
+    let (Err(reason), Some(home)) = (skia_route::expected(&folder, false), cargo::home()) else {
+        return Ok(());
+    };
+    // Else the finished app is asked, before its first build.
+    let Some(target) = cargo::target_folder_of(&folder) else {
+        return Ok(());
+    };
+    path_length::check(&target, "release", &home)
+        .map(drop)
+        .map_err(|error| format!("no finished Skia is used: {reason}. {error}"))
+}
+
+fn folder_of(options: &NewOptions) -> PathBuf {
+    options
+        .path
+        .clone()
+        .unwrap_or_else(|| PathBuf::from(&options.name))
 }
 
 /// `path` as one word of a command line: for PowerShell and cmd on Windows,
@@ -81,10 +132,7 @@ fn create(options: &NewOptions) -> Result<Created> {
     validate_name(&options.name)?;
     let template = template::find(&options.template)?;
     refuse_taken_name(&options.name, template, cfg!(windows))?;
-    let directory = options
-        .path
-        .clone()
-        .unwrap_or_else(|| PathBuf::from(&options.name));
+    let directory = folder_of(options);
     ensure_empty(&directory)?;
     let outer = std::path::absolute(&directory)
         .ok()

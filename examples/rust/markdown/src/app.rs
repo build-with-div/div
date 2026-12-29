@@ -8,6 +8,7 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode};
 use div::{ScrollIntoViewOptions, TextDirection, TextUnit};
+use div_components::register_fonts;
 
 use crate::edit::{self, Edit};
 use crate::files;
@@ -317,7 +318,8 @@ fn count_words(views: &[View]) -> usize {
         .sum()
 }
 
-/// The page alone, as a browser shows the exported one.
+/// The page alone, as a browser shows the exported one: with the system's
+/// fonts, because that file brings none.
 #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 pub fn page_view(source: &str) -> ViewNode {
     let document = current_document();
@@ -507,9 +509,10 @@ fn question(state: State) -> ViewNode {
     let dialog = create_node_ref();
     let view = view! {
         <dialog class="question" role="alertdialog" id="question" ref={dialog}
+            aria-labelledby="question-title" aria-describedby="question-text"
             on:close={move |_| pending.set(None)}>
-            <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
-            <p class="question-text">"They are lost if you don't."</p>
+            <h2 class="question-title" id="question-title">{format!("Save the changes to {}?", state.name())}</h2>
+            <p class="question-text" id="question-text">"They are lost if you don't."</p>
             <div class="answers">
                 <button class="answer" id="answer-cancel"
                     on:click={move |_| pending.set(None)}>"Cancel"</button>
@@ -566,6 +569,7 @@ fn document_keys(state: State) -> Result<(), Error> {
 
 pub fn application_view(state: State) -> ViewNode {
     let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
     for sheet in [&app_sheet::SHEET, &markdown_sheet::SHEET] {
         document
             .adopt_stylesheet(sheet)

@@ -9,6 +9,9 @@
 use super::*;
 use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
+#[path = "word_navigation.rs"]
+mod word_navigation;
+
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
     pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
@@ -115,7 +118,7 @@ impl Document {
     }
 
     /// Run editing keys against the page selection in a focused host.
-    pub(super) fn editing_host_key(
+    pub(crate) fn editing_host_key(
         &self,
         key_code: i32,
         key: &str,
@@ -764,7 +767,7 @@ impl Document {
 
     /// The default action of a caret or deletion key in a text control.
     /// Whether the control used the key.
-    pub(super) fn text_key(
+    pub(crate) fn text_key(
         &self,
         target: NodeHandle,
         key_code: i32,

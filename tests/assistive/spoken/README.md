@@ -1,8 +1,9 @@
 # Reviewing spoken text
 
-No session has been reviewed yet. The [manual workflow](../../../docs/CI.md#screen-readers-and-input-methods)
-records pairs of transcripts. Keep reviewed files here as
-`<reader>/<scenario>.txt`. Never promote a run automatically.
+The [manual workflow](../../../docs/CI.md#screen-readers-and-input-methods)
+records pairs of transcripts. Keep newly approved files in
+`tools/assistive/expected/<reader>/<scenario>.txt`. Files here remain checked
+as well. Never promote a run automatically.
 
 1. Check the version, both commits and `problems.txt`. Follow the keys in
    `tools/assistive/steps`. A failed search can put every later key on a

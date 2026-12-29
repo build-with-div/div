@@ -235,7 +235,7 @@ const COMPONENTS: &[Entry] = &[
     },
     Entry {
         name: "Select",
-        build: select::section,
+        build: || select::examples("Theme"),
         slots: &["select-trigger"],
     },
     Entry {
@@ -315,12 +315,13 @@ enum Themes {
 
 /// The fonts, and the body's font: menus, toasts and tooltips are appended
 /// to the body, so the page's font is the body's, as on a shadcn page
-/// (`font-sans` on the body).
+/// (`font-sans` on the body). Inter has the signs that Geist lacks, such as
+/// the Command key's in the menus.
 fn prepare_document() {
     register_fonts(&current_document()).expect("register the bundled fonts");
     let body = current_document().body();
     for (name, value) in [
-        ("font-family", "Geist"),
+        ("font-family", "Geist, Inter"),
         ("line-height", "1.5"),
         ("margin-top", "0px"),
         ("margin-right", "0px"),
@@ -357,12 +358,14 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
         <div
             style:display="flex"
             style:height="100vh"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:line-height="1.5"
         >
             {sidebar(chosen, shown)}
-            {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
-            {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            <main style:display="flex" style:flex-grow="1" style:flex-basis="0px" style:min-width="0px">
+                {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
+                {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            </main>
         </div>
     }
 }
@@ -471,7 +474,7 @@ fn nav_button(
             style:border-bottom-style="none"
             style:border-left-style="none"
             style:border-radius="6px"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:font-size="14px"
             style:line-height="20px"
             style:color={sidebar_theme(shown).foreground.color()}
@@ -1678,6 +1681,8 @@ mod accessibility_tests;
 #[cfg(test)]
 mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
+    include!("palette_tests.rs");
+    include!("orca_tests.rs");
 
     use super::*;
 

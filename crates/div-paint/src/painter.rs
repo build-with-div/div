@@ -75,6 +75,9 @@ mod scroll_overflow;
 #[path = "scrollbar_frame.rs"]
 mod scrollbar_frame;
 use scrollbar_frame::native_scrollbar_frame;
+#[path = "scroll_bar_parts.rs"]
+mod scroll_bar_parts;
+pub use scroll_bar_parts::{scroll_bars, ScrollBar};
 #[path = "canvas_background_layer.rs"]
 mod canvas_background_layer;
 #[path = "select_arrow.rs"]
@@ -14844,9 +14847,8 @@ fn paint_native_scrollbars(
         } else {
             (client_height, outer.height())
         };
-        // The bar is whole device pixels long, also when the box is not.
-        let button = (18.0 * proportion).round().min((length / 2.0).floor());
-        let track_length = (length - 2.0 * button).max(0.0);
+        let button = scroll_bar_parts::button_length(length, proportion);
+        let used = scroll_bar_parts::UsedPart::of(doc, style, fragment.node_id, horizontal);
         let total = if horizontal {
             scrollport.content_rect.width().to_f32()
         } else {
@@ -14865,7 +14867,7 @@ fn paint_native_scrollbars(
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
                 proportion,
                 &track,
-                arrows([false; 2]),
+                used.arrows(arrows([false; 2])),
                 forced.as_ref(),
             );
             continue;
@@ -14883,19 +14885,8 @@ fn paint_native_scrollbars(
                 node.scroll_top
             }
         };
-        let thumb_length = ((length / total.max(1.0) * track_length).round())
-            .max((17.0 * proportion).floor())
-            .min(track_length);
-        let raw_position = if maximum > 0.0 {
-            scroll.max(0.0) * (track_length - thumb_length) / maximum
-        } else {
-            0.0
-        };
-        let position = if raw_position > 0.0 && raw_position < 1.0 {
-            1.0
-        } else {
-            raw_position.trunc()
-        };
+        let (position, thumb_length) =
+            scroll_bar_parts::thumb_place(length, button, (total, maximum), scroll, proportion);
         let raw_thickness = (9.0 * proportion).round();
         let thumb_thickness = raw_thickness - (thickness - raw_thickness) % 2.0;
         paint_fluent_scrollbar_track(
@@ -14905,7 +14896,7 @@ fn paint_native_scrollbars(
             button,
             style.device_scale_factor as f32,
             &track,
-            arrows([scroll > 0.0, scroll < maximum]),
+            used.arrows(arrows([scroll > 0.0, scroll < maximum])),
             forced.as_ref(),
         );
         // The thumb is placed in its scrollbar frame, which for an element
@@ -14934,7 +14925,7 @@ fn paint_native_scrollbars(
                 ClipOp::Intersect,
                 true,
             );
-            let mut fill = thumb.clone();
+            let mut fill = used.thumb(&thumb).clone();
             let scale = style.device_scale_factor as f32;
             // cc encloses the thumb in physical content coordinates before
             // replay. Keep the rounded mask in target coordinates. This quad

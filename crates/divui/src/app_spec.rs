@@ -264,6 +264,8 @@ pub(crate) fn run_windows(
             &defaults.title,
             defaults.icon.as_ref(),
         );
+        #[cfg(feature = "live-css")]
+        crate::live_css::start();
         div_platform::run_windows(desktop::Controller {
             defaults,
             exit_on_last_window_closed,

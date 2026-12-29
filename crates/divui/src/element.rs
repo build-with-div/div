@@ -1314,18 +1314,19 @@ impl Element {
             .map_err(Into::into)
     }
 
-    /// Request focus for this element, like DOM `focus()`. While its window
-    /// does not have the system's focus ([`Document::has_focus`]) no event
-    /// fires; `focus` follows when the window gets it.
+    /// Request focus for this element and scroll it into view, like DOM
+    /// `focus()`. To preserve ancestor scroll positions, use
+    /// [`Self::focus_with`] with [`FocusOptions::prevent_scroll`] set to `true`.
+    /// While its window does not have the system's focus
+    /// ([`Document::has_focus`]) no event fires. The `focus` event follows
+    /// when the window gets it.
     pub fn focus(&self) -> Result<(), Error> {
-        self.document.focus_element(self.handle)
+        self.focus_with(FocusOptions::default())
     }
 
     /// Focus this element with options, like DOM `focus(options)`: it scrolls
     /// the element into view unless `prevent_scroll` is set, by the nearest
     /// edge when a part of it shows and to the centre when none does.
-    ///
-    /// [`focus`](Self::focus) does not scroll, unlike the DOM's `focus()`.
     pub fn focus_with(&self, options: FocusOptions) -> Result<(), Error> {
         self.document.with_engine_mut(|engine| {
             engine.request_focus_visible(options.focus_visible);

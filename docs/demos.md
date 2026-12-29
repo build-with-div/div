@@ -1,8 +1,8 @@
 # Demos
 
 The programs in `examples/rust` show what an app made with Div looks like and
-does. Everything on screen is drawn by Div: there is no web view and no
-JavaScript.
+does. Everything on screen is drawn by Div, on the processor: there is no web
+view and no JavaScript.
 
 ## How to start one
 
@@ -32,9 +32,17 @@ On Windows such a build opens no console window beside the demo's own.
 Without a feature most demos open no window. They write a picture of
 themselves to the current folder instead, or say which feature they need.
 
+The eleven programs bring their fonts: Geist, Geist Mono and Inter. Text in a
+script that these fonts lack is drawn with your system's.
+
+Four of the demos are pictured below, in use. The pictures show no font but the
+bundled ones. The mouse pointer in them was added afterwards.
+
 ## The ones to start with
 
 ### Components gallery (`components-gallery`)
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../site/src/assets/showcase/demo-components-gallery.png"><img src="../site/src/assets/showcase/demo-components-gallery.webp" width="480" alt="The components gallery in its dark theme: a command palette opens and finds 'Billing' while 'bil' is typed, then a dialog with two text fields opens and closes"></picture>
 
 The shadcn/ui components, light and dark side by side: buttons, forms, menus,
 dialogs, a command palette, tables, toasts and more. Choose a component on the
@@ -47,6 +55,8 @@ left; the switch above the list shows one theme or both.
 
 ### Chart dashboard (`chart-dashboard`)
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../site/src/assets/showcase/demo-chart-dashboard.png"><img src="../site/src/assets/showcase/demo-chart-dashboard.webp" width="720" alt="The chart dashboard in its dark theme, with area, bar, line and ring charts. The mouse moves over a chart and a small box shows the values of each day, the year changes from 2025 to 2026, and the bars of the sales chart go from stacked to grouped"></picture>
+
 A page of figures with area, bar, line and ring charts. Point at a chart to
 read its values, choose another year or period, stack or group the bars, and
 switch the theme. The page changes from two columns to one with the window's
@@ -55,6 +65,8 @@ width.
 - Known limits: the figures are made up.
 
 ### Markdown (`markdown`)
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../site/src/assets/showcase/demo-markdown.png"><img src="../site/src/assets/showcase/demo-markdown.webp" width="720" alt="The Markdown editor: text typed on the left shows at once on the finished page on the right, a task is ticked, the page scrolls to a table and to coloured code, and the window changes to the dark theme"></picture>
 
 An editor with the finished page beside it. It has a toolbar, tasks that you
 can tick in the page, highlighted code, light and dark, and HTML export. Give
@@ -85,6 +97,8 @@ message that fades out before it goes.
 
 ### Sign up (`signup`)
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../site/src/assets/showcase/demo-signup.png"><img src="../site/src/assets/showcase/demo-signup.webp" width="480" alt="The sign-up form: 'Create account' on the empty form marks the fields in red with a message at each, the messages go away as the fields are filled in, and at the end an answer says that the account was created"></picture>
+
 One form with everything a form needs: checks with messages at the fields,
 a list, radio buttons, a switch and full use from the keyboard. The address
 `taken@example.com` shows an answer from the "server".
@@ -95,12 +109,12 @@ a list, radio buttons, a switch and full use from the keyboard. The address
 
 Notes with a search field, each one a text file on the disk. It saves by
 itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
-Ctrl+F goes to the search field. Add a folder to keep the notes there:
-`-- my-notes`.
+Ctrl+F goes to the search field. Right-click in a field for the editing menu.
+Pass `-- my-notes` to keep the notes in the `my-notes` folder.
 
-- Known limits: always light. Made for some hundred notes: with 1,000 it takes
-  seconds to open. Changes that another program makes to the files show up
-  after a restart.
+- Known limits: always light. Opening a folder reads every file and builds
+  a row for each note.
+  Changes that another program makes to the files show up after a restart.
 
 ### Settings (`settings`)
 
@@ -116,11 +130,12 @@ the settings in a text file; add a path to choose which.
 the newest line in sight. It makes a log up, or reads the file whose path you
 add: `-- my.log`.
 
-- Known limits: always light. Long lines do not wrap, and text can be selected
-  only in the rows in sight. It shows at most about 1.6 million lines.
+- Known limits: always light. The filter searches a lowercase copy of every
+  line, so a large log needs extra memory. Long lines do not wrap, and text
+  can be selected only in the rows in sight. It shows at most about 1.6 million
+  lines.
 
-These three are under 300 lines of Rust each, without their tests, and the
-website's guides go through them.
+The website's guides walk through all three examples.
 
 ## More demos
 

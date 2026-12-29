@@ -190,6 +190,7 @@ impl AppBuilder {
             ))]
             file_drag: FileDrag::default(),
         };
+        app.document.use_platform_word_navigation()?;
         // The document starts with the operating system's color scheme and
         // motion preference, before any view mounts, as a page starts with
         // them in Chromium; so a list `match_media` creates while mounting
@@ -397,6 +398,7 @@ impl App {
     /// report a change in the first frame.
     pub fn from_document(document: Document, options: WindowOptions) -> Result<Self, Error> {
         ViewportMetrics::from_logical_size(options.size.width, options.size.height, 1.0)?;
+        document.use_platform_word_navigation()?;
         // The document's options are the app's choice: windows it opens
         // later get the same raster configuration.
         let engine_options = Some(EngineOptions {
@@ -1110,9 +1112,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn accessibility_changed(&self) -> bool {
-        self.document
-            .with_engine(div_engine::Engine::has_accessibility_changes)
-            .unwrap_or(false)
+        self.document.field_menu_accessibility_changed()
+            || self
+                .document
+                .with_engine(div_engine::Engine::has_accessibility_changes)
+                .unwrap_or(false)
     }
 
     fn accessibility_update(&mut self) -> Result<div_platform::TreeUpdate, String> {
@@ -1123,6 +1127,13 @@ impl div_platform::PlatformApplication for App {
 
     fn accessibility_action(&mut self, request: div_platform::ActionRequest) -> Result<(), String> {
         use div_engine::EngineError;
+        if self
+            .document
+            .field_menu_action(&request)
+            .map_err(|error| error.to_string())?
+        {
+            return Ok(());
+        }
         let target_action = self
             .document
             .with_engine(|engine| engine.accessibility_action_from_request(&request))
@@ -1341,10 +1352,12 @@ impl HeadlessApp {
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
         let keep_opened = crate::shell::Keep::new();
+        let document = Document::with_options(viewport, options)?;
+        document.use_platform_word_navigation()?;
         Ok(Self {
             _keep_opened: keep_opened,
             app: App {
-                document: Document::with_options(viewport, options)?,
+                document,
                 options: WindowOptions {
                     size: LogicalSize::new(viewport.logical_width(), viewport.logical_height()),
                     ..WindowOptions::default()

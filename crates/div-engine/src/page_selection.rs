@@ -14,6 +14,7 @@ use div_style::{Overflow, UserSelect};
 mod editing_caret;
 #[path = "editing_host.rs"]
 mod editing_host;
+mod field_menu;
 pub(crate) use editing_host::editable_attribute;
 pub use editing_host::{HostEditKind, HostMove, HostMovePlan};
 

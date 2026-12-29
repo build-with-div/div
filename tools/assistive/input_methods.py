@@ -41,13 +41,8 @@ def select_engine(language, keys, handle) -> str:
             keys.press("Win+Space")
             time.sleep(1)
         raise RuntimeError(f"Windows did not select {language}, current layout {layout:04x}")
-    engine = ENGINES[language]
-    subprocess.run(["ibus", "engine", engine], check=True, timeout=10)
-    time.sleep(0.6)
-    current = subprocess.check_output(["ibus", "engine"], text=True, timeout=10).strip()
-    if current != engine:
-        raise RuntimeError(f"IBus selected {current!r} instead of {engine}")
-    return current
+    from tools.assistive import ibus_probe
+    return ibus_probe.select(ENGINES[language], keys, handle)
 
 
 def assess(control: str, phases: dict[str, list[dict]]) -> list[str]:
@@ -158,6 +153,8 @@ def main() -> int:
         from tools.assistive import keys_windows as keys
     else:
         from tools.assistive import keys_x11 as keys
+        from tools.assistive import ibus_probe
+        ibus_probe.compare({lang: ENGINES[lang] for lang in args.languages}, keys)
 
     failed = False
     for language in args.languages:
@@ -172,6 +169,8 @@ def main() -> int:
             message = "\n".join(problems) or "Event checks passed. Inspect the underline and candidate placement."
             print(language, control, message, flush=True)
             (folder / "result.txt").write_text(message + "\n", encoding="utf-8")
+    if not WINDOWS:
+        ibus_probe.startup()
     return int(failed)
 
 

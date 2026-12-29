@@ -482,7 +482,7 @@ impl Document {
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn focus_element_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
-        self.focus_element(target)
+        Element::from_handle(self.clone(), target).focus()
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -583,6 +583,18 @@ impl Document {
     #[doc(hidden)]
     pub fn focus_pointer_element_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
         self.focus_from(target, FocusOrigin::Pointer)
+    }
+
+    /// The focus after a press on a scroll bar of `target`: most of them leave
+    /// it where it is.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn press_scroll_bar_for_native_facade(
+        &self,
+        target: NodeHandle,
+        (x, y): (f32, f32),
+    ) -> Result<(), Error> {
+        self.press_focus(target, x, y)
     }
 
     /// Deliver one bounded native selection/scroll task turn on the owning thread.
@@ -1228,8 +1240,31 @@ impl Document {
         if self.inner.style_preset.get() == preset {
             return Ok(());
         }
+        self.apply_style_preset(preset)?;
+        #[cfg(feature = "live-css")]
+        crate::live_css::preset(self, preset.base);
+        Ok(())
+    }
+
+    /// Set the preset, also when the document has it already.
+    pub(crate) fn apply_style_preset(&self, preset: crate::StylePreset) -> Result<(), Error> {
         let mut sheets: Vec<&div_style::stylesheet::StyleSheet> = Vec::new();
         sheets.extend(preset.user_agent.sheet());
+        #[cfg(feature = "live-css")]
+        let newest: Vec<_> = preset
+            .base
+            .iter()
+            .map(|sheet| crate::live_css::newest(sheet))
+            .collect();
+        #[cfg(feature = "live-css")]
+        sheets.extend(
+            preset
+                .base
+                .iter()
+                .zip(&newest)
+                .map(|(sheet, newest)| newest.as_deref().unwrap_or(sheet)),
+        );
+        #[cfg(not(feature = "live-css"))]
         sheets.extend(preset.base.iter().map(|sheet| &***sheet));
         self.inner
             .engine
@@ -1247,6 +1282,10 @@ impl Document {
         &self,
         sheet: &div_style::stylesheet::StyleSheet,
     ) -> Result<div_engine::StyleSheetId, Error> {
+        #[cfg(feature = "live-css")]
+        let newest = crate::live_css::newest(sheet);
+        #[cfg(feature = "live-css")]
+        let (compiled, sheet) = (sheet, newest.as_deref().unwrap_or(sheet));
         let mut engine = self
             .inner
             .engine
@@ -1258,7 +1297,32 @@ impl Document {
         for problem in problems {
             self.report_error(&problem);
         }
+        #[cfg(feature = "live-css")]
+        if let Ok(id) = &adopted {
+            crate::live_css::adopted(self, compiled, *id);
+        }
         Ok(adopted?)
+    }
+
+    /// Give an adopted style sheet other rules, in the same place.
+    #[cfg(feature = "live-css")]
+    pub(crate) fn replace_stylesheet(
+        &self,
+        id: div_engine::StyleSheetId,
+        sheet: &div_style::stylesheet::StyleSheet,
+    ) -> Result<(), Error> {
+        let mut engine = self
+            .inner
+            .engine
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?;
+        let replaced = engine.replace_style_sheet(id, sheet);
+        let problems = engine.take_font_face_problems();
+        drop(engine);
+        for problem in problems {
+            self.report_error(&problem);
+        }
+        Ok(replaced?)
     }
 
     /// Remove an adopted style sheet. Its rules no longer apply.
@@ -1456,7 +1520,7 @@ impl Document {
 
     /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
-        self.with_engine_mut(Engine::accessibility_update)
+        self.with_field_menu_accessibility(self.with_engine_mut(Engine::accessibility_update)?)
     }
 
     /// Have a screen reader say `text`, which the page does not show, after
@@ -1850,7 +1914,9 @@ impl Document {
     /// Return whether animations or drag autoscroll currently need frames.
     pub fn is_animating(&self) -> Result<bool, Error> {
         // A drag at the edge of a scroller scrolls it a step each frame.
-        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
+        let animates =
+            self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())?;
+        Ok(animates || self.popup_is_animating())
     }
 
     /// Read the state of an animation by ID. Returns an error if the ID is unknown.
@@ -2012,6 +2078,7 @@ impl Document {
         })?;
         self.advance_time(time_ms)?;
         self.repeat_spin(time_ms)?;
+        self.advance_popups(time_ms)?;
         self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;

@@ -17,6 +17,7 @@
   <div id="log" class="port" role="list" aria-label="Log" tabindex="0"></div>
   <p id="count"></p>
 </main>
+<script src="tab-cycle.js"></script>
 <script src="behave.js"></script>
 <script>
 "use strict";
@@ -28,6 +29,7 @@ function show() {
   const words = one("words").value.toLowerCase();
   const shown = lines.map((text, at) => [at + 1, text]).filter(([, text]) =>
     text.toLowerCase().includes(words) && levels.indexOf(text.split(" ")[0]) >= least);
+  one("count").textContent = `${shown.length} of ${lines.length} lines`;
   one("log").replaceChildren(...shown.map(([number, text], at) => {
     const row = document.createElement("div");
     row.setAttribute("role", "listitem");

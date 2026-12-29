@@ -135,50 +135,56 @@ impl Engine {
                         .computed_style()
                         .font_size
                 };
-                let mut source = slot.native_source.style().clone();
-                source.set_raster_context(
-                    self.raster_configuration,
-                    self.viewport.device_scale_factor(),
-                );
-                let mut cascaded = self.cascaded_declarations(index)?;
-                if let Some(rule) = self.position_try_rule(node) {
-                    // A fallback's rule goes over the author's declarations
-                    // and under the important ones (CSS Anchor Positioning 1,
-                    // section 5.2).
-                    let important: Vec<_> = cascaded
-                        .declarations
-                        .contributions()
-                        .iter()
-                        .filter(|one| one.fields().intersects(cascaded.important))
-                        .cloned()
-                        .collect();
-                    let declarations = cascaded.declarations.to_mut();
-                    for contribution in rule.contributions().iter().chain(&important) {
-                        declarations
-                            .try_set_validated(
-                                contribution.property(),
-                                contribution.value().clone(),
-                            )
-                            .map_err(|_| EngineError::AllocationFailure)?;
-                    }
-                }
+                let shared_base = self.shared_base(index, node, parent, root_font)?;
                 let inherited;
                 let mut parent = parent;
-                if !slot.native_source.is_snapshot() {
-                    if node == self.rem_root() {
-                        inherited = self.root_inherits(&cascaded.declarations, parent);
-                        parent = &inherited;
+                let (cascaded, mut base) = if let Some(entry) = &shared_base {
+                    (entry.cascade(), entry.style.clone())
+                } else {
+                    let mut source = slot.native_source.style().clone();
+                    source.set_raster_context(
+                        self.raster_configuration,
+                        self.viewport.device_scale_factor(),
+                    );
+                    let mut cascaded = self.cascaded_declarations(index)?;
+                    if let Some(rule) = self.position_try_rule(node) {
+                        // A fallback's rule goes over the author's declarations
+                        // and under the important ones (CSS Anchor Positioning 1,
+                        // section 5.2).
+                        let important: Vec<_> = cascaded
+                            .declarations
+                            .contributions()
+                            .iter()
+                            .filter(|one| one.fields().intersects(cascaded.important))
+                            .cloned()
+                            .collect();
+                        let declarations = cascaded.declarations.to_mut();
+                        for contribution in rule.contributions().iter().chain(&important) {
+                            declarations
+                                .try_set_validated(
+                                    contribution.property(),
+                                    contribution.value().clone(),
+                                )
+                                .map_err(|_| EngineError::AllocationFailure)?;
+                        }
                     }
-                    source.inherit_properties_from(parent);
-                }
-                let mut base = self.resolve_native_declarations(
-                    source,
-                    &cascaded.declarations,
-                    parent,
-                    root_font,
-                    viewport,
-                    node == self.rem_root(),
-                )?;
+                    if !slot.native_source.is_snapshot() {
+                        if node == self.rem_root() {
+                            inherited = self.root_inherits(&cascaded.declarations, parent);
+                            parent = &inherited;
+                        }
+                        source.inherit_properties_from(parent);
+                    }
+                    let base = self.resolve_native_declarations(
+                        source,
+                        &cascaded.declarations,
+                        parent,
+                        root_font,
+                        viewport,
+                        node == self.rem_root(),
+                    )?;
+                    (cascaded, base)
+                };
                 self.centre_header_cell(node, &cascaded.declarations, parent, &mut base);
                 let kept_base = slot.animation_base_style.is_some().then(|| base.clone());
                 let mut style = self.compose_css_effects(
@@ -209,8 +215,13 @@ impl Engine {
                 } else {
                     root_font
                 };
-                let style =
-                    self.resolve_authored_pseudo_styles(index, style, pseudo_root_font, viewport)?;
+                let style = self.shared_pseudos(
+                    index,
+                    style,
+                    pseudo_root_font,
+                    viewport,
+                    shared_base.as_ref(),
+                )?;
                 updates
                     .try_reserve(1)
                     .map_err(|_| EngineError::AllocationFailure)?;

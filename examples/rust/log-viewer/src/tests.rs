@@ -18,7 +18,7 @@ fn open() -> (TestApp, Log) {
 }
 
 /// The viewer with 100,000 lines, and the log they come from.
-fn open_made_up() -> (TestApp, Log, Source) {
+pub(crate) fn open_made_up() -> (TestApp, Log, Source) {
     let (mut app, log) = open();
     let mut source = Source::MadeUp(0);
     log.append(source.read().unwrap());
@@ -27,7 +27,7 @@ fn open_made_up() -> (TestApp, Log, Source) {
 }
 
 /// One frame for the scroll and one for what it changes.
-fn frame(app: &mut TestApp) {
+pub(crate) fn frame(app: &mut TestApp) {
     app.advance_frames(2, 16.0);
 }
 
@@ -252,7 +252,7 @@ fn a_file_is_read_as_it_grows() {
     let mut source = Source::File(file.0.clone(), 0, Vec::new());
     let mut read = || {
         let lines = source.read().unwrap();
-        let line = |Line(text, level)| format!("{} {text}", LEVELS[level]);
+        let line = |Line(text, level, _)| format!("{} {text}", LEVELS[level]);
         lines.into_iter().map(line).collect::<Vec<_>>()
     };
     file.add(b"12:00 [Warning] low disk\r\nstarted\n12:01 err");

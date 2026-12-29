@@ -2,11 +2,12 @@
 
 Div opens windows on macOS with the feature `macos`. `desktop` turns on the
 runtimes of every system, and each counts only on its own, so an app that
-names `desktop` needs no change:
+names `desktop` needs no change. Nothing of Div is on crates.io; `div new` writes
+the dependency, with the version of your `div` command:
 
 ```toml
 [dependencies]
-divui = { version = "0.2", features = ["desktop", "menu", "dialog"] }
+divui = { git = "https://github.com/build-with-div/div", tag = "v0.1.0-alpha.1", features = ["desktop", "menu", "dialog"] }
 ```
 
 **This runtime is new and has not run on a Mac yet.** The

@@ -25,6 +25,7 @@ Shift+Tab
 Down
 Down
 Down
+only nvda: in chrome: quiet Insert+F2
 Escape
 Enter
 Down

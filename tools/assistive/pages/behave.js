@@ -193,12 +193,14 @@ for (const field of all("input[role=combobox]")) {
 // Messages that appear in a corner and are read when they do.
 for (const button of all("[data-toast]")) {
   button.addEventListener("click", () => {
-    const item = document.createElement("li");
-    item.tabIndex = 0;
+    const item = document.createElement("div");
+    item.setAttribute("role", "status");
+    item.setAttribute("aria-live", "polite");
+    item.setAttribute("aria-atomic", "true");
+    one("toasts").append(item);
     for (const text of button.dataset.toast.split("|")) {
       item.append(Object.assign(document.createElement("div"), { textContent: text }));
     }
-    one("toasts").append(item);
     setTimeout(() => item.remove(), 4000);
   });
 }

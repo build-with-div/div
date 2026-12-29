@@ -50,6 +50,8 @@ mod registry;
 mod scroll_animation;
 #[cfg(test)]
 mod scroll_animation_tests;
+#[cfg(test)]
+mod scroll_bar_tests;
 mod scroll_button;
 #[cfg(test)]
 mod scroll_button_tests;
@@ -2627,12 +2629,13 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
             _ => return Err(invalid("pointer dispatch requires a pointer event type")),
         };
         let state = document(document_handle as usize)?;
-        let update = borrow_engine_mut(&state)?.pointer_event(
-            event.pointer_id as u64,
-            kind,
-            event.x,
-            event.y,
-        )?;
+        let update = {
+            let mut engine = borrow_engine_mut(&state)?;
+            engine.set_scroll_bar_jump(
+                div::Modifiers(event.modifiers).contains(div::Modifiers::SHIFT),
+            );
+            engine.pointer_event(event.pointer_id as u64, kind, event.x, event.y)?
+        };
         let pointer = event.pointer_id as u64;
         let dispatched = dispatch_pointer_update(&state, &update, event);
         // Capture ends after the up or cancel is dispatched (RFC 0007
@@ -2652,10 +2655,14 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
         }
         // A callback can destroy the elements that the defaults are for.
         if kind == PointerEventKind::Down && node_is_live(&state, target)? {
-            state
-                .native
-                .focus_pointer_element_for_native_facade(target)
-                .map_err(native_app::native_error)?;
+            if update.scroll_bar == div_engine::ScrollBarInput::Pressed {
+                state
+                    .native
+                    .press_scroll_bar_for_native_facade(target, (event.x, event.y))
+            } else {
+                state.native.focus_pointer_element_for_native_facade(target)
+            }
+            .map_err(native_app::native_error)?;
         }
         apply_range_drag(&state, event, &update)?;
         if let Some(activation) = update.activation {

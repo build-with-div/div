@@ -5,6 +5,8 @@ use div::{Modifiers, Point};
 use serde_json::Value;
 use std::time::Instant;
 
+mod focus_scroll;
+
 const UNDO: &str = include_str!("../../../../tests/fidelity/fixtures/editor-v1/undo-linux.json");
 
 fn start(text: &str) -> (TestApp, Session) {

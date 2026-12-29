@@ -41,6 +41,7 @@ use div::prelude::{
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
+use super::focus::KEEP_SCROLL;
 use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
@@ -463,7 +464,7 @@ impl SelectState {
             if blocked.get_untracked() {
                 state.focus_content();
             } else if !option.has_focus().unwrap_or(false) {
-                let _ = option.focus();
+                let _ = option.focus_with(KEEP_SCROLL);
             }
         });
         let state = self.clone();
@@ -515,7 +516,7 @@ impl SelectState {
             return;
         }
         if let Some(content) = self.select.content.borrow().clone() {
-            let _ = content.focus();
+            let _ = content.focus_with(KEEP_SCROLL);
         }
     }
 
@@ -681,7 +682,7 @@ impl SelectState {
             match chosen {
                 Some((element, _)) => focus_option(element),
                 None => {
-                    let _ = content.focus();
+                    let _ = content.focus_with(KEEP_SCROLL);
                 }
             }
         } else if !open && popup.is_shown() {

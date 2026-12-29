@@ -12,6 +12,7 @@ seek Tab "New" 6
 Tab x21
 
 ## The page beside the text
+only nvda: in chrome: quiet Insert+F2
 Escape
 Tab x3
 
@@ -38,6 +39,7 @@ review caret line
 review word
 
 ## Reading the page
+only nvda: in chrome: quiet Insert+F2
 Escape
 Tab x2
 Space

@@ -46,6 +46,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   for the window's own `focus` hears it twice when a new window starts and
   nothing in it has had the focus yet, as in Chrome. Set a state there; don't
   count.
+- `Element::focus()` and `divui_element_focus` scroll the focused element
+  into view. In Rust, use `focus_with` with `prevent_scroll` to keep the
+  scroll position.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through
@@ -160,6 +163,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   and `location`; `copy`, `cut` and `paste` on every element, and formatted
   text pasted into a `contenteditable` one; data of your own on an event with
   `Event::with_detail`.
+- Text inputs, text areas and editable elements have a customizable editing menu on right-click, Menu or Shift+F10.
+- **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
+  which go on while they are held
+  ([record](docs/progress/2026-12-29-scroll-bars.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.
@@ -175,9 +182,15 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
-- **CLI:** the `shadcn` template; `div build` writes the third-party notices
+- **CLI:** `div dev` shows a changed CSS file in the running app, without a
+  build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
-  app goes; `div doctor` checks more of the machine.
+  app goes; `div doctor` checks more of the machine. New projects can install a
+  [finished Skia](docs/skia-archives.md) instead of compiling it: `div`
+  downloads the one that fits, checks its SHA-256, and compiles Skia where none
+  is published or fits, saying why. `div skia` does this for plain `cargo`. On
+  Windows `div new` and `div doctor` check that a project's folder is not too
+  deep to compile Skia in.
 - **Tests:** queries by role and label, display scales, prepared answers for
   file dialogs, window size and visibility, key presses and drags;
   `div::testing::retained_sizes` and `live_documents` find what an app keeps by
@@ -192,6 +205,14 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Rows with the same style inputs share cascade results, making long lists faster to build.
+- Screen readers get the native window title when the window has no
+  explicit accessible name. `SelectTrigger` accepts `aria_label` for
+  controls without a visible label.
+- Windows apps move Ctrl+Right to the next word or punctuation in text
+  controls. Command dialogs now expose their title and description to
+  screen readers. A form `Field` can use `invalid_message` to keep the
+  same validation hint while the user types.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
@@ -236,7 +257,7 @@ A number from before the first public version. The crates had it until
 0.1.0-alpha.1.
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on
-  the retained pure-Rust Div engine.
+  the retained Div engine, written in Rust.
 - Added a generated typed style schema and compile-time checked `view!` style
   literals; removed supported HTML, CSS-text, and generic string-style paths.
 - Added immutable scenes, deterministic lifecycle invalidation, hit testing,

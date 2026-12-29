@@ -15,7 +15,9 @@ mod calendar;
 mod color;
 mod control_keys;
 mod datalist;
+mod field_menu;
 mod file_chooser;
+mod frames;
 mod list_box;
 mod options;
 mod overlay;
@@ -33,6 +35,7 @@ use crate::{
     Element, Error, Event, KeyEventType, Modifiers, MouseButton, ViewportMetrics, WheelDeltaMode,
 };
 
+pub use field_menu::{FieldMenu, FieldMenuCommand};
 pub use file_chooser::FileChooserRequest;
 pub(crate) use overlay::Pixels;
 
@@ -231,6 +234,7 @@ pub(crate) struct NativePopups {
     /// The open popups, each opened from the one before it.
     open: RefCell<Vec<Rc<Popup>>>,
     next_id: Cell<u64>,
+    field_menu: field_menu::Menus,
     /// The pointer is over a popup, so the page has had its leave.
     inside: Cell<bool>,
     /// The main button went down in a popup.
@@ -485,6 +489,9 @@ impl Document {
             popups.closed_by_press.set(None);
         }
         self.refresh_popup()?;
+        if self.field_menu_dismissal(input)? {
+            return Ok(true);
+        }
         if input.kind == PointerInputKind::ReleaseMissed {
             // Whichever had the press; the other one has nothing to end.
             popups.pressed.set(false);
@@ -523,6 +530,8 @@ impl Document {
         }
         let main = input.button == MouseButton::Main || input.kind == PointerInputKind::Move;
         let place = popup.place.get();
+        // What a scroll bar holds is not for the rows under the pointer.
+        let mut on_scroll_bar = popup.holds_scroll_bar()?;
         popup.document.dispatch_pointer_input(PointerInput {
             x: input.x - place.x,
             y: input.y - place.y,
@@ -543,7 +552,8 @@ impl Document {
                 ..*input
             })?;
         }
-        if main {
+        on_scroll_bar |= popup.holds_scroll_bar()?;
+        if main && !on_scroll_bar {
             let part = popup.part_at(input.x, input.y)?;
             let at = (input.x - place.x, input.y - place.y);
             let after = popup

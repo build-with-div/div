@@ -1,6 +1,6 @@
 # Continuous integration and release gates
 
-The supported CI surface is the pure-Rust v0.2 workspace. The workflows have
+CI covers the Cargo workspace at the repository root. The workflows have
 read-only repository permissions unless a tag job explicitly needs an
 attestation identity.
 
@@ -215,6 +215,14 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-componen
   --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
 ```
 
+## Finished Skia for new projects
+
+`.github/workflows/skia-archives.yml` is started by hand only. It compiles Skia
+with the options of a new project, packs it with its licence texts as artifacts,
+and builds an app with each archive on a system without Ninja and clang. It
+publishes nothing. [The finished Skia](skia-archives.md) has the steps after it.
+`cli-template` does not use these archives: it checks the route from source.
+
 ## Install flow
 
 `.github/workflows/install-flow.yml` follows the getting-started guide on
@@ -225,6 +233,11 @@ works fails the run. It installs the CLI from GitHub at one commit, runs
 `div doctor`, creates an app, checks that the app is pinned to that commit,
 builds it, and draws the first frame of the finished program into a picture that
 must not be blank.
+
+Each system runs twice. `any` is what a user gets: the
+[finished Skia](skia-archives.md) once `skia-archives.lock` has one, and the app
+must then use it; until then Skia from source. `source` follows the guide's
+section about compiling Skia, so that route stays tested.
 
 Nothing is cached, so the times in the run's summary are what a newcomer waits.
 The report and the picture are artifacts. The workflow runs weekly, on `main`
@@ -390,14 +403,14 @@ then say that it is not for sharing, and the README lists what is wrong.
 ## Screen readers and input methods
 
 Start `.github/workflows/assistive.yml` by hand before a release. It runs
-only on GitHub-hosted Windows 2025 and Ubuntu 24.04 images. The drivers send
+only on GitHub-hosted Windows 2025, Windows 11 ARM and Ubuntu 24.04 images. The drivers send
 real keystrokes and change input settings. Keep them off personal desktops.
 
 | Input | Default | Effect |
 |---|---|---|
 | `nvda` | true | Windows, portable NVDA 2026.3.3 with the silent synthesizer |
 | `orca` | true | Ubuntu's Orca under Xvfb and Openbox with a private session bus and a speech service that records text |
-| `narrator` | false | Windows Narrator, last phrase only, without timings |
+| `narrator` | false | Windows 11 ARM Narrator, last phrase only, without timings |
 | `ime` | both | Try Japanese and Chinese on `linux`, `windows`, `both` or `none` |
 | `only` | empty | All eight reader scenarios, or names from `tools/assistive/steps` without the extension, e.g. `signup,todo` |
 | `programs` | empty | Build all seven programs, or supply the ID of a trusted earlier run of this workflow to reuse its builds for a driver change |
@@ -412,15 +425,42 @@ signed repositories and the job records their versions.
 The same reader tries each demo and its small HTML counterpart in Chrome
 for Testing 147.0.7727.50. Each text file pairs what the reader said after
 each step. Use `differences.txt` to find the steps to review and
-`*-keys.json` to see intervening keys during a search. A silent run, missed
-target, program failure, reader error or change from a reviewed transcript
-fails the job. Before the first review the run records speech. Success alone
+`*-keys.json` to see intervening keys during a search. The job summary counts
+equal and differing paired steps by demo and scenario, excluding headings and
+one-sided commands. A missed search or a reader log warning such as an audio
+initialization error stays in `problems.txt` for review. A reader or program
+that fails to run, silence throughout a scenario, or any change to a reviewed
+transcript in `tools/assistive/expected/<reader>/<scenario>.txt` fails the
+reader check. Div and Chrome can differ in a reviewed pair. Success alone
 does not establish that the announcements are useful. See the
 [review instructions](../tests/assistive/spoken/README.md).
 
-IBus uses Anthy and libpinyin in a separate X session. The Windows job tries
-each system language capability separately and records a setup failure if it
-cannot enable one. Check `ime/<language>/<control>/result.txt` against the
+On Ubuntu, each install prints `apt-cache policy` and names packages with no
+candidate. Orca and IBus install separately after the shared X packages.
+The job saves the installed reader and input method versions in `packages.txt`.
+IBus uses Mozc (`mozc-jp`, active on launch) and `libpinyin` in a separate
+X session. Check `ibus-engines.txt` for the engines the daemon registered.
+Compare `ibus-daemon.txt` and `ibus-trials.txt` with the GTK entry's
+`ime/<language>/gtk/entry.jsonl`. The driver checks the selected engine
+before opening any client, with GTK focus, after two seconds and after
+Ctrl+Space. It reports engine processes and reads back the selection before
+typing in each demo control. A failed selection leaves composition untested.
+
+For Orca, correlate the Unix timestamps in `atspi-events.jsonl` with the
+key times and opening process ID in `orca/*-keys.json`. The observer records
+window activation, focus, name changes and active descendants independently
+of speech. The Chrome comparison requests sticky focus mode for controls
+outside Markdown and removes only exact phrases of the pinned browser's
+testing infobar. A key that reaches the browser UI still needs review.
+
+Windows Server 2025 builds the x64 programs and runs NVDA. A separate
+`windows-11-arm` job uses those programs under emulation or downloads the
+same verified `programs` artifact. It has 40 minutes for the selected
+Narrator and IME checks. Its artifact is `assistive-results-windows-client`.
+For each language it logs capabilities before and after setup, installs
+Basic only if absent and supplies the Microsoft input profile if the user
+list has none. A setup failure is recorded separately from composition
+results. Check `ime/<language>/<control>/result.txt` against the
 event log. Compare the demo's pictures at preview, conversion, Escape and
 commit. Check the composing underline and compare the candidate window's
 position in `positions.json` with the caret in the demo. The automated checks

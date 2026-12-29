@@ -17,6 +17,35 @@ const SETTLE: Duration = Duration::from_millis(150);
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Snapshot(BTreeMap<PathBuf, (Option<SystemTime>, u64)>);
 
+/// A file that is not as it was.
+#[derive(Debug)]
+pub struct Change<'a> {
+    pub path: &'a Path,
+    /// Whether the file was there before and still is.
+    pub edited: bool,
+}
+
+impl Snapshot {
+    /// The files that differ between `before` and now.
+    pub fn changes<'a>(&'a self, before: &'a Self) -> Vec<Change<'a>> {
+        let mut changes: Vec<_> = self
+            .0
+            .iter()
+            .filter(|(path, state)| before.0.get(*path) != Some(state))
+            .map(|(path, _)| Change {
+                path,
+                edited: before.0.contains_key(path),
+            })
+            .collect();
+        let gone = before.0.keys().filter(|path| !self.0.contains_key(*path));
+        changes.extend(gone.map(|path| Change {
+            path,
+            edited: false,
+        }));
+        changes
+    }
+}
+
 pub struct Watcher {
     roots: Vec<PathBuf>,
 }
@@ -87,6 +116,8 @@ fn ignored(name: &str) -> bool {
         || name.ends_with('~')
         || name.ends_with(".swp")
         || name.ends_with(".tmp")
+        // Emacs keeps unsaved text in `#name#`, beside the file.
+        || (name.len() > 1 && name.starts_with('#') && name.ends_with('#'))
 }
 
 #[cfg(test)]
@@ -112,6 +143,7 @@ mod tests {
 
         fs::write(directory.join("src/.main.rs.swp"), "x").unwrap();
         fs::write(directory.join("src/main.rs~"), "x").unwrap();
+        fs::write(directory.join("src/#main.rs#"), "x").unwrap();
         fs::create_dir_all(directory.join("src/target")).unwrap();
         fs::write(directory.join("src/target/out"), "x").unwrap();
         assert_eq!(watcher.snapshot(), first);
