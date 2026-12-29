@@ -727,6 +727,13 @@ mod desktop {
             }
         }
 
+        fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+            self.with(|app| app.preedit(text, cursor))?;
+            #[cfg(feature = "menu")]
+            self.run_chosen()?;
+            Ok(())
+        }
+
         fn key_input(&mut self, input: KeyboardInput) -> Result<(), String> {
             #[cfg(feature = "menu")]
             if let Some(menu) = self.menu.clone() {

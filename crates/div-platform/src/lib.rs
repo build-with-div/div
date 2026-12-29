@@ -771,6 +771,12 @@ pub struct PopupFrame {
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 
+    /// Replace the IME preview. Cursor endpoints are UTF-8 byte offsets in
+    /// this preview. Applications handling only text keep the old event.
+    fn preedit(&mut self, text: String, _cursor: Option<(usize, usize)>) -> Result<(), String> {
+        self.event(PlatformEvent::CompositionUpdate(text))
+    }
+
     /// Report a recoverable error from this window's application. The
     /// event loop continues. The default writes a diagnostic to stderr.
     fn report_application_error(&mut self, operation: &str, message: &str) {

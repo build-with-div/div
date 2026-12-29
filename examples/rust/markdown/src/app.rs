@@ -59,6 +59,7 @@ pub struct State {
     words: Signal<usize>,
     tasks: Signal<Vec<Task>>,
     editor: NodeRef,
+    release_tab: Signal<bool>,
     pane: NodeRef,
     ruler: NodeRef,
     preview: Signal<Option<Rc<Preview>>>,
@@ -78,6 +79,7 @@ impl State {
             words: create_signal(0),
             tasks: create_signal(Vec::new()),
             editor: create_node_ref(),
+            release_tab: create_signal(false),
             pane: create_node_ref(),
             ruler: create_node_ref(),
             preview: create_signal(None),
@@ -189,6 +191,9 @@ impl State {
 
     /// A key in the text. Whether it did something of the app's.
     fn key(&self, event: &Event) -> bool {
+        if crate::tab_exit::release(self.release_tab, event) {
+            return false;
+        }
         let modifiers = event.modifiers as u32;
         let shift = Modifiers::SHIFT.bits();
         let command = modifiers == Modifiers::CTRL.bits() || modifiers == Modifiers::META.bits();
@@ -383,6 +388,7 @@ fn choice<T: Copy + PartialEq + 'static>(
         .map(|&(id, name, value)| {
             view! {
                 <button class="choice" id={id} class:chosen={chosen.get() == value}
+                    aria-pressed={chosen.get() == value}
                     on:click={move |_| chosen.set(value)}>{name}</button>
             }
         })
@@ -585,7 +591,9 @@ pub fn application_view(state: State) -> ViewNode {
                 class:only-read={panes.get() == Panes::Read}>
                 <section class="writing">
                     <textarea class="editor" id="editor" ref={editor} spellcheck="false"
-                        aria-label="Markdown text"
+                        aria-label="Markdown text" aria-describedby="editor-help"
+                        on:blur={move |_| state.release_tab.set(false)}
+                        on:pointerdown={move |_| state.release_tab.set(false)}
                         on:input={move |_| {
                             if let Some(Ok(Some(value))) =
                                 state.editor.get().map(|editor| editor.control_value())
@@ -596,6 +604,7 @@ pub fn application_view(state: State) -> ViewNode {
                         on:keydown={move |event| if state.key(event) { event.prevent_default(); }}
                         on:scroll={move |_| state.report(state.sync_scroll())}></textarea>
                     <span class="ruler" ref={ruler} aria-hidden="true">{sync::RULER}</span>
+                    <span hidden="" id="editor-help">"Tab indents. Press Escape, then Tab or Shift+Tab to leave the editor."</span>
                 </section>
                 <section class="reading" id="reading" ref={pane}>
                     <article class="markdown" id="page" ref={article}
@@ -604,7 +613,7 @@ pub fn application_view(state: State) -> ViewNode {
             </div>
             <footer class="status">
                 <span id="name">{format!("{}{}", state.name(), if state.is_dirty() { " (edited)" } else { "" })}</span>
-                <span id="message" class="message">{state.status.get()}</span>
+                <span id="message" class="message" role="status">{state.status.get()}</span>
                 <span id="count">{state.source.with(|source| format!(
                     "{} words, {} lines", state.words.get(), source.split('\n').count()))}</span>
             </footer>

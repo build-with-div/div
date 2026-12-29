@@ -26,6 +26,7 @@ mod html;
 mod markdown;
 mod preview;
 mod sync;
+mod tab_exit;
 #[cfg(test)]
 mod tests;
 mod view;

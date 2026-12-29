@@ -24,7 +24,7 @@ pub(crate) fn panel() -> ViewNode {
                     Ok(())
                 }).expect("animate list reorder");
             }}>"Rotate list"</button>
-            <button id="resize-list" type="button" on:click={move |_| {
+            <button id="resize-list" type="button" aria-pressed={expanded.get()} on:click={move |_| {
                 let list = list.get().expect("mounted list");
                 let wide = !expanded.get_untracked();
                 change(&list, &animations, || {

@@ -866,6 +866,9 @@ struct ImeState {
     composing: bool,
 }
 
+#[path = "preedit.rs"]
+mod preedit;
+
 impl ImeState {
     /// The application ends a composition itself when its window loses the
     /// focus; what the input method still sends for it is dropped here.
@@ -1827,8 +1830,7 @@ impl WindowState {
                 };
             }
             WindowEvent::Ime(ime) => {
-                for event in self.ime.events(ime) {
-                    self.send(event)?;
+                if self.ime.deliver(ime, self.application.as_mut()) {
                     self.request_redraw();
                 }
             }

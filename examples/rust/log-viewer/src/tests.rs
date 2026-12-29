@@ -5,6 +5,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use div::testing::TestApp;
 
 use super::*;
+#[path = "accessibility_tests.rs"]
+mod accessibility;
 
 /// The viewer with nothing in it, and its state.
 fn open() -> (TestApp, Log) {

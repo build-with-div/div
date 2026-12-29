@@ -11,7 +11,8 @@ pub(crate) fn panel() -> ViewNode {
     view! {
         <section>
             <h2>"Enter and exit"</h2>
-            <button id="presence-toggle" type="button" on:click={move |_| present.update(|it| *it = !*it)}>
+            <button id="presence-toggle" type="button" aria-expanded={present.get()}
+                on:click={move |_| present.update(|it| *it = !*it)}>
                 "Toggle message"
             </button>
             {PresenceShow(move || present.get(), card)}
