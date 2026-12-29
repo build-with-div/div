@@ -104,7 +104,7 @@ pub(super) fn row(log: Log, position: Position) -> ViewNode {
     };
     view! {
         <div class={format!("row {}", level())}
-            role="listitem" aria-posinset={entry.get().map_or(1, |(row, _)| row + 1)} aria-setsize="-1">
+            role="listitem" aria-posinset={entry.get().map_or(1, |(row, _)| row + 1)} aria-setsize={log.shown.with(Vec::len)}>
             <span class="number">{place().map(|at| at + 1).unwrap_or_default()}</span>
             <span class="text">{text()}</span>
         </div>

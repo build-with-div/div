@@ -9,6 +9,9 @@
 use super::*;
 use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
+#[path = "word_navigation.rs"]
+mod word_navigation;
+
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
     pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
@@ -325,11 +328,19 @@ impl Document {
     /// Replace the active edit's preview. An empty preview clears its visible
     /// text while retaining the edit for a later commit or cancellation.
     pub fn dispatch_composition_update(&self, text: &str) -> Result<(), Error> {
+        self.dispatch_preedit(text, None)
+    }
+
+    pub(crate) fn dispatch_preedit(
+        &self,
+        text: &str,
+        cursor: Option<(usize, usize)>,
+    ) -> Result<(), Error> {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
         if self.host_composition_text(target)?.is_some() {
-            return self.update_editing_host_composition(target, text, false);
+            return self.update_editing_host_composition(target, text, false, cursor);
         }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
@@ -347,7 +358,7 @@ impl Document {
             }
         }
         self.mutate_control(target, false, |engine| {
-            engine.update_composition(target, text)
+            engine.update_control_preedit(target, text, cursor)
         })?;
         if text.is_empty() {
             self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
@@ -373,7 +384,7 @@ impl Document {
             return Ok(());
         };
         if self.host_composition_text(target)?.is_some() {
-            return self.update_editing_host_composition(target, text, true);
+            return self.update_editing_host_composition(target, text, true, None);
         }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
@@ -429,6 +440,7 @@ impl Document {
         target: NodeHandle,
         text: &str,
         commit: bool,
+        cursor: Option<(usize, usize)>,
     ) -> Result<(), Error> {
         let generation = self.inner.composition_generation.get();
         let preview = self.host_composition_text(target)?.unwrap_or_default();
@@ -468,7 +480,7 @@ impl Document {
             }
         }
         let changed =
-            self.with_engine_mut(|engine| engine.update_host_composition(target, text))?;
+            self.with_engine_mut(|engine| engine.update_host_preedit(target, text, cursor))?;
         if commit {
             self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
             self.inner.composition_target.set(None);

@@ -190,6 +190,7 @@ impl AppBuilder {
             ))]
             file_drag: FileDrag::default(),
         };
+        app.document.use_platform_word_navigation()?;
         // The document starts with the operating system's color scheme and
         // motion preference, before any view mounts, as a page starts with
         // them in Chromium; so a list `match_media` creates while mounting
@@ -397,6 +398,7 @@ impl App {
     /// report a change in the first frame.
     pub fn from_document(document: Document, options: WindowOptions) -> Result<Self, Error> {
         ViewportMetrics::from_logical_size(options.size.width, options.size.height, 1.0)?;
+        document.use_platform_word_navigation()?;
         // The document's options are the app's choice: windows it opens
         // later get the same raster configuration.
         let engine_options = Some(EngineOptions {
@@ -618,6 +620,14 @@ impl App {
     all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
+#[path = "platform_observer.rs"]
+mod platform_observer;
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
 impl div_platform::PlatformApplication for App {
     fn report_application_error(&mut self, operation: &str, message: &str) {
         self.document.report(&crate::ReportedError {
@@ -813,14 +823,12 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::Presented { .. } | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
-        if let Some(handler) = self.platform_event_handler.as_mut() {
-            crate::context::run_callback(
-                &self.document,
-                || "a platform event handler".into(),
-                || handler(&event),
-            );
-        }
+        self.observe_platform_event(event);
         Ok(())
+    }
+
+    fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+        self.deliver_preedit(text, cursor)
     }
 
     fn key_input(&mut self, input: div_platform::KeyboardInput) -> Result<(), String> {
@@ -1344,10 +1352,12 @@ impl HeadlessApp {
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
         let keep_opened = crate::shell::Keep::new();
+        let document = Document::with_options(viewport, options)?;
+        document.use_platform_word_navigation()?;
         Ok(Self {
             _keep_opened: keep_opened,
             app: App {
-                document: Document::with_options(viewport, options)?,
+                document,
                 options: WindowOptions {
                     size: LogicalSize::new(viewport.logical_width(), viewport.logical_height()),
                     ..WindowOptions::default()

@@ -206,6 +206,15 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 ### Changed
 
 - Rows with the same style inputs share cascade results, making long lists faster to build.
+- Screen readers get the native window title when the window has no
+  explicit accessible name. `SelectTrigger` accepts `aria_label` for
+  controls without a visible label.
+- Windows apps move Ctrl+Right to the next word or punctuation in text
+  controls. Command dialogs now expose their title and description to
+  screen readers. A form `Field` can use `invalid_message` to keep the
+  same validation hint while the user types.
+- Input methods can position the caret inside composing text. The demos expose
+  more labels and control states, and Escape then Tab leaves the Markdown editor.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can

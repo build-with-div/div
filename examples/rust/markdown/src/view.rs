@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use crate::highlight::highlight;
+#[path = "task_label.rs"]
+mod task_label;
 use crate::html::Builder;
 use crate::markdown::{
     parse, plain_text, AlertKind, Align, Block, BlockKind, Document, Footnote, Inline, ListItem,
@@ -189,6 +191,7 @@ impl Maker {
             self.page.tasks.push(task);
             let mut checkbox = ViewElement::new("input")
                 .with("type", "checkbox")
+                .with("aria-label", task_label::name(item))
                 .with("data-task", (self.page.tasks.len() - 1).to_string());
             if task.done {
                 checkbox = checkbox.with("checked", "");
@@ -412,6 +415,10 @@ fn write_views(views: &[View], html: &mut String, top: bool) {
         html.push('<');
         html.push_str(tag);
         for (name, value) in &element.attributes {
+            // The static export keeps the disabled marker and adjacent text.
+            if *name == "aria-label" && element.attribute("data-task").is_some() {
+                continue;
+            }
             if *name == "data-task" {
                 // The box belongs to the preview; the page only shows it.
                 html.push_str(" disabled=\"\"");

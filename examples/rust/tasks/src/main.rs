@@ -68,7 +68,7 @@ fn app_view() -> ViewNode {
     view! {
         <div style:font-family="sans-serif" style:padding="16px">
             <p>{format!("Running for {} s", seconds.get())}</p>
-            <p>{match primes.get() {
+            <p role="status">{match primes.get() {
                 Some(count) => format!("{count} primes below {}", limit.get()),
                 None => format!("Counting primes below {}...", limit.get()),
             }}</p>
@@ -76,7 +76,7 @@ fn app_view() -> ViewNode {
                 limit.update(|l| *l *= 2);
                 compute();
             }}>"Count further"</button>
-            <p>{match (square.loading(), square.get()) {
+            <p role="status">{match (square.loading(), square.get()) {
                 (true, _) => format!("Squaring {}...", size.get()),
                 (false, Some(Ok(value))) => format!("{} squared is {value}", size.get()),
                 (false, _) => String::new(),

@@ -45,6 +45,7 @@ members = [
     "examples/rust/notes",
     "examples/rust/settings",
     "examples/rust/log-viewer",
+    "examples/rust/input-methods",
     "tests/fidelity/pixel-compare",
     "crates/div-components",
     "tests/fidelity/components/render",

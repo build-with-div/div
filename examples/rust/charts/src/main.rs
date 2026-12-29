@@ -198,7 +198,7 @@ fn application_view(selected: Signal<usize>) -> ViewNode {
                 <h1 class="title">"Shop figures"</h1>
                 <button id="previous" class="arrow" aria-label="Previous year"
                         on:click={move |_| step(-1)}>{icon(16.0, ARROW_LEFT)}</button>
-                <span class="year" id="year">{year.get().name}</span>
+                <span class="year" id="year" role="status">{year.get().name}</span>
                 <button id="next" class="arrow" aria-label="Next year"
                         on:click={move |_| step(1)}>{icon(16.0, ARROW_RIGHT)}</button>
             </header>

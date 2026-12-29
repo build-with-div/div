@@ -13,6 +13,8 @@ use div::StylePreset;
 use div::prelude::*;
 use div_components::register_fonts;
 
+mod removal;
+
 stylesheet!(styles, "src/todo.css");
 
 const SIZE: (f64, f64) = (560.0, 560.0);
@@ -76,7 +78,7 @@ fn todo_app() -> ViewNode {
                 <button id="add" disabled={draft.with(|text| text.trim().is_empty())}>"Add"</button>
             </form>
             <ul>{rows}</ul>
-            <p id="left">{left(&items.get())}</p>
+            <p id="left" role="status">{left(&items.get())}</p>
         </main>
     }
 }
@@ -91,8 +93,8 @@ fn row(item: Item, items: Signal<Vec<Item>>) -> ViewNode {
                     on:change={move |_| done.update(|done| *done = !*done)} />
                 <span>{title}</span>
             </label>
-            <button class="remove" aria-label={remove}
-                on:click={move |_| items.update(|items| items.retain(|item| item.id != id))}>
+            <button class="remove" id={format!("remove-{id}")} aria-label={remove}
+                on:click={move |_| removal::remove(items, id)}>
                 "Remove"
             </button>
         </li>
@@ -136,6 +138,8 @@ fn main() -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    include!("focus_tests.rs");
+    include!("list_tests.rs");
     use div::testing::TestApp;
 
     fn ui() -> TestApp {

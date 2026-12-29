@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Log viewer</title>
+<link rel="stylesheet" href="page.css">
+<main>
+  <input id="words" type="search" aria-label="Filter lines" placeholder="Filter lines">
+  <label for="level">At least</label>
+  <button id="level" type="button" role="combobox" aria-controls="levels" aria-autocomplete="none" aria-expanded="false"><span>DEBUG</span></button>
+  <div id="levels" role="listbox" hidden>
+    <div role="option" tabindex="-1" aria-selected="true" data-value="0">DEBUG</div>
+    <div role="option" tabindex="-1" aria-selected="false" data-value="1">INFO</div>
+    <div role="option" tabindex="-1" aria-selected="false" data-value="2">WARN</div>
+    <div role="option" tabindex="-1" aria-selected="false" data-value="3">ERROR</div>
+  </div>
+  <button id="follow" type="button" role="switch" aria-checked="true"></button><label for="follow">Follow</label>
+  <div id="log" class="port" role="list" aria-label="Log" tabindex="0"></div>
+  <p id="count"></p>
+</main>
+<script src="tab-cycle.js"></script>
+<script src="behave.js"></script>
+<script>
+"use strict";
+const lines = ["INFO  the printer is ready", "WARN  the paper is low", "INFO  printed a page",
+  "ERROR the paper is out", "INFO  the paper is back", "INFO  printed a page"];
+const levels = ["DEBUG", "INFO", "WARN", "ERROR"];
+let least = 0;
+function show() {
+  const words = one("words").value.toLowerCase();
+  const shown = lines.map((text, at) => [at + 1, text]).filter(([, text]) =>
+    text.toLowerCase().includes(words) && levels.indexOf(text.split(" ")[0]) >= least);
+  one("count").textContent = `${shown.length} of ${lines.length} lines`;
+  one("log").replaceChildren(...shown.map(([number, text], at) => {
+    const row = document.createElement("div");
+    row.setAttribute("role", "listitem");
+    row.setAttribute("aria-posinset", at + 1);
+    row.setAttribute("aria-setsize", shown.length);
+    row.innerHTML = "<span></span> <span></span>";
+    row.firstChild.textContent = number;
+    row.lastChild.textContent = text;
+    return row;
+  }));
+}
+one("words").addEventListener("input", show);
+one("level").addEventListener("choice", (event) => { least = Number(event.detail); show(); });
+show();
+</script>
+</html>

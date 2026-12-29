@@ -198,7 +198,8 @@ fn controls(log: Log) -> ViewNode {
     };
     view! {
         <div class="controls">
-            <Input input_type={"search"} placeholder={"Filter lines"} on:input={typed} />
+            <Input input_type={"search"} placeholder={"Filter lines"} on:input={typed}
+                ref={|field: &Element| field.set_attribute("aria-label", "Filter lines").unwrap()} />
             <Label html_for={"level"}>"At least"</Label>
             <Select state={level}>
                 <SelectTrigger width={"110px"} id={"level"}><SelectValue /></SelectTrigger>

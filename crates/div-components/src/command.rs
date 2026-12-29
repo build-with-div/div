@@ -156,9 +156,9 @@ pub fn CommandDialog(
     let (dialog, again) = (state.clone(), command.clone());
     let view = view! {
         <Dialog state={state}>
-            {sr_only_header(title, description)}
             <DialogContent show_close_button={show_close_button}>
                 {dialog_command(command, children)}
+                {sr_only_header(title, description)}
             </DialogContent>
         </Dialog>
     };

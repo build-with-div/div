@@ -246,7 +246,10 @@ fn app(notes: Notes) -> ViewNode {
     view! {
         <main class="app">
             <div class="side">
-                <Input input_type={"search"} placeholder={"Search notes"} ref={search}
+                <Input input_type={"search"} placeholder={"Search notes"} ref={move |field: &Element| {
+                    search.set(field);
+                    field.set_attribute("aria-label", "Search notes").unwrap();
+                }}
                     on:input={move |event: &Event| notes.query.set(typed(event))} />
                 <ul class="list" aria-label="Notes">
                     {For(move || found.get(), |note| note.id, move |note| row(notes, note))}

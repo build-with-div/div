@@ -1522,7 +1522,14 @@ impl Engine {
                 unit,
                 extend,
             } => {
-                control.move_selection(direction, unit, extend);
+                if self.windows_word_navigation
+                    && direction == TextDirection::Forward
+                    && unit == TextUnit::Word
+                {
+                    text_entry::word_navigation::forward(control, extend);
+                } else {
+                    control.move_selection(direction, unit, extend);
+                }
                 TextEdit::default()
             }
             EditCommand::Delete { direction, unit } => control.delete(direction, unit),

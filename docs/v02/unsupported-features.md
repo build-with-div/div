@@ -69,9 +69,10 @@ October and November 2026, is in this file's Git history.
 
 ## Accessibility
 
-- Roles, names and states reach AT-SPI and UI Automation and are compared with
-  Chrome's accessibility tree, but no run with a real screen reader is
-  recorded.
+- Tests compare roles, names and states with Chrome's accessibility tree.
+  In the [first NVDA 2026.3.3 trial](../progress/2026-12-29-screen-readers.md#first-nvda-comparison),
+  invalid inputs lacked the invalid state in UI Automation. The AT-SPI
+  adapter also omits this state.
 - The value of an ARIA slider can be stepped, not set, by a screen reader.
 
 ## Not qualified

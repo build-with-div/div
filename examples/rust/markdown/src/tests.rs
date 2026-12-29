@@ -5,6 +5,9 @@ use div::Modifiers;
 
 use super::*;
 
+#[path = "accessibility_tests.rs"]
+mod accessibility;
+
 fn app(text: &str) -> (TestApp, State) {
     let mut made = None;
     let app = TestApp::new(LogicalSize::new(SIZE.0, SIZE.1)).mount(|| {

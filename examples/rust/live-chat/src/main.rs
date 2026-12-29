@@ -14,6 +14,8 @@
     windows_subsystem = "windows"
 )]
 
+#[cfg(test)]
+mod accessibility_tests;
 mod server;
 mod wire;
 
@@ -103,6 +105,10 @@ fn chat_app(url: String, name: String) -> ViewNode {
         .expect("the style sheet applies");
     let chat = Chat::new();
     chat.join(&url);
+    chat_view(chat, url, name)
+}
+
+fn chat_view(chat: Chat, url: String, name: String) -> ViewNode {
     let Chat { state, lines, .. } = chat;
 
     let draft = create_signal(String::new());
@@ -168,10 +174,10 @@ fn chat_app(url: String, name: String) -> ViewNode {
             <header>
                 <span class="dot" class:online={state.get() == ReadyState::Open}
                     class:offline={state.get() == ReadyState::Closed}></span>
-                <span id="status">{status()}</span>
+                <span id="status" role="status">{status()}</span>
                 {again}
             </header>
-            <ul id="lines" ref={list}>{rows}</ul>
+            <ul id="lines" aria-label="Messages" aria-live="polite" aria-relevant="additions" ref={list}>{rows}</ul>
             <form on:submit={send}>
                 <input id="words" aria-label="Your message" placeholder="Say something"
                     prop:value={draft.get()} on:input={typed} />

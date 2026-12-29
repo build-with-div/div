@@ -4,9 +4,8 @@ use crate::spring::{self, Flight};
 use div::prelude::*;
 use std::{cell::RefCell, rc::Rc};
 
-#[derive(Default)]
 struct State {
-    right: bool,
+    right: Signal<bool>,
     drag: Option<Drag>,
     flight: Option<Flight>,
 }
@@ -21,7 +20,12 @@ struct Drag {
 pub(crate) fn panel() -> ViewNode {
     let track = create_node_ref();
     let knob = create_node_ref();
-    let state = Rc::new(RefCell::new(State::default()));
+    let right = create_signal(false);
+    let state = Rc::new(RefCell::new(State {
+        right,
+        drag: None,
+        flight: None,
+    }));
     let toggle = state.clone();
     let start = state.clone();
     let moved = state.clone();
@@ -30,11 +34,11 @@ pub(crate) fn panel() -> ViewNode {
     view! {
         <section>
             <h2>"Spring and drag"</h2>
-            <button id="spring-toggle" type="button" on:click={move |_| {
+            <button id="spring-toggle" type="button" aria-pressed={right.get()} on:click={move |_| {
                 let (track, knob) = nodes(track, knob);
                 let mut state = toggle.borrow_mut();
                 if state.drag.is_none() {
-                    let right = !state.right;
+                    let right = !state.right.get_untracked();
                     settle(&track, &knob, &mut state, right);
                 }
             }}>"Toggle spring"</button>
@@ -114,7 +118,7 @@ fn restore(track: NodeRef, knob: NodeRef, state: &RefCell<State>, event: &Event)
     let (track, knob) = nodes(track, knob);
     let mut state = state.borrow_mut();
     if matching_drag(&state, event).is_some() {
-        let right = state.right;
+        let right = state.right.get_untracked();
         settle(&track, &knob, &mut state, right);
     }
 }
@@ -132,6 +136,6 @@ fn settle(track: &Element, knob: &Element, state: &mut State, right: bool) {
     let velocity = cancel(state);
     let to = if right { travel(track, knob) } else { 0.0 };
     state.drag = None;
-    state.right = right;
+    state.right.set(right);
     state.flight = spring::start(knob, from, to, velocity).expect("start spring flight");
 }

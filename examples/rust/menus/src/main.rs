@@ -88,8 +88,8 @@ mod app {
                 <p style:font-size={LengthValue::px(if state.large.get() { 22.0 } else { 14.0 })}>
                     "Type, then use the Edit menu or its shortcuts."
                 </p>
-                <input value="Hello from Div" style:width="300px" />
-                <p>{format!("Windows opened from the menu: {}", state.opened.get())}</p>
+                <input aria-label="Note" value="Hello from Div" style:width="300px" />
+                <p role="status">{format!("Windows opened from the menu: {}", state.opened.get())}</p>
             </div>
         }
     }
