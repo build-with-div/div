@@ -142,6 +142,7 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         | PseudoClass::OnlyChild
         | PseudoClass::Empty
         | PseudoClass::Root
+        | PseudoClass::Scope
         | PseudoClass::NthOfType { .. }
         | PseudoClass::NthLastOfType { .. }
         | PseudoClass::OnlyOfType
@@ -277,6 +278,7 @@ mod tests {
             PseudoClass::OnlyChild,
             PseudoClass::Empty,
             PseudoClass::Root,
+            PseudoClass::Scope,
             PseudoClass::NthChild {
                 step: 2,
                 offset: 1,

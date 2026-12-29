@@ -162,6 +162,7 @@ pub(crate) struct DocumentInner {
     pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
+    pub(crate) intersection_observers: RefCell<crate::intersection_observer::IntersectionObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
     pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
     pub(crate) error_view: RefCell<Option<crate::error_boundary::ErrorView>>,
@@ -329,6 +330,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
                 error_view: RefCell::new(None),
@@ -394,6 +396,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
                 error_view: RefCell::new(None),
@@ -569,6 +572,7 @@ impl Document {
         self.inner.selection_tasks.dispatch(self)?;
         self.dispatch_dialog_events()?;
         self.dispatch_image_events()?;
+        self.deliver_intersection_records();
         self.start_image_loads()
     }
     /// Return whether the document has events waiting for a later dispatch turn.
@@ -577,6 +581,7 @@ impl Document {
             || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.inner.image_elements.is_pending()
+            || self.inner.intersection_observers.borrow().has_records()
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -1891,11 +1896,17 @@ impl Document {
     /// and last the focus fixup: a focused element that can no longer take
     /// focus, because it stopped being rendered or became hidden, disabled
     /// or inert, is blurred, with `blur` and `focusout` and no related
-    /// target. Painting follows, by the caller.
+    /// target. The intersection observations
+    /// ([`IntersectionObserver`](crate::IntersectionObserver)) are measured
+    /// last; their callbacks run in the next event turn. Painting follows, by
+    /// the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.run_resize_steps()?;
         self.dispatch_pending_events()?;
+        self.inner
+            .selection_tasks
+            .dispatch_second_scroll_batch(self)?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
             engine.set_between_frames(false);
@@ -1920,6 +1931,7 @@ impl Document {
         // moves to the viewport and the sequential focus navigation starting
         // point stays where the element was.
         self.settle_focus_eligibility()?;
+        self.update_intersection_observations(time_ms)?;
         #[cfg(feature = "async")]
         self.start_image_decodes()?;
         Ok(())

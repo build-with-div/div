@@ -639,8 +639,8 @@ impl<'a> Parser<'a> {
                 "last-child" => PseudoClass::LastChild,
                 "only-child" => PseudoClass::OnlyChild,
                 "empty" => PseudoClass::Empty,
-                // Outside `@scope`, `:scope` is the root element.
-                "root" | "scope" => PseudoClass::Root,
+                "root" => PseudoClass::Root,
+                "scope" => PseudoClass::Scope,
                 "first-of-type" => PseudoClass::NthOfType { step: 0, offset: 1 },
                 "last-of-type" => PseudoClass::NthLastOfType { step: 0, offset: 1 },
                 "only-of-type" => PseudoClass::OnlyOfType,

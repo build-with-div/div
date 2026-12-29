@@ -211,6 +211,12 @@ impl BoxClipRegion {
         })
     }
 
+    /// The smallest box around the region: left, top, right and bottom.
+    pub fn bounds(&self) -> [f32; 4] {
+        let bounds = self.path.compute_tight_bounds();
+        [bounds.left, bounds.top, bounds.right, bounds.bottom]
+    }
+
     pub fn contains(&self, x: f32, y: f32) -> bool {
         self.path.contains((x, y))
     }

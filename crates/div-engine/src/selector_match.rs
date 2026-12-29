@@ -46,13 +46,17 @@ type MatchResult = Result<bool, SelectorMatchError>;
 /// selector is matched. Nested lists ask the same question from many places:
 /// without the answers, `& &` in each of thirty nested rules asks 2^30 times.
 #[derive(Default)]
-struct Known(RefCell<Option<Answers>>);
+struct Known {
+    answers: RefCell<Option<Answers>>,
+    /// The element that `:scope` means; the root element without one.
+    scope: Option<NodeHandle>,
+}
 
 type Answers = HashMap<(*const Selector, NodeHandle), bool>;
 
 impl Known {
     fn get(&self, key: (*const Selector, NodeHandle)) -> Option<bool> {
-        self.0.borrow().as_ref()?.get(&key).copied()
+        self.answers.borrow().as_ref()?.get(&key).copied()
     }
 }
 
@@ -80,8 +84,26 @@ impl Engine {
 
     /// Whether `element` matches any selector of `list`.
     pub fn matches_selector_list(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
+        self.matches_scoped_selector_list(element, list, None)
+    }
+
+    /// Whether `element` matches any selector of `list`, where `:scope` means
+    /// the element `scope`, or the root element without one.
+    pub fn matches_scoped_selector_list(
+        &self,
+        element: NodeHandle,
+        list: &[Selector],
+        scope: Option<NodeHandle>,
+    ) -> MatchResult {
+        if !self.is_selector_element(element)? {
+            return Ok(false);
+        }
         for selector in list {
-            if self.matches_selector(element, selector)? {
+            let known = Known {
+                scope,
+                ..Known::default()
+            };
+            if self.match_complex(element, selector, &known)? {
                 return Ok(true);
             }
         }
@@ -313,7 +335,8 @@ impl Engine {
                 None => false,
             },
             PseudoClass::Empty => self.is_empty_element(element)?,
-            PseudoClass::Root => match self.parent(element)? {
+            PseudoClass::Scope if known.scope.is_some() => known.scope == Some(element),
+            PseudoClass::Root | PseudoClass::Scope => match self.parent(element)? {
                 Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
                 None => false,
             },
@@ -393,7 +416,7 @@ impl Engine {
             }
         }
         if let Some(key) = question {
-            let mut answers = known.0.borrow_mut();
+            let mut answers = known.answers.borrow_mut();
             answers.get_or_insert_default().insert(key, matches);
         }
         Ok(matches)

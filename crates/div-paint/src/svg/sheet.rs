@@ -236,7 +236,7 @@ fn matches_pseudo_class(doc: &Document, node: NodeId, pseudo: &PseudoClass) -> b
             .any(|selector| matches(doc, node, selector))
     };
     match pseudo {
-        PseudoClass::Root => parent(doc, node).is_none(),
+        PseudoClass::Root | PseudoClass::Scope => parent(doc, node).is_none(),
         PseudoClass::Empty => doc.children(node).next().is_none(),
         PseudoClass::FirstChild => position(doc, node).0 == 0,
         PseudoClass::LastChild => {

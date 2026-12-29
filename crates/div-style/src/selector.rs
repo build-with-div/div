@@ -337,6 +337,8 @@ pub enum PseudoClass {
     OnlyChild,
     Empty,
     Root,
+    /// `:scope`: the element a search starts from, else the root element.
+    Scope,
     /// `:nth-child(An+B)` and `:nth-child(An+B of S)`.
     NthChild {
         step: i32,
