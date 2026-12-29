@@ -851,7 +851,7 @@ export const areas = [
       'div new': 'create scaffold starter',
     },
     groups: [
-      { name: 'Command line', works: ['div new', 'div dev (rebuild and restart on save)', 'div build', 'div doctor'] },
+      { name: 'Command line', works: ['div new', 'div dev (rebuild and restart on save)', 'div build', 'div skia', 'div doctor'] },
       { name: 'Templates', works: ['default: a menu, state and tests', 'minimal: one window', 'shadcn: components, light and dark'] },
       { name: 'Release build', works: ['program icon', 'assets folder', 'third-party notices'] },
       { name: 'While developing', notYet: ['changing styles without a restart', 'inspector'] },

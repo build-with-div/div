@@ -15,13 +15,16 @@ cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-
 ## div doctor
 
 Checks what a first build needs: Windows or Linux on a 64-bit x86 processor,
-Rust 1.85 or later, Git, Python, Ninja, clang and libclang; on Linux the
-development packages the link needs; on Windows the Visual Studio C++ tools and
-whether clang compiles their standard library. It warns about libraries that a
-window needs and Linux lacks, short Git paths, little disk space, and an app
-that does not reserve a larger main-thread stack on Windows. It fails only when
-something required is missing, and changes nothing. `div <command> --help`
-describes one command.
+Rust 1.85 or later and Git; on Linux a C++ compiler and the development packages
+the link needs; on Windows the Visual Studio C++ tools. It says whether a
+finished Skia fits this system. If not, it also checks what compiling Skia
+needs: Python, Ninja, clang and libclang, and on Windows whether clang compiles
+Visual Studio's standard library and whether the folder's path is short enough.
+
+It warns about libraries that a window needs and Linux lacks, short Git paths,
+little disk space, and an app that does not reserve a larger main-thread stack
+on Windows. It fails only when something required is missing, and changes
+nothing. `div <command> --help` describes one command.
 
 ## div new
 
@@ -47,16 +50,38 @@ exist. The package in it, and so the program, gets `_` for each `-`:
 
 The app depends on Div from GitHub at the commit your `div` command was built
 from (`div --version` prints it), so it keeps building when Div changes. It
-gets the framework's `Cargo.lock` and a `.cargo/config.toml` with the settings
-the Skia build needs. The first build compiles Skia from source and takes
-several minutes. The Skia settings differ between Windows and Linux: after
-moving a project to the other system, run `div dev` or `div build` once,
-which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does
-not.
+gets the framework's `Cargo.lock` and a `.cargo/config.toml` that says where
+Skia comes from; see [`div skia`](#div-skia).
 
 The app is a Cargo workspace of its own, so it can also be inside another
 Cargo project. If that project is a workspace whose `members` match the app's
 folder, `div new` tells you to add the folder to the workspace's `exclude`.
+
+## div skia
+
+```bash
+div skia
+```
+
+Gets the app's Skia ready, as `div new`, `div dev` and `div build` do too.
+Where a finished Skia fits the app and the system, it is downloaded once, about
+12 MB, to the folder `div-skia` in Cargo's home folder. It is used only if its
+SHA-256 is the one that your `div` command knows. The request is an ordinary
+download from Div's releases on GitHub and says nothing about you or the app.
+Where none fits, or the download fails, `.cargo/config.toml` is set to compile
+Skia from source, and one line says why.
+
+Afterwards plain `cargo run`, `cargo build` and `cargo test` do the same as
+`div`. So run `div skia` once after you have cloned a project, moved it to the
+other system or changed its Skia features, if you do not use `div dev`: Cargo
+alone neither downloads the finished Skia nor falls back to the source. In
+continuous integration, install the `div` command and run `div skia` before
+`cargo test`.
+
+It rewrites `.cargo/config.toml` only if you have not edited it. To compile Skia
+always, set `skia = "source"` under `[package.metadata.div]` in `Cargo.toml`. The
+tools for that are in
+[Compiling Skia yourself](/docs/getting-started/#compiling-skia-yourself).
 
 ## div dev
 

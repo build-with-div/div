@@ -36,9 +36,29 @@ uses none of them.
 **`unsupported option '-msse3'`.** Div builds only for 64-bit x86 processors so
 far, not for ARM.
 
+**`Downloading of binaries was forced but failed`.** Cargo was to install the
+finished Skia, and it is not on this PC, or the app now needs another one. Cargo
+does not download it. Run `div skia` once in the app's folder: it gets the right
+one, or sets the project to compile Skia and says why.
+
+**`Skia is compiled from source: ...`.** No finished Skia fits, for the reason in
+that line. The build works, but takes longer and needs
+[more tools](/docs/getting-started/#compiling-skia-yourself). A failed download
+is tried again by the next `div dev`, `div build` or `div skia`.
+
+**`The filename or extension is too long` while Skia compiles on Windows.** Ninja
+stops at paths of 260 characters, also where Windows' long paths are switched
+on. The path goes from the build folder up to the drive's root and down to
+Cargo's folder, so a deep project folder counts twice, and
+`C:\Users\Alice\my-app` is already too long by a few characters. Let Cargo
+compile near the root: set the environment variable `CARGO_TARGET_DIR` to
+`C:\t`, or put the project on another drive than your user folder. `div doctor`
+in the app's folder checks the length. An app with the finished Skia has no such
+limit from Ninja.
+
 **Skia fails to compile after moving a project to another system.** The Skia
 settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
-Run `div dev` or `div build` once; it rewrites a file that you have not edited.
+Run `div skia` once; it rewrites a file that you have not edited.
 A project that `div new` did not make needs that file too, because the settings
 also decide how things are drawn. Copy it from one that `div new` made, with the
 `[patch.crates-io]` table of its `Cargo.toml`.

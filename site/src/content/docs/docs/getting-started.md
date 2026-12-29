@@ -15,14 +15,16 @@ imports it as `div`.
 
 You need a PC with a 64-bit x86 processor and Windows or Linux. There is no
 version for macOS or for ARM processors yet. On it you need
-[Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and clang, and
-about 15 GB of free disk space. Rust and the C++ tools have to be there before
-step 1; `div doctor` checks the rest for you after it.
+[Rust](https://rustup.rs) 1.85 or later, Git, C++ build tools and about 8 GB of
+free disk space. They have to be there before step 1; `div doctor` checks them
+after it. Installing, creating an app and its first build need the internet, for
+GitHub and crates.io.
 
-Installing, creating an app and its first build need the internet. Besides
-GitHub and crates.io, the build of the Skia graphics library fetches its tools
-and libraries from Google's servers (`googlesource.com` and
-`chrome-infra-packages.appspot.com`), which a company network may block.
+Div draws with the Skia graphics library, which is written in C++. Where a
+finished Skia fits your system, `div` downloads that. Where none does, your
+first build compiles Skia, which takes longer and needs more tools: see
+[Compiling Skia yourself](#compiling-skia-yourself). `div doctor` says which of
+the two you get, and why.
 
 ### Windows
 
@@ -31,14 +33,6 @@ Install these, then open a new terminal so that it finds them:
 - [Rust](https://rustup.rs) and [Git](https://git-scm.com).
 - The [Visual Studio C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
   with the workload "Desktop development with C++".
-- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
-  switched on in its installer.
-- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
-  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
-  your `PATH`.
-- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
-  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
-  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
 
 Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
@@ -52,7 +46,7 @@ Install Rust from [rustup.rs](https://rustup.rs). On Debian or Ubuntu, install
 these packages:
 
 ```sh
-sudo apt install git build-essential clang libclang-dev ninja-build pkg-config python3 \
+sudo apt install git curl build-essential pkg-config \
   libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
   libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libxcursor1 libxi6
@@ -102,7 +96,7 @@ my-app/
 ├── Cargo.lock       # the exact versions; keep it in Git
 ├── build.rs         # a larger stack on Windows, see below
 ├── .cargo/
-│   └── config.toml  # how Skia is compiled; leave it as it is
+│   └── config.toml  # where Skia comes from; leave it as it is
 ├── assets/          # files shipped next to your binary
 ├── src/
 │   ├── main.rs      # the app, its menu and its main window
@@ -130,9 +124,7 @@ div dev
 ```
 
 A window opens. `div dev` rebuilds and restarts the app each time you
-save. The first build compiles the Skia graphics library and takes a while:
-for the `minimal` template on CI machines it was about 8 to 11 minutes on
-Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
+save. The first build compiles Div and takes a while; @TIMES@ Later builds are much shorter.
 
 `div dev` says so when you close the window, keeps running, and opens it again
 at your next change. Press Ctrl+C in the terminal to end it.
@@ -244,7 +236,7 @@ Look at the pictures in `tests/snapshots` and keep them in Git. From then on
 div build
 ```
 
-The first `div build` compiles Skia once more, for the release profile, so it
+The first `div build` compiles Div once more, for the release profile, so it
 takes about as long as the first `div dev`.
 
 You get a release binary with your `assets/` beside it in
@@ -256,6 +248,53 @@ holds the licences of the code in it; ship it with the app.
 A PC that runs the app needs a little more: on Windows Microsoft's Visual C++
 runtime, on Linux some common system libraries. See
 [What your users need](/docs/guides/packaging/#what-your-users-need).
+
+## Compiling Skia yourself
+
+`div` compiles Skia from source where no finished one fits: on a Linux with an
+older C library, with an older Visual Studio, after you changed Skia's features
+or options, or when the download fails. It says so in one line with the reason.
+To compile it although a finished one fits, add a line to `Cargo.toml`:
+
+```toml
+[package.metadata.div]
+skia = "source"
+```
+
+The finished Skia is what this build makes on GitHub's machines, with the same
+sources and options; [Rendering](/docs/rendering/#a-finished-skia) says what
+that means for pixels.
+
+You need about 15 GB of free disk space and more tools. On Windows:
+
+- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
+  switched on in its installer.
+- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
+  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
+  your `PATH`.
+- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
+  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
+  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
+
+On Debian or Ubuntu:
+
+```sh
+sudo apt install clang libclang-dev ninja-build python3
+```
+
+The build also fetches tools and libraries from Google's servers
+(`googlesource.com` and `chrome-infra-packages.appspot.com`), which a company
+network may block. For the `minimal` template on CI machines the first build took
+about 8 to 11 minutes on Linux and 14 to 16 minutes on Windows, and the first
+`div build` compiles Skia once more.
+
+On Windows the project's folder cannot be deep: Ninja stops at paths of 260
+characters. `div doctor` and `div new` check that and say what to do. A folder
+near the drive's root for all that Cargo compiles is enough in most cases:
+
+```powershell
+$env:CARGO_TARGET_DIR = "C:\t"
+```
 
 ## Stack size on Windows
 

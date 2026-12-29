@@ -356,17 +356,37 @@ mod tests {
         let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");
         let (_, rest) = guide.split_once("### Windows").unwrap();
         let (windows, linux) = rest.split_once("### Linux").unwrap();
-        let (linux, _) = linux.split_once("## 1.").unwrap();
-        for (tool, on_windows, package) in [
-            ("git", "https://git-scm.com", "git"),
-            ("python", "https://www.python.org/downloads/", "python3"),
-            ("ninja", "python -m pip install ninja", "ninja-build"),
+        let (linux, rest) = linux.split_once("## 1.").unwrap();
+        // The tools that only compiling Skia needs have a section of their own.
+        let (_, rest) = rest.split_once("## Compiling Skia yourself").unwrap();
+        let (windows_skia, linux_skia) = rest.split_once("On Debian or Ubuntu").unwrap();
+        let (linux_skia, _) = linux_skia.split_once("\n## ").unwrap();
+        for (windows, linux, tool, on_windows, package) in [
+            (windows, linux, "git", "https://git-scm.com", "git"),
             (
+                windows_skia,
+                linux_skia,
+                "python",
+                "https://www.python.org/downloads/",
+                "python3",
+            ),
+            (
+                windows_skia,
+                linux_skia,
+                "ninja",
+                "python -m pip install ninja",
+                "ninja-build",
+            ),
+            (
+                windows_skia,
+                linux_skia,
                 "clang",
                 "https://github.com/llvm/llvm-project/releases",
                 "clang",
             ),
             (
+                windows_skia,
+                linux_skia,
                 "libclang",
                 "https://github.com/llvm/llvm-project/releases",
                 "libclang-dev",
@@ -386,6 +406,8 @@ mod tests {
             assert!(on_macos.contains("run `"), "{tool}");
             assert!(!on_macos.contains("sudo"), "{tool}");
         }
+        assert!(how_to_get_on("cc", "linux").contains("build-essential"));
+        assert!(linux.contains(" build-essential "));
     }
 
     #[test]

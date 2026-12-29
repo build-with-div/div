@@ -1,5 +1,6 @@
 """Tests of the install check: what it reads from the guide, and what it refuses."""
 
+import json
 import struct
 import tomllib
 import unittest
@@ -42,10 +43,26 @@ class GuideTest(unittest.TestCase):
         self.assertIn(f"export const version = '{version}';", project)
 
     def test_the_packages_of_the_guide(self) -> None:
-        packages = flow.linux_packages(self.guide)
-        self.assertIn("ninja-build", packages)
+        packages = flow.linux_packages(self.guide, compiles=False)
         self.assertIn("libxkbcommon-dev", packages)
         self.assertFalse([name for name in packages if name.startswith("-")])
+        self.assertFalse({"ninja-build", "clang", "python3"} & set(packages))
+        more = flow.linux_packages(self.guide, compiles=True)
+        self.assertEqual(more[: len(packages)], packages)
+        self.assertEqual(more[len(packages) :], ["clang", "libclang-dev", "ninja-build", "python3"])
+
+    def test_the_lock_file_says_whether_skia_is_compiled(self) -> None:
+        def lock(digest) -> str:
+            return json.dumps({"archives": [{"target": "x86_64-unknown-linux-gnu", "sha256": digest}]})
+
+        self.assertTrue(flow.finished_skia(lock("0" * 64), "Linux"))
+        self.assertFalse(flow.finished_skia(lock(None), "Linux"))
+        self.assertFalse(flow.finished_skia(lock("0" * 64), "Windows"))
+        flow.finished_skia(flow.LOCK.read_text(encoding="utf-8"), "Linux")
+        self.assertTrue(flow.uses_finished_skia("[env]\nFORCE_SKIA_BINARIES_DOWNLOAD = '1'\n"))
+        self.assertFalse(flow.uses_finished_skia("[env]\nFORCE_SKIA_BUILD = '1'\n"))
+        with self.assertRaisesRegex(SystemExit, "no single way"):
+            flow.uses_finished_skia("[env]\n")
 
     def test_a_guide_without_a_command_or_with_two_is_refused(self) -> None:
         with self.assertRaisesRegex(SystemExit, "0 commands `div doctor`"):
@@ -55,7 +72,9 @@ class GuideTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "unexpected command"):
             flow.install_command("```sh\ncargo install --git https://example.org/div div-cli\n```\n", COMMIT, Path("there"))
         with self.assertRaisesRegex(SystemExit, "not package names"):
-            flow.linux_packages("```sh\nsudo apt install clang '$(id)'\n```\n")
+            flow.linux_packages(f"```sh\nsudo apt install clang '$(id)'\n```\n{flow.SOURCE_SECTION}\n", compiles=False)
+        with self.assertRaisesRegex(SystemExit, "no section"):
+            flow.linux_packages("```sh\nsudo apt install clang\n```\n", compiles=False)
 
 
 class PinTest(unittest.TestCase):

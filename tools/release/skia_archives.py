@@ -111,6 +111,7 @@ def requested_key(project: Path, target: Path, env: dict[str, str]) -> str:
     """The archive that rust-skia asks for in this project, from its own mouth."""
     config = project / ".cargo/config.toml"
     kept = config.read_text(encoding="utf-8")
+    print("asking rust-skia which archive it wants; its build script fails on purpose:", flush=True)
     config.write_text("[env]\nFORCE_SKIA_BINARIES_DOWNLOAD = '1'\nSKIA_BINARIES_URL = 'file://no-such-folder/{key}'\n", encoding="utf-8")
     try:
         result = skia_prebuilt.run_cargo(["build", "--package", "skia-bindings", "--target-dir", str(target)], env, project)
@@ -135,6 +136,22 @@ def check_options(args_gn: str, options: str, target: str) -> None:
     levels = [flag for flag in used if re.fullmatch(r"-O\w", flag)]
     if target == LINUX and levels != ["-O3", "-O2"]:
         raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it")
+
+
+def longest_header(deps: str) -> str:
+    """Of the files in `ninja -t deps`, the one with the longest path in Skia's folder."""
+    paths = [line.strip().replace("\\", "/").partition("/skia-bindings/skia/")[2] for line in deps.splitlines() if line.startswith("    ")]
+    return max(paths, key=len, default="")
+
+
+def check_path_length(skia: Path, source: Path) -> None:
+    """`div` refuses a folder on Windows by the longest path in this build (crates/div-cli/src/path_length.rs)."""
+    deps = subprocess.run(["ninja", "-C", str(skia), "-t", "deps"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    known = re.search(r'const HEADER: &str =\s*"([^"]+)"', source.read_text(encoding="utf-8")).group(1)
+    longest = longest_header(deps)
+    if not longest or len(longest) > len(known):
+        raise ArchiveError(f"the longest path in Skia's build is {longest or 'unknown'}; correct HEADER in {source.name}")
+    print(f"the longest path in Skia's folder: {longest}", flush=True)
 
 
 def compiled_files(skia: Path) -> list[Path]:
@@ -192,6 +209,8 @@ def libraries_here(target: str) -> dict[str, str]:
 def build(args: argparse.Namespace) -> None:
     target, revision = host(), rust_skia()
     work = args.work.resolve()
+    # Sources that are already here, for a machine without a network, and a Ninja that takes fewer jobs.
+    local = {name: os.environ[name] for name in ("SKIA_SOURCE_DIR", "SKIA_NINJA_COMMAND") if os.environ.get(name)}
     env = project_env(FORCE_SKIA_BUILD="1")
     projects = {name: new_project(args.div.resolve(), name, work / name, env) for name in TEMPLATES}
     env.pop("FORCE_SKIA_BUILD")
@@ -208,11 +227,12 @@ def build(args: argparse.Namespace) -> None:
     if key != key_of(target, revision):
         raise ArchiveError(f"rust-skia asks for {key}, and KEYS in this file says {key_of(target, revision)}")
     print(f"compiling Skia for {key}", flush=True)
-    result = skia_prebuilt.run_cargo(["build", "--package", "skia-bindings", "--target-dir", str(compiled)], env, project)
+    result = skia_prebuilt.run_cargo(["build", "--package", "skia-bindings", "--target-dir", str(compiled)], {**env, **local}, project)
     if result.returncode:
         raise ArchiveError("Skia did not compile; see above")
     skia = skia_prebuilt.skia_out_dir(result.stdout)
     check_options((skia / "args.gn").read_text(encoding="utf-8"), options, target)
+    check_path_length(skia, ROOT / "crates/div-cli/src/path_length.rs")
     licence = (skia_package(project, env)[1].parent / "LICENSE").read_text(encoding="utf-8")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     pack(skia, licence, {
@@ -389,6 +409,7 @@ def try_out(args: argparse.Namespace) -> None:
     if args.jobs:
         env["CARGO_BUILD_JOBS"] = str(args.jobs)
     env["CARGO_TARGET_DIR"] = str(work / "app-target")
+    subprocess.run([str(div), "doctor"], cwd=work, env=env, check=True)
     started = time.monotonic()
     new_project(div, args.template, project, env)
     created = time.monotonic()
@@ -415,6 +436,10 @@ def try_out(args: argparse.Namespace) -> None:
         for component in demo_notices.skia_components(installed, ROOT):
             if component.name not in text:
                 raise ArchiveError(f"the app's notices do not name {component.name}")
+        released = work / "first-frame-release.png"
+        subprocess.run([str(project / f"dist/app/archive_app{EXE}")], cwd=work, env={**env, "DIV_RENDER_PNG": str(released)}, check=True)
+        if released.read_bytes() != picture.read_bytes():
+            raise ArchiveError("the dev and the release build draw different first frames")
     server.shutdown()
     report = {
         "target": target,

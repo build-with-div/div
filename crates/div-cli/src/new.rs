@@ -48,13 +48,16 @@ pub fn run(options: &NewOptions) -> Result<()> {
             _ => error,
         }
     })?;
-    let manifest = directory.join("Cargo.toml");
-    let app = cargo::app(Some(&manifest))?;
-    // The app is there already, so what is wrong with its Skia is a warning.
+    let app = cargo::app(Some(&directory.join("Cargo.toml")))?;
     let route = skia_route::prepare(&Plan::new(&app, true), || {
-        skia_route::used_by(&manifest, false)
+        skia_route::used_by(&app.manifest_path, false)
     })
-    .unwrap_or_else(Route::Source);
+    .map_err(|error| {
+        format!(
+            "the app is in {}, but it cannot be built yet: {error}",
+            directory.display()
+        )
+    })?;
     println!(
         "\nNext:\n  cd {}\n  div dev\n",
         shell_word(&directory.to_string_lossy(), cfg!(windows))

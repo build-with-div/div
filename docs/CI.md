@@ -215,6 +215,14 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-componen
   --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
 ```
 
+## Finished Skia for new projects
+
+`.github/workflows/skia-archives.yml` is started by hand only. It compiles Skia
+with the options of a new project, packs it with its licence texts as artifacts,
+and builds an app with each archive on a system without Ninja and clang. It
+publishes nothing. [The finished Skia](skia-archives.md) has the steps after it.
+`cli-template` does not use these archives: it checks the route from source.
+
 ## Install flow
 
 `.github/workflows/install-flow.yml` follows the getting-started guide on
@@ -225,6 +233,11 @@ works fails the run. It installs the CLI from GitHub at one commit, runs
 `div doctor`, creates an app, checks that the app is pinned to that commit,
 builds it, and draws the first frame of the finished program into a picture that
 must not be blank.
+
+Each system runs twice. `any` is what a user gets: the
+[finished Skia](skia-archives.md) once `skia-archives.lock` has one, and the app
+must then use it; until then Skia from source. `source` follows the guide's
+section about compiling Skia, so that route stays tested.
 
 Nothing is cached, so the times in the run's summary are what a newcomer waits.
 The report and the picture are artifacts. The workflow runs weekly, on `main`

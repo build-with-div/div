@@ -46,6 +46,9 @@ WORKSPACE = REPO
 EXE = ".exe" if os.name == "nt" else ""
 # Variables the app's .cargo/config.toml must supply on its own.
 SKIA_VARS = ("FORCE_SKIA_BUILD", "SKIA_GN_ARGS", "SKIA_NINJA_COMMAND")
+# This checks the route from source; tools/release/skia_archives.py tries the
+# one with a finished Skia.
+FROM_SOURCE = ("[package.metadata.div]\n", '[package.metadata.div]\nskia = "source"\n')
 UPDATE_SNAPSHOTS = "DIV_UPDATE_SNAPSHOTS"
 # Templates checked again with a freshly resolved lockfile.
 FRESH_LOCKFILE_TEMPLATES = ("default",)
@@ -73,8 +76,13 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
     run(
         [cli, "new", "demo", "--template", template, "--framework-path", str(REPO), "--path", str(app)],
         work,
-        env,
+        dict(env, FORCE_SKIA_BUILD="1"),
     )
+    manifest = app / "Cargo.toml"
+    text = manifest.read_text(encoding="utf-8")
+    if text.count(FROM_SOURCE[0]) != 1:
+        raise SystemExit(f"{template}: Cargo.toml has no [package.metadata.div]")
+    manifest.write_text(text.replace(*FROM_SOURCE), encoding="utf-8")
 
     app_env = dict(env, CARGO_TARGET_DIR=str(app_target))
     release_seconds = run([cli, "build"], app, app_env)
