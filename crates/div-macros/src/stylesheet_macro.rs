@@ -233,13 +233,18 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             /// The style sheet, built on first use.
             pub static SHEET: ::std::sync::LazyLock<#root::stylesheet::StyleSheet> =
                 ::std::sync::LazyLock::new(|| {
-                    #file
                     let mut sheet = #root::stylesheet::StyleSheet::new(
                         #root::stylesheet::CascadeOrigin::Author,
                     );
-                    #(#statements)*
+                    __append_to(&mut sheet);
                     sheet
                 });
+            // Div's user-agent rules come from several files but share a
+            // single sheet. Keep the constructor local to the caller.
+            pub(super) fn __append_to(sheet: &mut #root::stylesheet::StyleSheet) {
+                #file
+                #(#statements)*
+            }
             #dropped
             /// The classes this sheet's selectors use.
             pub mod classes {

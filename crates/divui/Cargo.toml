@@ -19,6 +19,8 @@ default = []
 linux = ["dep:div-platform", "div-platform/linux"]
 macos = ["dep:div-platform", "div-platform/macos"]
 windows = ["dep:div-platform", "div-platform/windows"]
+# Include window creation and context setup in the rest_memory probe.
+startup-timing = ["windows", "div-platform/startup-timing"]
 # The native runtime of the host: Win32 on Windows, AppKit on macOS, X11 on
 # Linux. Platform code is gated on both the feature and the target, so
 # enabling every platform feature selects the host's.
@@ -100,3 +102,9 @@ required-features = ["linux"]
 [[test]]
 name = "popup_windows"
 harness = false
+
+# Measure in the process's main thread, as in a desktop application.
+[[test]]
+name = "rest_memory"
+harness = false
+required-features = ["windows"]
