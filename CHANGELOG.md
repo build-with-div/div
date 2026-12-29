@@ -234,7 +234,7 @@ A number from before the first public version. The crates had it until
 0.1.0-alpha.1.
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on
-  the retained pure-Rust Div engine.
+  the retained Div engine, written in Rust.
 - Added a generated typed style schema and compile-time checked `view!` style
   literals; removed supported HTML, CSS-text, and generic string-style paths.
 - Added immutable scenes, deterministic lifecycle invalidation, hit testing,

@@ -2,25 +2,41 @@
   {
     "name": "Main set of web layout tests",
     "about": "5,932 pages, each at four display scales",
-    "exact": 22860,
+    "exact": 22931,
     "total": 23728,
-    "date": "2026-12-26",
-    "commit": "a29554cfc786ae5a81468e69d6d5cf7105703106"
+    "date": "2026-12-29",
+    "commit": "417189814148e2875c1d2bacc0e6461b5b293f0f"
   },
   {
     "name": "CSS grid tests",
     "about": "1,051 pages, each at four display scales",
-    "exact": 3671,
+    "exact": 3699,
     "total": 4204,
-    "date": "2026-12-26",
-    "commit": "a29554cfc786ae5a81468e69d6d5cf7105703106"
+    "date": "2026-12-29",
+    "commit": "417189814148e2875c1d2bacc0e6461b5b293f0f"
   },
   {
     "name": "Components at rest against shadcn/ui",
-    "about": "84 pages, each at four display scales, without open menus and dialogs",
+    "about": "84 pages with nine simple components and the fonts, each at four display scales",
     "exact": 251,
     "total": 336,
     "date": "2026-12-26",
     "commit": "245909e0a99ef7300fb8a296240d5b1192e38547"
+  },
+  {
+    "name": "Components in use",
+    "about": "Ten components hovered, pressed, disabled or focused, and the same pages at rest, in two themes at four display scales",
+    "exact": 654,
+    "total": 920,
+    "date": "2026-12-25",
+    "commit": "4a718d5d671c32605d12be9d4bf7cb54d4563220"
+  },
+  {
+    "name": "Components with a popup",
+    "about": "Ten components such as menus and dialogs, closed and open, in two themes at four display scales. All equal pictures show the popup closed",
+    "exact": 72,
+    "total": 160,
+    "date": "2026-12-25",
+    "commit": "4a718d5d671c32605d12be9d4bf7cb54d4563220"
   }
 ]

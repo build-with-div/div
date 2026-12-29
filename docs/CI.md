@@ -1,6 +1,6 @@
 # Continuous integration and release gates
 
-The supported CI surface is the pure-Rust v0.2 workspace. The workflows have
+CI covers the Cargo workspace at the repository root. The workflows have
 read-only repository permissions unless a tag job explicitly needs an
 attestation identity.
 

@@ -10,7 +10,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 
 | Area | State |
 | --- | --- |
-| Pages and styles | HTML elements with their behavior, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, `@scope`, pseudo-elements, transitions, animations and scroll timelines. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
+| Pages and styles | Elements with HTML's names and behavior, written in Rust, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, `@scope`, pseudo-elements, transitions, animations and scroll timelines. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes, anchor positioning and a top layer. Pages for printing, as a PDF file or pictures ([RFC 0024](alpha/rfcs/0024-printing-and-pdf.md)). Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
 | Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, `<video>` for frames that the app decodes, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
@@ -30,7 +30,21 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 | --- | --- | --- |
 | Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `41718981`, 29 December 2026: 5,882, 5,590, 5,690 and 5,769 exact; **22,931 of 23,728** together ([record](progress/2026-12-29-comparison.md)) |
 | CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
-| Components against shadcn/ui: 84 pages | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
+| Components at rest against shadcn/ui: 84 pages with nine simple components and the fonts | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
+| Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | Commit `4a718d5d`, 25 December 2026: **654 of 920** exact ([record](progress/2026-12-25-component-state-pictures.md)) |
+| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | Same commit: **72 of 160** exact |
+
+What the three rows about components cover:
+
+- **At rest:** badge, button, card, checkbox, input, label, separator, switch and
+  tabs. The other components have tests, but no such comparison.
+- **In use:** 459 of 648 pictures are exact of a component that is hovered,
+  pressed, disabled or focused by the keyboard. The other 272 of the 920 show
+  the same pages at rest, for comparison; 195 of them are exact.
+- **Popups:** alert dialog, context menu, dialog, dropdown menu, hover card,
+  menubar, popover, select, sheet and tooltip. All 72 exact pictures show the
+  popup closed, out of 80. **None of the 80 with an open popup is exact.** In
+  nearly all of them Chrome smooths the popup's text in grey and Div in color.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the
@@ -46,8 +60,13 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 
 ## Known limits
 
-- **Text:** a `contenteditable` element takes typing, Enter, deletion, plain
-  and formatted text from the clipboard, undo and input methods
+- **Drawing:** the processor paints every frame, with Skia. OpenGL only puts the
+  finished picture on the screen, and where it is missing an app runs without
+  it.
+- **Text fields** have no right-click menu with cut, copy and paste yet, and no
+  spell checking. The keys for them work.
+- **Editable text:** a `contenteditable` element takes typing, Enter, deletion,
+  plain and formatted text from the clipboard, undo and input methods
   ([keys](progress/2026-12-26-editing-host-keys.md),
   [clipboard](progress/2026-12-27-formatted-clipboard.md)). Commands that format
   text, such as Ctrl+B, are missing.
@@ -71,10 +90,19 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 - **Screen readers:** roles, names and states are compared with Chrome's
   accessibility tree and read through UI Automation in a test, but no run with
   a real screen reader is recorded.
-- **Speed:** nothing is published. Building lists of thousands of rows at once
-  is known to be slow; show only the rows in view, as the editor example does.
+- **Speed:** long lists of styled components are slow, to build and to scroll,
+  and so are pages of many thousands of elements. Show only the rows in view, as
+  the editor and the log viewer do
+  ([what a row costs](progress/2026-12-27-examples-tour.md#cost-of-a-row)).
 - **API:** it changes without notice from one alpha to the next. The
   [changelog](../CHANGELOG.md) lists the breaking changes.
 
 More known differences are named in the record of each change and in
 [unsupported features](v02/unsupported-features.md).
+
+## Whose code is in it
+
+Div is licensed under [Apache-2.0](../LICENSE). Parts of its layout, style, text
+and drawing code are ported from Chromium and other projects under their own
+permissive licences. [NOTICE](../NOTICE) names every ported file with its source,
+and [LICENSING.md](../LICENSING.md) has the rules.

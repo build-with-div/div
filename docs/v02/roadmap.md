@@ -1,6 +1,6 @@
 # Div roadmap after v0.2
 
-The only active product line is the pure-Rust Linux/headless engine. Historical
+The only active product line is the Linux/headless engine written in Rust. Historical
 SP1–SP20 documents explain how renderer parity was established; they are not a
 second implementation roadmap.
 

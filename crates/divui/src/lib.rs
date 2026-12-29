@@ -1,6 +1,7 @@
 //! # Div
 //!
-//! Safe, direct Rust framework over the pure-Rust Div retained engine.
+//! A framework for desktop apps in Rust, over Div's own engine. The engine is
+//! written in Rust and draws with Skia, a C++ library.
 //! Application interaction uses Rust callbacks and native [`Document`] and
 //! [`Element`] methods. Browser-like element behavior needed by applications
 //! belongs in this public native Rust API. Div does not execute JavaScript

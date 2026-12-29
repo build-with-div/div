@@ -8,8 +8,9 @@ been published. Its number 0.2.0 is its own, not the version of the Rust crates.
 
 ## Linux
 
-Div v0.2 produces native SDKs for
-`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. Release builds use
+The SDK tools can build for
+`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`; no SDK for either has
+been released. Release builds use
 ordinary system build tools and do not use the optional Chromium parity config.
 The driver requires a clean worktree; `--allow-dirty` exists only for local
 packaging tests and does not produce release-qualified evidence.
