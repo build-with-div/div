@@ -3731,6 +3731,7 @@ impl Document {
                     engine.focus_text_by_press(next);
                     return Ok(());
                 }
+                engine.focus_editing_host(next)?;
                 engine.focus_text(next, select_all)
             })?;
             self.dispatch_focus_event(next, "focus", previous)?;

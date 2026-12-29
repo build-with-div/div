@@ -1774,7 +1774,7 @@ fn ime_commits_final_text_after_platform_clears_preview_as_one_undo_step() {
     document.dispatch_composition_start().unwrap();
     document.dispatch_composition_update("ka").unwrap();
     document.dispatch_composition_update("kanji").unwrap();
-    // Winit sends an empty preview immediately before the final commit.
+    // An input method can clear its preview before the final commit.
     document.dispatch_composition_update("").unwrap();
     document.dispatch_composition_end("漢字").unwrap();
     assert_eq!(
@@ -1784,12 +1784,14 @@ fn ime_commits_final_text_after_platform_clears_preview_as_one_undo_step() {
     assert_eq!(
         events.borrow().as_slice(),
         // Previews are edits too, and `input` comes before `compositionend`:
-        // the `max_compose_*` scenarios of the text-entry-v1 capture.
+        // the `max_compose_*` scenarios of the text-entry-v1 capture. The
+        // cleared preview is announced, which Chrome 147 does as well.
         [
             ("beforeinput", "ka", "leftかなright"),
             ("input", "ka", "leftkaright"),
             ("beforeinput", "kanji", "leftkaright"),
             ("input", "kanji", "leftkanjiright"),
+            ("beforeinput", "", "leftkanjiright"),
             ("beforeinput", "漢字", "leftright"),
             ("input", "漢字", "left漢字right"),
             ("compositionend", "漢字", "left漢字right"),
