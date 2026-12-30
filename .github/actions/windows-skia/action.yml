@@ -1,0 +1,32 @@
+name: Windows Skia toolchain
+description: Select and verify one MSVC toolset for Rust, clang and Skia on native Windows runners.
+runs:
+  using: composite
+  steps:
+    - name: Select LLVM and the MSVC toolset
+      shell: pwsh
+      run: |
+        $llvm = 'C:\Program Files\LLVM'
+        if (!(Test-Path "$llvm\bin\libclang.dll")) { throw 'Missing libclang' }
+        "LIBCLANG_PATH=$llvm\bin" >> $env:GITHUB_ENV
+        "LLVM_HOME=$($llvm.Replace('\', '/'))" >> $env:GITHUB_ENV
+        "$llvm\bin" >> $env:GITHUB_PATH
+        if ($env:RUNNER_ARCH -eq 'ARM64') {
+          $where = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $studio = & $where -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath
+          if (!$studio) { throw 'No Visual Studio installation with the ARM64 C++ tools' }
+          $version = (Get-Content -Raw "$studio\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt").Trim()
+        } else {
+          # Keep the windows-msvc pin on x64. Its clang cannot read the newest STL.
+          $studio = 'C:\Program Files\Microsoft Visual Studio\18\Enterprise'
+          $version = '14.44.35207'
+        }
+        "VCToolsVersion=$version" >> $env:GITHUB_ENV
+        "VCToolsInstallDir=$studio\VC\Tools\MSVC\$version\" >> $env:GITHUB_ENV
+
+    - name: Check that Skia and clang agree on the MSVC toolset
+      shell: bash
+      run: |
+        python tools/ci/msvc_toolset.py list
+        python tools/ci/msvc_toolset.py skia-vc
+        python tools/ci/msvc_toolset.py verify --skia app

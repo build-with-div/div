@@ -3,6 +3,44 @@
   "rust_skia": "a31b86ba3b767344d39af3b8c30043003d8fc991",
   "archives": [
     {
+      "target": "aarch64-pc-windows-msvc",
+      "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
+      "sha256": null,
+      "bytes": null,
+      "features": [
+        "binary-cache",
+        "embed-icudtl",
+        "freetype-woff2",
+        "jpeg",
+        "jpeg-decode",
+        "jpeg-encode",
+        "pdf",
+        "vulkan"
+      ],
+      "gn_args_sha256": "0869aa2b58d18a8869c1af7f5f0294672cd6050c2cc889be72ef9e243f77025f",
+      "compiler": null,
+      "msvc": null
+    },
+    {
+      "target": "aarch64-unknown-linux-gnu",
+      "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-unknown-linux-gnu-ftwoff2-jpegd-jpege-pdf-vulkan.tar.gz",
+      "sha256": null,
+      "bytes": null,
+      "features": [
+        "binary-cache",
+        "embed-icudtl",
+        "freetype-woff2",
+        "jpeg",
+        "jpeg-decode",
+        "jpeg-encode",
+        "pdf",
+        "vulkan"
+      ],
+      "gn_args_sha256": "6bc0ec45da3aa8fefcb760d808fdd5e9a8836c8ae139175e0ed1a5c01d56aedb",
+      "compiler": null,
+      "glibc": null
+    },
+    {
       "target": "x86_64-pc-windows-msvc",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-x86_64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
       "sha256": null,

@@ -44,7 +44,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools import skia_prebuilt  # noqa: E402
+from tools import native_target, skia_prebuilt  # noqa: E402
 
 PROBE = "#include <cstdio>\n#include <vector>\nint main() { std::vector<int> v{1}; std::printf(\"%d\", v[0]); }\n"
 
@@ -188,8 +188,9 @@ def cmd_verify(args: argparse.Namespace) -> None:
         errors.append(f"VCToolsInstallDir {tools} has no STL; this image does not ship the pinned toolset")
     if tools.name != version and Path(install_dir.rstrip("\\/")).name != version:
         errors.append(f"VCToolsInstallDir {tools} is not toolset {version}")
-    if not (tools / "bin" / "Hostx64" / "x64" / "link.exe").exists():
-        errors.append(f"{tools} has no x64 link.exe")
+    arch = "arm64" if native_target.native() == "aarch64" else "x64"
+    if not (tools / "bin" / f"Host{arch}" / arch / "link.exe").is_file():
+        errors.append(f"{tools} has no native {arch} link.exe")
     skia_version = skia_toolset(dict(os.environ), args.skia)
     if skia_version != version:
         errors.append(f"Skia would compile against MSVC {skia_version!r}, not {version}")
