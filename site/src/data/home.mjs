@@ -26,12 +26,12 @@ export const features = [
   {
     icon: 'palette',
     title: 'Styled with CSS',
-    body: "CSS properties and values, checked when you compile. Flexbox, grid, borders and web fonts follow the browser's rules and are tested against Chromium.",
+    body: 'Use ordinary CSS files for Grid, Flexbox, custom properties and animations. Div checks your styles at build time.',
   },
   {
     icon: 'app-window',
-    title: 'Native, no webview',
-    body: 'Div lays out and paints your views itself, with Skia. You ship one executable, not a browser.',
+    title: 'Native rendering',
+    body: 'Div lays out your views in Rust and draws them with Skia. A C ABI lets you use the same engine from other languages.',
   },
   {
     icon: 'package-check',
@@ -51,7 +51,7 @@ export const features = [
   {
     icon: 'monitor',
     title: 'Windows and Linux',
-    body: 'Both are supported by the first alpha. The code for macOS is written, but has never run on a Mac.',
+    body: 'Build native apps for Windows and Linux with the first alpha. Support for macOS is in progress.',
   },
 ];
 

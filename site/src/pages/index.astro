@@ -17,10 +17,10 @@ import { areas, count, total } from '../lib/feature-list';
 import { states } from '../lib/features.mjs';
 import { base, repo, version, install } from '../lib/site';
 
-const headline = 'Everything you love about web UI, none of the weight.';
-const title = 'Div: everything you love about web UI, none of the weight';
+const headline = 'Native UI for Rust. Bring your CSS.';
+const title = `Div — ${headline}`;
 const description =
-  'Native desktop apps in Rust, written with the CSS you already know and shipped as a single native binary. No webview, no JavaScript. An alpha for Windows and Linux.';
+  'Div is a native desktop UI framework for Rust. Build apps for Windows and Linux with HTML-style markup and CSS. Ship one binary with no webview or JavaScript runtime.';
 
 const number = (value: number) => value.toLocaleString('en-US');
 const sign = Object.fromEntries(states.map((state) => [state.key, state.sign]));
@@ -35,8 +35,8 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
         <h1>{headline}</h1>
         <div>
           <p>
-            Build native desktop apps in Rust with the CSS you already know, and ship them as a single
-            native binary. No webview, no JavaScript.
+            Build desktop apps with HTML-style markup in Rust and the CSS you already know.
+            Ship one native binary. No webview. No JavaScript runtime.
           </p>
           <div class="hm-actions">
             <a class="hm-button full" href={`${base}docs/getting-started/`}>Get started</a>
@@ -62,10 +62,11 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
 
   <section class="hm-part">
     <div class="container">
-      <h2>Markup and CSS, compiled to a native app</h2>
+      <h2>Familiar to you and your coding agent</h2>
       <p class="hm-lede">
-        Views are Rust functions that build Div's native elements: <code>div</code>, <code>span</code>,{' '}
-        <code>button</code>, <code>input</code> and the rest. Styles are CSS, checked when you build.
+        Write <code>&lt;div&gt;</code> and <code>&lt;button&gt;</code> inside the <code>view!</code> macro
+        and handle clicks in Rust. Want more space between the buttons?
+        Change the CSS <code>gap</code> from <code>8px</code> to <code>16px</code>.
       </p>
       <div class="hm-split">
         <div class="hm-pane">
@@ -83,7 +84,7 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
 
   <section class="hm-part">
     <div class="container">
-      <h2>Everything an app needs, in one framework</h2>
+      <h2>Native all the way down</h2>
       <div class="hm-cells">
         {
           features.map((feature) => (
@@ -101,7 +102,7 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
           <ul aria-label="States">
             {states.map((state) => <li><i class={state.sign} aria-hidden="true"></i><b>{number(count[state.key])}</b> {state.count}</li>)}
           </ul>
-          <p>Every square is one feature.</p>
+          <p>We’re working toward full HTML and CSS rendering support. Each square tracks one framework feature.</p>
           <a class="hm-more" href={`${base}features/`}>See every feature, and what works today</a>
         </div>
         <Mosaic signs={signs} columns={64} class="hm-wide" />
@@ -112,11 +113,11 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
 
   <section class="hm-part">
     <div class="container">
-      <h2>A component library</h2>
+      <h2>From elements to a design system</h2>
       <p class="hm-lede">
-        A library based on shadcn/ui designs, built on the elements: buttons, fields, dialogs, menus,
-        tabs, tables and more. The tiles marked Example are small apps made from elements and those
-        components.
+        We built Div’s component library using designs from shadcn/ui and the same elements and CSS
+        you use in your app. Start with our buttons, menus and dialogs, or build your own and
+        share them as Rust crates.
       </p>
       <div class="hm-tiles">
         {
@@ -135,11 +136,12 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
   <section class="hm-part">
     <div class="container hm-compare">
       <div>
-        <h2>Looks like the web</h2>
+        <h2>Bring your designs with you</h2>
         <p class="hm-lede">
-          The card from the example, drawn by Chrome from HTML and by Div from Rust. Drag to
-          compare: colors and the card's borders match, while text, and buttons sized by it,
-          can still land a pixel off.
+          Div aims to match Chromium pixel for pixel so you can reuse layouts and styles when you
+          port an app. Drag to compare the card you saw earlier, drawn by Chrome from HTML and
+          by Div from Rust. The colors and card borders match. Text and button widths can still
+          differ by a pixel.
         </p>
         <a class="hm-more" href={`${base}docs/rendering/`}>How rendering is checked</a>
       </div>
