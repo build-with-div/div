@@ -5,8 +5,8 @@
     {
       "target": "aarch64-pc-windows-msvc",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
-      "sha256": null,
-      "bytes": null,
+      "sha256": "6753baafcc91a6c733b97ef4f5f050af7c5f627667c111b732095487c05c6cb7",
+      "bytes": 15376815,
       "features": [
         "binary-cache",
         "embed-icudtl",
@@ -18,14 +18,14 @@
         "vulkan"
       ],
       "gn_args_sha256": "0869aa2b58d18a8869c1af7f5f0294672cd6050c2cc889be72ef9e243f77025f",
-      "compiler": null,
-      "msvc": null
+      "compiler": "clang version 22.1.8 (https://github.com/llvm/llvm-project ca7933e47d3a3451d81e72ac174dcb5aa28b59d1)",
+      "msvc": "14.52"
     },
     {
       "target": "aarch64-unknown-linux-gnu",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-unknown-linux-gnu-ftwoff2-jpegd-jpege-pdf-vulkan.tar.gz",
-      "sha256": null,
-      "bytes": null,
+      "sha256": "967bc6450f2149782f25b40c12759fc4e17a2062f86793f74f5792f296dd6f64",
+      "bytes": 11889260,
       "features": [
         "binary-cache",
         "embed-icudtl",
@@ -37,14 +37,14 @@
         "vulkan"
       ],
       "gn_args_sha256": "6bc0ec45da3aa8fefcb760d808fdd5e9a8836c8ae139175e0ed1a5c01d56aedb",
-      "compiler": null,
-      "glibc": null
+      "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+      "glibc": "2.39"
     },
     {
       "target": "x86_64-pc-windows-msvc",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-x86_64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
-      "sha256": null,
-      "bytes": null,
+      "sha256": "8e28e454975784e574d22a440796be08baf712fdc94d983786ea1e39b3f20351",
+      "bytes": 16163703,
       "features": [
         "binary-cache",
         "embed-icudtl",
@@ -56,14 +56,14 @@
         "vulkan"
       ],
       "gn_args_sha256": "b9e32271b81c925ed1402932dea99f45305d7d6d5a7606fa0f6c4a880ab4945a",
-      "compiler": null,
-      "msvc": null
+      "compiler": "clang version 20.1.8",
+      "msvc": "14.44"
     },
     {
       "target": "x86_64-unknown-linux-gnu",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-x86_64-unknown-linux-gnu-ftwoff2-jpegd-jpege-pdf-vulkan.tar.gz",
-      "sha256": null,
-      "bytes": null,
+      "sha256": "1aac69aac9241e736eb237a5193e2d57c106ec71d47c02e84fd25a97a2adb2cb",
+      "bytes": 12043567,
       "features": [
         "binary-cache",
         "embed-icudtl",
@@ -75,8 +75,8 @@
         "vulkan"
       ],
       "gn_args_sha256": "292f0f4f0bab5eaa502bd85443d4a1e4d257c445327a1b68f4fe066d4aec4c2f",
-      "compiler": null,
-      "glibc": null
+      "compiler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+      "glibc": "2.39"
     }
   ]
 }

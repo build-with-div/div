@@ -8,7 +8,7 @@ compatible graphics card. The apps use no web view or JavaScript.
 ## How to start one
 
 [The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eleven of the demos as programs for x64 Windows and Linux. Download the archive
+has eleven of the demos as programs for Windows and Linux, x64 and ARM64. Download the archive
 for your system, unpack all of it and start a program; the README in it says
 what else that needs. The programs are not signed, so Windows may warn before
 it starts one. Delete the folder to remove them. The notes and settings
