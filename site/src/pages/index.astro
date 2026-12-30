@@ -8,6 +8,7 @@ import '../styles/home.css';
 import Shot from '../components/Shot.astro';
 import Icon from '../components/Icon.astro';
 import Compare from '../components/Compare.astro';
+import DemoGallery from '../components/DemoGallery.astro';
 import CopyCommand from '../components/CopyCommand.astro';
 import Drawing from '../components/Drawing.astro';
 import Mosaic from '../components/Mosaic.astro';
@@ -149,6 +150,12 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
         <a class="hm-more" href={`${base}docs/rendering/`}>How rendering is checked</a>
       </div>
       <Compare />
+    </div>
+  </section>
+
+  <section class="hm-part">
+    <div class="container">
+      <DemoGallery featuredOnly />
     </div>
   </section>
 

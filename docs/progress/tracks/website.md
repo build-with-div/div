@@ -1,5 +1,12 @@
 # Website
 
+## 30 December 2026 — Demo apps
+
+The [gallery](../../../site/src/pages/demos.astro) shows eleven apps, links
+to their Rust projects and lists seventeen smaller examples. The landing page
+features the dashboard and Markdown editor. The [capture and test record](../2026-12-30-demo-gallery.md)
+describes the assets, Windows and Linux runs and browser checks.
+
 ## 30 December 2026 — Inline highlights
 
 The [hero copy](../../../site/src/pages/index.astro) wraps between words.

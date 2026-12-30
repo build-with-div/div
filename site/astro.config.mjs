@@ -50,6 +50,7 @@ export default defineConfig({
             { label: 'Introduction', link: '/docs/' },
             { label: 'Is Div for me?', link: '/docs/is-div-for-me/' },
             { label: 'Features: what works today', link: '/features/' },
+            { label: 'Demo apps', link: '/demos/' },
             { label: 'Getting started', link: '/docs/getting-started/' },
             { label: 'Tutorial: a small app', link: '/docs/tutorial/' },
             { label: 'Coming from the web', link: '/docs/coming-from-the-web/' },
