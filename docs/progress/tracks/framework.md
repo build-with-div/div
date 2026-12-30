@@ -4,6 +4,14 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Windows and Linux ARM64, 30 December 2026
+
+The [native ARM64 checks](../2026-12-30-arm64.md) cover the CLI, generated
+apps, Rust desktop windows and C and C++ consumers. The SDK packers check
+the native library type and the shadow comparison now checks all four
+scales. See the [packaging record](../2026-12-30-arm64-packaging.md) for
+the demo downloads, Skia and clean installs.
+
 ## Plan for alpha.1
 
 The order and verification of each PR are in

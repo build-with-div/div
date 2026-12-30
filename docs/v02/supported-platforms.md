@@ -4,9 +4,9 @@
 
 Div v0.2 supports Linux x86_64 applications through X11, plus
 platform-independent deterministic headless rendering. On a Wayland desktop the
-windows run through XWayland; Div has no Wayland windows of its own.
-There is no version for ARM: the [SDK workflow](../CI.md#sdk-workflow) has an
-aarch64 target, but nothing built with it has been released.
+windows run through XWayland. Div has no Wayland windows of its own.
+Linux ARM64 with glibc is an experimental build target for the framework
+and the [SDK workflow](../CI.md#sdk-workflow). No ARM64 SDK has been released.
 Every frame is painted by the processor. OpenGL only puts the finished frame on
 the screen; without it, the runtime shows the frame by itself.
 The safe Rust API and versioned C ABI are co-equal front ends to the same engine.
@@ -351,15 +351,15 @@ parsing, file/date/color picker dialogs, media playback, interactive embedded
 documents, a visual inspector, and a general plugin ecosystem. Needed native
 element operations remain part of the public Rust API contract above.
 
-Windows x64 with MSVC is an experimental development baseline, not a v0.2
-platform promise. The headless workspace, the C ABI DLL and its C/C++
-consumers, and the Python tooling build and run there. Windows text uses
+Windows with MSVC on x64 and ARM64 is experimental. Both are outside the
+v0.2 release platform contract. The [native ARM64 checks](../CI.md#arm64)
+cover Rust apps, the C ABI DLL and its C/C++ consumers. Windows text uses
 DirectWrite, with WOFF and WOFF2 decoded before loading, and its measured text
 scenarios are checked against the Windows Chrome-for-Testing 147.0.7727.50
 build. Tests whose premise is the Linux FreeType/Fontconfig oracle are ignored
 on Windows and listed in `docs/v02/generated/windows-pending-tests.txt`. The Win32 window, input and
 presentation runtime is available behind the `windows` feature, as an
-experimental counterpart of the Linux runtime. See [Windows development](../DEVELOPMENT.md#windows-x64-msvc).
+experimental counterpart of the Linux runtime. See [Windows development](../DEVELOPMENT.md#windows-msvc-on-x64-and-arm64).
 
 The frozen WPT inventory contains 1,912 test files with JavaScript in their
 Chromium source and 30 nonvisual/crash-harness rows. Test tooling may read a

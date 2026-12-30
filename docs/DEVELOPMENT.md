@@ -40,11 +40,14 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
   and OpenGL headers for building rust-skia.
 - On Linux UI builds: X11, xkbcommon, EGL/GLX, and related development
   packages.
+- On x64 and ARM64 Linux, `div-ffi` uses Rustup's LLD linker. Install system LLD
+  if your Rust distribution omits it. The Linux C and C++ verification
+  scripts also use system LLD.
 
 Ubuntu-family setup:
 
 ```bash
-sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
+sudo apt-get install build-essential clang lld libclang-dev ninja-build pkg-config \
   python3 libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
   libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libxcursor1 libxi6
@@ -172,6 +175,8 @@ Chromium WPT sparse checkout with `git -c core.autocrlf=false`.
 
 ```powershell
 $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+$env:Path = "$env:LIBCLANG_PATH;$env:Path"
+$env:CARGO_TARGET_DIR = "$PWD\out\cargo-win"
 $env:FORCE_SKIA_BUILD = "1"
 $env:SKIA_NINJA_COMMAND = "ninja"
 $env:RUST_MIN_STACK = "4194304"
@@ -180,7 +185,7 @@ $env:SKIA_GN_ARGS = python tools/release/skia_archives.py flags
 cargo build --workspace --locked
 cargo test --workspace --locked
 cargo build --locked --package div-ffi
-python tools\ffi\verify_abi.py --library <target>\debug\div_ffi.dll
+python tools\ffi\verify_abi.py --library "$env:CARGO_TARGET_DIR\debug\div_ffi.dll"
 python tools\ci\check_platform_scoped_tests.py
 ```
 

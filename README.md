@@ -9,10 +9,10 @@ Whole pages are compared with Chrome for Testing 147.0.7727.50, pixel by pixel,
 so a design made for the web can be carried over and checked.
 
 Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-is its first version, and the API will change. Apps run on Windows and on Linux
-(X11, including XWayland on Wayland desktops), both on x64. Native ARM64
-builds on Windows and Linux are experimental. The [native runs](docs/progress/2026-12-29-arm.md#second-native-runs)
-still have failures. Demo downloads are x64 only. [macOS](docs/macos.md) is next.
+is its first version, and the API will change. Div builds for x64 and
+[ARM64](#build-on-arm64) on Windows and Linux (X11, including XWayland on
+Wayland desktops). ARM64 support is experimental. The first release's demo
+downloads are x64 only. [macOS](docs/macos.md) is next.
 [Status](docs/status.md) says what works, what is measured and what is missing,
 and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
 how it differs from other Rust UI frameworks.
@@ -67,9 +67,9 @@ Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
 command, built from this repository, makes a project with the right
 dependencies.
 
-You need a PC with a 64-bit x86 processor, about 8 GB of free disk space, Rust
-1.87 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
-some packages.
+For the x64 release you need about 8 GB of free disk space, Rust 1.87 or
+newer, Git and C++ build tools. For [ARM64](#build-on-arm64) use a checkout
+of this repository.
 [Getting started](site/src/content/docs/docs/getting-started.md) says how to
 install them on each system.
 
@@ -94,6 +94,31 @@ No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo 
 draws the app into a picture after up to three seconds of simulated animation.
 [Without a screen](site/src/content/docs/docs/getting-started.md#without-a-screen)
 has the line for PowerShell.
+
+### Build on ARM64
+
+Use the native Rust toolchain. Check the `host` line in `rustc -vV`.
+
+| System | Rust host | Build tools |
+| --- | --- | --- |
+| Windows 11 on ARM | `aarch64-pc-windows-msvc` | Visual Studio ARM64 C++ tools, Windows SDK and ARM64 LLVM |
+| Linux ARM64 with glibc | `aarch64-unknown-linux-gnu` | Native clang and clang++, X11 libraries and Rustup's LLD for the C ABI |
+
+Install the [development prerequisites](docs/DEVELOPMENT.md#prerequisites)
+and allow 15 GB for the first app, including the Skia source build. From
+the checkout root, these commands create an app beside the checkout using
+that copy of the framework.
+
+```sh
+cargo install --locked --path crates/div-cli
+div doctor
+div new my-app --path ../my-app --framework-path .
+cd ../my-app
+div dev
+```
+
+The [native checks](docs/CI.md#arm64) cover Rust apps, C and C++ consumers
+and the [demo packages](docs/demos.md).
 
 ## Run the examples
 
