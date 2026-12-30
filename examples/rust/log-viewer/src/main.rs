@@ -1,7 +1,7 @@
 //! Log viewer: 100,000 lines, a filter, and a follow mode that keeps the newest
 //! line in sight. It reads the file given as the argument and what is added to
-//! it later, or makes a log up. Only the rows in sight have elements: all are
-//! `ROW` pixels high, so the place of each one is known without layout.
+//! it later, or makes a log up. `VirtualFor` gives elements only to the rows in
+//! sight.
 
 // A release build with a window opens no console on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -23,8 +23,6 @@ use div_components::*;
 
 /// The height of a row, also in log.css.
 const ROW: f64 = 20.0;
-/// Rows above and below the ones in sight, ready for the next scroll.
-const SPARE: usize = 10;
 /// How often the source is asked for new lines.
 const PERIOD: Duration = Duration::from_millis(250);
 
@@ -84,10 +82,8 @@ struct Log {
     follow: Signal<bool>,
     /// Why the source cannot be read, or nothing.
     problem: Signal<Option<String>>,
-    /// The box that scrolls, how far down it is, and its height.
-    port: NodeRef,
-    top: Signal<f64>,
-    height: Signal<f64>,
+    /// What scrolls, and which rows are in sight.
+    list: VirtualList,
 }
 
 impl Log {
@@ -99,9 +95,11 @@ impl Log {
             level: create_signal(0),
             follow: create_signal(true),
             problem: create_signal(None),
-            port: create_node_ref(),
-            top: create_signal(0.0),
-            height: create_signal(0.0),
+            list: create_virtual_list(VirtualListOptions {
+                row_height: ROW,
+                stay_at_end: true,
+                ..Default::default()
+            }),
         }
     }
 
@@ -111,44 +109,27 @@ impl Log {
         self.lines.update(|lines| lines.extend(new));
         let new = self.passing(start);
         self.shown.update(|shown| shown.extend(new));
-        self.keep_up();
     }
 
-    /// Filter every line again.
+    /// Filter every line again, and show the first ones that pass, or in
+    /// follow mode the last ones.
     fn filter(&self) {
         self.shown.set(self.passing(0));
         if !self.follow.get_untracked() {
-            self.scroll(0.0);
-        }
-        self.keep_up();
-    }
-
-    /// In follow mode, scroll to the last row.
-    fn keep_up(&self) {
-        if self.follow.get_untracked() {
-            self.scroll(self.shown.with_untracked(Vec::len) as f64 * ROW);
+            self.list.scroll_to_row(0, RowAlign::Start);
         }
     }
 
-    fn scroll(&self, top: f64) {
-        let Some(port) = self.port.get() else { return };
-        // To the side, it stays where the user has scrolled it.
-        let left = port.scroll_left().expect("the log scrolls");
-        port.scroll_to(left, top).expect("the log scrolls");
-        self.top.set(port.scroll_top().expect("the log scrolls"));
-    }
-
-    /// The box was scrolled. If the user did it, leaving the end ends follow
-    /// mode and coming back to it starts it again.
-    fn scrolled(&self) {
-        let Some(port) = self.port.get() else { return };
-        let top = port.scroll_top().expect("the log scrolls");
-        if top != self.top.get_untracked() {
-            self.top.set(top);
-            let end = self.shown.with_untracked(Vec::len) as f64 * ROW;
-            let bottom = top + self.height.get_untracked();
-            // At the end, the two can be part of a pixel apart.
-            self.follow.set(bottom >= end - 1.0);
+    /// Scrolling away from the end ends follow mode, and coming back to it
+    /// starts it again. A few rows that all fit are not scrolled.
+    fn follow_where_it_is(&self) {
+        let at_end = self.list.is_at_end();
+        let Some(port) = untrack(|| self.list.port.get()) else {
+            return;
+        };
+        let metrics = port.scroll_metrics().ok().flatten();
+        if metrics.is_some_and(|it| it.scroll_height > it.client_height) {
+            self.follow.set(at_end);
         }
     }
 }
@@ -187,7 +168,9 @@ fn controls(log: Log) -> ViewNode {
         checked: Some(log.follow),
         on_checked_change: Some(Rc::new(move |follow| {
             log.follow.set(follow);
-            log.keep_up();
+            if follow {
+                log.list.scroll_to_end();
+            }
         })),
         ..Default::default()
     });
@@ -219,30 +202,24 @@ fn app(log: Log) -> ViewNode {
     let document = current_document();
     register_fonts(&document).expect("the bundled fonts are valid");
     document.adopt_stylesheet(&sheet::SHEET).expect("valid CSS");
-    let sizes = ResizeObserver::new(&document, move |entries, _| {
-        log.height.set(entries[0].content_box_size.block_size);
-        log.keep_up();
-    });
-    // A memo, so a scroll by a few pixels does not look at the rows again.
-    let window = create_memo(move || log.window());
-    let rows = move || window.get().positions();
-    let view = view! {
+    create_effect(move || log.follow_where_it_is());
+    create_effect(move || log.list.set_stay_at_end(log.follow.get()));
+    view! {
         <main class="app">
             {controls(log)}
-            <div class="port" role="list" aria-label="Log" tabindex="0" ref={log.port}
-                on:scroll={move |_| log.scrolled()}>
-                <div aria-hidden="true" style:height={format!("{}px", window.get().above as f64 * ROW)} />
-                {For(rows, |at| *at, move |at| row(log, at))}
-                <div aria-hidden="true" style:height={format!("{}px", window.get().below as f64 * ROW)} />
+            <div class="port" role="list" aria-label="Log" tabindex="0" ref={log.list.port}>
+                {VirtualFor(
+                    log.list,
+                    move || log.shown.with(Vec::len),
+                    move |row| log.shown.with(|shown| shown[row]),
+                    |place| *place,
+                    move |place, _| row(log, place),
+                )}
             </div>
             <p class="count">{format!("{} of {} lines", log.shown.with(Vec::len), log.lines.with(Vec::len))}</p>
             <p class="problem" role="alert">{log.problem.get().unwrap_or_default()}</p>
         </main>
-    };
-    let port = log.port.get().expect("the view has made it");
-    sizes.observe(&port, ResizeObserverBox::ContentBox);
-    on_cleanup(move || sizes.disconnect());
-    view
+    }
 }
 
 fn main() -> Result<(), Error> {

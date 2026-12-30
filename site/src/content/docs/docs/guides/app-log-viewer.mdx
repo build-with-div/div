@@ -21,26 +21,25 @@ a file, and what is added to it while you look, add its path: `-- my.log`.
 
 ## How it works
 
-- **Only the rows near the screen are elements.** `window` includes ten
-  extra rows on either side. Two spacers take the place of the rows above
-  and below it, at 20 pixels per row. `For` builds the rows that enter the
-  window and removes the ones that leave.
+- **Only the rows near the screen are elements.**
+  [`VirtualFor`](/docs/guides/long-lists/) gets the number of rows, the line of
+  a row, its key and its view, and does the rest. The key is the line's place in
+  the log, so a line that also passes the next filter keeps its elements.
 - **The filter** keeps the places of the lines that pass in `shown`. New lines
-  arrive with a lowercase copy for searching. Filtering updates the line
-  number, text and level at each position that stays in the window.
-- **Follow mode** counts positions from the last match, so filtering can
-  reuse the rows at the end. It scrolls to the end after new lines, after
-  a new filter and when the window changes its height. Scrolling away
-  turns it off and returning to the end turns it on. The app knows its own scrolls because
-  `scroll` has already noted where they went.
+  arrive with a lowercase copy for searching.
+- **Follow mode** is the list's `stay_at_end`: it stays at the last row after
+  new lines, after a new filter and when the window changes its height. The
+  switch pauses it with `set_stay_at_end`. An effect that reads `is_at_end`
+  turns the switch off when the user scrolls away, and on again at the end.
 - **Reading.** `spawn_blocking` reads the file on another thread. A line counts
   once it is complete, and a file that gets shorter is read from its start.
   The task ends with the window.
 
 ## Styles
 
-The `height` of `.row` is the same 20 pixels as `ROW`. Each row sets its
-font and line height and gets its background from the line's level.
+Each row sets its font and line height and gets its background from the line's
+level. Its `height` is the 20 pixels of `ROW`, so the list knows the height of
+every row before it shows one.
 
 <AppSource app="log-viewer" file="log.css" />
 
@@ -54,13 +53,12 @@ a test starts it after mounting.
 
 ## What it leaves out
 
-- All rows have the same height, so long lines do not wrap; the log scrolls
-  sideways.
+- Long lines do not wrap; the log scrolls sideways.
 - Rows out of sight have no elements. Selecting text ends at the rows that are
   there, and a screen reader hears only those, with their numbers.
 - About 1.6 million rows are the most it can show. A length in CSS ends at
   33,554,428 pixels, as in Chrome, and the rows after that have no place of
-  their own. Longer logs need a filter, or a list that isn't one tall box.
+  their own. Longer logs need a filter.
 - A file is read as UTF-8. Other encodings show up as wrong letters.
 - The last line of a file shows up once a line break follows it.
 - The whole log stays in memory, and the filter looks at every line again after

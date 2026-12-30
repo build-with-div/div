@@ -47,6 +47,14 @@ impl Engine {
         (self.scroll_motion.moved, self.stats.layouts)
     }
 
+    /// The vertical offset of `scroller` in CSS pixels as it is now, without
+    /// the layout that may still limit it.
+    pub fn offset_before_layout(&self, scroller: NodeHandle) -> Result<f64, EngineError> {
+        let node = self.resolve(scroller)?;
+        let offset = f64::from(self.document.node(node).scroll_top);
+        Ok(self.css_px(offset) / self.document.element_zoom(node))
+    }
+
     /// Lay out what is pending, then tell where the children of `list` are
     /// in `scroller`. `None` if one of them has no box.
     pub fn list_boxes(

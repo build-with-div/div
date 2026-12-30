@@ -153,7 +153,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   list of 100,000 rows starts and scrolls like a short one. Rows can have any
   height, and what is in sight stays in place when rows above it change. A list
   can start and stay at its end, as in a chat, and scroll to a row. The Tab key
-  reaches every row, and screen readers hear which of how many a row is
+  reaches every row, and screen readers hear which of how many a row is. The
+  log viewer is such a list of 100,000 lines
   ([guide](site/src/content/docs/docs/guides/long-lists.mdx),
   [record](docs/progress/2026-12-30-long-lists.md)).
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
