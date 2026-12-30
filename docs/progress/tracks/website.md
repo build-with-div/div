@@ -1,5 +1,27 @@
 # Website track progress
 
+## Windows and Linux ARM64, 30 December 2026
+
+The getting started, CLI and packaging pages under `site/src/content/docs/docs`
+now distinguish native ARM64 development builds from the x64 alpha tag.
+`troubleshooting.mdx` covers an x64 Skia flag left in a project and a
+Windows libclang DLL that cannot load in the native build script.
+`is-div-for-me.md` and `site/src/data/features.mjs` describe the experimental
+platforms. The public cover and the first alpha downloads are unchanged.
+
+On Windows ARM64 with Node 26.15.1, from `site/`, `npm ci --no-audit --no-fund`,
+`npm test` (26 tests), `npm run check-reference` and
+`node scripts/check-guide-examples.mjs` (42 examples) passed.
+`npm run build -- --outDir ../out/site` built 77 pages. A local check of
+the six edited pages resolved all 1,195 internal links including the new
+ARM64 section. `npm run check-assets` and `npm run build:cover` passed.
+
+With the pending ARM64 changes and this guide on Ubuntu ARM64 under WSL,
+`python3 -m unittest tools.framework.test_check_install_flow` passed 11
+tests and `cargo test --locked -p div-cli` passed 111 on Rust 1.94.1.
+These checks cover the generated documentation and its examples. The
+shared build and install checks are described in [CI](../../CI.md#arm64).
+
 ## 30 December 2026 — Native desktop UI and demo apps
 
 The [landing page](../../../site/src/pages/index.astro) introduces Div as a

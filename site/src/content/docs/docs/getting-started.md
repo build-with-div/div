@@ -13,10 +13,11 @@ imports it as `div`.
 
 ## Before you start
 
-The release targets x64 Windows and Linux. Native ARM64 builds on both systems
-are experimental. On ARM64, build from a checkout with the ARM64 changes.
-There are no ready-made ARM64 demos or Skia archives. Allow 15 GB and install
-the tools under [Compiling Skia yourself](#compiling-skia-yourself).
+The first alpha release and its demo downloads target x64 Windows and Linux.
+The development branch also builds native apps for Windows 11 on ARM and
+Linux ARM64 with glibc. ARM64 support is experimental. Allow 15 GB for the
+first app and install the tools under
+[Compiling Skia yourself](#compiling-skia-yourself).
 
 For either architecture, install [Rust](https://rustup.rs) 1.87 or later,
 Git and C++ build tools before step 1. Allow about 8 GB of disk space on x64.
@@ -39,7 +40,9 @@ Install these, then open a new terminal so that it finds them:
 
 For native ARM64, run `rustup default stable-aarch64-pc-windows-msvc`.
 Select the MSVC ARM64 build tools and Windows SDK in Visual Studio Installer
-and install ARM64 LLVM for clang-cl and libclang.dll.
+and install ARM64 LLVM for clang-cl and libclang.dll. Check that the
+`host` line from `cargo -vV` says `aarch64-pc-windows-msvc`. Windows on ARM
+can also run x64 Cargo, which builds an x64 app.
 
 Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
@@ -60,6 +63,7 @@ sudo apt install git curl build-essential pkg-config \
 ```
 
 For native ARM64, run `rustup default stable-aarch64-unknown-linux-gnu`.
+Check that the `host` line from `cargo -vV` says `aarch64-unknown-linux-gnu`.
 Use the distribution's native clang and clang++ to compile Skia.
 
 On Fedora, `div doctor` prints the `dnf` command for the libraries that are
@@ -70,14 +74,19 @@ XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
-On ARM64, run `cargo install --locked --path crates/div-cli` from the
-checkout root, then run `div doctor`. When creating the app in step 2, add `--framework-path`
-followed by the absolute path to that checkout.
+**On ARM64** install the [CLI from the development branch](/docs/services/cli/#arm64).
+Use `--branch main` in place of `--tag v0.1.0-alpha.1` in the command below.
+New apps use the exact commit that built the CLI.
 
-On x64, install the release from its tag.
+**On x64** install the release from its tag.
 
 ```sh
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
+```
+
+Then check the tools on your machine.
+
+```sh
 div doctor
 ```
 
@@ -268,8 +277,8 @@ takes about as long as the first `div dev`.
 
 You get a release binary with your `assets/` beside it in
 `dist/my_app-<version>-<os>-<arch>/`, for example
-`dist/my_app-0.1.0-windows-x86_64/`. It is one native executable: no
-browser runtime and no bundled webview. `THIRD-PARTY-NOTICES.txt` beside it
+`dist/my_app-0.1.0-windows-x86_64/` or `dist/my_app-0.1.0-linux-aarch64/`.
+The folder contains one native executable. `THIRD-PARTY-NOTICES.txt` beside it
 holds the licences of the code in it; ship it with the app.
 
 A PC that runs the app needs a little more: on Windows Microsoft's Visual C++
