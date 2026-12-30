@@ -17,8 +17,9 @@ import { areas, count, total } from '../lib/feature-list';
 import { states } from '../lib/features.mjs';
 import { base, repo, version, install } from '../lib/site';
 
-const headline = 'HTML and CSS have never been so native.';
-const title = `Div — ${headline}`;
+const lead = 'HTML and CSS have never been so';
+const emphasis = 'native.';
+const title = `Div — ${lead} ${emphasis}`;
 const description =
   'Div is a native desktop UI framework for Rust. Build apps for Windows and Linux with HTML-style markup and CSS. Ship one binary with no webview or JavaScript runtime.';
 
@@ -32,7 +33,7 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
     <div class="container">
       <a class="hm-status" href={`${base}docs/roadmap/`}><i class="b" aria-hidden="true"></i>First alpha: {version} · Windows and Linux</a>
       <div class="hm-top">
-        <h1>{headline}</h1>
+        <h1>{lead} <span class="hm-native">{emphasis}</span></h1>
         <div>
           <p>
             Div is a native desktop UI framework written in Rust. Build interfaces with the syntax

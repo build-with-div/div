@@ -1,5 +1,18 @@
 # Website
 
+## 30 December 2026 — Highlight “native” in the headline
+
+The [headline](../../../site/src/pages/index.astro) and
+[home page styles](../../../site/src/styles/home.css) highlight “native” and
+draw a dimension line beneath it once on load. Reduced motion shows the
+finished highlight immediately. Forced colors use a plain underline.
+
+On Windows, `npm test` in `site/` passed 26 tests and `npm run build` built
+77 pages. In Chrome the heading kept its accessible name, the word stayed in
+place throughout the sweep, and 13 widths from 320 to 1440 pixels showed no
+page overflow. Chrome’s reduced motion and forced colors emulations both
+disabled the effect’s animation. Other browsers were not tested.
+
 ## 30 December 2026 — Native HTML and CSS in Rust
 
 The [landing page](../../../site/src/pages/index.astro) pairs “HTML and CSS

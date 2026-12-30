@@ -16,7 +16,7 @@
   --c: var(--ft-sign);
 }
 
-/* The band. Everything on it is white, also in the components it holds. */
+/* The blue band and its white foreground. */
 .hm-band {
   --ou-text: #fff;
   --ou-muted: #fff;
@@ -63,6 +63,53 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   text-wrap: balance;
+}
+/* The same diagonal ticks as the dimension lines around the app. */
+.hm-native {
+  --ink: #ffeb80;
+  position: relative;
+  display: inline-block;
+  color: var(--ink);
+}
+.hm-native::after {
+  --tick: linear-gradient(135deg, transparent 43%, var(--ink) 43% 57%, transparent 57%);
+  content: '';
+  position: absolute;
+  inset: 94% 0 auto;
+  height: 0.18em;
+  background:
+    var(--tick) left center / 0.18em 100% no-repeat,
+    var(--tick) right center / 0.18em 100% no-repeat,
+    linear-gradient(var(--ink) 0 0) center / calc(100% - 0.18em) 0.03em no-repeat;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .hm-native {
+    --sweep: 0.95s cubic-bezier(0.25, 0.65, 0.3, 1) 0.25s backwards;
+  }
+  .hm-native::after {
+    animation: hm-measure var(--sweep);
+  }
+  @supports (background-clip: text) {
+    .hm-native {
+      background: linear-gradient(100deg, var(--ink) 44%, #fffbdc 50%, white 56%) 0 50% / 250% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: hm-highlight var(--sweep);
+    }
+  }
+}
+@keyframes hm-measure {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes hm-highlight {
+  from { background-position-x: 90%; }
+  to { background-position-x: 10%; }
+}
+@media (forced-colors: active) {
+  .hm-native {
+    text-decoration: underline;
+  }
 }
 .hm-top p {
   margin: 0;
