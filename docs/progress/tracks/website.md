@@ -1,5 +1,16 @@
 # Website
 
+## 30 December 2026 — Highlight the two supporting claims
+
+The [hero](../../../site/src/pages/index.astro) uses the [same animation](../../../site/src/styles/home.css)
+for “native”, the Chromium goal and the absence of a webview and JavaScript
+runtime. The three highlights start in reading order.
+
+On Windows, `npm test` in `site/` passed 26 tests and `npm run build` built
+77 pages. Both highlighted phrases fit on one line each at 13 widths from
+320 to 1440 pixels in Chrome. Reduced motion and forced colors disabled the
+animations in Chrome. Other browsers were not tested.
+
 ## 30 December 2026 — Chromium rendering goal
 
 The [hero paragraph](../../../site/src/pages/index.astro) connects Div’s

@@ -65,32 +65,41 @@
   text-wrap: balance;
 }
 /* The same diagonal ticks as the dimension lines around the app. */
-.hm-native {
+.hm-highlight {
   --ink: #ffeb80;
+  --tick-size: max(0.18em, 5px);
   position: relative;
   display: inline-block;
   color: var(--ink);
 }
-.hm-native::after {
+.hm-hero p .hm-highlight {
+  --delay: 0.9s;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.hm-hero p .hm-highlight + .hm-highlight {
+  --delay: 1.55s;
+}
+.hm-highlight::after {
   --tick: linear-gradient(135deg, transparent 43%, var(--ink) 43% 57%, transparent 57%);
   content: '';
   position: absolute;
   inset: 94% 0 auto;
-  height: 0.18em;
+  height: var(--tick-size);
   background:
-    var(--tick) left center / 0.18em 100% no-repeat,
-    var(--tick) right center / 0.18em 100% no-repeat,
-    linear-gradient(var(--ink) 0 0) center / calc(100% - 0.18em) 0.03em no-repeat;
+    var(--tick) left center / var(--tick-size) 100% no-repeat,
+    var(--tick) right center / var(--tick-size) 100% no-repeat,
+    linear-gradient(var(--ink) 0 0) center / calc(100% - var(--tick-size)) max(0.03em, 1px) no-repeat;
 }
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .hm-native {
-    --sweep: 0.95s cubic-bezier(0.25, 0.65, 0.3, 1) 0.25s backwards;
+  .hm-highlight {
+    --sweep: 0.95s cubic-bezier(0.25, 0.65, 0.3, 1) var(--delay, 0.25s) backwards;
   }
-  .hm-native::after {
+  .hm-highlight::after {
     animation: hm-measure var(--sweep);
   }
   @supports (background-clip: text) {
-    .hm-native {
+    .hm-highlight {
       background: linear-gradient(100deg, var(--ink) 44%, #fffbdc 50%, white 56%) 0 50% / 250% 100%;
       background-clip: text;
       color: transparent;
@@ -107,7 +116,7 @@
   to { background-position-x: 10%; }
 }
 @media (forced-colors: active) {
-  .hm-native {
+  .hm-highlight {
     text-decoration: underline;
   }
 }

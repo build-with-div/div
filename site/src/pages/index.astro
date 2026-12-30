@@ -33,12 +33,13 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
     <div class="container">
       <a class="hm-status" href={`${base}docs/roadmap/`}><i class="b" aria-hidden="true"></i>First alpha: {version} · Windows and Linux</a>
       <div class="hm-top">
-        <h1>{lead} <span class="hm-native">{emphasis}</span></h1>
+        <h1>{lead} <span class="hm-highlight">{emphasis}</span></h1>
         <div>
           <p>
-            Div is a native desktop UI framework written in Rust. Its renderer aims to match
-            Chromium pixel&nbsp;for&nbsp;pixel, so you and your coding agents can reuse existing layouts
-            and CSS. Ship one binary. No&nbsp;webview. No JavaScript runtime.
+            Div is a native desktop UI framework written in Rust. Its renderer aims to{' '}
+            <span class="hm-highlight">match Chromium pixel for pixel</span>, so you and your
+            coding agents can reuse existing layouts and CSS. Ship&nbsp;one&nbsp;binary.{' '}
+            <span class="hm-highlight">No webview. No JavaScript runtime.</span>
           </p>
           <div class="hm-actions">
             <a class="hm-button full" href={`${base}docs/getting-started/`}>Get started</a>
