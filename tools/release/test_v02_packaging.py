@@ -11,6 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 from tools.release import generate_v02_contract
+from tools.release.test_demo_arch import arm_program
+from tools.release.test_package_demos import linux_program
 
 
 MODULE_PATH = Path(__file__).with_name("build_v02_linux.py")
@@ -53,6 +55,68 @@ def write_backport(rust: Path, name: str, version: str, directory: str) -> str:
 
 
 class V02PackagingTests(unittest.TestCase):
+    def test_native_sdk_follows_cargo_even_under_emulation(self) -> None:
+        for system, suffix in (("windows", "pc-windows-msvc"), ("linux", "unknown-linux-gnu")):
+            for arch in ("aarch64", "x86_64"):
+                target = f"{arch}-{suffix}"
+                other_cpu = "AMD64" if arch == "aarch64" else "arm64"
+                with self.subTest(target=target), mock.patch("platform.machine", return_value=other_cpu), \
+                        mock.patch.object(release, "run", return_value=f"cargo 1.94.1\r\nhost: {target}\r\n") as run:
+                    self.assertEqual(release.sdk_target(system, None), target)
+                    self.assertEqual(run.call_args.args[0], ["cargo", "-vV"])
+
+    def test_explicit_sdk_target_and_unsupported_host(self) -> None:
+        target = "aarch64-pc-windows-msvc"
+        with mock.patch.object(release, "run", return_value="cargo 1.94.1"):
+            self.assertEqual(release.sdk_target("windows", target), target)
+            with self.assertRaisesRegex(SystemExit, "unsupported"):
+                release.sdk_target("linux", target)
+            with self.assertRaisesRegex(SystemExit, "did not report a host"):
+                release.sdk_target("linux", None)
+        with mock.patch.object(release, "run", return_value="host: armv7-unknown-linux-gnueabihf"):
+            with self.assertRaisesRegex(SystemExit, "unsupported"):
+                release.sdk_target("linux", None)
+
+    def test_linux_sdk_remaps_generated_bindings_in_separate_target_folders(self) -> None:
+        for target in release.SUPPORTED_TARGETS:
+            for folder in (Path("out/cargo a"), release.ROOT / "out/cargo-b"):
+                root = release.ROOT / folder
+                with self.subTest(target=target, folder=folder), \
+                        mock.patch.dict(release.os.environ, CARGO_TARGET_DIR=str(folder)), \
+                        mock.patch.object(release, "run") as run:
+                    self.assertEqual(release.build_libraries(target, 1700000000), root / target / "release")
+                    command = run.call_args.args[0]
+                    config = tomllib.loads(command[command.index("--config") + 1])
+                    self.assertEqual(config["target"][target]["rustflags"], [f"--remap-path-prefix={root}=/div/target"])
+
+    def test_prebuilt_linux_sdk_checks_the_elf_machine_before_staging(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = root / "libdiv_ffi.so"
+            (root / "libdiv_ffi.a").write_bytes(b"static")
+            target = "aarch64-unknown-linux-gnu"
+            shared.write_bytes(arm_program("linux"))
+            release.check_library_target(shared, "linux", target)
+            shared.write_bytes(linux_program())
+            with self.assertRaisesRegex(SystemExit, "built for x86_64, expected aarch64"):
+                release.stage_sdk(root / "wrong", target, root, {}, 1700000000, "a" * 40)
+            self.assertFalse((root / "wrong").exists())
+
+    def test_linux_pkg_config_links_the_same_runtime_as_cmake(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "libdiv_ffi.a").write_bytes(b"static")
+            (root / "libdiv_ffi.so").write_bytes(arm_program("linux"))
+            stage = root / "sdk"
+            target = "aarch64-unknown-linux-gnu"
+            with mock.patch.object(release, "split_debug_symbols"), mock.patch.object(release, "assert_native_dependencies"):
+                release.stage_sdk(stage, target, root, {"packages": []}, 1700000000, "a" * 40)
+            lib = stage / "lib"
+            pc = (lib / "pkgconfig/divui.pc").read_text(encoding="utf-8")
+            cmake = (lib / "cmake/DivUi/DivUiConfig.cmake").read_text(encoding="utf-8")
+            self.assertIn("Libs: -L${libdir} -ldivui", pc.splitlines())
+            self.assertIn(f"/lib/{(lib / 'libdivui.so').resolve(strict=True).name}", cmake)
+
     def backport_metadata(self, source: Path) -> dict:
         """The metadata of the backports beside `source`, the first of BACKPORTS first."""
         return {"packages": [{

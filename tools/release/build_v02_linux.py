@@ -9,7 +9,6 @@ import gzip
 import hashlib
 import json
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -18,6 +17,11 @@ import tarfile
 import tempfile
 import tomllib
 from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools import native_target  # noqa: E402
+from tools.release import demo_arch  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,7 +116,7 @@ def normalize_tree(root: Path, epoch: int) -> None:
     os.utime(root, (epoch, epoch), follow_symlinks=follow)
 
 
-def verify_source() -> dict:
+def verify_source(system: str = "linux") -> dict:
     for generator in (
         [sys.executable, "tools/release/generate_v02_contract.py", "--check"],
         [sys.executable, "tools/style/generate_properties.py", "--check"],
@@ -124,7 +128,7 @@ def verify_source() -> dict:
     metadata = json.loads(
         run(
             ["cargo", "metadata", "--locked", "--format-version", "1",
-             "--features", "div-ffi/linux"],
+             "--features", f"div-ffi/{system}"],
             cwd=RUST,
             echo_output=False,
             combine_output=False,
@@ -169,12 +173,20 @@ def build_libraries(target: str, epoch: int) -> Path:
     env["SOURCE_DATE_EPOCH"] = str(epoch)
     env.setdefault("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "1")
     env.setdefault("CARGO_PROFILE_RELEASE_LTO", "thin")
+    target_root = Path(env.get("CARGO_TARGET_DIR", RUST / "target"))
+    if not target_root.is_absolute():
+        target_root = RUST / target_root
+    # Rust embeds the filenames of generated OpenGL bindings in both
+    # libraries. Give independent Cargo builds the same source paths.
+    remap = f"--remap-path-prefix={target_root}=/div/target"
     run(
         [
             "cargo",
             "build",
             "--release",
             "--locked",
+            "--config",
+            f"target.{target}.rustflags={json.dumps([remap], ensure_ascii=False)}",
             "--target",
             target,
             "--package",
@@ -185,10 +197,29 @@ def build_libraries(target: str, epoch: int) -> Path:
         cwd=RUST,
         env=env,
     )
-    target_root = Path(env.get("CARGO_TARGET_DIR", RUST / "target"))
-    if not target_root.is_absolute():
-        target_root = RUST / target_root
     return target_root / target / "release"
+
+
+def sdk_target(system: str, requested: str | None) -> str:
+    # Windows on ARM can run x64 Python alongside native ARM64 Cargo.
+    # Use the same host as the CLI unless the caller picked a target.
+    target = requested
+    if target is None:
+        about = run(["cargo", "-vV"], cwd=RUST, echo_output=False)
+        target = next((line.removeprefix("host: ").strip() for line in about.splitlines() if line.startswith("host: ")), "")
+        if not target:
+            raise SystemExit("cargo -vV did not report a host for the SDK")
+    if target not in {native_target.target(system, arch) for arch in native_target.ARCHES}:
+        raise SystemExit(f"unsupported {system} SDK target: {target}")
+    return target
+
+
+def check_library_target(library: Path, system: str, target: str) -> None:
+    """A prebuilt library can come from another machine or a different Cargo target."""
+    try:
+        demo_arch.verify({library.name: library.read_bytes()}, system, target.split("-", 1)[0])
+    except demo_arch.PackageError as error:
+        raise SystemExit(str(error)) from error
 
 
 def locate_libraries(library_dir: Path) -> tuple[Path, Path]:
@@ -486,6 +517,7 @@ def stage_sdk(
     revision: str,
 ) -> None:
     static_source, shared_source = locate_libraries(library_dir)
+    check_library_target(shared_source, "linux", target)
     backports = dependency_backports(metadata)
     include = stage / "include/divui"
     lib = stage / "lib"
@@ -516,7 +548,7 @@ includedir=${{prefix}}/include
 Name: Div
 Description: Typed retained Linux and headless UI engine
 Version: {VERSION}
-Libs: -L${{libdir}} -lopenui
+Libs: -L${{libdir}} -ldivui
 Cflags: -I${{includedir}}/divui
 """,
     )
@@ -787,10 +819,7 @@ def main() -> None:
     )
     if dirty and not args.allow_dirty:
         raise SystemExit("release artifacts require a clean worktree (or --allow-dirty for local testing)")
-    target = args.target
-    if target is None:
-        machine = platform.machine()
-        target = "aarch64-unknown-linux-gnu" if machine == "aarch64" else "x86_64-unknown-linux-gnu"
+    target = sdk_target("linux", args.target)
     epoch = source_epoch(args.source_date_epoch)
     revision = git_revision()
     output = args.output.resolve()

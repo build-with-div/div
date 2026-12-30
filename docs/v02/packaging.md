@@ -8,9 +8,9 @@ been published. Its number 0.2.0 is its own, not the version of the Rust crates.
 
 ## Linux
 
-The SDK tools can build for
-`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`; no SDK for either has
-been released. Release builds use
+The SDK tools can build for `x86_64-unknown-linux-gnu` and
+`aarch64-unknown-linux-gnu`. Both shared libraries use Rustup's LLD
+linker. Install `lld` if your Rust distribution omits it. Release builds use
 ordinary system build tools and do not use the optional Chromium parity config.
 The driver requires a clean worktree; `--allow-dirty` exists only for local
 packaging tests and does not produce release-qualified evidence.
@@ -27,16 +27,18 @@ packaging tests and does not produce release-qualified evidence.
   described in [dependency review](dependency-review.md#required-security-check).
   Set `DIV_CARGO_AUDIT` to its executable path, or put it on `PATH`.
 
-Build an SDK and Debian package:
+Build an SDK and Debian package for this machine.
 
 ```bash
 SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD) \
 python3 tools/release/build_v02_linux.py \
-  --target x86_64-unknown-linux-gnu \
   --format sdk --format deb
 ```
 
-On Fedora, replace `deb` with `rpm`. `--library-dir` accepts a directory with
+On Fedora, replace `deb` with `rpm`. Both SDK drivers default to the
+host in `cargo -vV`. To name the Linux architecture explicitly,
+pass `--target aarch64-unknown-linux-gnu` or `--target x86_64-unknown-linux-gnu`.
+`--library-dir` accepts a directory with
 prebuilt `libdiv_ffi.a` and `libdiv_ffi.so`; it exists for package
 verification and never changes the artifact layout.
 
@@ -95,28 +97,54 @@ dependency manifest does not propagate.
 
 ## Consumer checks
 
-With an extracted SDK:
+From the directory containing the extracted SDK, run its C example
+on the same architecture you built for.
 
 ```bash
-export PKG_CONFIG_PATH="$PWD/divui-sdk-0.2.0-x86_64-unknown-linux-gnu/lib/pkgconfig"
-cc examples/c/hello.c $(pkg-config --cflags --libs divui) -o hello
-LD_LIBRARY_PATH="$PWD/divui-sdk-0.2.0-x86_64-unknown-linux-gnu/lib" ./hello
+sdk="$PWD/divui-sdk-0.2.0-$(uname -m)-unknown-linux-gnu"
+export PKG_CONFIG_PATH="$sdk/lib/pkgconfig"
+cc "$sdk/share/divui/examples/c/hello.c" $(pkg-config --cflags --libs divui) -o hello
+LD_LIBRARY_PATH="$sdk/lib" ./hello
 ```
 
 CMake consumers use `find_package(DivUi 0.2 CONFIG REQUIRED)` and link
 `DivUi::DivUi`.
 
+Both the Debian package and RPM install the library under `/usr/lib`.
+If your distribution searches only `/usr/lib64` for 64-bit libraries, use
+the SDK's paths when building and running the example.
+
+```bash
+export PKG_CONFIG_PATH="/usr/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+cc /usr/share/divui/examples/c/hello.c $(pkg-config --cflags --libs divui) -o hello
+LD_LIBRARY_PATH="/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./hello
+```
+
+For CMake, pass `-DDivUi_DIR=/usr/lib/cmake/DivUi`.
+
 ## Windows
 
-`python tools/release/build_v02_windows.py --help` builds the same SDK as a ZIP
-file for `x86_64-pc-windows-msvc`, with `div_ffi.dll`, its import library and the
-CMake package. `tools/release/test_windows_sdk.py` tests the script.
+The experimental ZIP contains `div_ffi.dll`, its import library and a CMake
+package. From a clean checkout with the [native C++ tools](../DEVELOPMENT.md#windows-msvc-on-x64-and-arm64),
+build for the host and run a CMake consumer of the unpacked SDK.
+
+```powershell
+python tools/release/build_v02_windows.py --output out/sdk --smoke
+```
+
+Use `--target aarch64-pc-windows-msvc` or `--target x86_64-pc-windows-msvc`
+to name the architecture explicitly. For a DLL you have already built,
+pass `--library-dir` with the folder containing the DLL and its import library.
+Both SDK drivers check the shared library's machine type against the target
+before staging it. Run `--smoke` on a machine that can execute that target.
 
 ## Reproducibility
 
-The release driver normalizes ownership, permissions, mtimes, gzip headers,
-tar order, Cargo codegen settings, and package timestamps. CI builds each SDK
-twice in isolated directories and compares SHA-256 values before upload.
+The Linux release driver normalizes ownership, permissions, mtimes, gzip headers,
+tar order, Cargo codegen settings and package timestamps. It maps the Cargo
+target directory to `/div/target` in the file names Rust embeds for generated
+OpenGL bindings. CI builds each Linux SDK twice in isolated directories and
+compares the archives before upload.
 Publication is blocked if the two outputs differ, a dynamic dependency names
 Chromium/Blink, generated files drift, or a package install/example test fails.
 
