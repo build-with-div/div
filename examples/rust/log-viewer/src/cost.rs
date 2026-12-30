@@ -54,7 +54,7 @@ fn record_what_a_key_and_a_scroll_cost() {
     }
     println!("filtering 100,000 lines: {:.2?}", start.elapsed() / 10);
     log.follow.set(false);
-    log.scroll(0.0);
+    log.list.scroll_to_row(0, RowAlign::Start);
     frame(&mut app);
     measure("a filter key, all rows change", &mut app, 20, |at| {
         log.words
@@ -65,15 +65,14 @@ fn record_what_a_key_and_a_scroll_cost() {
     log.filter();
     frame(&mut app);
     for (name, rows) in [("a row", 1), ("ten rows", 10), ("a page", 50)] {
-        let port = log.port.get().unwrap();
+        let port = log.list.port.get().unwrap();
         measure(&format!("a scroll by {name}"), &mut app, 20, |at| {
             let top = 2000.0 + (at * rows) as f64 * ROW;
             port.scroll_to(0.0, top).unwrap();
-            log.top.set(top);
         });
     }
     log.follow.set(true);
-    log.keep_up();
+    log.list.scroll_to_end();
     frame(&mut app);
     measure("a frame without a change", &mut app, 20, |_| {});
     let source = std::cell::RefCell::new(&mut source);

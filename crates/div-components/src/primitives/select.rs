@@ -45,7 +45,7 @@ use super::focus::KEEP_SCROLL;
 use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::{focus_option, Align, Popup};
+use super::popup::{focus_option, Align, Measured, Popup};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 
@@ -337,11 +337,11 @@ impl SelectState {
         }
         popup.set_placement(Align::Start, 4.0);
         let select = Rc::downgrade(&self.select);
-        popup.align_over(move |anchor, natural| {
+        popup.align_over(move |anchor, list| {
             let state = SelectState {
                 select: select.upgrade()?,
             };
-            state.aligned_position(anchor, natural)
+            state.aligned_position(anchor, list)
         });
         *self.select.popup.borrow_mut() = Some(popup);
         *self.select.content.borrow_mut() = Some(content.clone());
@@ -371,10 +371,10 @@ impl SelectState {
     }
 
     /// Where the list goes in the item-aligned position, measured with the
-    /// list at the origin (`natural`): its option to line up (the chosen
+    /// list at the origin: its option to line up (the chosen
     /// one, else the first enabled one) level with the trigger, and that
     /// option's text, after its left padding, under the value's text.
-    fn aligned_position(&self, anchor: div::Rect, natural: div::Rect) -> Option<(f32, f32)> {
+    fn aligned_position(&self, anchor: div::Rect, list: &Measured) -> Option<(f32, f32)> {
         if !self.select.item_aligned.get() {
             return None;
         }
@@ -385,9 +385,9 @@ impl SelectState {
             .find(|(_, value)| Some(value) == chosen.as_ref())
             .or_else(|| options.first())
             .map(|(element, _)| element.clone())?;
-        let rect = item.bounding_rect().ok()??;
+        let rect = list.within(item.bounding_rect().ok()??);
         let padding = item.computed_style().ok()?.padding_left.value();
-        let text_start = rect.x + padding - natural.x;
+        let text_start = rect.x + padding;
         let value_start = self
             .select
             .value_span
@@ -396,7 +396,7 @@ impl SelectState {
             .and_then(WeakElement::upgrade)
             .and_then(|span| span.bounding_rect().ok().flatten())
             .map_or(anchor.x, |span| span.x);
-        let middle = rect.y - natural.y + rect.height / 2.0;
+        let middle = rect.y + rect.height / 2.0;
         Some((
             value_start - text_start,
             anchor.y + anchor.height / 2.0 - middle,

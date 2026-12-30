@@ -15,7 +15,10 @@
 //!   side when it does not fit on its own and fits there; shifted to stay
 //!   inside the viewport; and given a `max-height` of the room left (above
 //!   or below) or of the viewport (left or right). It is placed again when
-//!   anything scrolls;
+//!   its trigger moves, by a scroll or anything else;
+//! - it starts on a whole device pixel, so that its text does not move when
+//!   the opening zoom ends, and placing it again while it zooms leaves the
+//!   animation alone;
 //! - a nested popup (a submenu) is mounted inside its parent's wrapper, so
 //!   a press in it is inside the parent too; only the outermost popup makes
 //!   the page inert and listens for presses outside;
@@ -232,10 +235,11 @@ pub(crate) fn place_popover(content: &Element, anchor: &Element, request: Placem
             ("top", "0px"),
         ],
     );
-    let Ok(Some(natural)) = still_rect(content) else {
+    let Some(natural) = layout_rect(content) else {
         return;
     };
-    let root = current_document().document_element();
+    let document = current_document();
+    let root = document.document_element();
     let viewport = (
         root.client_width().unwrap_or(0) as f32,
         root.client_height().unwrap_or(0) as f32,
@@ -247,8 +251,14 @@ pub(crate) fn place_popover(content: &Element, anchor: &Element, request: Placem
     set(
         content,
         &[
-            ("left", &format!("{}px", placed.x - natural.x)),
-            ("top", &format!("{}px", placed.y - natural.y)),
+            (
+                "left",
+                &format!("{}px", on_pixel(&document, placed.x) - natural.x),
+            ),
+            (
+                "top",
+                &format!("{}px", on_pixel(&document, placed.y) - natural.y),
+            ),
         ],
     );
     set_attribute(content, "data-side", placed.side.name());
@@ -279,42 +289,49 @@ pub(crate) fn transform_origin(side: Side, align: Align) -> String {
     }
 }
 
-/// While held, `element`'s animations are off if its transform is not the
-/// identity (an opening animation runs); dropping it turns them on again,
-/// which starts the animation from its first frame.
-struct Still(Option<Element>);
-
-impl Still {
-    fn new(element: &Element) -> Self {
-        if !is_transformed(element) {
-            return Self(None);
-        }
-        set(element, &[("animation-name", "none")]);
-        Self(Some(element.clone()))
+/// `position`, in CSS pixels, moved to the nearest whole device pixel.
+///
+/// A box between two pixels is painted on whole ones, but its text is drawn
+/// in between while a transform animates: it would jump as the opening zoom
+/// ends.
+pub(crate) fn on_pixel(document: &Document, position: f32) -> f32 {
+    let scale = document.device_pixel_ratio().unwrap_or(1.0);
+    if scale > 0.0 {
+        ((f64::from(position) * scale + 0.5).floor() / scale) as f32
+    } else {
+        position
     }
 }
 
-impl Drop for Still {
-    fn drop(&mut self) {
-        if let Some(element) = self.0.take() {
-            let _ = element.remove_property(StyleProperty::AnimationName);
-        }
+/// The layout box of `content`, a showing popover at `left: 0; top: 0`
+/// without margins: its size without the transform an open animation gives
+/// it, at the viewport's corner, where the top layer puts it. The animation
+/// goes on: stopping it to measure would start it again from its first frame.
+fn layout_rect(content: &Element) -> Option<Rect> {
+    let drawn = content.bounding_rect().ok()??;
+    let transform = content.computed_style().ok()?.transform;
+    let t = (transform.a, transform.b, transform.c, transform.d);
+    if t == (1.0, 0.0, 0.0, 1.0) && (transform.e, transform.f) == (0.0, 0.0) {
+        return Some(drawn);
     }
-}
-
-fn is_transformed(element: &Element) -> bool {
-    element.computed_style().is_ok_and(|style| {
-        let t = style.transform;
-        (t.a, t.b, t.c, t.d, t.e, t.f) != (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    let (width, height) = if t.0 > 0.0 && t.3 > 0.0 && (t.1, t.2) == (0.0, 0.0) {
+        // Layout counts in 1/64 pixels.
+        let size = |drawn: f32, scale: f32| {
+            ((f64::from(drawn) / f64::from(scale) * 64.0).round() / 64.0) as f32
+        };
+        (size(drawn.width, t.0), size(drawn.height, t.3))
+    } else {
+        (
+            content.offset_width().ok()? as f32,
+            content.offset_height().ok()? as f32,
+        )
+    };
+    Some(Rect {
+        x: 0.0,
+        y: 0.0,
+        width,
+        height,
     })
-}
-
-/// `element`'s box without the transform an open animation gives it:
-/// while the transform is not the identity, measured with its animation
-/// off, which starts it again from its first frame afterwards.
-fn still_rect(element: &Element) -> Result<Option<div::Rect>, div::Error> {
-    let _still = Still::new(element);
-    element.bounding_rect()
 }
 
 /// The nearest element of HTML's top layer that `element` is, or is in: a
@@ -487,9 +504,32 @@ pub(crate) fn close_popups_within(root: &Element) {
 /// Called with the trigger's box before each placement.
 type BeforePlace = Box<dyn Fn(&Element, Rect)>;
 
-/// Called with the trigger's box and the content's box measured at the
-/// origin: where the content goes instead of beside the trigger, or `None`.
-type Aligner = Box<dyn Fn(Rect, Rect) -> Option<(f32, f32)>>;
+/// Called with the trigger's box and the content measured at the origin:
+/// where the content goes instead of beside the trigger, or `None`.
+type Aligner = Box<dyn Fn(Rect, &Measured) -> Option<(f32, f32)>>;
+
+/// A popup's content measured at the origin while its opening zoom may run:
+/// its layout box and the box it is drawn in.
+pub(crate) struct Measured {
+    natural: Rect,
+    drawn: Rect,
+}
+
+impl Measured {
+    /// Where `rect`, the drawn box of something in the content, lies from the
+    /// content's top left corner without the zoom.
+    pub(crate) fn within(&self, rect: Rect) -> Rect {
+        let scale = |natural: f32, drawn: f32| if drawn > 0.0 { natural / drawn } else { 1.0 };
+        let across = scale(self.natural.width, self.drawn.width);
+        let down = scale(self.natural.height, self.drawn.height);
+        Rect {
+            x: (rect.x - self.drawn.x) * across,
+            y: (rect.y - self.drawn.y) * down,
+            width: rect.width * across,
+            height: rect.height * down,
+        }
+    }
+}
 
 pub(crate) struct Popup {
     /// Its document: disposing may run where no document is current (a
@@ -638,7 +678,10 @@ impl Popup {
     /// Place the content where `hook` says (the select's item-aligned
     /// position) when it returns a point and the content fits there,
     /// shifted sideways into the viewport; otherwise beside the trigger.
-    pub(crate) fn align_over(&self, hook: impl Fn(Rect, Rect) -> Option<(f32, f32)> + 'static) {
+    pub(crate) fn align_over(
+        &self,
+        hook: impl Fn(Rect, &Measured) -> Option<(f32, f32)> + 'static,
+    ) {
         *self.aligner.borrow_mut() = Some(Box::new(hook));
     }
 
@@ -704,16 +747,11 @@ impl Popup {
             .expect("listen for presses");
         let popup = Rc::downgrade(self);
         let scrolled = document
-            .on_capture("scroll", move |event| {
+            .on_capture("scroll", move |_| {
                 if let Some(popup) = popup.upgrade() {
-                    // The list scrolling itself leaves the trigger where it
-                    // is: placing again would only undo its scroll.
-                    let inside = event
-                        .target()
-                        .is_some_and(|target| popup.wrapper.contains(&target).unwrap_or(false));
-                    if !inside {
-                        popup.place();
-                    }
+                    // A list that scrolls, the popup's own or one elsewhere
+                    // on the page, leaves the trigger where it is.
+                    popup.place_if_moved();
                 }
             })
             .expect("listen for scrolls");
@@ -742,16 +780,23 @@ impl Popup {
                 popup.following.set(false);
                 return;
             }
-            if popup.point.get().is_none() {
-                let anchor = popup
-                    .trigger()
-                    .and_then(|trigger| trigger.bounding_rect().ok().flatten());
-                if anchor != *popup.followed.borrow() {
-                    popup.place();
-                }
-            }
+            popup.place_if_moved();
             popup.follow_next();
         });
+    }
+
+    /// Place the popup again if its anchor's box changed since the last
+    /// placement. A point (a context menu's) stays where it is.
+    fn place_if_moved(&self) {
+        if self.point.get().is_some() {
+            return;
+        }
+        let anchor = self
+            .trigger()
+            .and_then(|trigger| trigger.bounding_rect().ok().flatten());
+        if anchor != *self.followed.borrow() {
+            self.place();
+        }
     }
 
     /// Mount the popup inside `parent`'s wrapper and place it: a press in it
@@ -772,14 +817,9 @@ impl Popup {
         let popup = Rc::downgrade(self);
         let scrolled = self
             .document
-            .on_capture("scroll", move |event| {
+            .on_capture("scroll", move |_| {
                 if let Some(popup) = popup.upgrade() {
-                    let inside = event
-                        .target()
-                        .is_some_and(|target| popup.wrapper.contains(&target).unwrap_or(false));
-                    if !inside {
-                        popup.place();
-                    }
+                    popup.place_if_moved();
                 }
             })
             .expect("listen for scrolls");
@@ -892,10 +932,6 @@ impl Popup {
         if self.point.get().is_none() {
             *self.followed.borrow_mut() = Some(anchor);
         }
-        // Measure the content and its items without the transform of an
-        // opening animation (the select's item-aligned position measures
-        // the chosen item).
-        let _still = Still::new(&self.content);
         if let Some(hook) = self.before_place.borrow().as_ref() {
             hook(&self.content, anchor);
         }
@@ -932,7 +968,11 @@ impl Popup {
             .aligner
             .borrow()
             .as_ref()
-            .and_then(|hook| hook(anchor, natural))
+            .and_then(|hook| {
+                // The wrapper has no transform, and its box is the content's.
+                let drawn = self.content.bounding_rect().ok().flatten()?;
+                hook(anchor, &Measured { natural, drawn })
+            })
             .map(|(left, top)| {
                 let left = if width > 0.0 {
                     left.min(width - natural.width).max(0.0)
@@ -973,7 +1013,8 @@ impl Popup {
         // `natural` was measured at left 0, top 0: its corner is the origin
         // of the wrapper's containing block, the viewport's on the body and
         // the dialog's in a transformed top-layer dialog.
-        let (left, top) = (x - natural.x, y - natural.y);
+        let pixel = |position| on_pixel(&self.document, position);
+        let (left, top) = (pixel(x) - natural.x, pixel(y) - natural.y);
         set(
             &self.wrapper,
             &[("left", &format!("{left}px")), ("top", &format!("{top}px"))],

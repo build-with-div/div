@@ -11,6 +11,8 @@ pub(in crate::desktop) struct Drawing {
     preparing: Option<div_compositor::VulkanPreparation>,
     preference: Option<GpuPreference>,
     device: Option<VulkanWindow>,
+    /// The device is ready, and the next lasting work changes to it.
+    waiting: bool,
     recovery: recovery::Recovery,
     retries: u8,
     viewport: Option<(u32, u32, f64)>,
@@ -29,6 +31,7 @@ impl Drawing {
             preparing: None,
             preference,
             device: None,
+            waiting: false,
             recovery: Default::default(),
             retries: 0,
             viewport: None,
@@ -43,7 +46,7 @@ impl Drawing {
     }
 
     pub(super) fn enabled(&self) -> bool {
-        self.device.is_some()
+        self.device.is_some() && !self.waiting
     }
 
     fn draw(
@@ -105,6 +108,7 @@ impl Drawing {
 
     fn disable(&mut self) {
         self.device = None;
+        self.waiting = false;
         self.preference = None;
         self.preparing = None;
         self.requested = false;

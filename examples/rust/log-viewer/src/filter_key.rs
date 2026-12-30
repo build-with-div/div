@@ -16,7 +16,7 @@ fn pictures(prefix: &str) {
     log.append(vec![super::line(&format!("ERROR {}", "long ".repeat(400)))]);
     frame(&mut app);
     shot(&app, "wide");
-    let port = log.port.get().unwrap();
+    let port = log.list.port.get().unwrap();
     port.scroll_by(300.0, 0.0).unwrap();
     frame(&mut app);
     shot(&app, "right");

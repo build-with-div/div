@@ -1,10 +1,13 @@
 //! Lists of any length with elements only for the rows in sight:
 //! [`VirtualFor`] and its handle, [`VirtualList`].
 //!
-//! The rows are children of one box whose padding is as high as the rows
+//! The rows are children of one box, with empty boxes as high as the rows
 //! that have no element. After each layout, before the frame is painted, the
 //! list measures its rows, builds those that came into sight and corrects
 //! the scroll offset for rows that turned out higher or lower than expected.
+//! A scroll only gives the empty boxes another height. Padding would do too,
+//! but the rows inherit from the box that has it, so they would get their
+//! styles and layout again.
 
 #![allow(non_snake_case)]
 
@@ -44,6 +47,7 @@ pub struct VirtualListOptions {
     /// Start at the last row, and stay there when rows are added or change
     /// their height, until the user scrolls away: for a log or a chat. The
     /// list also keeps its place when rows come in at its start.
+    /// [`VirtualList::set_stay_at_end`] changes it later.
     pub stay_at_end: bool,
 }
 
@@ -81,6 +85,7 @@ pub struct VirtualList {
     /// grid container, and its `overflow-y` must be `auto` or `scroll`.
     pub port: NodeRef,
     options: VirtualListOptions,
+    stays: Signal<bool>,
     in_sight: Signal<Range<usize>>,
     at_end: Signal<bool>,
     goal: Signal<Option<Goal>>,
@@ -108,6 +113,7 @@ pub fn create_virtual_list(options: VirtualListOptions) -> VirtualList {
             row_height: options.row_height.max(1.0),
             ..options
         },
+        stays: create_signal(options.stay_at_end),
         in_sight: create_signal(0..0),
         at_end: create_signal(options.stay_at_end),
         goal: create_signal(None),
@@ -143,6 +149,13 @@ impl VirtualList {
         self.scroll(GoalPlace::End);
     }
 
+    /// Whether the list stays at its end from now on, as
+    /// [`stay_at_end`](VirtualListOptions::stay_at_end) says: for a switch
+    /// that pauses a log. It does not scroll the list.
+    pub fn set_stay_at_end(&self, stays: bool) {
+        self.stays.set(stays);
+    }
+
     /// The element of a row, if it has one now.
     pub fn row(&self, row: usize) -> Option<Element> {
         self.live()?.element(row)
@@ -164,6 +177,10 @@ impl VirtualList {
 pub(crate) trait Settle {
     /// Build the rows in sight and put the scroll offset right.
     fn settle(&self);
+    /// If the list was scrolled, build the rows that are in sight now if they
+    /// are as high as expected. One layout and one picture then do for the
+    /// frame.
+    fn scrolled(&self);
     fn element(&self, row: usize) -> Option<Element>;
 }
 
@@ -174,6 +191,15 @@ pub(crate) struct VirtualLists(RefCell<Vec<Weak<dyn Settle>>>);
 impl Document {
     /// After a frame's layout and before its paint.
     pub(crate) fn settle_virtual_lists(&self) {
+        self.each_virtual_list(|list| list.settle());
+    }
+
+    /// Before a frame's layout.
+    pub(crate) fn scroll_virtual_lists(&self) {
+        self.each_virtual_list(|list| list.scrolled());
+    }
+
+    fn each_virtual_list(&self, run: impl Fn(&dyn Settle)) {
         let lists: Vec<_> = {
             let mut lists = self.inner.virtual_lists.0.borrow_mut();
             lists.retain(|list| list.strong_count() > 0);
@@ -183,7 +209,7 @@ impl Document {
             crate::panics::guard(
                 Some(self),
                 || "a row of a `VirtualFor`".into(),
-                || crate::context::with_document(self, || untrack(|| list.settle())),
+                || crate::context::with_document(self, || untrack(|| run(&*list))),
             );
         }
     }
@@ -259,7 +285,7 @@ where
         key: Box::new(key),
         body: body.downgrade(),
         shown: create_signal(Rc::new(Shown::default())),
-        gap: create_signal(0.0),
+        room: [0.0; 3].map(create_signal),
         elements: RefCell::default(),
         state: RefCell::new(State {
             heights: Heights::new(list.options.row_height),
@@ -270,7 +296,6 @@ where
             anchor: None,
             lead: 0.0,
         }),
-        padding: Cell::new((0.0, 0.0)),
         version: Cell::new(None),
         settling: Cell::new(false),
         reported: Cell::new(false),
@@ -301,16 +326,29 @@ where
         move || shown.with(|shown| shown.entries.clone()),
         Entry::key,
         move |entry| match entry {
-            Entry::Gap(height) => {
-                let gap = Element::create(&current_document(), "div").expect("make a gap");
-                let part = gap.clone();
-                gap.set_attribute("aria-hidden", "true").expect("hide it");
+            Entry::Room(_, height) => {
+                let room = Element::create(&current_document(), "div").expect("make room");
+                room.set_attribute("aria-hidden", "true").expect("hide it");
+                // No rule for the rows shall make it higher. `all: initial`
+                // says it shorter, but costs hundreds of values each time.
+                for (name, value) in [
+                    ("display", "block"),
+                    ("margin", "0"),
+                    ("border", "0"),
+                    ("padding", "0"),
+                    ("min-height", "0"),
+                    ("max-height", "none"),
+                    ("transition", "none"),
+                ] {
+                    room.set_style(name, value).expect("a style");
+                }
+                let part = room.clone();
                 create_effect(move || {
                     let height = height.get();
                     part.set_style("height", &format!("{height}px"))
                         .expect("a height");
                 });
-                gap.into_view()
+                room.into_view()
             }
             Entry::Row(row, key) => {
                 let last = Cell::new(row);
@@ -375,15 +413,24 @@ fn number(element: &Element, index: Memo<usize>, total: Signal<usize>) {
 #[derive(Clone)]
 enum Entry<K> {
     Row(usize, K),
-    /// The rows between the one that has the focus and those in sight.
-    Gap(Signal<f64>),
+    /// An empty box as high as the rows it stands for.
+    Room(Place, Signal<f64>),
+}
+
+/// Which rows without an element: those above and below all that have one,
+/// and those between the one that has the focus and the ones in sight.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Place {
+    Above,
+    Between,
+    Below,
 }
 
 impl<K: Clone> Entry<K> {
-    fn key(&self) -> Option<K> {
+    fn key(&self) -> Result<K, Place> {
         match self {
-            Self::Row(_, key) => Some(key.clone()),
-            Self::Gap(_) => None,
+            Self::Row(_, key) => Ok(key.clone()),
+            Self::Room(place, _) => Err(*place),
         }
     }
 }
@@ -406,7 +453,7 @@ impl<K> Shown<K> {
     fn rows(&self) -> impl Iterator<Item = (usize, &K)> {
         self.entries.iter().filter_map(|entry| match entry {
             Entry::Row(row, key) => Some((*row, key)),
-            Entry::Gap(_) => None,
+            Entry::Room(..) => None,
         })
     }
 }
@@ -438,11 +485,10 @@ struct Rows<T, K: 'static> {
     key: Box<dyn Fn(&T) -> K>,
     body: WeakElement,
     shown: Signal<Rc<Shown<K>>>,
-    gap: Signal<f64>,
+    /// How high the empty boxes are, by [`Place`].
+    room: [Signal<f64>; 3],
     elements: RefCell<HashMap<K, (NodeHandle, WeakElement)>>,
     state: RefCell<State<K>>,
-    /// The padding above and below the rows.
-    padding: Cell<(f64, f64)>,
     /// The layout and scroll offsets the list was settled in.
     version: Cell<Option<(u64, u64)>>,
     settling: Cell<bool>,
@@ -487,7 +533,7 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Rows<T, K> {
             let row = self.find(count, old, anchor.row, &anchor.key)?;
             Some(Anchor { row, ..anchor })
         });
-        let stays = self.list.options.stay_at_end;
+        let stays = self.list.stays.get_untracked();
         let place = match state.anchored(stays) {
             _ if stays && state.at_end => state.start + state.heights.total(),
             Some(place) => place,
@@ -528,7 +574,7 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Rows<T, K> {
     }
 
     /// Give elements to the rows in sight if the scroll offset is `offset`,
-    /// and the padding to the others. Whether anything changed.
+    /// and empty boxes to the others. Whether anything changed.
     fn place(&self, offset: f64) -> bool {
         let state = self.state.borrow();
         let heights = &state.heights;
@@ -569,28 +615,37 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Rows<T, K> {
             .map(|row| Entry::Row(row, self.key_at(row)))
             .collect();
         let (mut above, mut end) = (heights.start(window.start), heights.start(window.end));
-        let mut gap = self.gap.get_untracked();
+        let mut between = 0.0;
+        let room = |place: Place| Entry::Room(place, self.room[place as usize]);
         if let Some((row, key)) = focused {
             let (row_start, row_end) = (heights.start(row), heights.start(row + 1));
             if row < window.start {
-                gap = above - row_end - state.lead;
+                between = above - row_end - state.lead;
                 above = row_start;
-                entries.insert(0, Entry::Gap(self.gap));
+                entries.insert(0, room(Place::Between));
                 entries.insert(0, Entry::Row(row, key));
             } else {
-                gap = row_start - end - state.lead;
+                between = row_start - end - state.lead;
                 end = row_end;
-                entries.push(Entry::Gap(self.gap));
+                entries.push(room(Place::Between));
                 entries.push(Entry::Row(row, key));
             }
         }
-        let padding = (above, heights.total() - end);
+        // At its start and end the list has no empty box there, so a rule for
+        // the first or last child finds the first or last row.
+        let below = heights.total() - end;
+        if above > 1.0 / 128.0 {
+            entries.insert(0, room(Place::Above));
+        }
+        if below > 1.0 / 128.0 {
+            entries.push(room(Place::Below));
+        }
         drop(state);
 
         let same = old.entries.len() == entries.len()
             && old.entries.iter().zip(&entries).all(|pair| match pair {
                 (Entry::Row(a, one), Entry::Row(b, other)) => a == b && one == other,
-                (Entry::Gap(_), Entry::Gap(_)) => true,
+                (Entry::Room(a, _), Entry::Room(b, _)) => a == b,
                 _ => false,
             });
         let mut changed = !same;
@@ -598,29 +653,22 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Rows<T, K> {
             if self.list.in_sight.get_untracked() != sight {
                 self.list.in_sight.set(sight);
             }
-            if self.gap.get_untracked() != gap {
-                self.gap.set(gap.max(0.0));
+            for (signal, height) in self.room.iter().zip([above, between, below]) {
+                let height = height.max(0.0);
+                if signal.get_untracked() != height {
+                    signal.set(height);
+                    changed = true;
+                }
             }
             if !same {
                 let places = entries.iter().filter_map(|entry| match entry {
                     Entry::Row(row, key) => Some((key.clone(), *row)),
-                    Entry::Gap(_) => None,
+                    Entry::Room(..) => None,
                 });
                 let places = places.collect();
                 self.shown.set(Rc::new(Shown { entries, places }));
             }
         });
-        if self.padding.replace(padding) != padding {
-            changed = true;
-            if let Some(body) = self.body.upgrade() {
-                let set = |name, value: f64| {
-                    body.set_style(name, &format!("{}px", value.max(0.0)))
-                        .expect("VirtualFor: make room for the rows out of sight");
-                };
-                set("padding-top", padding.0);
-                set("padding-bottom", padding.1);
-            }
-        }
         changed
     }
 
@@ -631,13 +679,17 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Rows<T, K> {
         let mut state = self.state.borrow_mut();
         let tops = &boxes.children;
         let places: HashMap<_, _> = tops.iter().map(|(node, _)| *node).zip(0..).collect();
-        state.lead = tops.first().map_or(0.0, |(_, top)| *top);
         let mut news = false;
+        let mut first = true;
         for (row, key) in shown.rows() {
             let element = elements.get(key);
             let Some(at) = element.and_then(|(node, _)| places.get(node).copied()) else {
                 continue;
             };
+            if std::mem::take(&mut first) {
+                let above = self.room[Place::Above as usize].get_untracked();
+                state.lead = tops[at].1 - if at > 0 { above } else { 0.0 };
+            }
             let end = tops.get(at + 1).map_or(boxes.height, |(_, top)| *top);
             // The next row starts where this one ends, with its margin.
             news |= state.heights.measure(row, key.clone(), end - tops[at].1);
@@ -687,6 +739,24 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Settle for Rows<T, K> {
         let shown = self.shown.try_get()?;
         let (_, key) = shown.rows().find(|(at, _)| *at == row)?;
         self.elements.borrow().get(key)?.1.upgrade()
+    }
+
+    fn scrolled(&self) {
+        // Without a layout yet, or with a goal, `settle` does all of it.
+        let waits = self.version.get().is_none() || self.list.goal.get_untracked().is_some();
+        if waits || self.settling.get() || self.shown.try_get().is_none() {
+            return;
+        }
+        let (Some(port), Some(body)) = (self.list.port.get(), self.body.upgrade()) else {
+            return;
+        };
+        let offset = body
+            .document
+            .with_engine(|engine| engine.offset_before_layout(port.handle));
+        let Ok(Ok(offset)) = offset else { return };
+        if (offset - self.state.borrow().offset).abs() > 0.01 {
+            self.place(offset);
+        }
     }
 
     fn settle(&self) {
@@ -750,7 +820,7 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Settle for Rows<T, K> {
                             self.list.goal.set(None);
                         }
                     } else {
-                        pinned = self.list.options.stay_at_end && state.at_end;
+                        pinned = self.list.stays.get_untracked() && state.at_end;
                     }
                 }
             }
@@ -762,7 +832,7 @@ impl<T: 'static, K: Eq + Hash + Clone + 'static> Settle for Rows<T, K> {
                     Some(GoalPlace::Row(row, align)) => Some(state.aim(row, align)),
                     Some(GoalPlace::End) => Some(boxes.end),
                     None if pinned => Some(boxes.end),
-                    None => state.anchored(self.list.options.stay_at_end),
+                    None => state.anchored(self.list.stays.get_untracked()),
                 };
                 (want.map(|want| want.clamp(0.0, boxes.end)), goal)
             };

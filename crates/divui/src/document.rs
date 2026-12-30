@@ -2126,6 +2126,7 @@ impl Document {
         self.advance_popups(time_ms)?;
         self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms, finite_only);
+        self.scroll_virtual_lists();
         self.update_all()?;
         self.settle_virtual_lists();
         self.broadcast_resize_observations()?;

@@ -40,7 +40,7 @@ height.
   `scroll-behavior: smooth`.
 - `stay_at_end: true` starts at the end and follows new rows until the user
   scrolls away, for a chat or a log. `list.is_at_end()` tells when to show a
-  button that leads back.
+  button that leads back, and `list.set_stay_at_end(false)` pauses it.
 - `list.rows_in_sight()` is a signal read. Use it in an effect to load more
   rows when the user comes near the end.
 
@@ -60,5 +60,5 @@ as `list` and `listitem`.
   match them.
 - For a few hundred simple rows, [`For`](/docs/guides/lists/) is enough.
 
-The [log viewer](/docs/guides/app-log-viewer/) shows the same idea written by
-hand, for rows that all have one height.
+The [log viewer](/docs/guides/app-log-viewer/) is a whole app with such a list:
+100,000 lines with a filter and a switch that follows the newest one.

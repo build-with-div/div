@@ -451,14 +451,18 @@ mod tests {
             let anchor = Edges::of(&page.trigger);
             let own = Edges::of(&content);
             let gap = offset + ARROW_HEIGHT;
-            let (anchor_x, anchor_y) = anchor.center();
-            let (own_x, own_y) = own.center();
-            let placed = match side {
-                Side::Top => near(own.bottom + gap, anchor.top) && near(own_x, anchor_x),
-                Side::Bottom => near(own.top, anchor.bottom + gap) && near(own_x, anchor_x),
-                Side::Left => near(own.right + gap, anchor.left) && near(own_y, anchor_y),
-                Side::Right => near(own.left, anchor.right + gap) && near(own_y, anchor_y),
+            let (width, height) = (own.right - own.left, own.bottom - own.top);
+            let (across, down) = anchor.center();
+            let wanted = match side {
+                Side::Top => (across - width / 2.0, anchor.top - gap - height),
+                Side::Bottom => (across - width / 2.0, anchor.bottom + gap),
+                Side::Left => (anchor.left - gap - width, down - height / 2.0),
+                Side::Right => (anchor.right + gap, down - height / 2.0),
             };
+            // On a whole pixel, and what is lined up with it moves along.
+            let moved = (wanted.0.round() - wanted.0, wanted.1.round() - wanted.1);
+            let (anchor_x, anchor_y) = (across + moved.0, down + moved.1);
+            let placed = own.left == wanted.0.round() && own.top == wanted.1.round();
             assert!(placed, "{side:?}: content {own:?}, trigger {anchor:?}");
 
             // The arrow's center: on the trigger's center line, 2px inside
@@ -670,7 +674,8 @@ mod tests {
             near(tooltip.bottom + ARROW_HEIGHT, trigger.top),
             "above the trigger: {tooltip:?} over {trigger:?}"
         );
-        assert!(near(tooltip.center().0, trigger.center().0));
+        let half = (tooltip.right - tooltip.left) / 2.0;
+        assert_eq!(tooltip.left, (trigger.center().0 - half).round());
     }
 
     #[test]
@@ -707,11 +712,13 @@ mod tests {
             anchor.right <= 800.0,
             "the trigger is on the page: {anchor:?}"
         );
-        assert!(near(own.right, 800.0), "at the right edge: {own:?}");
+        let wanted = 800.0 - (own.right - own.left);
+        assert_eq!(own.left, wanted.round(), "at the right edge: {own:?}");
         assert!(near(own.bottom + ARROW_HEIGHT, anchor.top), "still above");
         let arrow = Edges::of(&content.last_child_element());
+        let moved = own.left - wanted;
         assert!(
-            near(arrow.center().0, anchor.center().0),
+            near(arrow.center().0, anchor.center().0 + moved),
             "the arrow points at the trigger: {arrow:?}, {anchor:?}"
         );
     }

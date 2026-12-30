@@ -18,13 +18,24 @@ impl Drawing {
         self.preparing = None;
         if on_software {
             self.device = None;
+            self.waiting = false;
+        }
+    }
+
+    /// Whether the last frame was part of work that calls for Vulkan: get the
+    /// device ready, or change to the one that is.
+    pub(super) fn note(&mut self, busy: bool) {
+        if self.waiting {
+            self.waiting = !busy;
+        } else if !self.pending() {
+            self.requested = busy;
         }
     }
 }
 
 impl WindowState {
     pub(in crate::desktop) fn note_workload(&mut self, frame: &SoftwareFrame) {
-        if self.gpu.preference.is_none() || self.gpu.pending() {
+        if self.gpu.preference.is_none() {
             return;
         }
         let workload = self.application.window_workload();
@@ -38,7 +49,7 @@ impl WindowState {
                 sum.saturating_add(u64::from(r.width) * u64::from(r.height))
             })
         });
-        self.gpu.requested = self.gpu.cost.observe(
+        let busy = self.gpu.cost.observe(
             self.options.backend,
             std::time::Instant::now(),
             self.presented_frames == 0,
@@ -46,6 +57,7 @@ impl WindowState {
             changed,
             work.raster,
         );
+        self.gpu.note(busy);
     }
 
     fn advance(&mut self, proxy: &EventLoopProxy<UserEvent>) -> Result<(), String> {
@@ -63,9 +75,13 @@ impl WindowState {
                 self.gpu.device = Some(device);
                 #[cfg(windows)]
                 self.gpu.monitor_changed();
-                // Auto switches on the next real change. An explicit
-                // request also takes effect on a completely static window.
-                if self.options.backend != BackendPreference::Auto {
+                // Auto changes in the middle of lasting work, where the whole
+                // window drawn again goes unseen, and not when a menu opens
+                // an hour later. An explicit request also takes effect on a
+                // completely static window.
+                if self.options.backend == BackendPreference::Auto {
+                    self.gpu.waiting = true;
+                } else {
                     self.request_redraw();
                 }
             }

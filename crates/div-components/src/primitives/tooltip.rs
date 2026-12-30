@@ -37,7 +37,7 @@ use div::ListenerHandle;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
-use super::popup::{mount_above, place_box, Align, Placement as Request};
+use super::popup::{mount_above, on_pixel, place_box, Align, Placement as Request};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
@@ -526,7 +526,8 @@ impl TooltipState {
             return false;
         };
         *self.tooltip.followed.borrow_mut() = Some(Rect::from(&anchor));
-        let root = current_document().document_element();
+        let document = current_document();
+        let root = document.document_element();
         let viewport = (
             root.client_width().unwrap_or(0) as f32,
             root.client_height().unwrap_or(0) as f32,
@@ -550,7 +551,8 @@ impl TooltipState {
             Side::Left => format!("{}px {ay}px", own.width + ARROW_HEIGHT),
         };
         set(content, &[("transform-origin", &origin)]);
-        let (x, y) = (placement.x - own.x, placement.y - own.y);
+        let pixel = |position| on_pixel(&document, position);
+        let (x, y) = (pixel(placement.x) - own.x, pixel(placement.y) - own.y);
         set(
             container,
             &[("left", &format!("{x}px")), ("top", &format!("{y}px"))],

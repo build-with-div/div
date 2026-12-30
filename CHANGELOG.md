@@ -153,7 +153,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   list of 100,000 rows starts and scrolls like a short one. Rows can have any
   height, and what is in sight stays in place when rows above it change. A list
   can start and stay at its end, as in a chat, and scroll to a row. The Tab key
-  reaches every row, and screen readers hear which of how many a row is
+  reaches every row, and screen readers hear which of how many a row is. The
+  log viewer is such a list of 100,000 lines
   ([guide](site/src/content/docs/docs/guides/long-lists.mdx),
   [record](docs/progress/2026-12-30-long-lists.md)).
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
@@ -317,6 +318,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   editors. `line-height` moves the text of an input as in Chrome.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Dialogs, alert dialogs and sheets close without a dark flash, and a menu, a
+  list or a popover no longer starts its opening again when something on the
+  page scrolls. Popups start on a whole device pixel, so that their text stays
+  in place as the opening ends.
+- `Auto` changes from the processor to Vulkan in the middle of drawing that
+  goes on, such as scrolling, and no longer when a popup opens or closes.
 - Text in popups and other independent layers uses grayscale smoothing
   when the layer lacks an opaque background. Text on the page can keep
   its color smoothing in the same frame.

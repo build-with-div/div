@@ -3,6 +3,7 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
+use div::StyleSheet;
 
 #[derive(Clone, Debug)]
 struct Item {
@@ -243,6 +244,20 @@ fn a_list_at_its_end_stays_there() {
     page.items.update(|all| all.push(made_up(440)));
     page.app.advance_frame(16.0);
     assert!((last_ends(&page) - 300.0).abs() < 0.6);
+    // Paused at the end, the list stays where it is, and goes on later.
+    page.list.set_stay_at_end(false);
+    let offset = page.offset();
+    page.items.update(|all| all.push(made_up(441)));
+    page.app.advance_frame(16.0);
+    assert_eq!(page.offset(), offset);
+    assert!(!page.list.is_at_end());
+    page.list.set_stay_at_end(true);
+    page.app.advance_frame(16.0);
+    assert_eq!(page.offset(), offset);
+    page.list.scroll_to_end();
+    page.items.update(|all| all.push(made_up(442)));
+    page.app.advance_frame(16.0);
+    assert!((last_ends(&page) - 300.0).abs() < 0.6);
 }
 
 #[test]
@@ -408,6 +423,64 @@ fn margins_paddings_and_what_is_around_the_list_count() {
     assert!(list.is_at_end());
     assert!((top(&app, "end") + 50.0 + 7.0 - 214.0).abs() < 1.1);
     assert_eq!(top(&app, "end") - top(&app, "p999"), 30.0 + 12.0);
+}
+
+#[test]
+fn rules_for_the_rows_leave_the_empty_boxes_alone() {
+    let list = create_virtual_list(VirtualListOptions {
+        row_height: 30.0,
+        ..Default::default()
+    });
+    let (sheet, report) = StyleSheet::from_css(
+        "#port { height: 200px; overflow-y: auto }
+         #port div { min-height: 25px; padding: 3px; border-top: 1px solid; margin: 2px 0 }
+         #port > div { padding: 0; border: 0; margin: 0 }
+         #port .row:first-child { border-top-width: 11px }
+         #port .row:last-child { border-top-width: 21px }",
+    );
+    assert!(report.is_empty(), "{report}");
+    let app = TestApp::new(LogicalSize::new(400.0, 400.0));
+    app.document().adopt_stylesheet(&sheet).unwrap();
+    let app = &mut app.mount(move || {
+        view! {
+            <div id="port" ref={list.port}>
+                {VirtualFor(list, || 1000, |row| row, |row| *row, |row, _| view! {
+                    <div class="row" id={format!("r{row}")}>{row}</div>
+                })}
+            </div>
+        }
+    });
+    let rect = |app: &TestApp, id: String| app.by_id(&id).bounding_rect().unwrap().unwrap();
+    let heights = |app: &TestApp| {
+        let rows = app.document().elements_with_class("row").unwrap();
+        let height = |row: &Element| row.bounding_rect().unwrap().unwrap().height;
+        rows.iter().map(height).collect::<Vec<_>>()
+    };
+    app.advance_frame(16.0);
+    let first = heights(app);
+    let usual = first[1];
+    assert!((first[0] - usual - 10.0).abs() < 0.01, "{first:?}");
+    assert!(
+        first[1..].iter().all(|height| *height == usual),
+        "{first:?}"
+    );
+    // Away from both ends no row is the first or the last child.
+    list.scroll_to_row(500, RowAlign::Start);
+    app.advance_frame(16.0);
+    assert!(heights(app).iter().all(|height| *height == usual));
+    let port = rect(app, "port".into()).y;
+    // The margin above the row is in sight too.
+    let row = rect(app, "r500".into()).y;
+    assert!((row - port - 2.0).abs() < 0.1, "{row}");
+    assert!((rect(app, "r501".into()).y - row - usual - 2.0).abs() < 0.1);
+    list.scroll_to_end();
+    app.advance_frame(16.0);
+    let last = heights(app);
+    assert!(
+        (last[last.len() - 1] - usual - 20.0).abs() < 0.01,
+        "{last:?}"
+    );
+    assert!(app.take_reported_errors().is_empty());
 }
 
 #[test]

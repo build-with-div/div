@@ -23,6 +23,12 @@
 //! for popups placed beside an anchor, its `data-side`. The headless
 //! primitives keep a closing part until its animation ends
 //! ([`crate::primitives::presence`]).
+//!
+//! The closing animations have `forwards`, which the originals leave out: a
+//! part keeps its last frame until it is gone. The original's overlay is an
+//! element of its own that goes when its own 150 ms end; here it is the
+//! dialog's `::backdrop`, which stays as long as the dialog (200 ms) or the
+//! sheet (300 ms) and would come back in full for the frames in between.
 
 use div::prelude::*;
 
@@ -65,7 +71,7 @@ div::stylesheet!(sheet {
     .div-motion-popup[data-state="open"][data-side="bottom"] { animation-name: div-in-zoom-bottom }
     .div-motion-popup[data-state="open"][data-side="left"] { animation-name: div-in-zoom-left }
     .div-motion-popup[data-state="open"][data-side="right"] { animation-name: div-in-zoom-right }
-    .div-motion-popup[data-state="closed"] { animation: div-out-zoom 150ms ease }
+    .div-motion-popup[data-state="closed"] { animation: div-out-zoom 150ms ease forwards }
 
     .div-motion-popup-in[data-state="open"] { animation: div-in-zoom 150ms ease }
     .div-motion-popup-in[data-state="open"][data-side="top"] { animation-name: div-in-zoom-top }
@@ -78,19 +84,19 @@ div::stylesheet!(sheet {
     .div-motion-tooltip[data-side="bottom"] { animation-name: div-in-zoom-bottom }
     .div-motion-tooltip[data-side="left"] { animation-name: div-in-zoom-left }
     .div-motion-tooltip[data-side="right"] { animation-name: div-in-zoom-right }
-    .div-motion-tooltip[data-state="closed"] { animation: div-out-zoom 150ms ease }
+    .div-motion-tooltip[data-state="closed"] { animation: div-out-zoom 150ms ease forwards }
 
     .div-motion-dialog[data-state="open"] { animation: div-in-zoom 200ms ease }
-    .div-motion-dialog[data-state="closed"] { animation: div-out-zoom 200ms ease }
+    .div-motion-dialog[data-state="closed"] { animation: div-out-zoom 200ms ease forwards }
 
     .div-motion-overlay[data-state="open"]::backdrop { animation: div-in-fade 150ms ease }
-    .div-motion-overlay[data-state="closed"]::backdrop { animation: div-out-fade 150ms ease }
+    .div-motion-overlay[data-state="closed"]::backdrop { animation: div-out-fade 150ms ease forwards }
 
     .div-motion-sheet[data-state="open"] { animation: div-in-slide-right 500ms cubic-bezier(0.4, 0, 0.2, 1) }
     .div-motion-sheet[data-state="open"][data-side="top"] { animation-name: div-in-slide-top }
     .div-motion-sheet[data-state="open"][data-side="bottom"] { animation-name: div-in-slide-bottom }
     .div-motion-sheet[data-state="open"][data-side="left"] { animation-name: div-in-slide-left }
-    .div-motion-sheet[data-state="closed"] { animation: div-out-slide-right 300ms cubic-bezier(0.4, 0, 0.2, 1) }
+    .div-motion-sheet[data-state="closed"] { animation: div-out-slide-right 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards }
     .div-motion-sheet[data-state="closed"][data-side="top"] { animation-name: div-out-slide-top }
     .div-motion-sheet[data-state="closed"][data-side="bottom"] { animation-name: div-out-slide-bottom }
     .div-motion-sheet[data-state="closed"][data-side="left"] { animation-name: div-out-slide-left }
