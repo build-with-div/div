@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Capture how the margins of its children lengthen a scroll box in pinned Chromium 147.
 
-Each case is a box of 100x60 px that scrolls, with one kind of content. The
+Each case is a box of 100x60 px, with one kind of content. It scrolls, except
+the ones whose name starts with `visible` or `clip`. The
 record holds its scrollWidth and scrollHeight, and scrollLeft and scrollTop
 after setting both to -1e6 and to 1e6.
 `crates/divui/tests/scroll_child_margins.rs` replays it.
@@ -66,6 +67,10 @@ CONTENT = {
     "absolute-line": [["position:absolute;left:0;top:200px;width:300px", []]],
     "absolute-above": [["position:absolute;left:300px;top:-50px;width:20px;height:20px", []]],
     "absolute-touching": [["position:absolute;left:300px;top:-20px;width:20px;height:20px", []]],
+    "relative-left-below": [["position:relative;left:-200px;top:150px;width:10px;height:10px", []]],
+    "relative-right-above": [["position:relative;left:300px;top:-80px;width:10px;height:10px", []]],
+    "holds-left-below": [["height:10px", [["position:relative;left:-200px;top:150px;width:10px;height:10px", []]]]],
+    "absolute-left-below": [["position:absolute;left:-200px;top:150px;width:10px;height:10px", []]],
     "relative-point": [["position:relative;left:300px;top:200px;width:0", []]],
     "holds-point": [["height:10px", [["margin-left:200px;width:0;height:90px", []]]]],
     "vertical-child": [["writing-mode:vertical-rl;width:120px;height:80px;" + MARGINS, []]],
@@ -83,6 +88,10 @@ DISPLAYS = {
     "narrow-tracks": "display:grid;grid-template:30px / 40px",
     "flow-root": "display:flow-root",
     "columns": "columns:2;column-gap:10px",
+    "visible": "overflow:visible",
+    "visible-grid": "overflow:visible;display:grid",
+    "visible-flex": "overflow:visible;display:flex",
+    "clip": "overflow:clip",
 }
 MODES = {"ltr": "", "rtl": "direction:rtl", "vertical-rl": "writing-mode:vertical-rl",
          "vertical-lr": "writing-mode:vertical-lr"}

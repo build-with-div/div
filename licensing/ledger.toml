@@ -9482,9 +9482,10 @@ facts = [
     "the margins that a block, a float or a flex item asks for count at the end of a scroll box, also those of a block that is too wide for them (displays `block`, `flex`, `column`, `wrap`)",
     "the end margin of a block collapses with those of its last children first, and an empty block adds none of its own (contents `nested`, `end-of-two`, `empty-last-end`)",
     "in a grid, all of its tracks count and the margins of its items do not (displays `tracks`, `tracks-end`, `narrow-tracks`)",
-    "a box without an area, or wholly before the start of the scroll box, adds nothing (contents `absolute-point`, `absolute-line`, `absolute-above`, `holds-point`)",
+    "a box without an area adds nothing, and to a box that scrolls neither does one that lies wholly before its start (contents `absolute-point`, `absolute-line`, `absolute-above`, `holds-point`)",
+    "a box that does not scroll counts how far such a box goes in the other direction (displays `visible`, `clip`; contents `relative-left-below`, `absolute-left-below`)",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_scroll_child_margins_oracle.py), in tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json (sha256 b153ca6d29b9eee03d7d02caa9528104a5f9d51d329ad29693ecba6e321d2d73)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_scroll_child_margins_oracle.py), in tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json (sha256 40f998b6f5092611282d8f4a00431218ed71a0b76ed779eb34ff421e25643703)."
 used_by = [
     "crates/div-layout/src/grid.rs",
     "crates/div-layout/src/scroll_area.rs",

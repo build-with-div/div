@@ -208,11 +208,14 @@ fn union(a: PhysicalRect, b: PhysicalRect) -> PhysicalRect {
 /// `content` with the overflow of a child, which counts only where it has an
 /// area (`tests/fidelity/fixtures/scroll-child-margins-v1`).
 fn with_overflow(content: PhysicalRect, overflow: PhysicalRect) -> PhysicalRect {
-    let nothing = LayoutUnit::zero();
-    if overflow.width() <= nothing || overflow.height() <= nothing {
+    if !has_area(overflow) {
         return content;
     }
     union(content, overflow)
+}
+
+fn has_area(rect: PhysicalRect) -> bool {
+    rect.width() > LayoutUnit::zero() && rect.height() > LayoutUnit::zero()
 }
 
 fn directions(style: &ComputedStyle) -> (bool, bool) {
@@ -773,10 +776,15 @@ fn populate_with(
         let mut child_rect = propagated(doc, child, eye);
         child_rect.offset.left = child_rect.offset.left + offset.left;
         child_rect.offset.top = child_rect.offset.top + offset.top;
-        content = with_overflow(
-            content,
-            reachable(child_rect, client, negative_x, negative_y),
-        );
+        // What lies wholly before the start of a box that scrolls can't be
+        // reached. Any other box counts how far it goes the other way, but
+        // the rest of a box in a later column still holds the children of the
+        // earlier ones, above its start.
+        let reached = reachable(child_rect, client, negative_x, negative_y);
+        let clips = scrolls || !fragment.is_first_for_node;
+        if has_area(if clips { reached } else { child_rect }) {
+            content = union(content, reached);
+        }
         if scrolls
             && fragment.grid_tracks.is_none()
             && (child.node_id.is_none()

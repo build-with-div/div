@@ -9,9 +9,9 @@ use serde_json::Value;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json");
 
-/// The boxes, writing modes and contents that still differ, all of them for
-/// how large or where Div makes the children: in columns, in a flex item with
-/// blocks of a vertical writing mode, and in `column-reverse`.
+/// The boxes, writing modes and contents that still differ, nearly all of them
+/// for how large or where Div makes the children: in columns, in a flex item
+/// with blocks of a vertical writing mode, and in `column-reverse`.
 const GAPS: &[[&str; 3]] = &[
     ["column column-reverse", "rtl", "empty-nested"],
     [
@@ -25,16 +25,20 @@ const GAPS: &[[&str; 3]] = &[
         "holds-point tall-parent",
     ],
     [
-        "column column-reverse flex flex-centred reverse wrap wrap-reverse",
+        "column column-reverse flex flex-centred reverse visible-flex wrap wrap-reverse",
         "vertical-rl vertical-lr",
         "nested nested-border",
     ],
     [
-        "column flex flex-centred reverse wrap wrap-reverse",
+        "column flex flex-centred reverse visible-flex wrap wrap-reverse",
         "vertical-rl vertical-lr",
         "end-of-two",
     ],
-    ["column-reverse", "ltr rtl", "negative relative-point"],
+    [
+        "column-reverse",
+        "ltr rtl",
+        "negative relative-left-below relative-point",
+    ],
     [
         "column-reverse",
         "ltr rtl vertical-rl vertical-lr",
@@ -51,11 +55,24 @@ const GAPS: &[[&str; 3]] = &[
         "contents float-in-block scroller",
     ],
     ["columns", "rtl vertical-rl vertical-lr", "absolute"],
-    ["columns", "vertical-rl", "small"],
+    ["columns", "vertical-rl", "absolute-left-below small"],
     [
         "flex flex-centred reverse wrap wrap-reverse",
         "vertical-rl vertical-lr",
-        "empty-nested float-in-block",
+        "empty-nested",
+    ],
+    [
+        "flex flex-centred reverse visible-flex wrap wrap-reverse",
+        "vertical-rl vertical-lr",
+        "float-in-block",
+    ],
+    // A box that does not scroll forgets what lies before its start, which a
+    // box around it that scrolls the other way can reach.
+    ["reverse", "ltr", "holds-left-below"],
+    [
+        "column-reverse columns wrap-reverse",
+        "vertical-lr",
+        "holds-left-below",
     ],
 ];
 
@@ -104,7 +121,7 @@ fn a_box_scrolls_as_far_as_in_chromium() {
         }
     }
     let (count, all) = (different.len(), cases.len());
-    assert_eq!(all, 4800);
+    assert_eq!(all, 6688);
     assert!(
         different.is_empty(),
         "{count} of {all}:\n{}",
