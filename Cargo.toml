@@ -76,4 +76,3 @@ read-fonts = { path = "vendor/read-fonts-v0_37" }
 font-types = { path = "vendor/font-types-v0_11" }
 bytemuck = { path = "vendor/bytemuck-v1" }
 bytemuck_derive = { path = "vendor/bytemuck_derive-v1" }
-
