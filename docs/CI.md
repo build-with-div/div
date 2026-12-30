@@ -216,21 +216,23 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-componen
 ## Finished Skia for new projects
 
 `.github/workflows/skia-archives.yml` is started by hand only. It compiles Skia
-with the options of a new project, packs it with its licence texts as artifacts,
-and builds an app with each archive on a system without Ninja and clang. It
+on x64 and ARM64 Windows and Linux with the options of a new project, packs
+it with its licence texts and builds an app with each archive on a fresh
+runner of the same architecture with Ninja and clang out of reach. It
 publishes nothing. [The finished Skia](skia-archives.md) has the steps after it.
 `cli-template` does not use these archives: it checks the route from source.
 
 ## Install flow
 
 `.github/workflows/install-flow.yml` follows the getting-started guide on
-machines that hold nothing of Div: an empty Ubuntu 24.04 container, and the
-Windows Server 2025 runner. `tools/framework/check_install_flow.py` reads the
+fresh x64 and ARM64 machines. Linux uses empty Ubuntu 24.04 containers.
+Windows uses Server 2025 on x64 and Windows 11 on ARM64.
+`tools/framework/check_install_flow.py` reads the
 commands and the Linux packages from the guide itself, so a guide that no longer
 works fails the run. It installs the CLI from GitHub at one commit, runs
 `div doctor`, creates an app, checks that the app is pinned to that commit,
-builds it, and draws the first frame of the finished program into a picture that
-must not be blank.
+builds it, checks the architecture in the output folder name and executable
+header, then moves the program and requires a nonblank first frame.
 
 Each system runs twice. `any` is what a user gets: the
 [finished Skia](skia-archives.md) once `skia-archives.lock` has one, and the app
@@ -307,8 +309,10 @@ crates must be published in the dependency order documented in
 
 ## Demo package
 
-`.github/workflows/demo-package.yml` is started by hand only. On Windows and on
-Linux it builds the demo programs, packs them with
+`.github/workflows/demo-package.yml` is started by hand only. It uses the
+same four native runners as the [Skia archives](skia-archives.md). It verifies
+the Rust host and selects that target's Skia flags and licence texts. It builds
+the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
 program draw its first frame. A program that keeps files gets a folder beside
 the pictures for them, not the user's. For Linux the packer runs `strip`
@@ -318,6 +322,11 @@ remaining static symbol tables. The archive and
 its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
 uploads nothing elsewhere and can only read the repository. For a release, the
 archives of a run on the released commit are attached to it by hand.
+
+The x64 artifacts keep the names `div-demos-windows` and `div-demos-linux`.
+The ARM64 artifacts add `-aarch64`. The file inside each artifact names the
+Rust architecture. The packer checks that architecture in every PE or ELF
+header, including after unpacking.
 
 An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 `THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into

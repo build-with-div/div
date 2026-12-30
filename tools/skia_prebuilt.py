@@ -363,12 +363,15 @@ def run_teed(cargo_args: list[str], env: dict[str, str]) -> tuple[int, str]:
 def skia_runs_since(target: Path, since: float) -> list[tuple[Path, str]]:
     """The Skia directory and log of each skia-bindings build script run since `since`."""
     runs = []
-    # <target>/<profile>/build, or <target>/<triple>/<profile>/build.
-    outputs = [*target.glob("*/build/skia-bindings-*/output"), *target.glob("*/*/build/skia-bindings-*/output")]
-    for output in sorted(outputs):
-        if output.stat().st_mtime >= since:
-            log = output.read_text(encoding="utf-8", errors="replace")
-            runs.append((output.parent / "out" / "skia", log))
+    # Cargo can insert a target triple before the profile. Newer Cargo
+    # puts the hash in its own directory and logs in run/stdout.
+    for prefix in ("*/build", "*/*/build"):
+        for pattern, log_name in (("skia-bindings-*", "output"), ("skia-bindings/*", "run/stdout")):
+            for build in sorted(target.glob(f"{prefix}/{pattern}")):
+                output = build / log_name
+                if output.is_file() and output.stat().st_mtime >= since:
+                    log = output.read_text(encoding="utf-8", errors="replace")
+                    runs.append((build / "out" / "skia", log))
     return runs
 
 

@@ -18,7 +18,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/install-flow.yml"
+      - ".github/actions/windows-skia/**"
       - "crates/div-cli/**"
+      - "skia-archives.lock"
       - "site/src/content/docs/docs/getting-started.md"
       - "tools/framework/check_install_flow.py"
 
@@ -36,12 +38,13 @@ jobs:
   # `any`: what a user gets, a finished Skia once one is published
   # (skia-archives.lock). `source`: the guide's section about compiling it.
   linux:
-    name: install-flow (ubuntu-24.04, ${{ matrix.skia }})
+    name: install-flow (${{ matrix.os }}, ${{ matrix.skia }})
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
         skia: [any, source]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     # The runner's own image has compilers and libraries; this one has none.
     container: ubuntu:24.04
     timeout-minutes: 120
@@ -75,19 +78,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: install-flow-ubuntu-24.04-${{ matrix.skia }}
+          name: install-flow-${{ matrix.os }}-${{ matrix.skia }}
           path: |
             install-flow.json
             first-frame.png
           if-no-files-found: ignore
 
   windows:
-    name: install-flow (windows-2025, ${{ matrix.skia }})
+    name: install-flow (${{ matrix.os }}, ${{ matrix.skia }})
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-2025, windows-11-arm]
         skia: [any, source]
-    runs-on: windows-2025
+        include:
+          - os: windows-2025
+            host: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            host: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
       run:
@@ -104,21 +113,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The image has Git, Visual Studio and LLVM. Its newest MSVC toolset can
-      # need a newer clang than its LLVM, which `div doctor` reports; the
-      # toolset that its clang supports is chosen as in ci.yml, cli-template.
-      - name: Install Rust, and choose the MSVC toolset
+      - uses: ./.github/actions/windows-skia
+
+      - name: Install native Rust
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          echo 'VCToolsVersion=14.44.35207' >> "$GITHUB_ENV"
-          echo 'VCToolsInstallDir=C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\' >> "$GITHUB_ENV"
+          rustup toolchain install stable-${{ matrix.host }} --profile minimal
+          rustup default stable-${{ matrix.host }}
+          rustc -vV | tr -d '\r' | grep -Fx 'host: ${{ matrix.host }}'
 
       - name: Install what compiling Skia needs, if it is compiled
         run: |
           if [ "$(python tools/framework/check_install_flow.py --compiles-skia ${{ matrix.skia == 'source' && '--skia source' || '' }})" = true ]; then
             python -m pip install ninja==1.13.0
-            python tools/ci/msvc_toolset.py skia-vc
           fi
 
       - name: Install the command, create an app and build it
@@ -131,7 +137,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: install-flow-windows-2025-${{ matrix.skia }}
+          name: install-flow-${{ matrix.os }}-${{ matrix.skia }}
           path: |
             install-flow.json
             first-frame.png

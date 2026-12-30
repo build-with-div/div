@@ -68,6 +68,19 @@ class SkiaPrebuiltTest(unittest.TestCase):
         found = sorted(path.parent.parent.name for path, _ in skia_prebuilt.skia_runs_since(target, since))
         self.assertEqual(found, ["skia-bindings-new", "skia-bindings-t"])
 
+    def test_runs_since_pairs_new_cargo_logs_with_their_own_outputs(self) -> None:
+        target = self.root / "target"
+        runs = []
+        for prefix in ("debug", "aarch64-pc-windows-msvc/release"):
+            unit = target / prefix / "build/skia-bindings/hash"
+            write_skia(unit / "out/skia", b"built")
+            (unit / "run").mkdir()
+            (unit / "run/stdout").write_text(prefix, encoding="utf-8")
+            (unit.parent / "no-log/out/skia").mkdir(parents=True)
+            runs.append((unit / "out/skia", prefix))
+        self.assertCountEqual(skia_prebuilt.skia_runs_since(target, 0), runs)
+        self.assertEqual(skia_prebuilt.skia_runs_since(target, time.time() + 60), [])
+
     def test_only_a_build_with_icu_needs_icu_data(self) -> None:
         names = lambda skia_dir: sorted(path.name for path in skia_prebuilt.packed_files(skia_dir))
         source = self.root / "source" / "skia"

@@ -2,6 +2,7 @@
 
 import json
 import struct
+import tempfile
 import tomllib
 import unittest
 import zlib
@@ -9,6 +10,8 @@ from pathlib import Path
 
 from tools.framework import check_cli_template
 from tools.framework import check_install_flow as flow
+from tools.release.test_demo_arch import arm_program
+from tools.release.test_package_demos import linux_program, windows_program
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
@@ -24,6 +27,19 @@ def png(width: int, height: int, raw: bytes, color: int = 6) -> bytes:
 class GuideTest(unittest.TestCase):
     def setUp(self) -> None:
         self.guide = flow.GUIDE.read_text(encoding="utf-8")
+
+    def test_an_emulated_or_mislabeled_app_cannot_pass_the_native_install(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            for system, x64 in (("linux", linux_program()), ("windows", windows_program())):
+                program = Path(temporary) / f"app-0.1-{system}-aarch64" / "app"
+                program.parent.mkdir()
+                program.write_bytes(arm_program(system))
+                flow.check_app(program, system, "aarch64")
+                with self.assertRaisesRegex(SystemExit, "unexpected output folder"):
+                    flow.check_app(program, system, "x86_64")
+                program.write_bytes(x64)
+                with self.assertRaisesRegex(SystemExit, "built for x86_64"):
+                    flow.check_app(program, system, "aarch64")
 
     def test_the_guide_has_every_command_the_check_runs(self) -> None:
         self.assertEqual(

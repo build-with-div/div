@@ -18,7 +18,8 @@ def arm_program(system: str) -> bytes:
         data = bytearray(windows_program("kernel32.dll", "vcruntime140.dll"))
         struct.pack_into("<H", data, 0x44, 0xAA64)
     else:
-        data = bytearray(linux_program("libc.so.6", "ld-linux-aarch64.so.1", "libfontconfig.so.1"))
+        data = bytearray(linux_program("libc.so.6", "ld-linux-aarch64.so.1", "libfontconfig.so.1",
+                                       "libXinerama.so.1", "libXt.so", "libvulkan.so.1"))
         struct.pack_into("<H", data, 18, 183)
     return bytes(data)
 
@@ -46,7 +47,14 @@ class DemoArchitecture(unittest.TestCase):
                     archive, = [p for p in root.glob(f"*-{system}-aarch64.*") if p.suffix != ".sha256"]
                     self.assertEqual(package_demos.main(["check", str(archive), "--unpack", str(root / "read")]), 0)
                     readme, = (root / "read").glob("*/README.txt")
-                    self.assertIn(needed, readme.read_text(encoding="utf-8"))
+                    text = readme.read_text(encoding="utf-8")
+                    self.assertIn(needed, text)
+                    if system == "linux":
+                        required, optional = text.split("OPTIONAL LIBRARIES")
+                        self.assertIn(needed, required.split())
+                        for package in ("libxinerama1", "libxt-dev", "libvulkan1"):
+                            self.assertNotIn(package, required.split())
+                            self.assertIn(package, optional.split())
 
     def test_target_for_notices(self) -> None:
         for system, triple in (("windows", "aarch64-pc-windows-msvc"), ("linux", "aarch64-unknown-linux-gnu")):

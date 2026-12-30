@@ -44,7 +44,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools import skia_prebuilt  # noqa: E402
+from tools import native_target, skia_prebuilt  # noqa: E402
 
 PROBE = "#include <cstdio>\n#include <vector>\nint main() { std::vector<int> v{1}; std::printf(\"%d\", v[0]); }\n"
 
@@ -177,6 +177,14 @@ def cmd_skia_vc(_: argparse.Namespace) -> None:
     print(f"msvc_toolset: Skia's VC directory {SKIA_VC_VIEW} holds only {version}")
 
 
+def matches_toolset(includes: list[str], tools: Path) -> bool:
+    """Require the pinned STL. The ARM64 image also has that toolset's ATL and MFC headers."""
+    stl = tools / "include"
+    return any(same_path(i, stl) for i in includes) and all(
+        same_path(i, stl) or same_path(i, tools / "atlmfc/include") for i in includes
+    )
+
+
 def cmd_verify(args: argparse.Namespace) -> None:
     version = skia_prebuilt.env_value(dict(os.environ), "VCToolsVersion")
     install_dir = skia_prebuilt.env_value(dict(os.environ), "VCToolsInstallDir")
@@ -188,8 +196,9 @@ def cmd_verify(args: argparse.Namespace) -> None:
         errors.append(f"VCToolsInstallDir {tools} has no STL; this image does not ship the pinned toolset")
     if tools.name != version and Path(install_dir.rstrip("\\/")).name != version:
         errors.append(f"VCToolsInstallDir {tools} is not toolset {version}")
-    if not (tools / "bin" / "Hostx64" / "x64" / "link.exe").exists():
-        errors.append(f"{tools} has no x64 link.exe")
+    arch = "arm64" if native_target.native() == "aarch64" else "x64"
+    if not (tools / "bin" / f"Host{arch}" / arch / "link.exe").is_file():
+        errors.append(f"{tools} has no native {arch} link.exe")
     skia_version = skia_toolset(dict(os.environ), args.skia)
     if skia_version != version:
         errors.append(f"Skia would compile against MSVC {skia_version!r}, not {version}")
@@ -214,7 +223,7 @@ def cmd_verify(args: argparse.Namespace) -> None:
         print(output, file=sys.stderr)
         raise SystemExit("msvc_toolset: clang++ rejected the pinned toolset's STL")
     includes = msvc_includes(output)
-    if not includes or not all(same_path(Path(i), tools / "include") for i in includes):
+    if not matches_toolset(includes, tools):
         print(output, file=sys.stderr)
         raise SystemExit(f"msvc_toolset: clang++ used {includes}, not {tools / 'include'}")
     clang_version = output.splitlines()[0] if output else "?"

@@ -607,6 +607,8 @@ class Programs(unittest.TestCase):
         self.assertEqual(package_demos.glibc_version(program), (2, 39))
         for texts, wanted in (("libControlsXkbOpenDisplayXSetOMValueslibXi.so.6libXi.so", "libXi.so.6"),
                               ("libControlsXkbOpenDisplaylibXi.so", "libXi.so"),
+                              ("libControlslibXinerama.so.1libXinerama.so", "libXinerama.so.1"),
+                              ("libControlslibvulkan.so.2", "libControlslibvulkan.so.2"),
                               ("libControlslibodd.so.6", "libControlslibodd.so.6"), ("libXi.so.7", "libXi.so.7")):
             self.assertEqual(package_demos.linux_libraries(linux_program(texts)), {wanted}, texts)
 
@@ -633,6 +635,7 @@ class Programs(unittest.TestCase):
                 (windows_program("kernel32.dll", "strange.dll"), "windows", "strange.dll"),
                 (windows_program("kernel32.dll", console=True), "windows", "console window"),
                 (linux_program("libstrange.so.3"), "linux", "libstrange.so.3"),
+                (linux_program("libvulkan.so.2"), "linux", "libvulkan.so.2"),
                 (linux_program(inside=b"/home/somebody/x"), "linux", "1 paths of the account"),
                 (windows_program(inside=rb"c:\users\somebody\x"), "windows", "1 paths of the account"),
                 (linux_program(inside=b"index.crates.io-1949cf8c6b5b557f/ring-0.17.14/src"), "linux", "ring 0.17.14"),
@@ -765,7 +768,8 @@ class Packages(unittest.TestCase):
     def test_the_skia_of_the_build_is_found(self) -> None:
         with self.assertRaisesRegex(PackageError, "0 different Skias"):
             package_demos.built_skia(self.folder)
-        folders = [self.folder / f"build/skia-bindings-{number}/out/skia" for number in range(3)]
+        folders = [self.folder / f"build/skia-bindings-{number}/out/skia" for number in range(2)]
+        folders.append(self.folder / "build/skia-bindings/hash/out/skia")
         for folder in folders:
             folder.mkdir(parents=True)
             (folder / "libskia.a").touch()
@@ -861,11 +865,16 @@ class Repository(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/demo-package.yml").read_text(encoding="utf-8")
         names = re.search(r"^  DEMOS: >-\n((?:    .*\n)+)", workflow, re.M)[1].split()
         self.assertEqual(sorted(names), sorted(demo.name for demo in package_demos.DEMOS))
-        # The texts are looked at before the build, and again by the packing.
-        for job in re.split(r"^  windows:\n", workflow, flags=re.M):
-            steps = [job.index("package_demos.py texts --system"), job.index("cargo build"),
-                     job.index("package_demos.py pack --system")]
-            self.assertEqual(steps, sorted(steps))
+        hosts = re.findall(r"^ +host: (\S+)\n +system: (\S+)$", workflow, re.M)
+        self.assertCountEqual(hosts, [
+            (package_demos.native_target.target(system, arch), system)
+            for system in ("linux", "windows") for arch in ("x86_64", "aarch64")
+        ])
+        # The same target supplies the notices before the build and the programs after it.
+        steps = [workflow.index('package_demos.py texts --system "$SYSTEM" --arch "$ARCH"'),
+                 workflow.index("cargo build"),
+                 workflow.index('package_demos.py pack --system "$SYSTEM" --arch "$ARCH"')]
+        self.assertEqual(steps, sorted(steps))
 
 
 if __name__ == "__main__":

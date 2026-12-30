@@ -7,6 +7,7 @@ rust-skia's commit, Div's options for Skia and the compilers, not on Div's own
 commit. It holds what a build of Skia leaves in its output folder: the static
 libraries, `bindings.rs` and the licence texts of all of it.
 
+`flags`  prints SKIA_GN_ARGS for the active Rust host, for native workspace builds.
 `build`  compiles Skia as a new project does, in a project of `div new`, so the
          options, the features and the optimization level are a user's. It packs
          the result with a manifest. This is for `.github/workflows/skia-archives.yml`.
@@ -39,16 +40,17 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools import skia_prebuilt  # noqa: E402
+from tools import native_target, skia_prebuilt  # noqa: E402
 from tools.release import demo_notices, package_demos  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "skia-archives.lock"
 RELEASES = "https://github.com/build-with-div/div/releases/download"
 TEMPLATES = ("minimal", "default", "shadcn")
-WINDOWS, LINUX = "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"
+TARGETS = {native_target.target(system, arch): system
+           for system in native_target.SYSTEMS for arch in native_target.ARCHES}
 # How rust-skia ends the name of the archive for the Skia features Div uses.
-KEYS = {WINDOWS: "jpegd-jpege-pdf-vulkan", LINUX: "ftwoff2-jpegd-jpege-pdf-vulkan"}
+SUFFIXES = {"windows": "jpegd-jpege-pdf-vulkan", "linux": "ftwoff2-jpegd-jpege-pdf-vulkan"}
 EXE = ".exe" if os.name == "nt" else ""
 FOLDER = "skia-binaries"  # rust-skia unpacks a folder of this name.
 NOTICES = "THIRD-PARTY-NOTICES.txt"
@@ -67,13 +69,15 @@ def rust_skia() -> str:
 
 def key_of(target: str, revision: str) -> str:
     """rust-skia's name for the Skia that Div's features ask for: half of its commit, the target and the features."""
-    return f"{revision[:20]}-{target}-{KEYS[target]}"
+    if target not in TARGETS:
+        raise ArchiveError(f"there are no archives for {target}")
+    return f"{revision[:20]}-{target}-{SUFFIXES[TARGETS[target]]}"
 
 
 def host() -> str:
     text = subprocess.run(["rustc", "-vV"], capture_output=True, text=True, check=True).stdout
     target = next(line.split(": ")[1] for line in text.splitlines() if line.startswith("host: "))
-    if target not in KEYS:
+    if target not in TARGETS:
         raise ArchiveError(f"there are no archives for {target}")
     return target
 
@@ -93,8 +97,12 @@ def new_project(div: Path, template: str, folder: Path, env: dict[str, str]) -> 
 
 def skia_package(project: Path, env: dict[str, str]) -> tuple[list[str], Path]:
     """The features of `skia-bindings` in a project, and its folder."""
+    target = host()
+    # Like package_demos.py, build the examples with their desktop feature.
+    # The workspace defaults to headless, which does not need Vulkan.
+    desktop = ["--features", TARGETS[target]] if project == ROOT else []
     text = subprocess.run(
-        ["cargo", "metadata", "--format-version", "1", "--filter-platform", host()],
+        ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, *desktop],
         cwd=project, env=env, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     metadata = json.loads(text)
     package = next(entry for entry in metadata["packages"] if entry["name"] == "skia-bindings")
@@ -147,7 +155,9 @@ def check_options(commands: str, options: str, target: str) -> int:
         if missing:
             raise ArchiveError(f"Skia was compiled without {missing}: {command}")
         levels = [word for word in words if re.fullmatch(r"-O\w", word)]
-        if target == LINUX and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
+        if target.startswith("aarch64-") and "-msse3" in words:
+            raise ArchiveError(f"ARM64 Skia was compiled with -msse3: {command}")
+        if TARGETS[target] == "linux" and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
             raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it: {command}")
     if not count:
         raise ArchiveError("Ninja names no compiler command of Skia")
@@ -210,7 +220,7 @@ def pack(skia: Path, licence: str, about: dict, out: Path) -> Path:
 
 def libraries_here(target: str) -> dict[str, str]:
     """The C++ library Skia is compiled against. A program with it needs that version or a later one."""
-    if target == LINUX:
+    if TARGETS[target] == "linux":
         name, version = platform.libc_ver()
         if name != "glibc":
             raise ArchiveError(f"the C library is {name or 'unknown'}, not glibc")
@@ -237,10 +247,12 @@ def build(args: argparse.Namespace) -> None:
 
     project = projects[TEMPLATES[0]]
     options = tomllib.loads((project / ".cargo/config.toml").read_text(encoding="utf-8"))["env"]["SKIA_GN_ARGS"]
+    if options != gn_args(target):
+        raise ArchiveError(f"the project's Skia options differ from CI for {target}")
     compiled = work / "t"
     key = requested_key(project, compiled, env)
     if key != key_of(target, revision):
-        raise ArchiveError(f"rust-skia asks for {key}, and KEYS in this file says {key_of(target, revision)}")
+        raise ArchiveError(f"rust-skia asks for {key}, expected {key_of(target, revision)}")
     print(f"compiling Skia for {key}", flush=True)
     result = skia_prebuilt.run_cargo(["build", "--package", "skia-bindings", "--target-dir", str(compiled)], {**env, **local}, project)
     if result.returncode:
@@ -302,7 +314,7 @@ def read_run(folder: Path) -> list[tuple[Path, dict]]:
 
 
 def entry_of(archive: Path, manifest: dict, address: str) -> dict:
-    library = "glibc" if manifest["target"] == LINUX else "msvc"
+    library = "glibc" if TARGETS[manifest["target"]] == "linux" else "msvc"
     return {
         "target": manifest["target"],
         "url": address,
@@ -319,11 +331,13 @@ def locked_run(folder: Path, base: str) -> str:
     """The lock for the archives of a run, each at `base`/<its name>."""
     run, revision = read_run(folder), rust_skia()
     targets = sorted(manifest["target"] for _, manifest in run)
-    if targets != sorted(KEYS):
-        raise ArchiveError(f"{folder} has archives for {targets or 'nothing'}; needed are {sorted(KEYS)}")
+    if targets != sorted(TARGETS):
+        raise ArchiveError(f"{folder} has archives for {targets or 'nothing'}; needed are {sorted(TARGETS)}")
     for _, manifest in run:
         if manifest["rust_skia"] != revision:
             raise ArchiveError(f"the archive for {manifest['target']} is of rust-skia {manifest['rust_skia']}, Cargo.lock pins {revision}")
+        if manifest["gn_args"] != gn_args(manifest["target"]):
+            raise ArchiveError(f"the archive's Skia options differ from CI for {manifest['target']}")
     return lock_text([entry_of(archive, manifest, f"{base}/{archive.name}") for archive, manifest in run], revision)
 
 
@@ -352,22 +366,24 @@ def unlock(args: argparse.Namespace) -> None:
         "features": features,
         "gn_args_sha256": hashlib.sha256(gn_args(target).encode()).hexdigest(),
         "compiler": None,
-        "glibc" if target == LINUX else "msvc": None,
-    } for target in KEYS]
+        "glibc" if system == "linux" else "msvc": None,
+    } for target, system in TARGETS.items()]
     write_lock(lock_text(entries, revision), args.lock)
 
 
 def gn_args(target: str) -> str:
     """Div's options for Skia, as CI's jobs have them; the tests of div-cli hold the crate's to these."""
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    job = workflow[workflow.index("\n  windows-msvc:\n" if target == WINDOWS else "\n  rust-parity:\n"):]
+    job = workflow[workflow.index("\n  windows-msvc:\n" if TARGETS[target] == "windows" else "\n  rust-parity:\n"):]
     lines = job[job.index("SKIA_GN_ARGS: >-\n"):].splitlines()[1:]
     folded = []
     for line in lines:
         if not line.startswith("        "):
             break
         folded.append(line.strip())
-    return " ".join(folded)
+    options = " ".join(folded)
+    # div-cli's skia/arm.rs checks this relation and both ARM64 CI profiles.
+    return options.replace('"-msse3", ', "") if target.startswith("aarch64-") else options
 
 
 # --------------------------------------------------------------------------
@@ -437,10 +453,12 @@ def try_out(args: argparse.Namespace) -> None:
     shown = time.monotonic()
     from tools.framework.check_install_flow import check_picture
     look = check_picture(picture.read_bytes())
-    logs = [path.read_text(encoding="utf-8", errors="replace") for path in (work / "app-target").glob("*/build/skia-bindings-*/output")]
-    if len(logs) != 1 or skia_prebuilt.INSTALLED not in logs[0] or "FULL BUILD" in logs[0]:
-        raise ArchiveError(f"rust-skia did not install the archive ({len(logs)} logs)")
-    installed = next((work / "app-target").glob("*/build/skia-bindings-*/out/skia"))
+    runs = skia_prebuilt.skia_runs_since(work / "app-target", 0)
+    if len(runs) != 1:
+        raise ArchiveError(f"expected one rust-skia installation, found {len(runs)} logs")
+    installed, log = runs[0]
+    if skia_prebuilt.INSTALLED not in log or "FULL BUILD" in log:
+        raise ArchiveError("rust-skia did not install the archive")
     for name, digest in manifest["files"].items():
         if skia_prebuilt.sha256_file(installed / name) != digest:
             raise ArchiveError(f"the installed {name} is not the archive's")
@@ -475,6 +493,8 @@ def try_out(args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("flags", help="print SKIA_GN_ARGS for the active Rust host")
+    one.set_defaults(run=lambda _: print(gn_args(host())))
     one = commands.add_parser("build", help="compile Skia as a new project does and pack it")
     one.add_argument("--div", type=Path, required=True, help="the `div` program")
     one.add_argument("--work", type=Path, required=True, help="a new folder for the projects and the build; a short path on Windows")

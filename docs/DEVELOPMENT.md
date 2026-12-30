@@ -50,7 +50,11 @@ sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
   libxcursor1 libxi6
 ```
 
-Windows needs other tools: see [Windows x64 MSVC](#windows-x64-msvc).
+On ARM64 use native Rust. Check the host line in `rustc -vV` for
+`aarch64-unknown-linux-gnu` on Linux or `aarch64-pc-windows-msvc` on Windows.
+The commands below select Skia options for that host. Only x64 gets `-msse3`.
+
+See [MSVC on Windows](#windows-msvc-on-x64-and-arm64) for the Windows prerequisites.
 
 ## Build and test
 
@@ -61,10 +65,10 @@ CI sets, or tests that compare with Chrome can fail; an app made by
 ```bash
 export CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++
 export FORCE_SKIA_BUILD=1 SKIA_NINJA_COMMAND=ninja RUST_MIN_STACK=4194304
-export SKIA_GN_ARGS='skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "-O2" ]'
+SKIA_GN_ARGS=$(python3 tools/release/skia_archives.py flags) && export SKIA_GN_ARGS
 ```
 
-The settings for Windows are [below](#windows-x64-msvc). For Vulkan,
+The settings for Windows are [below](#windows-msvc-on-x64-and-arm64). For Vulkan,
 keep `-DSK_USE_VMA` in the Skia compiler flags. The pinned Rust bindings
 leave memory allocation to Ganesh. Skia compiles Vulkan Memory Allocator
 with Vulkan support, but Ganesh needs this define to create the allocator.
@@ -147,17 +151,21 @@ compiler paths, kept in the archived
 Open UI repository. Hosted CI sets an
 equivalent portable toolchain explicitly.
 
-## Windows x64 MSVC
+<a id="windows-x64-msvc"></a>
+
+## Windows MSVC on x64 and ARM64
 
 Windows is an experimental development baseline for the headless workspace,
 the C ABI and the Python tooling. Pinned Chromium references are still
 captured on Linux, in WSL or on a Linux host; Windows text pixels will be
 qualified separately against Windows Chrome-for-Testing 147.0.7727.50.
 
-Install Rust 1.94.1 (`x86_64-pc-windows-msvc`), Visual Studio 2022 Build Tools
+Install Rust 1.94.1 for your architecture, Visual Studio Build Tools
 with the C++ workload and Windows SDK, LLVM (clang, libclang and
 `llvm-readobj`), Python 3.12 with `Pillow==12.2.0` and `clang-format==18.1.8`,
-Ninja and Node 22. Enable long paths for the checkout with
+Ninja and Node 22. On Windows 11 ARM64 select the MSVC ARM64 C++ tools
+and install ARM64 LLVM so that the compiler and libclang match native Rust.
+Enable long paths for the checkout with
 `git config core.longpaths true`. The repository's `.gitattributes` checks out
 LF text regardless of `core.autocrlf`; clone auxiliary sources such as the
 Chromium WPT sparse checkout with `git -c core.autocrlf=false`.
@@ -168,7 +176,7 @@ $env:FORCE_SKIA_BUILD = "1"
 $env:SKIA_NINJA_COMMAND = "ninja"
 $env:RUST_MIN_STACK = "4194304"
 $env:PYTHONUTF8 = "1"
-$env:SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "/clang:-ffp-contract=off" ]'
+$env:SKIA_GN_ARGS = python tools/release/skia_archives.py flags
 cargo build --workspace --locked
 cargo test --workspace --locked
 cargo build --locked --package div-ffi

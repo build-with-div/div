@@ -1,5 +1,11 @@
 # Setup track progress
 
+## Native ARM64 packaging, 30 December 2026
+
+The [packaging checks](../2026-12-30-arm64-packaging.md) now build and
+exercise the demos, the Skia archives and a clean installation on Windows 11
+and Ubuntu 24.04 ARM64 alongside x64. The release on GitHub is unchanged.
+
 ## 24 and 25 December 2026: what the records cover
 
 Many changes were made side by side on these two days and merged together.

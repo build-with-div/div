@@ -52,6 +52,17 @@ class SkiaToolsetTest(unittest.TestCase):
         }
         self.assertEqual(msvc_toolset.skia_toolset(env, "prebuilt", [str(both)]), "14.44.35207")
 
+    def test_arm64_runner_includes_atlmfc_beside_the_required_stl(self) -> None:
+        tools = self.vc("vs18", "14.52.37025") / "Tools/MSVC/14.52.37025"
+        stl, atl = str(tools / "include"), str(tools / "atlmfc/include")
+        output = f"#include <...> search starts here:\n {stl}\n {atl}\nEnd of search list.\n"
+        includes = msvc_toolset.msvc_includes(output)
+        self.assertEqual(includes, [stl, atl])
+        self.assertTrue(msvc_toolset.matches_toolset(includes, tools))
+        self.assertTrue(msvc_toolset.matches_toolset([stl], tools))
+        for wrong in ([], [atl], [stl, atl.replace("14.52", "14.44")], [stl, stl.replace("14.52", "14.44")]):
+            self.assertFalse(msvc_toolset.matches_toolset(wrong, tools))
+
 
 if __name__ == "__main__":
     unittest.main()
