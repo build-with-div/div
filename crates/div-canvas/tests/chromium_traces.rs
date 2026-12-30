@@ -10,9 +10,9 @@
 //! A few canvases differ between Intel and AMD in pinned Chromium itself.
 //! The fixture's `cpu-classes.json` lists them, with one oracle per CPU
 //! class, chosen by this machine's RCPPS fingerprint. Unknown x86
-//! fingerprints fail. ARM64 checks the dimensions of those three canvases
-//! and reports the missing pictures. All other pictures must match exactly
-//! or have the exact differences in support/arm_raster.rs.
+//! fingerprints fail. ARM64 checks the exact byte differences of those
+//! three blends against the Intel captures. All other pictures must match
+//! exactly or have the exact differences in support/arm_raster.rs.
 
 #[path = "support/arm_raster.rs"]
 mod arm_raster;
@@ -191,6 +191,27 @@ fn oracle_png(
     Ok(root.join(format!("chromium-{platform}")).join(file))
 }
 
+/// ARM64 has no RCPPS fingerprint. Always use the same x64 reference for
+/// these three comparisons. Each entry gives the row-major pixel index,
+/// channel (RGBA), Intel value and Div's ARM64 value. Every other byte agrees.
+fn check_arm_blend(key: &str, intel: &[u8], actual: &[u8]) {
+    let expected: &[(usize, usize, u8, u8)] = match key {
+        "gradient-composite.color-dodge" => &[(180, 0, 56, 57)],
+        "gradient-composite.hue" => &[(107, 1, 86, 87), (299, 1, 86, 87)],
+        "gradient-composite.saturation" => &[(79, 0, 35, 34), (155, 0, 42, 43), (271, 0, 35, 34)],
+        _ => panic!("{key}: missing ARM64 blend comparison"),
+    };
+    assert_eq!(intel.len(), actual.len(), "{key}: byte count");
+    let differences: Vec<_> = intel
+        .iter()
+        .zip(actual)
+        .enumerate()
+        .filter_map(|(i, (&a, &b))| (a != b).then_some((i / 4, i % 4, a, b)))
+        .collect();
+    assert_eq!(differences, expected, "{key}: ARM64 differences from Intel");
+    eprintln!("{key}: ARM64 differences from Intel: {differences:?}");
+}
+
 /// The cause of a known gap for `key` on `platform`.
 fn known_gap(platform: &str, key: &str) -> Option<&'static str> {
     KNOWN_GAPS
@@ -288,7 +309,11 @@ fn traces_match_chromium() {
                 let recorded = &want_canvases[id];
                 assert_eq!(recorded["width"], canvas.width, "{key}");
                 assert_eq!(recorded["height"], canvas.height, "{key}");
-                eprintln!("{key}: dimensions checked, no ARM64 picture for this x86 RCPPS blend");
+                let png = root.join(format!("chromium-{platform}/{key}.intel.png"));
+                let (w, h, intel) = decode_png(&png);
+                assert_eq!((w as i32, h as i32), (canvas.width, canvas.height), "{key}");
+                check_arm_blend(&key, &intel, &canvas.rgba);
+                checked_canvases += 1;
                 continue;
             }
             let png = match oracle_png(&root, platform, &key, &cpu, fingerprint) {

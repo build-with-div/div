@@ -10,7 +10,9 @@ The `pixel-compare` test for adjacent flex items in columns now returns
 the layout tree's `FragmentChildren`. The old return type prevented
 `cargo test --workspace` from compiling. All five tests passed on Linux
 ARM64. The [focused comparison](../2026-12-30-arm64-pixel-compare.md)
-covers the machine code, both fixtures and their damage reports.
+covers the machine code, both fixtures and their damage reports. The
+canvas replay also checks every channel in the three gradient blends
+where only the dimensions were checked on ARM64.
 
 ## Status
 
