@@ -1,9 +1,10 @@
 # Website
 
-## 30 December 2026 — Native UI for Rust
+## 30 December 2026 — Native HTML and CSS in Rust
 
-The [landing page](../../../site/src/pages/index.astro) now leads with native
-Rust and relates familiar HTML and CSS to the existing code, component gallery
+The [landing page](../../../site/src/pages/index.astro) pairs “HTML and CSS
+have never been so native.” with a description of Div as a native desktop UI
+framework written in Rust. It connects the syntax to the code, component gallery
 and Chrome comparison. The [capability list](../../../site/src/data/home.mjs)
 describes native rendering and the C ABI. The layout and examples are unchanged.
 
