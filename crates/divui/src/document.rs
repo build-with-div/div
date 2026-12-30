@@ -170,6 +170,7 @@ pub(crate) struct DocumentInner {
     pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
+    pub(crate) virtual_lists: crate::virtual_list::VirtualLists,
     pub(crate) intersection_observers: RefCell<crate::intersection_observer::IntersectionObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
     pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
@@ -346,6 +347,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                virtual_lists: Default::default(),
                 intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
@@ -420,6 +422,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                virtual_lists: Default::default(),
                 intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
@@ -2124,6 +2127,7 @@ impl Document {
         self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms, finite_only);
         self.update_all()?;
+        self.settle_virtual_lists();
         self.broadcast_resize_observations()?;
         if self.refresh_hover()? {
             self.update_all()?;
@@ -2858,8 +2862,19 @@ impl Document {
                     None => Ok(()),
                 })?;
             }
+            self.reveal_new_focus()?;
         }
         Ok(())
+    }
+
+    /// Scroll to the element that has the focus now, which a listener may
+    /// have moved on.
+    pub(crate) fn reveal_new_focus(&self) -> Result<(), Error> {
+        self.with_engine_mut(|engine| match engine.focused() {
+            Some(focused) => engine.reveal_new_focus(focused),
+            None => Ok(()),
+        })?;
+        self.dispatch_animation_events()
     }
 
     pub(crate) fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {

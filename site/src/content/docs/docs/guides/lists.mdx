@@ -16,7 +16,5 @@ true.
 Keep a stable key when the same item moves or its contents change. Rows with
 the same rules and inherited values can share their computed styles.
 
-For a very large list, you can also limit the number of elements. The
-[log viewer](/docs/guides/app-log-viewer/) keeps 100,000 lines in memory
-and gives `For` the visible positions plus a few rows on either side.
-Filtering updates each position's text and level.
+For a very long list, use [`VirtualFor`](/docs/guides/long-lists/): it gives
+elements only to the rows in sight.

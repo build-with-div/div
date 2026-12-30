@@ -7367,7 +7367,7 @@ pub fn establishes_new_fc(style: &ComputedStyle) -> bool {
     style.creates_new_formatting_context()
 }
 
-fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+pub(crate) fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let style = &doc.node(node).style;
     style.display.is_new_formatting_context()
         || (style.display == Display::ListItem && style.list_item_is_flow_root)

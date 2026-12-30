@@ -730,7 +730,7 @@ export const areas = [
       'download progress': 'fetch streaming',
     },
     groups: [
-      { name: 'Views', works: ['view! markup', 'your own components', 'children and props', 'lists with keys', 'conditions', 'fragments without wrapper elements', 'element references', 'values shared with child components (context)'] },
+      { name: 'Views', works: ['view! markup', 'your own components', 'children and props', 'lists with keys', 'long lists with elements only for the rows in sight', 'conditions', 'fragments without wrapper elements', 'element references', 'values shared with child components (context)'] },
       { name: 'State', works: ['signals', 'derived values (memo)', 'effects', 'batched updates', 'cleanup', 'signals from other threads', 'loading data (resource)'] },
       { name: 'Styling', works: ['style sheets checked when you build', 'style sheets read while running', 'typed Rust styles', 'scoped styles', 'browser look or plain look'] },
       { name: 'Safety', works: ['error boundaries', 'a panic does not close the app', 'errors reported to the app'] },

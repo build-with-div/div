@@ -63,6 +63,7 @@ export default defineConfig({
             { label: 'State', link: '/docs/guides/state/' },
             { label: 'Forms', link: '/docs/guides/forms/' },
             { label: 'Lists', link: '/docs/guides/lists/' },
+            { label: 'Long lists', link: '/docs/guides/long-lists/' },
             { label: 'Async work', link: '/docs/guides/async/' },
             { label: 'Canvas', link: '/docs/guides/canvas/' },
             { label: 'SVG', link: '/docs/guides/svg/' },

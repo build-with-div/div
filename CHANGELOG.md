@@ -46,6 +46,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   for the window's own `focus` hears it twice when a new window starts and
   nothing in it has had the focus yet, as in Chrome. Set a state there; don't
   count.
+- The Tab key scrolls to the element that it focuses, as far as Chrome does.
 - `Element::focus()` and `divui_element_focus` scroll the focused element
   into view. In Rust, use `focus_with` with `prevent_scroll` to keep the
   scroll position.
@@ -148,6 +149,13 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - `div_components::prelude::*` brings in styled components, their props
   and state types alongside `div::prelude::*`.
 - `div::prelude::*` includes `StylePreset`.
+- **Long lists:** `VirtualFor` gives elements only to the rows in sight, so a
+  list of 100,000 rows starts and scrolls like a short one. Rows can have any
+  height, and what is in sight stays in place when rows above it change. A list
+  can start and stay at its end, as in a chat, and scroll to a row. The Tab key
+  reaches every row, and screen readers hear which of how many a row is
+  ([guide](site/src/content/docs/docs/guides/long-lists.mdx),
+  [record](docs/progress/2026-12-30-long-lists.md)).
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it
@@ -233,6 +241,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- A scroll box counts the margins at the end of its content and all tracks of
+  a grid, and ignores boxes without an area, as Chrome does
+  ([record](docs/progress/2026-12-30-scroll-child-margins.md)).
 - In debug builds, `div-components` warns when a controlled property
   has a signal without its change callback. For example, `Switch` names
   `on_checked_change` when you supply only `checked`.

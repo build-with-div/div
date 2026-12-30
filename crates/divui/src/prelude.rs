@@ -40,6 +40,9 @@ pub use crate::style::*;
 pub use crate::text_node::{TextNode, WeakTextNode};
 pub use crate::typed_style::*;
 pub use crate::view_node::{mount_view, IntoView, ViewNode};
+pub use crate::virtual_list::{
+    create_virtual_list, RowAlign, VirtualFor, VirtualList, VirtualListOptions,
+};
 pub use crate::window::{Close, WindowHandle, WindowKey, WindowSpec};
 pub use crate::ElementTag;
 pub use crate::FocusOptions;

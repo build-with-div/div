@@ -284,6 +284,10 @@ pub mod testing;
 pub mod tray;
 pub mod video;
 mod viewport;
+mod virtual_list;
+pub use virtual_list::{
+    create_virtual_list, RowAlign, VirtualFor, VirtualList, VirtualListOptions,
+};
 #[cfg(feature = "websocket")]
 pub mod websocket;
 pub mod window;

@@ -118,6 +118,7 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
         padding,
         border,
         margin,
+        grid_tracks,
         text_content,
         text_start,
         text_run_orientation,

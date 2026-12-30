@@ -9452,3 +9452,44 @@ used_by = [
     "tests/fidelity/fixtures/composition-underline-v1/lines-linux.json",
     "tools/qualification/capture_composition_underline_oracle.py",
 ]
+
+[[fact]]
+id = "F0082"
+kind = "observed"
+subject = "How far the Tab key and `focus()` scroll in the pinned Chrome 147"
+facts = [
+    "up and down, an element that is in view does not scroll, one that is partly in view goes to the nearest edge, and one that is out of sight goes to the middle (cases `plain`, `border`)",
+    "to the side, an element that is out of sight goes to the middle and one that is partly in view stays; a text field that is partly in view goes to the nearest edge (cases `sideways`, `plain/field`)",
+    "`scroll-margin` does not make an element that is in view count as out of sight, and `scroll-padding` makes the box smaller (cases `scroll-margin`, `scroll-padding`)",
+    "a text field is shown as a whole and then its caret, unless its text is selected; a `textarea` only by its caret (cases `plain/field`, `plain/area`)",
+    "a caret goes to the middle from its exact place, before it is moved to a whole pixel (cases `script/field`, `script-uneven/field`, `script-tall/field`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_tab_reveal_oracle.py), in tests/fidelity/fixtures/tab-reveal-v1/chromium-linux.json (sha256 3133bc86376818da6ce55b93c1a502e5ef34ea48deef745383215cd07f50b586)."
+used_by = [
+    "crates/div-engine/src/scroll_into_view.rs",
+    "crates/div-engine/src/text_caret.rs",
+    "crates/divui/src/document.rs",
+    "crates/divui/tests/tab_reveal.rs",
+    "tests/fidelity/fixtures/tab-reveal-v1/chromium-linux.json",
+    "tools/qualification/capture_tab_reveal_oracle.py",
+]
+
+[[fact]]
+id = "F0083"
+kind = "observed"
+subject = "How the margins of its children lengthen a scroll box in the pinned Chrome 147"
+facts = [
+    "the margins that a block, a float or a flex item asks for count at the end of a scroll box, also those of a block that is too wide for them (displays `block`, `flex`, `column`, `wrap`)",
+    "the end margin of a block collapses with those of its last children first, and an empty block adds none of its own (contents `nested`, `end-of-two`, `empty-last-end`)",
+    "in a grid, all of its tracks count and the margins of its items do not (displays `tracks`, `tracks-end`, `narrow-tracks`)",
+    "a box without an area, or wholly before the start of the scroll box, adds nothing (contents `absolute-point`, `absolute-line`, `absolute-above`, `holds-point`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_scroll_child_margins_oracle.py), in tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json (sha256 b153ca6d29b9eee03d7d02caa9528104a5f9d51d329ad29693ecba6e321d2d73)."
+used_by = [
+    "crates/div-layout/src/grid.rs",
+    "crates/div-layout/src/scroll_area.rs",
+    "crates/div-layout/src/scroll_child_margins.rs",
+    "crates/divui/tests/scroll_child_margins.rs",
+    "tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json",
+    "tools/qualification/capture_scroll_child_margins_oracle.py",
+]
