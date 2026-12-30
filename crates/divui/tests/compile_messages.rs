@@ -21,17 +21,42 @@ mod cases {
     mod view;
 }
 
-/// The builds of `div` beside this test, the newest first: the one this test
-/// was linked with, and any older ones with other features.
-fn libraries(folder: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<(SystemTime, PathBuf)> = std::fs::read_dir(folder)
-        .expect("the folder of this test")
+/// Cargo puts test binaries and libraries together in deps, or gives
+/// each compilation its own `build/<package>/<hash>/out` directory.
+fn dependency_folders(folder: &Path) -> Vec<PathBuf> {
+    fn subfolders(path: PathBuf) -> impl Iterator<Item = PathBuf> {
+        std::fs::read_dir(path)
+            .expect("Cargo build directory")
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.is_dir())
+    }
+    let Some(build) = folder
+        .ancestors()
+        .nth(3)
+        .filter(|dir| folder.ends_with("out") && dir.ends_with("build"))
+    else {
+        return vec![folder.to_owned()];
+    };
+    subfolders(build.to_owned())
+        .flat_map(subfolders)
+        .map(|unit| unit.join("out"))
+        .filter(|path| path.is_dir())
+        .collect()
+}
+
+/// The builds of `div` in this profile, newest first.
+fn libraries(folders: &[PathBuf]) -> Vec<PathBuf> {
+    let mut found: Vec<(SystemTime, PathBuf)> = folders
+        .iter()
+        .flat_map(|folder| std::fs::read_dir(folder).expect("Cargo output directory"))
         .filter_map(|entry| {
             let entry = entry.ok()?;
             let name = entry.file_name().into_string().ok()?;
-            let library = name.starts_with("libdiv-") && name.ends_with(".rlib");
+            if !name.starts_with("libdiv-") || !name.ends_with(".rlib") {
+                return None;
+            }
             let modified = entry.metadata().ok()?.modified().ok()?;
-            library.then(|| (modified, entry.path()))
+            Some((modified, entry.path()))
         })
         .collect();
     found.sort_by(|(left, _), (right, _)| right.cmp(left));
@@ -40,11 +65,11 @@ fn libraries(folder: &Path) -> Vec<PathBuf> {
 
 /// Whether `file` compiles against `library`, and what the compiler prints:
 /// one line for each error in the `short` form, with the notes in `human`.
-fn compile(file: &Path, library: &Path, form: &str) -> (bool, String) {
+fn compile(file: &Path, library: &Path, form: &str, search: &Path) -> (bool, String) {
     let mut library_argument = std::ffi::OsString::from("div=");
     library_argument.push(library);
-    let mut dependencies = std::ffi::OsString::from("dependency=");
-    dependencies.push(library.parent().expect("the folder of the library"));
+    let mut dependencies = std::ffi::OsString::from("@");
+    dependencies.push(search);
     let output = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "compile_messages-{}.rmeta",
         file.file_stem().unwrap().to_string_lossy()
@@ -57,7 +82,6 @@ fn compile(file: &Path, library: &Path, form: &str) -> (bool, String) {
         .arg(format!("--error-format={form}"))
         .arg("--extern")
         .arg(library_argument)
-        .arg("-L")
         .arg(dependencies)
         .arg("-o")
         .arg(output)
@@ -82,9 +106,19 @@ fn error_line(printed: &str) -> Option<(usize, &str)> {
 fn common_mistakes_have_clear_messages() {
     let folder = std::env::current_exe().expect("the path of this test");
     let folder = folder.parent().expect("the folder of this test");
+    let folders = dependency_folders(folder);
+    // One argument per line keeps hundreds of -L paths under the Windows
+    // command line limit, including paths containing spaces.
+    let search = Path::new(env!("CARGO_TARGET_TMPDIR")).join("compile_messages.rsp");
+    let arguments: String = folders
+        .iter()
+        .map(|path| format!("-Ldependency={}\n", path.display()))
+        .collect();
+    std::fs::write(&search, arguments).unwrap();
+    let compile = |file: &Path, library: &Path, form: &str| compile(file, library, form, &search);
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/compile_messages");
     let mut printed = String::new();
-    let library = libraries(folder)
+    let library = libraries(&folders)
         .into_iter()
         .find(|library| {
             let (compiles, text) = compile(&cases.join("right.rs"), library, "short");
@@ -130,6 +164,7 @@ fn common_mistakes_have_clear_messages() {
 
     // What to write instead of a signal, a closure or a value without text.
     let (_, printed) = compile(&cases.join("components.rs"), &library, "human");
+    std::fs::remove_file(search).unwrap();
     let printed = printed.split_whitespace().collect::<Vec<_>>().join(" ");
     for advice in ["as in `{count.get()}`", r#"as in `{format!("{value:?}")}`"#] {
         assert!(
