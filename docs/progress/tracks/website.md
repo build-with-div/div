@@ -1,5 +1,17 @@
 # Website
 
+## 30 December 2026 — Inline highlights
+
+The [hero copy](../../../site/src/pages/index.astro) wraps between words.
+The [highlight styles](../../../site/src/styles/home.css) paint the sweep
+and measurement line as one inline background across line breaks.
+
+On Windows, `npm test` in `site/` passed 26 tests and `npm run build` built 77
+pages. Chrome showed no horizontal overflow at 13 widths from 320 to 1440
+pixels. At 1024 pixels both phrases spanned two lines. At 1440 pixels the
+highlight positions stayed fixed throughout the animation. Reduced motion
+and forced colors disabled the animation. Other browsers were not tested.
+
 ## 30 December 2026 — Highlight the two supporting claims
 
 The [hero](../../../site/src/pages/index.astro) uses the [same animation](../../../site/src/styles/home.css)
