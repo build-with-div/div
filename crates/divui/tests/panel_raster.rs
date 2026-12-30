@@ -93,14 +93,10 @@ fn fixing_a_native_button_keeps_the_frames_corner_coverage() {
 
 #[test]
 fn shadow_on_overlay() {
-    // Skia's blur on ARM64 is one level lighter in some rows (observed on
-    // Ubuntu 24.04 and Windows 11).
-    const ARM_FILTERED: &[u8] = &[
-        112, 114, 116, 118, 119, 120, 121, 121, 122, 123, 123, 124, 124, 125, 125, 126, 126, 126,
-        127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
-    ];
     // Centre column under the panel in shadow-white-overlay and shadow-white-blur.
-    const SAMPLES: &[(f64, &[u8], &[u8])] = &[
+    // The last column lists the exact offsets where ARM64's filtered shadow
+    // is one level lighter than the x64 Chrome capture, starting at the panel edge.
+    const SAMPLES: &[(f64, &[u8], &[u8], &[usize])] = &[
         (
             1.0,
             &[
@@ -111,6 +107,7 @@ fn shadow_on_overlay() {
                 111, 113, 116, 117, 118, 119, 120, 121, 121, 122, 123, 123, 124, 124, 125, 125,
                 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
             ],
+            &[0, 1, 3, 4, 5, 6, 8, 9, 11, 13, 15, 18, 19],
         ),
         (
             1.25,
@@ -124,6 +121,7 @@ fn shadow_on_overlay() {
                 124, 125, 125, 125, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127,
                 127, 127, 127, 127, 127, 127, 127, 127,
             ],
+            &[0, 1, 3, 6, 8, 10, 12, 14, 16, 19, 23, 24, 25],
         ),
         (
             1.5,
@@ -137,6 +135,7 @@ fn shadow_on_overlay() {
                 123, 123, 124, 124, 124, 125, 125, 125, 126, 126, 126, 126, 126, 126, 127, 127,
                 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
             ],
+            &[0, 1, 3, 6, 8, 10, 12, 14, 17, 19, 20, 22, 23, 27, 28, 29],
         ),
         (
             2.0,
@@ -152,9 +151,12 @@ fn shadow_on_overlay() {
                 126, 126, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 127, 127,
                 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127,
             ],
+            &[
+                1, 2, 3, 4, 5, 10, 13, 15, 16, 18, 19, 22, 25, 26, 29, 30, 31, 35, 36, 37, 38, 39,
+            ],
         ),
     ];
-    for &(scale, shared, filtered) in SAMPLES {
+    for &(scale, shared, filtered, arm_lighter) in SAMPLES {
         let doc = document(scale);
         let panel = add(
             &doc,
@@ -180,21 +182,19 @@ fn shadow_on_overlay() {
                 .map(|y| frame.pixels()[y * frame.stride() + start * 4])
                 .collect();
             let recorded = if blur { filtered } else { shared };
-            let recorded = if !blur || !cfg!(target_arch = "aarch64") {
-                recorded
-            } else if scale == 1.0 {
-                ARM_FILTERED
+            if blur && cfg!(target_arch = "aarch64") {
+                assert_eq!(rows.len(), recorded.len());
+                let mut lighter = Vec::new();
+                for (row, (&actual, &chrome)) in rows.iter().zip(recorded).enumerate() {
+                    if actual != chrome {
+                        assert_eq!(actual, chrome + 1, "scale={scale} row={row}");
+                        lighter.push(row);
+                    }
+                }
+                assert_eq!(lighter, arm_lighter, "scale={scale}");
             } else {
-                // Past the test's capture, for the log of the run.
-                use std::io::Write;
-                writeln!(
-                    std::io::stderr(),
-                    "unrecorded on ARM64 at {scale}: {rows:?}"
-                )
-                .unwrap();
-                &rows
-            };
-            assert_eq!(rows, recorded, "scale={scale} blur={blur}");
+                assert_eq!(rows, recorded, "scale={scale} blur={blur}");
+            }
             assert!(frame.pixels() == doc.render_fresh_to_bitmap().unwrap().pixels());
         }
     }

@@ -111,7 +111,12 @@ fn everyday_effects_draw_what_chromium_draws() {
     let gaps = read(&root.join("div-gaps.json"));
     let classes = cpu_class::classes(&read(CPU_CLASSES.as_ref()));
     let (class, missing) = if cfg!(target_arch = "aarch64") {
-        ("aarch64", paint_cpu::unrecorded(&gaps))
+        let missing = if cfg!(any(windows, target_os = "linux")) {
+            Default::default()
+        } else {
+            paint_cpu::rcpps_blends(&gaps)
+        };
+        ("aarch64", missing)
     } else {
         (
             cpu_class::class_for(&classes, cpu_class::rcpps::fingerprint()).unwrap(),
@@ -127,6 +132,7 @@ fn everyday_effects_draw_what_chromium_draws() {
         }
         let ours = frame(tree);
         let theirs = decode(&root.join("chromium-linux").join(format!("{name}.png")));
+        paint_cpu::check_arm_blend(name, &theirs, &ours);
         let (mut count, mut largest) = (0u64, 0u8);
         for (a, b) in ours.chunks_exact(4).zip(theirs.chunks_exact(4)) {
             let difference = a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
