@@ -102,6 +102,30 @@ class V02PackagingTests(unittest.TestCase):
                 release.stage_sdk(root / "wrong", target, root, {}, 1700000000, "a" * 40)
             self.assertFalse((root / "wrong").exists())
 
+    def test_rpm_must_keep_the_elf_debug_link_target_and_static_archive_intact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sdk = root / "sdk"
+            entries = {}
+            for name in ("debug/libdivui.so.debug", "lib/libopenui.a", "lib/libdivui.so.0.2.0"):
+                path = sdk / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(name.encode())
+                entries[name] = f"/usr/{name}\t{release.sha256(path)}\t\n"
+            (sdk / "lib/libdivui.so").symlink_to("libdivui.so.0.2.0")
+            entries["lib/libdivui.so"] = "/usr/lib/libdivui.so\t\tlibdivui.so.0.2.0\n"
+            listing = "".join(entries.values())
+            with mock.patch.object(release, "run", return_value=listing) as query:
+                release.verify_rpm_files(sdk, root / "sdk.rpm")
+                for name, row in entries.items():
+                    different = (f"/usr/{name}\t\tlibdivui.so.1\n" if name == "lib/libdivui.so"
+                                 else f"/usr/{name}\t{'0' * 64}\t\n")
+                    for changed in ("", different):
+                        query.return_value = listing.replace(row, changed)
+                        with self.subTest(name=name, changed=bool(changed)), \
+                                self.assertRaisesRegex(SystemExit, name):
+                            release.verify_rpm_files(sdk, root / "sdk.rpm")
+
     def test_linux_pkg_config_links_the_same_runtime_as_cmake(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

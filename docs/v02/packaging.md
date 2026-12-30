@@ -21,7 +21,7 @@ packaging tests and does not produce release-qualified evidence.
 - Clang or GCC, CMake/Ninja dependencies required by rust-skia, pkg-config,
   FreeType, Fontconfig, and OpenGL development headers.
 - `objcopy`, `strip`, and `readelf` from binutils.
-- `dpkg-deb` for Debian packages or `rpmbuild` for RPM packages.
+- `dpkg-deb` for Debian packages or `rpmbuild` and `rpm` for RPM packages.
 - A clean source revision and the checked-in `Cargo.lock`.
 - cargo-audit 0.22.2 installed with the separate Rust 1.94.1 toolchain, as
   described in [dependency review](dependency-review.md#required-security-check).
@@ -41,6 +41,11 @@ pass `--target aarch64-unknown-linux-gnu` or `--target x86_64-unknown-linux-gnu`
 `--library-dir` accepts a directory with
 prebuilt `libdiv_ffi.a` and `libdiv_ffi.so`; it exists for package
 verification and never changes the artifact layout.
+
+The SDK separates the debug symbols before packaging. RPM must preserve
+that file so the checksum in the shared library's `.gnu_debuglink` still
+matches. The driver turns off RPM's second strip and compares each staged
+file's SHA-256 digest and each link target with the RPM manifest.
 
 Every actual build performs the strict shared dependency security check before
 creating artifacts. `--allow-dirty` and `--library-dir` do not bypass it.

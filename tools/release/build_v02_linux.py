@@ -692,10 +692,31 @@ Description: Div typed retained Linux and headless engine
         run([dpkg_deb, "--root-owner-group", "--build", str(package), str(output)], env=env)
 
 
+def verify_rpm_files(stage: Path, package: Path) -> None:
+    """Check the RPM manifest against the SDK before copying the package."""
+    listing = run(
+        ["rpm", "-qp", "--queryformat", r"[%{FILENAMES}\t%{FILEDIGESTS}\t%{FILELINKTOS}\n]", str(package)],
+        echo_output=False,
+        combine_output=False,
+    )
+    rows = (line.split("\t") for line in listing.splitlines())
+    files = {name: (digest, link) for name, digest, link in rows}
+    for path in sorted(stage.rglob("*")):
+        if path.is_symlink():
+            expected = ("", os.readlink(path))
+        elif path.is_file():
+            expected = (sha256(path), "")
+        else:
+            continue
+        name = "/usr/" + path.relative_to(stage).as_posix()
+        if files.get(name) != expected:
+            raise SystemExit(f"RPM file missing or different from the staged SDK: {name}")
+
+
 def make_rpm(stage: Path, output_dir: Path, target: str, epoch: int) -> Path:
     rpmbuild = shutil.which("rpmbuild")
-    if not rpmbuild:
-        raise SystemExit("rpmbuild is required for --format rpm")
+    if not rpmbuild or not shutil.which("rpm"):
+        raise SystemExit("rpmbuild and rpm are required for --format rpm")
     _, rpm_arch = SUPPORTED_TARGETS[target]
     with tempfile.TemporaryDirectory(prefix="divui-rpm-") as temporary:
         top = Path(temporary)
@@ -706,7 +727,12 @@ def make_rpm(stage: Path, output_dir: Path, target: str, epoch: int) -> Path:
         spec = top / "SPECS/divui.spec"
         write_text(
             spec,
-            f"""Name: divui
+            f"""# Stripping the SDK again invalidates the .gnu_debuglink
+# checksum and removes data from the static archive.
+%undefine __brp_strip
+%undefine __brp_strip_static_archive
+%undefine __brp_strip_comment_note
+Name: divui
 Version: {VERSION}
 Release: 1%{{?dist}}
 Summary: Typed retained Linux and headless UI engine
@@ -744,6 +770,8 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}/usr
                 "--define",
                 f"_topdir {top}",
                 "--define",
+                "_binary_filedigest_algorithm 8",  # SHA-256 for verify_rpm_files
+                "--define",
                 f"_source_date_epoch {epoch}",
                 "--define",
                 "use_source_date_epoch_as_buildtime 1",
@@ -753,6 +781,7 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}/usr
             ]
         )
         built = next((top / "RPMS").rglob("*.rpm"))
+        verify_rpm_files(stage, built)
         output = output_dir / built.name
         shutil.copy2(built, output)
         return output
