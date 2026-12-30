@@ -1,5 +1,7 @@
 """Tests of the finished Skia archives: what is packed, and which lock comes of it."""
 
+import contextlib
+import io
 import json
 import tarfile
 import tempfile
@@ -96,6 +98,13 @@ class ArchiveTest(unittest.TestCase):
         for bad in (command.replace("-O3", "-O0"), command + " -msse3"):
             with self.assertRaises(archives.ArchiveError):
                 archives.check_options(bad, options, LINUX_ARM)
+
+    def test_flags_follow_the_rust_host(self) -> None:
+        for target in LIBRARIES:
+            with mock.patch("subprocess.run") as rustc, contextlib.redirect_stdout(io.StringIO()) as result:
+                rustc.return_value.stdout = f"rustc 1.94.1\r\nhost: {target}\r\n"
+                self.assertEqual(archives.main(["flags"]), 0)
+                self.assertEqual(result.getvalue().strip(), archives.gn_args(target))
 
     def test_examples_use_the_desktop_features_that_templates_already_select(self) -> None:
         metadata = json.dumps({"packages": [{"id": "skia", "name": "skia-bindings", "manifest_path": "Cargo.toml"}],

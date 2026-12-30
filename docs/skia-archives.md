@@ -1,7 +1,7 @@
 # The finished Skia
 
-New projects install a Skia that is already compiled, instead of compiling it for
-8 to 16 minutes. This page is for people who work on Div;
+New projects install a compiled Skia when the lock file has a published archive
+that fits. Until then they compile it from source. This page is for people who work on Div.
 [`div skia`](../site/src/content/docs/docs/services/cli.mdx) describes what a user
 sees.
 
@@ -24,9 +24,20 @@ compiled or installed.
 An archive depends on rust-skia's commit, on the options in
 `crates/div-cli/src/skia.rs`, on the Skia features and on the compilers. It does not
 depend on Div's commit, so one release of archives serves many versions of Div.
-All templates and examples ask for the same features, so there is one archive for
-Windows (`x86_64-pc-windows-msvc`) and one for Linux
-(`x86_64-unknown-linux-gnu`). The workflow fails if that stops being true.
+The workflow compares the three templates with the examples built with the
+platform's desktop feature. All must use the same Skia features, including
+Vulkan. The headless workspace defaults omit Vulkan.
+
+| Runner | Rust target | Runtime checked by `div` |
+| --- | --- | --- |
+| Ubuntu 24.04 | `x86_64-unknown-linux-gnu` | glibc |
+| Ubuntu 24.04 ARM64 | `aarch64-unknown-linux-gnu` | glibc |
+| Windows Server 2025 | `x86_64-pc-windows-msvc` | MSVC |
+| Windows 11 ARM64 | `aarch64-pc-windows-msvc` | MSVC |
+
+Each target has its own archive and Skia options hash. Only x64 uses
+`-msse3`. The lock generator rejects a missing or duplicate target, a different
+rust-skia revision or options that disagree with that target's build.
 
 **One archive for all profiles.** On Linux rust-skia hands Cargo's optimization
 level to Skia's compiler and leaves it out of an archive's name
@@ -66,8 +77,8 @@ limits:
 ## Publish archives
 
 1. Start the workflow: `gh workflow run skia-archives.yml --ref main`. It compiles
-   Skia on both systems, packs it, and builds and runs an app with each archive on
-   a machine without Ninja and clang.
+   Skia on all four native runners, packs it, and builds and runs an app with
+   each archive with Ninja and clang out of reach.
 2. Read the artifacts and write the lock:
 
    ```bash
@@ -84,7 +95,7 @@ limits:
    python tools/release/skia_archives.py try out/skia-artifacts --div target/debug/div --work <new folder> --release
    ```
 
-4. Make the release with that tag and the two `.tar.gz` files, not marked as the
+4. Make the release with that tag and the four `.tar.gz` files, not marked as the
    latest one. Only then merge the new lock: until the files are public, a `div` with
    these hashes tries to download them, says that it cannot, and compiles Skia.
 

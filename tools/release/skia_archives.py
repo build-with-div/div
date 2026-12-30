@@ -7,6 +7,7 @@ rust-skia's commit, Div's options for Skia and the compilers, not on Div's own
 commit. It holds what a build of Skia leaves in its output folder: the static
 libraries, `bindings.rs` and the licence texts of all of it.
 
+`flags`  prints SKIA_GN_ARGS for the active Rust host, for native workspace builds.
 `build`  compiles Skia as a new project does, in a project of `div new`, so the
          options, the features and the optimization level are a user's. It packs
          the result with a manifest. This is for `.github/workflows/skia-archives.yml`.
@@ -490,6 +491,8 @@ def try_out(args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("flags", help="print SKIA_GN_ARGS for the active Rust host")
+    one.set_defaults(run=lambda _: print(gn_args(host())))
     one = commands.add_parser("build", help="compile Skia as a new project does and pack it")
     one.add_argument("--div", type=Path, required=True, help="the `div` program")
     one.add_argument("--work", type=Path, required=True, help="a new folder for the projects and the build; a short path on Windows")

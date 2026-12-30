@@ -95,7 +95,8 @@ jobs:
           rustup default "1.94.1-$HOST"
           rustc -vV | tr -d '\r' | grep -Fx "host: $HOST"
           echo "ARCH=${HOST%%-*}" >> "$GITHUB_ENV"
-          python -c 'from tools.release.skia_archives import gn_args, host; print("SKIA_GN_ARGS=" + gn_args(host()))' >> "$GITHUB_ENV"
+          flags=$(python tools/release/skia_archives.py flags)
+          echo "SKIA_GN_ARGS=$flags" >> "$GITHUB_ENV"
 
       - name: Test the packing
         run: python -m unittest tools.release.test_package_demos tools.release.test_demo_arch

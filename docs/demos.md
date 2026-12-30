@@ -7,7 +7,7 @@ view and no JavaScript.
 ## How to start one
 
 [The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eleven of the demos as programs for Windows and Linux. Download the archive
+has eleven of the demos as programs for x64 Windows and Linux. Download the archive
 for your system, unpack all of it and start a program; the README in it says
 what else that needs. The programs are not signed, so Windows may warn before
 it starts one. Delete the folder to remove them. The notes and settings
@@ -191,9 +191,11 @@ These are short programs to read, with the browser's plain look.
 
 ## The demos as programs
 
-The workflow "Demo package" builds the eleven programs of the release for
-Windows and Linux and packs them with a README and the licence texts of everything in
-them: [Continuous integration](CI.md#demo-package).
+The [Demo package workflow](CI.md#demo-package) builds all eleven programs
+on x64 and ARM64 Windows and Linux. Pick the archive ending in
+`windows-aarch64.zip` or `linux-aarch64.tar.gz` for ARM64. Each archive includes
+a README and the licence texts. A workflow run creates artifacts, and a
+release has its own list of downloads.
 
 ## Your own app
 
