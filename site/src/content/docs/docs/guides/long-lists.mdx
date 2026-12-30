@@ -1,0 +1,64 @@
+---
+title: "Guide: long lists"
+description: Show a list of any length with VirtualFor, which gives elements only to the rows in sight.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+A list of a hundred thousand rows doesn't need a hundred thousand elements.
+`VirtualFor` gives elements to the rows in sight and a few around them, so a
+long list scrolls and starts like a short one.
+
+<Guide name="long_list" />
+
+## Set it up
+
+1. Make the handle with `create_virtual_list`.
+2. Give `list.port` to the element that scrolls. Its height must be limited,
+   by a `height`, a `max-height` or a flex or grid container, and it needs
+   `overflow-y: auto` or `scroll`.
+3. Put `VirtualFor` in it, with the number of rows, the item of a row, its key
+   and its view.
+
+`VirtualFor` reads an item only when its row comes near, so the items can also
+come from a file or a database.
+
+## Rows of any height
+
+You don't have to know how high a row is. The list measures each row it shows
+and corrects the scroll offset before the frame is drawn, so nothing jumps.
+`row_height` is the height it expects of a row that it has not shown yet. The
+closer it is, the steadier the scroll bar's thumb.
+
+What is in sight stays where it is when rows above it come, go or change their
+height.
+
+## Scroll to a row, or stay at the end
+
+- `list.scroll_to_row(row, RowAlign::Center)` shows a row, and
+  `list.scroll_to_end()` the end. They are animated if the element has
+  `scroll-behavior: smooth`.
+- `stay_at_end: true` starts at the end and follows new rows until the user
+  scrolls away, for a chat or a log. `list.is_at_end()` tells when to show a
+  button that leads back.
+- `list.rows_in_sight()` is a signal read. Use it in an effect to load more
+  rows when the user comes near the end.
+
+## Focus and screen readers
+
+The row that has the focus keeps its elements when it goes out of sight, so the
+focus isn't lost. The Tab key goes from row to row and scrolls. Each row says
+which of how many it is (`aria-posinset`, `aria-setsize`). Set the roles, such
+as `list` and `listitem`.
+
+## Good to know
+
+- A row that goes out of sight loses its elements and their state. Keep what
+  has to last in the item.
+- Selecting and finding text reaches the rows that have elements.
+- The rows are in one `div` of their own, so a rule such as `ul > li` doesn't
+  match them.
+- For a few hundred simple rows, [`For`](/docs/guides/lists/) is enough.
+
+The [log viewer](/docs/guides/app-log-viewer/) shows the same idea written by
+hand, for rows that all have one height.

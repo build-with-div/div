@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use div_dom::{Document, NodeId};
 use div_geometry::{
-    BoxStrut, LayoutUnit, Length, LengthType, LogicalOffset, LogicalSize, PhysicalOffset,
-    PhysicalSize, WritingModeConverter, INDEFINITE_SIZE,
+    BoxStrut, LayoutUnit, Length, LengthType, LogicalOffset, LogicalRect, LogicalSize,
+    PhysicalOffset, PhysicalSize, WritingModeConverter, INDEFINITE_SIZE,
 };
 use div_style::{Display, GridAutoFlowDirection, ItemPosition};
 
@@ -738,6 +738,15 @@ pub(crate) fn grid_layout_contents(
     fragment.element_scrollbars = element_scrollbars;
     fragment.border = border;
     fragment.padding = padding;
+    if let (Some(inline), Some(block)) = (column_positions.extent(), row_positions.extent()) {
+        fragment.grid_tracks = Some(converter.to_physical_rect(LogicalRect::new(
+            LogicalOffset::new(
+                content_origin.inline_offset + inline.0,
+                content_origin.block_offset + block.0,
+            ),
+            LogicalSize::new(inline.1, block.1),
+        )));
+    }
 
     for (item, child) in grid.items.iter().zip(&mut item_fragments) {
         let child_style = &doc.node(item.node_id).style;

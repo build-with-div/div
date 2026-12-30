@@ -205,6 +205,16 @@ fn union(a: PhysicalRect, b: PhysicalRect) -> PhysicalRect {
     PhysicalRect::from_xywh(left, top, right - left, bottom - top)
 }
 
+/// `content` with the overflow of a child, which counts only where it has an
+/// area (`tests/fidelity/fixtures/scroll-child-margins-v1`).
+fn with_overflow(content: PhysicalRect, overflow: PhysicalRect) -> PhysicalRect {
+    let nothing = LayoutUnit::zero();
+    if overflow.width() <= nothing || overflow.height() <= nothing {
+        return content;
+    }
+    union(content, overflow)
+}
+
 fn directions(style: &ComputedStyle) -> (bool, bool) {
     let direction = style.direction.writing_direction(style.writing_mode);
     let mut x = if direction.is_horizontal() {
@@ -407,6 +417,9 @@ fn in_flow_bounds(
     let offset = unmoved(child, offset);
     // Lines among blocks are in an anonymous block, as wide as its parent.
     if !child.node_id.is_none() || child.kind != FragmentKind::Box || is_among_blocks() {
+        if child.kind == FragmentKind::Box && !child.node_id.is_none() {
+            return crate::scroll_child_margins::margin_box(doc, parent, child, offset);
+        }
         return PhysicalRect::new(offset, child.size);
     }
     let width = parent.size.width - parent.border.inline_sum() - parent.padding.inline_sum();
@@ -561,7 +574,7 @@ fn propagated(
                 let mut overflow = propagated(doc, descendant, eye);
                 overflow.offset.left = overflow.offset.left + offset.left;
                 overflow.offset.top = overflow.offset.top + offset.top;
-                rect = union(rect, overflow);
+                rect = with_overflow(rect, overflow);
             }
         }
         if child.node_id.is_none() && child.kind == FragmentKind::Box {
@@ -740,7 +753,7 @@ fn populate_with(
         .map_or(BoxStrut::zero(), |bars| bars.insets);
     let client = client_rect(fragment, gutters);
     let mut content = client;
-    let mut inflow: Option<PhysicalRect> = None;
+    let mut inflow = fragment.grid_tracks;
     // Only a box that scrolls has its padding after what is in the flow.
     let scrolls = is_scrollable_pair((overflow_x, overflow_y));
     let among_blocks = std::cell::OnceCell::new();
@@ -760,11 +773,12 @@ fn populate_with(
         let mut child_rect = propagated(doc, child, eye);
         child_rect.offset.left = child_rect.offset.left + offset.left;
         child_rect.offset.top = child_rect.offset.top + offset.top;
-        content = union(
+        content = with_overflow(
             content,
             reachable(child_rect, client, negative_x, negative_y),
         );
         if scrolls
+            && fragment.grid_tracks.is_none()
             && (child.node_id.is_none()
                 || !doc
                     .node(child.node_id)

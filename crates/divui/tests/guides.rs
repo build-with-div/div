@@ -40,6 +40,8 @@ mod forms;
 mod image_bytes;
 #[path = "../../../examples/guides/lists.rs"]
 mod lists;
+#[path = "../../../examples/guides/long_list.rs"]
+mod long_list;
 // `websocket.rs` tests it with a server.
 #[cfg(feature = "websocket")]
 #[allow(dead_code)]

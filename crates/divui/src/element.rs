@@ -1348,11 +1348,7 @@ impl Element {
         if options.prevent_scroll || !self.has_focus()? {
             return Ok(());
         }
-        self.scroll_into_view(crate::ScrollIntoViewOptions {
-            block: div_engine::ScrollAlignment::CenterIfNeeded,
-            inline: div_engine::ScrollAlignment::CenterIfNeeded,
-            ..Default::default()
-        })
+        self.document.reveal_new_focus()
     }
 
     /// Remove focus if this element has it, like DOM `blur()`.

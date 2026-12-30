@@ -79,6 +79,17 @@ pub(crate) struct ScrollMotion {
 }
 
 impl Engine {
+    /// The content of `handle` moved by `dy` device pixels under the finger
+    /// that drags it.
+    pub(crate) fn shift_pan(&mut self, handle: NodeHandle, dy: f64) {
+        if let Some(panned) = &mut self.scroll_motion.panned {
+            if panned.scroller == handle {
+                panned.offset.1 += dy;
+                panned.published.1 += dy;
+            }
+        }
+    }
+
     /// Whether a scroll of `handle` is animated.
     fn scrolls_smoothly(
         &self,
