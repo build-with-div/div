@@ -766,7 +766,8 @@ class Packages(unittest.TestCase):
     def test_the_skia_of_the_build_is_found(self) -> None:
         with self.assertRaisesRegex(PackageError, "0 different Skias"):
             package_demos.built_skia(self.folder)
-        folders = [self.folder / f"build/skia-bindings-{number}/out/skia" for number in range(3)]
+        folders = [self.folder / f"build/skia-bindings-{number}/out/skia" for number in range(2)]
+        folders.append(self.folder / "build/skia-bindings/hash/out/skia")
         for folder in folders:
             folder.mkdir(parents=True)
             (folder / "libskia.a").touch()

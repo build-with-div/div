@@ -369,8 +369,9 @@ def built_skia(programs: Path) -> Path:
     """The folder with the Skia libraries of the build in a target folder.
     Several do when they hold the same libraries: only the names are used."""
     found = {}
-    for folder in sorted(programs.glob("build/skia-bindings-*/out/skia")):
-        found.setdefault(frozenset(path.name for path in folder.iterdir() if path.suffix in (".a", ".lib")), folder)
+    for unit in ("skia-bindings-*", "skia-bindings/*"):
+        for folder in sorted(programs.glob(f"build/{unit}/out/skia")):
+            found.setdefault(frozenset(path.name for path in folder.iterdir() if path.suffix in (".a", ".lib")), folder)
     if len(found) != 1:
         raise PackageError(f"the build has {len(found)} different Skias; name the right one with --skia-libraries")
     return next(iter(found.values()))

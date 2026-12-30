@@ -453,10 +453,12 @@ def try_out(args: argparse.Namespace) -> None:
     shown = time.monotonic()
     from tools.framework.check_install_flow import check_picture
     look = check_picture(picture.read_bytes())
-    logs = [path.read_text(encoding="utf-8", errors="replace") for path in (work / "app-target").glob("*/build/skia-bindings-*/output")]
-    if len(logs) != 1 or skia_prebuilt.INSTALLED not in logs[0] or "FULL BUILD" in logs[0]:
-        raise ArchiveError(f"rust-skia did not install the archive ({len(logs)} logs)")
-    installed = next((work / "app-target").glob("*/build/skia-bindings-*/out/skia"))
+    runs = skia_prebuilt.skia_runs_since(work / "app-target", 0)
+    if len(runs) != 1:
+        raise ArchiveError(f"expected one rust-skia installation, found {len(runs)} logs")
+    installed, log = runs[0]
+    if skia_prebuilt.INSTALLED not in log or "FULL BUILD" in log:
+        raise ArchiveError("rust-skia did not install the archive")
     for name, digest in manifest["files"].items():
         if skia_prebuilt.sha256_file(installed / name) != digest:
             raise ArchiveError(f"the installed {name} is not the archive's")
