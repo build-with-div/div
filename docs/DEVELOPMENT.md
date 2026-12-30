@@ -86,10 +86,14 @@ cargo run --locked --package hello
 cargo run --locked --package hello --features linux
 ```
 
-Headless is the default: Linux window dependencies are behind the `linux`
-feature. Set `DIV_BACKEND=software` or `DIV_BACKEND=opengl` to force native
-presentation. `Auto` attempts OpenGL and reports/falls back to software without
-changing engine or scene semantics.
+The `hello` example is headless by default. With the `linux` feature it
+opens a window. The example accepts `DIV_BACKEND=software` or
+`DIV_BACKEND=opengl` to select how it displays processor-drawn frames.
+Across Div apps on Windows and Linux, `DIV_RENDERER=processor` keeps a
+window on the processor. Use `DIV_RENDERER=vulkan` to request Vulkan
+after the first software frame. See [window drawing](../site/src/content/docs/docs/rendering.md#window-drawing)
+for automatic selection and fallback.
+
 Tests that compare with a recording of Chromium need the DejaVu fonts it was
 made with, on Ubuntu the packages `fonts-dejavu-core` and `fonts-dejavu-mono`,
 and use no other font of the machine; a test says so when they are missing.

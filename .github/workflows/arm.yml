@@ -170,9 +170,11 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
+          xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 \
+            cargo test --locked $PACKAGES --test clipboard --test wake --test no_display
           for backend in software opengl; do
             xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 DIV_BACKEND="$backend" \
-              cargo test --locked $PACKAGES --test clipboard --test multi_window --test wake --test no_display
+              cargo test --locked $PACKAGES --test multi_window
           done
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked $PACKAGES --test dialog_portal --test notification_service
@@ -199,7 +201,7 @@ jobs:
             export CFLAGS="--target=${{ matrix.host }}" CXXFLAGS="--target=${{ matrix.host }}"
           fi
           smoke() {
-            DIV_BACKEND=software DIV_SMOKE_EXIT=1 "${display[@]}" timeout 120 "target/debug/$1"
+            DIV_RENDERER=processor DIV_SMOKE_EXIT=1 "${display[@]}" timeout 120 "target/debug/$1"
           }
           for app in hello multi-window tasks dialogs menus tray; do smoke "$app"; done
           smoke clipboard | grep -F 'Ok("Div clipboard example")'

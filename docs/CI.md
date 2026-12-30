@@ -263,9 +263,10 @@ clipboard and local HTTP and WebSocket servers. The same jobs check the C
 exports, build and run the C and C++ examples and open windows using the
 software backend. A presentation test checks the first software frame on each system.
 On Linux, Xvfb and Mesa also exercise OpenGL presentation and recovery
-from a failed present. Both display backends run the clipboard, multi-window,
-wake and display error tests. File dialogs and notifications use a private
-D-Bus session. Openbox provides focus for typing, switching windows, popups
+from a failed present. The multi-window test exercises both backends.
+Separate tests cover the clipboard, wake and display errors. File dialogs
+and notifications use a private D-Bus session. Openbox provides focus for
+typing, switching windows, popups
 and the C and C++ windows. On a private desktop Windows tests window
 resizing, maximizing, fullscreen and restoring the previous size. It drives
 the accessibility example through UI Automation with both software and
