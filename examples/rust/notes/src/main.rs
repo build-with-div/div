@@ -5,6 +5,7 @@
 // A release build with a window opens no console on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod results;
 #[cfg(test)]
 mod tests;
 
@@ -14,8 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use div::prelude::*;
 use div::task::{spawn_local, time, Task};
-use div_components::primitives::{DialogOptions, DialogState};
-use div_components::*;
+use div_components::prelude::*;
 
 const APP_ID: &str = "dev.example.notes";
 /// How long the user has to stop typing before the note is saved.
@@ -218,12 +218,9 @@ fn app(notes: Notes) -> ViewNode {
     };
     let add = move || {
         notes.add();
-        // `Input` has no prop for a value that follows a signal.
-        if let Some(field) = search.get() {
-            field.set_control_value("").expect("a text field");
-        }
         focus(editor);
     };
+    let found = results::matching(notes);
     let question = DialogState::new(DialogOptions::default());
     let asked = question.clone();
     document
@@ -244,15 +241,17 @@ fn app(notes: Notes) -> ViewNode {
     view! {
         <main class="app">
             <div class="side">
-                <Input input_type={"search"} placeholder={"Search notes"} ref={search}
-                    on:input={move |event: &Event| notes.query.set(typed(event))} />
+                <Input input_type="search" placeholder="Search notes" value={notes.query} ref={move |field: &Element| {
+                    search.set(field);
+                    field.set_attribute("aria-label", "Search notes").unwrap();
+                }} />
                 <ul class="list" aria-label="Notes">
-                    {For(move || notes.found(), |note| note.id, move |note| row(notes, note))}
+                    {For(move || found.get(), |note| note.id, move |note| row(notes, note))}
                 </ul>
-                <p class="empty" hidden={!notes.found().is_empty()}>
+                <p class="empty" hidden={!found.with(Vec::is_empty)}>
                     {if notes.all.with(Vec::is_empty) { "No notes yet." } else { "No note has these words." }}
                 </p>
-                <Button button_type={"button"} on:click={move |_| add()}>"New note"</Button>
+                <Button button_type="button" on:click={move |_| add()}>"New note"</Button>
             </div>
             <div class="page">
                 <textarea class="editor" aria-label="Note" placeholder="Write something"
@@ -284,6 +283,10 @@ fn closing(notes: Notes) -> impl Fn() -> Close {
 }
 
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+fn start() -> Result<(), Error> {
     let folder = match std::env::args_os().nth(1) {
         Some(folder) => PathBuf::from(folder),
         None => div::paths::of(APP_ID)?.data.join("notes"),

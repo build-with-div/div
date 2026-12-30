@@ -29,6 +29,7 @@ use div::prelude::*;
 use div::{
     CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement, Modifiers,
 };
+use div_components::register_fonts;
 
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1200.0, 800.0);
@@ -57,6 +58,7 @@ impl Shown {
 }
 
 fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
+    register_fonts(&current_document()).expect("the bundled fonts are valid");
     let shown = Shown {
         tool: create_signal(board.borrow().tool),
         color: create_signal(board.borrow().color),
@@ -70,11 +72,11 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
     let line_tool = tool_button(Tool::Line, &board, shown);
     let pen_tool = tool_button(Tool::Pen, &board, shown);
     let text_tool = tool_button(Tool::Text, &board, shown);
-    let color_0 = color_button(COLORS[0], &board, shown);
-    let color_1 = color_button(COLORS[1], &board, shown);
-    let color_2 = color_button(COLORS[2], &board, shown);
-    let color_3 = color_button(COLORS[3], &board, shown);
-    let color_4 = color_button(COLORS[4], &board, shown);
+    let color_0 = color_button("Black", COLORS[0], &board, shown);
+    let color_1 = color_button("Red", COLORS[1], &board, shown);
+    let color_2 = color_button("Green", COLORS[2], &board, shown);
+    let color_3 = color_button("Blue", COLORS[3], &board, shown);
+    let color_4 = color_button("Orange", COLORS[4], &board, shown);
     let act = {
         let board = board.clone();
         move |f: fn(&mut Board)| {
@@ -90,7 +92,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
             style:flex-direction="column"
             style:width="100vw"
             style:height="100vh"
-            style:font-family="sans-serif"
+            style:font-family="Geist, sans-serif"
             style:font-size="13px"
             style:background-color="#ffffff"
         >
@@ -130,6 +132,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {canvas}
                 <div
                     id="status"
+                    role="status"
                     style:position="absolute"
                     style:right="12px"
                     style:bottom="12px"
@@ -165,6 +168,7 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     view! {
         <button
             id={tool.id()}
+            aria-pressed={shown.tool.get() == tool}
             style:padding="6px 8px"
             style:white-space="nowrap"
             style:flex-shrink="0"
@@ -182,10 +186,17 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     }
 }
 
-fn color_button(color: &'static str, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode {
+fn color_button(
+    name: &'static str,
+    color: &'static str,
+    board: &Rc<RefCell<Board>>,
+    shown: Shown,
+) -> ViewNode {
     let board = board.clone();
     view! {
         <button
+            aria-label={name}
+            aria-pressed={shown.color.get() == color}
             style:width="24px"
             style:height="24px"
             style:flex-shrink="0"
@@ -430,7 +441,7 @@ fn write_png(canvas: &HtmlCanvasElement, path: std::path::PathBuf, shown: Shown)
 
 /// The board's text font.
 fn text_font() -> String {
-    format!("{TEXT_SIZE}px sans-serif")
+    format!("{TEXT_SIZE}px Geist, sans-serif")
 }
 
 /// A text's advance width in world units.
@@ -472,7 +483,7 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
 
     if board.shapes.is_empty() {
         context.set_fill_style("#adb5bd");
-        context.set_font("16px sans-serif");
+        context.set_font("16px Geist, sans-serif");
         context.set_text_align("center");
         context.fill_text(
             "Drag to draw, T to type. Wheel to zoom, middle button to pan, Ctrl+Z to undo.",
@@ -585,6 +596,10 @@ fn main() -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(test)]
+mod accessibility_tests;
+#[cfg(all(test, feature = "drawing-bench"))]
+mod drawing_bench;
 #[cfg(test)]
 mod tests {
     use div::testing::TestApp;

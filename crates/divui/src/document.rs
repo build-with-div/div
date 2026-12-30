@@ -142,6 +142,8 @@ fn owned_listener_event_key(value: &str) -> Result<String, Error> {
 
 pub(crate) struct DocumentInner {
     pub engine: Rc<RefCell<Engine>>,
+    /// Others hold the engine too and read it without this document.
+    pub shares_engine: bool,
     /// The document's `html` element, the viewport's only child.
     document_element: NodeHandle,
     /// The document's `body` element, the `html` element's only child when
@@ -168,6 +170,7 @@ pub(crate) struct DocumentInner {
     pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
+    pub(crate) virtual_lists: crate::virtual_list::VirtualLists,
     pub(crate) intersection_observers: RefCell<crate::intersection_observer::IntersectionObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
     pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
@@ -326,6 +329,7 @@ impl Document {
         let document = Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
+                shares_engine: false,
                 document_element,
                 body,
                 listeners: RefCell::default(),
@@ -343,6 +347,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                virtual_lists: Default::default(),
                 intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
@@ -399,6 +404,7 @@ impl Document {
         let document = Self {
             inner: Rc::new(DocumentInner {
                 engine,
+                shares_engine: true,
                 document_element,
                 body,
                 listeners: RefCell::default(),
@@ -416,6 +422,7 @@ impl Document {
                 animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
+                virtual_lists: Default::default(),
                 intersection_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
                 panic_policy: Cell::new(None),
@@ -482,7 +489,7 @@ impl Document {
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn focus_element_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
-        self.focus_element(target)
+        Element::from_handle(self.clone(), target).focus()
     }
 
     #[cfg(feature = "ffi-integration")]
@@ -583,6 +590,18 @@ impl Document {
     #[doc(hidden)]
     pub fn focus_pointer_element_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
         self.focus_from(target, FocusOrigin::Pointer)
+    }
+
+    /// The focus after a press on a scroll bar of `target`: most of them leave
+    /// it where it is.
+    #[cfg(feature = "ffi-integration")]
+    #[doc(hidden)]
+    pub fn press_scroll_bar_for_native_facade(
+        &self,
+        target: NodeHandle,
+        (x, y): (f32, f32),
+    ) -> Result<(), Error> {
+        self.press_focus(target, x, y)
     }
 
     /// Deliver one bounded native selection/scroll task turn on the owning thread.
@@ -778,7 +797,7 @@ impl Document {
     ) -> Result<(), Error> {
         let popover = self.popover_state_before(target, name)?;
         let details = self.details_open_before(target, name)?;
-        self.with_engine_mut(|engine| {
+        self.build_with_engine(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
@@ -839,6 +858,9 @@ impl Document {
     }
 
     pub(crate) fn settle_focus_eligibility(&self) -> Result<(), Error> {
+        if self.read_tree(|engine| engine.focused().is_none())? {
+            return Ok(());
+        }
         let invalid = self.with_engine(|engine| {
             engine
                 .focused()
@@ -851,7 +873,7 @@ impl Document {
     }
 
     pub(crate) fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
-        let focused = self.with_engine(|engine| {
+        let focused = self.read_tree(|engine| {
             let Some(focused) = engine.focused() else {
                 return Ok(None);
             };
@@ -872,16 +894,33 @@ impl Document {
         Ok(())
     }
 
+    /// Append a text node that was just made.
+    pub(crate) fn append_new_text(
+        &self,
+        parent: NodeHandle,
+        text: NodeHandle,
+    ) -> Result<(), Error> {
+        if self.read_tree(|engine| engine.builds_a_tree(parent, text))? {
+            self.build_with_engine(|engine| engine.append_child(parent, text))
+        } else {
+            self.with_engine_mut(|engine| engine.append_child(parent, text))
+        }
+    }
+
     pub(crate) fn append_element_child(
         &self,
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
         self.validate_document_root_move(child)?;
-        self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
+        self.read_tree(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
-        let from = self.with_engine(|engine| engine.parent(child))??;
-        self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
+        let from = self.read_tree(|engine| engine.parent(child))??;
+        if self.read_tree(|engine| engine.builds_a_tree(parent, child))? {
+            self.build_with_engine(|engine| engine.append_or_move_child(parent, child))?;
+        } else {
+            self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
+        }
         self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
     }
@@ -939,19 +978,28 @@ impl Document {
         for (node, _) in places {
             self.validate_document_root_move(*node)?;
         }
-        if self.with_engine(|engine| engine.focused().is_some())? {
+        if self.read_tree(|engine| engine.focused().is_some())? {
             for (node, _) in places {
-                let from = self.with_engine(|engine| engine.parent(*node))??;
+                let from = self.read_tree(|engine| engine.parent(*node))??;
                 if from.is_some_and(|from| from != parent) {
                     self.blur_subtree_before_move(*node)?;
                 }
             }
         }
-        let from = self.with_engine(|engine| {
+        let from = self.read_tree(|engine| {
             let parents = places.iter().map(|(node, _)| engine.parent(*node));
             parents.collect::<Result<Vec<_>, _>>()
         })??;
-        self.with_engine_mut(|engine| engine.place_children(parent, places))?;
+        let builds = |engine: &Engine| {
+            let mut nodes = places.iter().map(|(node, _)| *node);
+            nodes.all(|node| engine.builds_a_tree(parent, node))
+        };
+        let place = |engine: &mut Engine| engine.place_children(parent, places);
+        if self.read_tree(builds)? {
+            self.build_with_engine(place)?;
+        } else {
+            self.with_engine_mut(place)?;
+        }
         for ((node, _), from) in places.iter().zip(from) {
             self.follow_insertion(from, parent, *node)?;
         }
@@ -972,7 +1020,7 @@ impl Document {
     /// Whether `handle` is the viewport, which `Element::parent` does not
     /// return: `html` has no parent element.
     pub(crate) fn is_hidden_viewport(&self, handle: NodeHandle) -> bool {
-        self.with_engine(|engine| engine.root())
+        self.read_tree(|engine| engine.root())
             .is_ok_and(|root| handle == root)
     }
 
@@ -1206,7 +1254,7 @@ impl Document {
 
     /// Create a detached text node that can be attached through an element.
     pub fn create_text_node(&self, data: &str) -> Result<crate::TextNode, Error> {
-        let handle = self.with_engine_mut(|engine| engine.create_text(data))?;
+        let handle = self.build_with_engine(|engine| engine.create_text(data))?;
         Ok(crate::TextNode::from_handle(self.clone(), handle))
     }
 
@@ -1228,8 +1276,31 @@ impl Document {
         if self.inner.style_preset.get() == preset {
             return Ok(());
         }
+        self.apply_style_preset(preset)?;
+        #[cfg(feature = "live-css")]
+        crate::live_css::preset(self, preset.base);
+        Ok(())
+    }
+
+    /// Set the preset, also when the document has it already.
+    pub(crate) fn apply_style_preset(&self, preset: crate::StylePreset) -> Result<(), Error> {
         let mut sheets: Vec<&div_style::stylesheet::StyleSheet> = Vec::new();
         sheets.extend(preset.user_agent.sheet());
+        #[cfg(feature = "live-css")]
+        let newest: Vec<_> = preset
+            .base
+            .iter()
+            .map(|sheet| crate::live_css::newest(sheet))
+            .collect();
+        #[cfg(feature = "live-css")]
+        sheets.extend(
+            preset
+                .base
+                .iter()
+                .zip(&newest)
+                .map(|(sheet, newest)| newest.as_deref().unwrap_or(sheet)),
+        );
+        #[cfg(not(feature = "live-css"))]
         sheets.extend(preset.base.iter().map(|sheet| &***sheet));
         self.inner
             .engine
@@ -1247,6 +1318,10 @@ impl Document {
         &self,
         sheet: &div_style::stylesheet::StyleSheet,
     ) -> Result<div_engine::StyleSheetId, Error> {
+        #[cfg(feature = "live-css")]
+        let newest = crate::live_css::newest(sheet);
+        #[cfg(feature = "live-css")]
+        let (compiled, sheet) = (sheet, newest.as_deref().unwrap_or(sheet));
         let mut engine = self
             .inner
             .engine
@@ -1258,7 +1333,32 @@ impl Document {
         for problem in problems {
             self.report_error(&problem);
         }
+        #[cfg(feature = "live-css")]
+        if let Ok(id) = &adopted {
+            crate::live_css::adopted(self, compiled, *id);
+        }
         Ok(adopted?)
+    }
+
+    /// Give an adopted style sheet other rules, in the same place.
+    #[cfg(feature = "live-css")]
+    pub(crate) fn replace_stylesheet(
+        &self,
+        id: div_engine::StyleSheetId,
+        sheet: &div_style::stylesheet::StyleSheet,
+    ) -> Result<(), Error> {
+        let mut engine = self
+            .inner
+            .engine
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?;
+        let replaced = engine.replace_style_sheet(id, sheet);
+        let problems = engine.take_font_face_problems();
+        drop(engine);
+        for problem in problems {
+            self.report_error(&problem);
+        }
+        Ok(replaced?)
     }
 
     /// Remove an adopted style sheet. Its rules no longer apply.
@@ -1456,7 +1556,7 @@ impl Document {
 
     /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
-        self.with_engine_mut(Engine::accessibility_update)
+        self.with_field_menu_accessibility(self.with_engine_mut(Engine::accessibility_update)?)
     }
 
     /// Have a screen reader say `text`, which the page does not show, after
@@ -1850,7 +1950,9 @@ impl Document {
     /// Return whether animations or drag autoscroll currently need frames.
     pub fn is_animating(&self) -> Result<bool, Error> {
         // A drag at the edge of a scroller scrolls it a step each frame.
-        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
+        let animates =
+            self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())?;
+        Ok(animates || self.popup_is_animating())
     }
 
     /// Read the state of an animation by ID. Returns an error if the ID is unknown.
@@ -1999,6 +2101,10 @@ impl Document {
     /// last; their callbacks run in the next event turn. Painting follows, by
     /// the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
+        self.run_frame(time_ms, false)
+    }
+
+    pub(crate) fn run_frame(&self, time_ms: f64, finite_only: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.run_resize_steps()?;
         self.dispatch_pending_events()?;
@@ -2010,11 +2116,18 @@ impl Document {
             engine.set_between_frames(false);
             Ok(())
         })?;
-        self.advance_time(time_ms)?;
+        if finite_only {
+            self.with_engine_mut(|engine| engine.set_preview_time(time_ms))?;
+            self.dispatch_animation_events()?;
+        } else {
+            self.advance_time(time_ms)?;
+        }
         self.repeat_spin(time_ms)?;
+        self.advance_popups(time_ms)?;
         self.present_video_frames(time_ms)?;
-        self.run_animation_frame_callbacks(time_ms);
+        self.run_animation_frame_callbacks(time_ms, finite_only);
         self.update_all()?;
+        self.settle_virtual_lists();
         self.broadcast_resize_observations()?;
         if self.refresh_hover()? {
             self.update_all()?;
@@ -2225,9 +2338,7 @@ impl Document {
         repeat: bool,
         physical: &crate::keyboard::PhysicalKey,
     ) -> Result<(), Error> {
-        if event_type == KeyEventType::Down {
-            // Any key, a modifier included, makes the focused element match
-            // `:focus-visible` from now on (`focus-options-v1`).
+        if crate::focus_keys::indicates_focus(event_type, modifiers) {
             self.with_engine_mut(|engine| {
                 engine.note_keyboard_event();
                 Ok(())
@@ -2751,8 +2862,19 @@ impl Document {
                     None => Ok(()),
                 })?;
             }
+            self.reveal_new_focus()?;
         }
         Ok(())
+    }
+
+    /// Scroll to the element that has the focus now, which a listener may
+    /// have moved on.
+    pub(crate) fn reveal_new_focus(&self) -> Result<(), Error> {
+        self.with_engine_mut(|engine| match engine.focused() {
+            Some(focused) => engine.reveal_new_focus(focused),
+            None => Ok(()),
+        })?;
+        self.dispatch_animation_events()
     }
 
     pub(crate) fn target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
@@ -3095,7 +3217,40 @@ impl Document {
             .engine
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
+        if engine.has_unplaced_styles() {
+            drop(engine);
+            self.with_engine_mut(|_| Ok(()))?;
+            return self.with_engine(f);
+        }
         Ok(f(&engine))
+    }
+
+    /// Read the tree or its attributes, but no style, layout or state. This
+    /// leaves the styles of trees that are being built for later.
+    pub(crate) fn read_tree<T>(&self, f: impl FnOnce(&Engine) -> T) -> Result<T, Error> {
+        let engine = self
+            .inner
+            .engine
+            .try_borrow()
+            .map_err(|_| Error::ReentrantMutation)?;
+        Ok(f(&engine))
+    }
+
+    /// An edit whose restyle can wait while its tree is outside the
+    /// document. It reads no styles itself.
+    pub(crate) fn build_with_engine<T>(
+        &self,
+        f: impl FnOnce(&mut Engine) -> Result<T, div_engine::EngineError>,
+    ) -> Result<T, Error> {
+        if self.inner.shares_engine {
+            return self.with_engine_mut(f);
+        }
+        let mut engine = self
+            .inner
+            .engine
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?;
+        Ok(engine.build(f)?)
     }
 
     pub(crate) fn with_engine_mut<T>(
@@ -3107,6 +3262,7 @@ impl Document {
             .engine
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
+        engine.settle_unplaced()?;
         Ok(f(&mut engine)?)
     }
 
@@ -3590,6 +3746,7 @@ impl Document {
                     engine.focus_text_by_press(next);
                     return Ok(());
                 }
+                engine.focus_editing_host(next)?;
                 engine.focus_text(next, select_all)
             })?;
             self.dispatch_focus_event(next, "focus", previous)?;

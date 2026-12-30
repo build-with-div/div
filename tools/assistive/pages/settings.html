@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Settings</title>
+<link rel="stylesheet" href="page.css">
+<main>
+  <h1>Settings</h1>
+  <div role="tablist" aria-orientation="horizontal">
+    <button type="button" role="tab" id="tab-profile" aria-controls="profile" aria-selected="true" tabindex="0">Profile</button>
+    <button type="button" role="tab" id="tab-appearance" aria-controls="appearance" aria-selected="false" tabindex="-1">Appearance</button>
+    <button type="button" role="tab" id="tab-network" aria-controls="network" aria-selected="false" tabindex="-1">Network</button>
+  </div>
+  <div role="tabpanel" id="profile" aria-labelledby="tab-profile" tabindex="0"><form novalidate>
+    <div role="group"><label for="name">Name</label><input id="name" type="text" required></div>
+    <div role="group"><label for="email">Email</label>
+      <input id="email" type="email" required aria-describedby="email-about">
+      <p id="email-about">For messages about your account.</p></div>
+    <button>Save</button> <button type="reset">Undo changes</button>
+  </form></div>
+  <div role="tabpanel" id="appearance" aria-labelledby="tab-appearance" tabindex="0" hidden>
+    <div role="group"><span id="theme-label" class="label">Theme</span>
+      <div role="radiogroup" aria-labelledby="theme-label">
+        <button type="button" role="radio" id="system" value="system" aria-checked="true" tabindex="0"></button><label for="system">System</label>
+        <button type="button" role="radio" id="light" value="light" aria-checked="false" tabindex="-1"></button><label for="light">Light</label>
+        <button type="button" role="radio" id="dark" value="dark" aria-checked="false" tabindex="-1"></button><label for="dark">Dark</label>
+      </div></div>
+    <div role="group"><label for="accent">Accent color</label>
+      <button id="accent" type="button" role="combobox" aria-controls="accents" aria-autocomplete="none"
+        aria-expanded="false" aria-describedby="accent-about"><span>Neutral</span></button>
+      <div id="accents" role="listbox" hidden>
+        <div role="option" tabindex="-1" aria-selected="true">Neutral</div>
+        <div role="option" tabindex="-1" aria-selected="false">Blue</div>
+        <div role="option" tabindex="-1" aria-selected="false">Green</div>
+        <div role="option" tabindex="-1" aria-selected="false">Orange</div>
+      </div><p id="accent-about">For buttons and switches.</p></div>
+  </div>
+  <div role="tabpanel" id="network" aria-labelledby="tab-network" tabindex="0" hidden><form novalidate>
+    <div role="group"><button type="button" role="switch" id="proxy" aria-checked="false"></button>
+      <label for="proxy">Use a proxy</label></div>
+    <div role="group"><label for="host">Address</label><input id="host" type="text" required disabled aria-describedby="host-error">
+      <p id="host-error" role="alert"></p></div>
+    <div role="group"><label for="port">Port</label><input id="port" type="text" value="8080" disabled></div>
+    <button>Save</button>
+  </form></div>
+  <p id="status" role="status"></p>
+</main>
+<script src="tab-cycle.js"></script>
+<script src="behave.js"></script>
+<script>
+"use strict";
+const status = (text) => { one("status").textContent = text; };
+document.querySelector("[role=tablist]").addEventListener("choice", () => status(""));
+document.querySelector("[role=radiogroup]").addEventListener("choice", () => status("Saved"));
+one("accent").addEventListener("choice", () => status("Saved"));
+one("proxy").addEventListener("change", (event) => {
+  for (const id of ["host", "port"]) one(id).disabled = one("proxy").getAttribute("aria-checked") !== "true";
+});
+for (const form of all("form")) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const host = one("host");
+    if (form.contains(host) && !host.disabled && !host.value) {
+      host.setAttribute("aria-invalid", "true");
+      one("host-error").textContent = "Please fill out this field.";
+      return host.focus();
+    }
+    status("Saved");
+  });
+}
+</script>
+</html>

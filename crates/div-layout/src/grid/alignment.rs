@@ -133,6 +133,12 @@ impl TrackPositions {
         }
     }
 
+    /// The start of the first track and the size of all of them together.
+    pub(super) fn extent(&self) -> Option<(LayoutUnit, LayoutUnit)> {
+        let (start, _) = *self.edges.first()?;
+        Some((start, self.last_line - start))
+    }
+
     /// The positions before the tracks are sized, when only the definite ones
     /// have a size. `None` if there is no definite track.
     pub(super) fn before_sizing(tracks: &[Track], between: LayoutUnit) -> Option<Self> {

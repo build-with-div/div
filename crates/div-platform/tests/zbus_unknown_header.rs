@@ -1,6 +1,6 @@
 //! A message whose header has a field or a flag that zbus doesn't know leaves
 //! the connection open, as the D-Bus specification asks (RUSTSEC-2026-0724).
-//! `vendor/zbus-v5` corrects this in the zbus that Div uses.
+//! zbus 5.19.1 and later do.
 //!
 //! A peer writes the messages to one end of a socket pair, so the tests need no
 //! bus.

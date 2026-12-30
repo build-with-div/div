@@ -47,7 +47,7 @@ impl WeakElement {
         let inner = self.document.upgrade()?;
         let document = Document { inner };
         let handle = document
-            .with_engine(|engine| self.handle.upgrade(engine))
+            .read_tree(|engine| self.handle.upgrade(engine))
             .ok()?
             .ok()?;
         Some(Element { document, handle })
@@ -77,7 +77,7 @@ impl Element {
         }
         let name = tag.to_ascii_lowercase();
         let (tag_kind, display) = tag_definition(&name)?;
-        let handle = document.with_engine_mut(|engine| {
+        let handle = document.build_with_engine(|engine| {
             if let Some(display) = display {
                 engine.create_native_element_named_with_display_default(tag_kind, &name, display)
             } else {
@@ -122,7 +122,7 @@ impl Element {
     /// listener's current target, has none.
     pub fn local_name(&self) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
+            .read_tree(|engine| {
                 engine
                     .local_name(self.handle)
                     .map(|name| name.map(str::to_owned))
@@ -279,9 +279,8 @@ impl Element {
     pub fn append_text_node(&self, text: &str) -> Result<(), Error> {
         let handle = self
             .document
-            .with_engine_mut(|engine| engine.create_text(text))?;
-        self.document
-            .with_engine_mut(|engine| engine.append_child(self.handle, handle))
+            .build_with_engine(|engine| engine.create_text(text))?;
+        self.document.append_new_text(self.handle, handle)
     }
 
     /// Attach or move an existing text node under this element.
@@ -314,9 +313,8 @@ impl Element {
     pub fn create_text_child(&self, text: &str) -> Result<crate::TextNode, Error> {
         let handle = self
             .document
-            .with_engine_mut(|engine| engine.create_text(text))?;
-        self.document
-            .with_engine_mut(|engine| engine.append_child(self.handle, handle))?;
+            .build_with_engine(|engine| engine.create_text(text))?;
+        self.document.append_new_text(self.handle, handle)?;
         Ok(crate::TextNode::from_handle(self.document.clone(), handle))
     }
 
@@ -324,8 +322,13 @@ impl Element {
     /// property.
     pub fn set_property(&self, property: StyleProperty, value: StyleValue) -> Result<(), Error> {
         self.document.refuse_viewport(self.handle)?;
-        self.document
-            .with_engine_mut(|engine| engine.set_property(self.handle, property, value))
+        let set =
+            |engine: &mut div_engine::Engine| engine.set_property(self.handle, property, value);
+        // The engine compares the transform with the one before.
+        if property == StyleProperty::Transform {
+            return self.document.with_engine_mut(set);
+        }
+        self.document.build_with_engine(set)
     }
 
     /// Remove the authored fields represented by this property. Native
@@ -333,8 +336,12 @@ impl Element {
     /// longhand does not revive a field overwritten from an older shorthand.
     /// Returns false without work when no live declaration owns those fields.
     pub fn remove_property(&self, property: StyleProperty) -> Result<bool, Error> {
-        self.document
-            .with_engine_mut(|engine| engine.remove_property(self.handle, property))
+        let remove =
+            |engine: &mut div_engine::Engine| engine.remove_property(self.handle, property);
+        if property == StyleProperty::Transform {
+            return self.document.with_engine_mut(remove);
+        }
+        self.document.build_with_engine(remove)
     }
 
     /// Reflect the computed source length of one native radius axis. Percent
@@ -396,7 +403,7 @@ impl Element {
     pub fn apply_style(&self, style: &Style) -> Result<(), Error> {
         self.document.refuse_viewport(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.apply_style(self.handle, style))
+            .build_with_engine(|engine| engine.apply_style(self.handle, style))
             .map(|_| ())
     }
 
@@ -404,7 +411,7 @@ impl Element {
     /// The control retains its role, events, focus and shared default action.
     pub fn set_native_appearance(&self, enabled: bool) -> Result<(), Error> {
         self.document
-            .with_engine_mut(|engine| engine.set_native_control_appearance(self.handle, enabled))
+            .build_with_engine(|engine| engine.set_native_control_appearance(self.handle, enabled))
     }
 
     /// Atomically replace a supported pseudo-element declaration list.
@@ -712,7 +719,7 @@ impl Element {
     /// included. The name's case counts as in [`Self::set_attribute`].
     pub fn get_attribute(&self, name: &str) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
+            .read_tree(|engine| {
                 engine
                     .attribute(self.handle, name)
                     .map(|value| value.map(str::to_owned))
@@ -1314,18 +1321,19 @@ impl Element {
             .map_err(Into::into)
     }
 
-    /// Request focus for this element, like DOM `focus()`. While its window
-    /// does not have the system's focus ([`Document::has_focus`]) no event
-    /// fires; `focus` follows when the window gets it.
+    /// Request focus for this element and scroll it into view, like DOM
+    /// `focus()`. To preserve ancestor scroll positions, use
+    /// [`Self::focus_with`] with [`FocusOptions::prevent_scroll`] set to `true`.
+    /// While its window does not have the system's focus
+    /// ([`Document::has_focus`]) no event fires. The `focus` event follows
+    /// when the window gets it.
     pub fn focus(&self) -> Result<(), Error> {
-        self.document.focus_element(self.handle)
+        self.focus_with(FocusOptions::default())
     }
 
     /// Focus this element with options, like DOM `focus(options)`: it scrolls
     /// the element into view unless `prevent_scroll` is set, by the nearest
     /// edge when a part of it shows and to the centre when none does.
-    ///
-    /// [`focus`](Self::focus) does not scroll, unlike the DOM's `focus()`.
     pub fn focus_with(&self, options: FocusOptions) -> Result<(), Error> {
         self.document.with_engine_mut(|engine| {
             engine.request_focus_visible(options.focus_visible);
@@ -1340,11 +1348,7 @@ impl Element {
         if options.prevent_scroll || !self.has_focus()? {
             return Ok(());
         }
-        self.scroll_into_view(crate::ScrollIntoViewOptions {
-            block: div_engine::ScrollAlignment::CenterIfNeeded,
-            inline: div_engine::ScrollAlignment::CenterIfNeeded,
-            ..Default::default()
-        })
+        self.document.reveal_new_focus()
     }
 
     /// Remove focus if this element has it, like DOM `blur()`.

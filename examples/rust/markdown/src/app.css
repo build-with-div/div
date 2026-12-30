@@ -14,7 +14,7 @@
     background-color: var(--surface);
     color: var(--ink);
     color-scheme: light;
-    font-family: "Segoe UI", Inter, "Noto Sans", sans-serif;
+    font-family: Geist, sans-serif;
     font-size: 13px;
     line-height: 20px;
 }
@@ -59,7 +59,7 @@
 }
 .icon { display: block; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .bold { font-size: 14px; font-weight: 700; }
-.italic { font-family: Georgia, "Noto Serif", serif; font-size: 15px; font-style: italic; }
+.italic { font-size: 14px; font-style: italic; }
 .strike { font-size: 14px; text-decoration: line-through; }
 .gap { width: 1px; height: 18px; margin: 0 6px; background-color: var(--rule); }
 .space { flex: 1 1 auto; }
@@ -74,7 +74,7 @@
 .only-write .writing { border-right: 0; }
 .only-read .markdown { max-width: 800px; margin: 0 auto; }
 .editor, .ruler {
-    font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-family: "Geist Mono", monospace;
     font-size: 14px;
     line-height: 21px;
 }

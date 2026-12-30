@@ -24,7 +24,7 @@ fn application_view() -> ViewNode {
 
                 // Subtitle
                 <p style:font-size="20px" style:color="#4a5568" style:margin-top="0">
-                    "A reactive UI framework powered by pure Rust"
+                    "Desktop apps in Rust, styled with CSS"
                 </p>
 
                 // Horizontal rule
@@ -40,7 +40,7 @@ fn application_view() -> ViewNode {
                         "Reactive"
                     </span>
                     <span style:color="#9b2c2c" style:font-size="16px">
-                        "Fast"
+                        "Styled with CSS"
                     </span>
                 </div>
 

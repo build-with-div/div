@@ -1,0 +1,49 @@
+# The settings demo: tabs, forms in them, and "Saved" as a status message.
+program settings
+page settings.html
+window Settings
+arguments {work}/settings.txt
+
+## The tabs
+Tab
+Right
+Right
+Left
+Left
+
+## The form of a tab
+Tab x4
+Shift+Tab
+Shift+Tab
+Ctrl+a
+type Ada
+Tab
+type ada@example.com
+Tab
+Enter
+wait 1500
+
+## Radio buttons and a select in another tab
+seek Shift+Tab "Profile(?=(?i:[, ]+(?:page )?tab\b))" 6
+Right
+Tab x3
+Shift+Tab
+Down
+wait 1000
+Tab
+Down
+Down
+Enter
+wait 1000
+
+## A switch that enables fields
+seek Shift+Tab "Appearance(?=(?i:[, ]+(?:page )?tab\b))" 6
+Right
+Tab
+Tab
+Space
+Tab
+Tab
+Tab
+Enter
+wait 1500

@@ -11,8 +11,16 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
+vulkan = ["dep:div-compositor"]
 default = []
+# Stage boundaries for the Windows startup probe.
+startup-timing = ["div-compositor?/startup-timing"]
 linux = [
+    # Already used by the desktop stack. Run cancellable IBus requests
+    # outside the event loop.
+    "dep:async-channel",
+    "dep:async-io",
+    "dep:futures-lite",
     "dep:accesskit",
     "dep:accesskit_winit",
     "dep:gl",
@@ -62,6 +70,8 @@ windows = [
     # (RFC 0012, `system_raster_configuration`).
     "dep:windows",
     "windows-sys/Win32_Graphics_Gdi",
+    "windows-sys/Win32_Storage_FileSystem",
+    "windows-sys/Win32_System_Console",
     "windows-sys/Win32_System_DataExchange",
     "windows-sys/Win32_System_Memory",
     "windows-sys/Win32_System_Ole",
@@ -84,6 +94,9 @@ notification = ["windows?/Data_Xml_Dom", "windows?/Foundation", "windows?/UI_Not
 # item on Linux, over the session bus that `linux` already uses.
 tray = ["menu", "windows-sys/Win32_UI_HiDpi"]
 
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+div-compositor = { version = "=0.1.0-alpha.1", path = "../div-compositor", features = ["vulkan"], optional = true }
+
 [dependencies]
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
 accesskit = { version = "=0.25.0", optional = true }
@@ -99,20 +112,20 @@ accesskit = { version = "=0.25.0", optional = true }
 # features of all these crates off until a winit without that package is
 # out: tools/licensing/check_dependency_licences.py fails if it comes back.
 [target.'cfg(target_os = "linux")'.dependencies]
+async-channel = { version = "=2.5.0", optional = true }
+async-io = { version = "=2.6.0", optional = true }
+futures-lite = { version = "=2.6.1", default-features = false, features = ["std"], optional = true }
 accesskit_winit = { version = "=0.34.0", default-features = false, features = ["accesskit_unix", "async-io", "rwh_06"], optional = true }
 gl = { version = "=0.14.0", optional = true }
 glutin = { version = "=0.32.3", default-features = false, features = ["egl", "glx", "x11"], optional = true }
 glutin-winit = { version = "=0.5.0", default-features = false, features = ["egl", "glx", "x11"], optional = true }
 raw-window-handle = { version = "=0.6.2", optional = true }
-zbus = { version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api"], optional = true }
-# zbus asks for `^` versions of its macro and value crates, and newer ones do
-# not build with zbus 5.13.0, so a downstream app's fresh lockfile failed.
-# Pin them with it, as in Div's own lockfile; move them together. The
-# workspace's [patch] replaces this zbus with vendor/zbus-v5, which corrects
-# RUSTSEC-2026-0724.
-zbus_macros = { version = "=5.13.0", optional = true }
-zvariant = { version = "=5.9.0", default-features = false, optional = true }
-zvariant_derive = { version = "=5.9.0", optional = true }
+zbus = { version = "=5.19.2", default-features = false, features = ["async-io", "blocking-api"], optional = true }
+# zbus asks for `^` versions of its macro and value crates. Pin them with it,
+# as in Div's own lockfile, and move them together.
+zbus_macros = { version = "=5.19.2", optional = true }
+zvariant = { version = "=5.15.2", default-features = false, optional = true }
+zvariant_derive = { version = "=5.15.1", optional = true }
 softbuffer = { version = "=0.4.8", default-features = false, features = ["x11", "x11-dlopen"], optional = true }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11"], optional = true }
 x11-clipboard = { version = "=0.9.3", optional = true }
@@ -195,7 +208,7 @@ serde_json.workspace = true
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The portal settings tests serve a stand-in portal over a peer-to-peer
 # connection, so they need no session bus.
-zbus ={ version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
+zbus ={ version = "=5.19.2", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

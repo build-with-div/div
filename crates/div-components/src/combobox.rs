@@ -69,8 +69,8 @@ pub fn Combobox(
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxTrigger(
-    #[prop(into)] placeholder: &'static str,
-    #[prop(default = "200px")] width: &'static str,
+    #[prop(optional, into)] placeholder: crate::TextProp,
+    #[prop(default = String::from("200px"), into)] width: String,
 ) -> ViewNode {
     let (state, labels) = part_state("ComboboxTrigger");
     let trigger = state.trigger();
@@ -82,7 +82,7 @@ pub fn ComboboxTrigger(
     );
     set(
         &trigger,
-        &[("width", width), ("justify-content", "space-between")],
+        &[("width", &width), ("justify-content", "space-between")],
     );
     let label = Element::create(&current_document(), "span").expect("create the label");
     trigger.append_child(&label).expect("hold the label");
@@ -98,7 +98,7 @@ pub fn ComboboxTrigger(
             .borrow()
             .get(&value)
             .cloned()
-            .unwrap_or_else(|| placeholder.to_owned());
+            .unwrap_or_else(|| placeholder.get());
         if let Some(label) = weak.upgrade() {
             let _ = label.set_text(&text);
         }
@@ -111,7 +111,7 @@ pub fn ComboboxTrigger(
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxContent(
-    #[prop(default = "200px")] width: &'static str,
+    #[prop(default = String::from("200px"), into)] width: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let (state, _) = part_state("ComboboxContent");
@@ -119,7 +119,7 @@ pub fn ComboboxContent(
         .popover()
         .set_placement(Side::Bottom, Align::Center, 4.0, 0.0);
     let content = state.content();
-    style_card(&content, "popover-content", width);
+    style_card(&content, "popover-content", &width);
     set(&content, &[("padding", "0px")]);
     for child in children {
         mount_view(&content, child);
@@ -128,12 +128,12 @@ pub fn ComboboxContent(
 }
 
 /// An item choosing `value`, showing `label` and the check of the chosen
-/// item; `on_select` runs with the value after choosing.
+/// item. The label defaults to the value. `on_select` runs after choosing.
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxItem(
     #[prop(into)] value: String,
-    #[prop(into)] label: String,
+    #[prop(builder_default = value.clone(), into)] label: String,
     #[prop(optional, into)] keywords: Vec<&'static str>,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: Option<OnCommandSelect>,

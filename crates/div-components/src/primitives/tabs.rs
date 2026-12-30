@@ -94,7 +94,9 @@ impl TabsState {
     #[track_caller]
     pub fn new(options: TabsOptions) -> Self {
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Tabs", "value", signal, options.on_value_change)
+            }
             // Radix: `defaultProp: defaultValue ?? ""`.
             None => Controllable::uncontrolled(
                 options.default_value.unwrap_or_default(),

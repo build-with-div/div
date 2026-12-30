@@ -203,7 +203,10 @@ fn div_value(style: &ComputedStyle, name: &str) -> String {
         "font-weight" => number(style.font_weight.0),
         "line-height" => match style.line_height {
             LineHeight::Normal => "normal".to_owned(),
-            LineHeight::Number(value) => number(value),
+            LineHeight::Number(value) => format!(
+                "{}px",
+                number(LineHeight::number_to_px(value, style.font_size))
+            ),
             LineHeight::Length(value) => format!("{}px", number(value)),
             LineHeight::Percentage(value) => format!("{}%", number(value)),
         },

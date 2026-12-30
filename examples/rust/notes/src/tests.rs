@@ -6,6 +6,9 @@ use div::testing::TestApp;
 
 use super::*;
 
+#[path = "cost.rs"]
+mod cost;
+
 /// A folder for one test, deleted when it ends.
 struct Folder(PathBuf);
 

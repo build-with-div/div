@@ -9,8 +9,10 @@
 `texts` needs no build: it says which licence texts are missing and which
 licence decisions are open (`licensing/package-texts.toml` and
 `licensing/dependencies.toml`), also for the libraries that Skia's build can
-have included. `pack` writes `div-demos-VERSION-SYSTEM-x86_64.zip` (Windows) or
-`.tar.gz` (Linux) and its SHA-256 sum. `check` unpacks an archive into a new
+have included. `pack` writes `div-demos-VERSION-SYSTEM-ARCH.zip` (Windows) or
+`.tar.gz` (Linux) and its SHA-256 sum. Linux packing uses `strip` from binutils
+on copies of the programs. Both texts and pack default to the native target.
+Use --arch aarch64 for an ARM64 build. `check` unpacks an archive into a new
 folder, compares what is in it with what must be, and with `--render` lets each
 program draw its first frame into a picture, without a window.
 
@@ -43,8 +45,10 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.release import demo_notices  # noqa: E402
+from tools import native_target  # noqa: E402
+from tools.release import demo_arch, demo_notices  # noqa: E402
 from tools.release.demo_notices import ROOT, NoticeError  # noqa: E402
+from tools.release.demo_programs import PackageError, strip_linux  # noqa: E402
 
 NOTICES = "THIRD-PARTY-NOTICES.txt"
 TEXTS = ("LICENSE", "NOTICE", "README.txt", NOTICES)
@@ -105,6 +109,7 @@ VISUAL_CPP = frozenset({"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"
 # The Debian and Ubuntu package of each library a Linux program names.
 LINUX_LIBRARIES = {
     "ld-linux-x86-64.so.2": "libc6",
+    "ld-linux-aarch64.so.1": "libc6",
     "libEGL.so.1": "libegl1",
     "libGL.so.1": "libgl1",
     "libX11-xcb.so.1": "libx11-xcb1",
@@ -128,10 +133,6 @@ LINUX_LIBRARIES = {
 
 # The accounts that GitHub's runners build under.
 BUILD_ACCOUNTS = frozenset({"runner", "runneradmin"})
-
-
-class PackageError(RuntimeError):
-    """The package cannot be made or is wrong."""
 
 
 # --------------------------------------------------------------------------
@@ -277,9 +278,10 @@ def kept(system: str, demos: list[Demo]) -> str:
 
 
 def readme(system: str, version: str, demos: list[Demo], programs: dict[str, bytes], commit: str | None,
-           test_problems: list[str] | None) -> str:
+           test_problems: list[str] | None, arch: str = "x86_64") -> str:
     width = max(len(program_name(demo.name, system)) for demo in demos)
-    parts = [f"Div demos {version} for {system.capitalize()}"]
+    runtime = "arm64" if arch == "aarch64" else "x64"
+    parts = [f"Div demos {version} for {system.capitalize()} ({arch})"]
     if test_problems is not None:
         parts.append("TEST PACKAGE, NOT FOR SHARING. It was made to try out the packing. What is wrong with it:\n"
                      + "\n".join(f"- {problem}" for problem in test_problems or ["nothing was found"]))
@@ -306,10 +308,10 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
         needed = sorted(set().union(*map(windows_imports, programs.values())) & VISUAL_CPP)
         if needed:
             parts.append(
-                "WHAT ELSE IT NEEDS\n\n64-bit Windows 10 or 11 (it was tried on 11), and Microsoft's Visual C++ runtime.\n"
+                "WHAT ELSE IT NEEDS\n\n64-bit Windows 10 or 11, and Microsoft's Visual C++ runtime.\n"
                 f"Many PCs have that already. If Windows says that {' or '.join(needed)}\n"
-                "is missing, install the x64 \"Visual C++ Redistributable\" from Microsoft:\n\n"
-                "    https://aka.ms/vs/17/release/vc_redist.x64.exe")
+                f"is missing, install the {runtime} \"Visual C++ Redistributable\" from Microsoft:\n\n"
+                f"    https://aka.ms/vs/17/release/vc_redist.{runtime}.exe")
     else:
         packages = sorted({LINUX_LIBRARIES[name] for data in programs.values()
                            for name in linux_libraries(data) if name in LINUX_LIBRARIES} - {"libc6"})
@@ -372,7 +374,7 @@ def built_skia(programs: Path) -> Path:
 
 def collect(options: argparse.Namespace, libraries: Path | None, root: Path = ROOT) -> demo_notices.Notices:
     return demo_notices.collect(root, [demo.name for demo in DEMOS] + options.built_with, options.system, libraries,
-                                options.offline)
+                                options.offline, options.arch)
 
 
 def list_open_elsewhere(notices: demo_notices.Notices) -> None:
@@ -395,17 +397,25 @@ def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
             problems.append(f"{name}: is not among the built programs")
     if not programs:
         raise PackageError("there are no built demo programs in the folder given with --programs")
+    demo_arch.verify(programs, options.system, options.arch)
     problems += program_problems(programs, options.system, notices)
+    if options.system == "linux":
+        strip_linux(programs, options.arch)
+        demo_arch.verify(programs, options.system, options.arch)
+        # Check what ships as well as what the build produced.
+        for problem in program_problems(programs, options.system, notices):
+            if problem not in problems:
+                problems.append(problem)
 
     release = version(root)
-    folder = f"div-demos-{release}-{options.system}-x86_64" + ("-TEST" if options.test_package else "")
+    folder = f"div-demos-{release}-{options.system}-{options.arch}" + ("-TEST" if options.test_package else "")
     texts = {
         "LICENSE": demo_notices.read_text(root / "LICENSE"),
         "NOTICE": demo_notices.read_text(root / "NOTICE"),
         NOTICES: demo_notices.render(f"the Div demos {release}", notices.components),
     }
     texts["README.txt"] = readme(options.system, release, demos, programs, options.commit,
-                                 problems if options.test_package else None)
+                                 problems if options.test_package else None, options.arch)
     for name, text in texts.items():
         if local_paths(text):
             problems.append(f"{name}: names a folder of this machine")
@@ -457,6 +467,9 @@ def check(options: argparse.Namespace) -> list[str]:
         problems.append("the SHA-256 sum is wrong")
     folder = unpack(archive, options.unpack)
     system = "windows" if archive.suffix == ".zip" else "linux"
+    arch = folder.name.removesuffix("-TEST").rsplit("-", 1)[-1]
+    if arch not in native_target.ARCHES or not folder.name.removesuffix("-TEST").endswith(f"-{system}-{arch}"):
+        raise PackageError("the archive folder lacks its system and architecture")
     test = folder.name.endswith("-TEST")
     names = {path.name for path in folder.iterdir()}
     programs = {program_name(demo.name, system) for demo in DEMOS}
@@ -474,6 +487,7 @@ def check(options: argparse.Namespace) -> list[str]:
                 problems.append(f"{path.name}: lacks a licence text")
         elif system == "linux" and os.name == "posix" and not os.access(path, os.X_OK):
             problems.append(f"{path.name}: cannot be started")
+    demo_arch.verify({name: (folder / name).read_bytes() for name in programs & names}, system, arch)
     if options.render:
         problems += [problem for demo in DEMOS if (name := program_name(demo.name, system)) in names
                      and (problem := render(folder / name, demo.keeps))]
@@ -511,7 +525,9 @@ def main(argv: list[str] | None = None) -> int:
     texts = commands.add_parser("texts", help="say which licence texts are missing; needs no build")
     make = commands.add_parser("pack", help="make the archive")
     for command in (texts, make):
-        command.add_argument("--system", choices=sorted(demo_notices.TARGETS), required=True)
+        command.add_argument("--system", choices=sorted(native_target.SYSTEMS), required=True)
+        command.add_argument("--arch", choices=native_target.ARCHES, default=native_target.native(),
+                             help="architecture of the programs (default: this machine)")
         command.add_argument("--offline", action="store_true", help="let Cargo use no network")
         command.add_argument("--built-with", nargs="*", default=[], metavar="PACKAGE",
                              help="other packages that the same cargo command built: their features are joined")

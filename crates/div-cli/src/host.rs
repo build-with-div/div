@@ -17,10 +17,10 @@ fn system_result(os: &str, arch: &str) -> CheckResult {
     match (os, arch) {
         ("windows", "x86_64") => Ok("Windows, 64-bit x86".into()),
         ("linux", "x86_64") => Ok("Linux, 64-bit x86".into()),
-        // Skia is compiled with `-msse3` (skia.rs), which clang refuses for
-        // any other processor.
+        ("windows", "aarch64") => Ok(crate::arm::WINDOWS.into()),
+        ("linux", "aarch64") => Ok(crate::arm::LINUX.into()),
         ("windows" | "linux", _) => Err(format!(
-            "Div needs a 64-bit x86 processor so far; this Rust compiles for {arch}, where Skia's build stops"
+            "Div needs x64 or ARM64. This Rust compiles for {arch}"
         )),
         ("macos", "aarch64") => Ok("macOS on Apple silicon".into()),
         ("macos", _) => Err(format!(
@@ -189,6 +189,27 @@ fn newest_toolset(studio: &str) -> Option<std::path::PathBuf> {
         .max()
 }
 
+/// The version of the C library that programs link with here.
+pub fn glibc_version() -> Option<crate::archive::Version> {
+    // `glibc 2.39`
+    let text = output("getconf", &["GNU_LIBC_VERSION"])?;
+    crate::archive::version(text.strip_prefix("glibc")?)
+}
+
+/// The version of the MSVC toolset that Rust links with here: the one of a
+/// developer prompt, else Visual Studio's default.
+pub fn msvc_version() -> Option<crate::archive::Version> {
+    if let Ok(version) = std::env::var("VCToolsVersion") {
+        return crate::archive::version(&version);
+    }
+    let studio = crate::doctor::msvc().ok()?;
+    let default = r"VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt";
+    match std::fs::read_to_string(Path::new(&studio).join(default)) {
+        Ok(version) => crate::archive::version(&version),
+        Err(_) => crate::archive::version(newest_toolset(&studio)?.file_name()?.to_str()?),
+    }
+}
+
 fn first_error(diagnostics: &str) -> &str {
     diagnostics
         .lines()
@@ -234,9 +255,13 @@ fn stack_of(manifest: &str, app: &Path) -> CheckResult {
 /// margin, not a measured minimum.
 const WANTED_GIB: u64 = 15;
 
+/// The same where Skia comes finished: an app's folder had 5 GB after the
+/// first build, and Cargo's home folder has another 2.
+const WANTED_GIB_FINISHED: u64 = 8;
+
 /// Free space on the current directory's drive, or `None` if it cannot be
-/// read.
-pub fn free_disk() -> Option<CheckResult> {
+/// read. More is needed if Skia is `compiled`.
+pub fn free_disk(compiled: bool) -> Option<CheckResult> {
     let bytes = if cfg!(windows) {
         output(
             "powershell",
@@ -251,7 +276,7 @@ pub fn free_disk() -> Option<CheckResult> {
     } else {
         df_available(&output("df", &["-Pk", "."])?)?
     };
-    Some(disk_result(bytes))
+    Some(disk_result(bytes, compiled))
 }
 
 /// The available bytes in `df -Pk` output.
@@ -266,13 +291,18 @@ fn df_available(text: &str) -> Option<u64> {
     kib.checked_mul(1024)
 }
 
-fn disk_result(bytes: u64) -> CheckResult {
+fn disk_result(bytes: u64, compiled: bool) -> CheckResult {
     let gib = bytes >> 30;
-    if gib >= WANTED_GIB {
+    let (wanted, why) = if compiled {
+        (WANTED_GIB, "a first build compiles Skia and")
+    } else {
+        (WANTED_GIB_FINISHED, "a first build")
+    };
+    if gib >= wanted {
         Ok(format!("{gib} GiB free here"))
     } else {
         Err(format!(
-            "only {gib} GiB free here; a first build compiles Skia and may need {WANTED_GIB} GiB"
+            "only {gib} GiB free here; {why} may need {wanted} GiB"
         ))
     }
 }
@@ -285,12 +315,18 @@ mod tests {
     fn systems_without_a_div_are_told_before_a_long_build() {
         assert!(system_result("windows", "x86_64").is_ok());
         assert!(system_result("linux", "x86_64").is_ok());
+        assert!(system_result("windows", "aarch64")
+            .unwrap()
+            .contains("aarch64-pc-windows-msvc"));
+        assert!(system_result("linux", "aarch64")
+            .unwrap()
+            .contains("aarch64-unknown-linux-gnu"));
         // What is missing there is a warning of its own (xcode.rs).
         assert!(system_result("macos", "aarch64").is_ok());
         for (os, arch, reason) in [
             ("macos", "x86_64", "Apple silicon only"),
-            ("linux", "aarch64", "compiles for aarch64"),
-            ("windows", "aarch64", "compiles for aarch64"),
+            ("linux", "arm", "compiles for arm"),
+            ("windows", "arm", "compiles for arm"),
             ("windows", "x86", "compiles for x86"),
             ("freebsd", "x86_64", "not on freebsd"),
         ] {
@@ -353,8 +389,10 @@ mod tests {
     fn df_output_and_disk_margin() {
         let text = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda 100 1 20971520 1% /";
         assert_eq!(df_available(text), Some(20 << 30));
-        assert!(disk_result(20 << 30).is_ok());
-        assert!(disk_result(1 << 30).is_err());
+        assert!(disk_result(20 << 30, true).is_ok());
+        assert!(disk_result(10 << 30, true).is_err());
+        assert!(disk_result(10 << 30, false).is_ok());
+        assert!(disk_result(1 << 30, false).is_err());
     }
 
     #[test]

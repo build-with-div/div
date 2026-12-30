@@ -7,7 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use crate::skia_route::Skia;
+
+#[cfg(test)]
+mod vulkan;
 
 // div-text calls HarfBuzz, which Skia's PDF module brings: rust-skia's own
 // switch for HarfBuzz, the feature `textlayout`, would add ICU.
@@ -15,7 +18,7 @@ macro_rules! gn_args {
     ($extra:literal) => {
         concat!(
             "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false ",
-            r#"extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "#,
+            r#"extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "#,
             r#""-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "#,
             r#""-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "#,
             r#""-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "#,
@@ -51,6 +54,8 @@ pub const WINDOWS_GN_ARGS: &str = gn_args!(r#", "-msse3", "/clang:-ffp-contract=
 /// Chromium on macOS are not recorded yet (`docs/macos.md`).
 pub const MACOS_GN_ARGS: &str = gn_args!(r#", "-O2""#);
 
+mod arm;
+
 /// Variables every platform sets.
 pub const ENV: &[(&str, &str)] = &[
     ("FORCE_SKIA_BUILD", "1"),
@@ -81,10 +86,18 @@ const OTHER_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", GN_ARGS)];
 const HARFBUZZ_ARGS: &str = "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false";
 
 /// How every generated `.cargo/config.toml` starts.
-const MARKER: &str = "# Written by `div new`";
+pub const MARKER: &str = "# Written by `div new`";
 
-/// `.cargo/config.toml` for an app created on `os` (`std::env::consts::OS`).
+/// The systems whose files differ.
+const SYSTEMS: [&str; 3] = ["linux", "windows", "macos"];
+
+/// `.cargo/config.toml` for an app created on `os` (`std::env::consts::OS`)
+/// that compiles Skia from source.
 pub fn cargo_config(os: &str) -> String {
+    source_config(os, std::env::consts::ARCH)
+}
+
+fn source_config(os: &str, arch: &str) -> String {
     let mut config = String::from(MARKER);
     config.push_str(
         ". Div's pixels depend on how Skia is\n\
@@ -94,12 +107,7 @@ pub fn cargo_config(os: &str) -> String {
          # Variables already set in the environment take precedence.\n\
          [env]\n",
     );
-    let platform = match os {
-        "linux" => LINUX_ENV,
-        "windows" => WINDOWS_ENV,
-        "macos" => MACOS_ENV,
-        _ => OTHER_ENV,
-    };
+    let platform = arm::profile(os, arch);
     for (name, value) in ENV.iter().chain(platform) {
         // TOML literal strings keep the quotes in GN_ARGS as they are.
         debug_assert!(!value.contains('\''));
@@ -108,66 +116,60 @@ pub fn cargo_config(os: &str) -> String {
     config
 }
 
-/// Make a generated `.cargo/config.toml` fit this system before `div dev`
-/// or `div build` compiles. Cargo's `[env]` has no per-system form, so a
-/// project created on another system carries that system's flags. Only a
-/// file still exactly as `div new` wrote it is replaced; an edited one is
-/// left alone, with a warning.
-///
-/// Before that, it stops a build that cannot link, because Skia's options do
-/// not bring HarfBuzz. Only then `skia` is asked how the app uses Skia, see
-/// [`used_by`].
-pub fn adapt_config(
-    app: &Path,
-    os: &str,
-    skia: impl FnOnce() -> Result<Skia, String>,
-) -> Result<(), String> {
-    // A finished Skia from elsewhere was not built with these options.
-    let finished = ["FORCE_SKIA_BINARIES_DOWNLOAD", "SKIA_LIBRARY_SEARCH_PATH"]
-        .iter()
-        .any(|name| std::env::var_os(name).is_some());
-    let environment = std::env::var_os("SKIA_GN_ARGS");
-    let environment = environment.as_ref().map(|value| value.to_string_lossy());
-    if !finished {
-        require_harfbuzz(&configs(app), environment.as_deref(), skia)?;
+/// The same for an app whose Skia rust-skia installs from the archive at
+/// `address`. The options stay in the file for a look at what is in the
+/// archive; the Linux compilers do not, because then a system without clang
+/// would lack them for other crates.
+pub fn finished_config(os: &str, address: &str) -> String {
+    archive_config(os, std::env::consts::ARCH, address)
+}
+
+fn archive_config(os: &str, arch: &str, address: &str) -> String {
+    let mut config = String::from(MARKER);
+    config.push_str(
+        ". Div's pixels depend on how Skia is\n\
+         # compiled. Cargo installs a finished Skia here, which `div` has downloaded\n\
+         # to the folder `div-skia` in Cargo's home folder and checked. On another PC\n\
+         # run `div skia`, `div dev` or `div build` once: it gets the archive there,\n\
+         # or sets this file to compile Skia from source. Plain `cargo` does neither.\n\
+         # Variables already set in the environment take precedence.\n\
+         [env]\n",
+    );
+    for (name, value) in [
+        ("FORCE_SKIA_BINARIES_DOWNLOAD", "1"),
+        ("SKIA_BINARIES_URL", address),
+        ("RUST_MIN_STACK", "4194304"),
+        ("SKIA_GN_ARGS", arm::profile(os, arch)[0].1),
+    ] {
+        debug_assert!(!value.contains('\''));
+        config.push_str(&format!("{name} = '{value}'\n"));
     }
-    let path = app.join(".cargo/config.toml");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text.replace("\r\n", "\n"),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
-    };
-    if !text.starts_with(MARKER) || text == cargo_config(os) {
-        return Ok(());
-    }
-    if ["linux", "windows", "macos"]
-        .iter()
-        .any(|other| text == cargo_config(other))
-    {
-        std::fs::write(&path, cargo_config(os))
-            .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
-        println!(
-            "div: rewrote {} with this system's Skia flags",
-            path.display()
-        );
-    } else {
-        eprintln!(
-            "div: {} was edited; check its Skia flags fit this system",
-            path.display()
-        );
-    }
-    Ok(())
+    config
+}
+
+/// Skia's options for `os`.
+pub fn gn_args_on(os: &str) -> &'static str {
+    arm::profile(os, std::env::consts::ARCH)[0].1
+}
+
+/// Whether `text` is a file as `div` writes it, for any system and archive.
+pub fn is_generated(text: &str) -> bool {
+    let address = text.lines().find_map(|line| {
+        line.strip_prefix("SKIA_BINARIES_URL = '")?
+            .strip_suffix('\'')
+    });
+    SYSTEMS.iter().any(|os| {
+        ["x86_64", "aarch64"].iter().any(|arch| match address {
+            Some(address) => text == archive_config(os, arch, address),
+            None => text == source_config(os, arch),
+        })
+    })
 }
 
 /// The configuration files cargo reads for `app`, the one that wins first:
 /// those of the app's folder and the folders around it, then cargo's own.
-fn configs(app: &Path) -> Vec<(PathBuf, String)> {
-    let home = std::env::var_os("CARGO_HOME")
-        .map(PathBuf::from)
-        .or_else(|| {
-            let user = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-            Some(PathBuf::from(std::env::var_os(user)?).join(".cargo"))
-        });
+pub fn configs(app: &Path) -> Vec<(PathBuf, String)> {
+    let home = crate::cargo::home();
     app.ancestors()
         .map(|folder| folder.join(".cargo"))
         .chain(home)
@@ -179,7 +181,9 @@ fn configs(app: &Path) -> Vec<(PathBuf, String)> {
         .collect()
 }
 
-fn require_harfbuzz(
+/// Stop a build that cannot link, because Skia's options do not bring
+/// HarfBuzz. Only then `skia` is asked how the app uses Skia.
+pub fn require_harfbuzz(
     configs: &[(PathBuf, String)],
     environment: Option<&str>,
     skia: impl FnOnce() -> Result<Skia, String>,
@@ -220,46 +224,9 @@ fn without_harfbuzz(configs: &[(PathBuf, String)], environment: Option<&str>) ->
     ))
 }
 
-/// How an app uses Skia.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Skia {
-    Unused,
-    /// As in versions of Div from before Skia was built without ICU. The
-    /// feature `textlayout` brings ICU, and HarfBuzz without further options.
-    WithIcu,
-    WithoutIcu,
-}
-
-/// How the app at `manifest` uses Skia, by its resolved dependencies.
-pub fn used_by(manifest: &Path, locked: bool) -> Result<Skia, String> {
-    let arguments: &[&str] = if locked { &["--locked"] } else { &[] };
-    Ok(used_in(&crate::cargo::metadata(manifest, arguments)?))
-}
-
-fn used_in(metadata: &Value) -> Skia {
-    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
-    let packages = list(&metadata["packages"]);
-    let nodes = list(&metadata["resolve"]["nodes"]);
-    let Some(node) = packages
-        .iter()
-        .filter(|package| package["name"] == "skia-bindings")
-        .find_map(|package| nodes.iter().find(|node| node["id"] == package["id"]))
-    else {
-        return Skia::Unused;
-    };
-    if list(&node["features"])
-        .iter()
-        .any(|feature| feature == "textlayout")
-    {
-        Skia::WithIcu
-    } else {
-        Skia::WithoutIcu
-    }
-}
-
 /// What the lines of `text` that are no comments say, without spaces: GN
 /// allows them around `=`, and so does TOML.
-fn settings(text: &str) -> String {
+pub fn settings(text: &str) -> String {
     text.lines()
         .filter(|line| !line.trim_start().starts_with('#'))
         .flat_map(str::split_whitespace)
@@ -328,7 +295,7 @@ mod tests {
         env
     }
 
-    fn assert_job_sets(workflow: &str, job: &str, expected: &[(&str, &str)]) {
+    pub(super) fn assert_job_sets(workflow: &str, job: &str, expected: &[(&str, &str)]) {
         let env = job_env(workflow, job);
         for (name, value) in expected {
             let actual = env
@@ -370,11 +337,11 @@ mod tests {
 
     #[test]
     fn cargo_config_sets_the_profile_as_literal_strings() {
-        let windows = cargo_config("windows");
+        let windows = source_config("windows", "x86_64");
         assert!(windows.starts_with("# Written by `div new`"));
         assert!(windows.contains(&format!("SKIA_GN_ARGS = '{WINDOWS_GN_ARGS}'\n")));
         assert!(!windows.contains("CC = "));
-        let linux = cargo_config("linux");
+        let linux = source_config("linux", "x86_64");
         assert!(linux.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
         assert!(linux.contains("CC = 'clang'\nCXX = 'clang++'\n"));
         let macos = cargo_config("macos");
@@ -472,39 +439,25 @@ mod tests {
     }
 
     #[test]
-    fn skias_features_say_whether_it_has_icu() {
-        let metadata = |features: &[&str]| {
-            serde_json::json!({
-                "packages": [{ "name": "skia-bindings", "id": "skia" }, { "name": "app", "id": "app" }],
-                "resolve": { "nodes": [
-                    { "id": "app", "features": ["textlayout"] },
-                    { "id": "skia", "features": features },
-                ] },
-            })
-        };
-        assert_eq!(used_in(&metadata(&["pdf", "textlayout"])), Skia::WithIcu);
-        assert_eq!(used_in(&metadata(&["pdf"])), Skia::WithoutIcu);
-        let other = serde_json::json!({
-            "packages": [{ "name": "app", "id": "app" }],
-            "resolve": { "nodes": [{ "id": "app", "features": [] }] },
-        });
-        assert_eq!(used_in(&other), Skia::Unused);
-    }
-
-    #[test]
-    fn another_systems_generated_config_is_rewritten_and_an_edited_one_kept() {
-        let app = std::env::temp_dir().join(format!("div-cli-config-{}", std::process::id()));
-        let path = app.join(".cargo/config.toml");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, cargo_config("linux").replace('\n', "\r\n")).unwrap();
-        adapt_config(&app, "windows", || Ok(Skia::Unused)).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(&path).unwrap(),
-            cargo_config("windows")
+    fn a_file_for_a_finished_skia_names_it_and_no_compiler() {
+        let address = "file://../../../../../div-skia/0123/skia-binaries-{key}.tar.gz";
+        for os in SYSTEMS {
+            let config = finished_config(os, address);
+            assert!(config.contains(&format!("SKIA_BINARIES_URL = '{address}'\n")));
+            assert!(!config.contains("FORCE_SKIA_BUILD") && !config.contains("CC = "));
+            assert!(has_harfbuzz(&config));
+            assert!(is_generated(&config) && is_generated(&cargo_config(os)));
+            for edited in [
+                config.clone() + "EXTRA = '1'\n",
+                config.replace("[env]\n", "[env]\nFORCE_SKIA_BUILD = '1'\n"),
+                cargo_config(os) + "SKIA_BINARIES_URL = 'https://example.com'\n",
+            ] {
+                assert!(!is_generated(&edited), "{edited}");
+            }
+        }
+        assert_ne!(
+            finished_config("linux", address),
+            finished_config("windows", address)
         );
-        let edited = cargo_config("linux") + "EXTRA = '1'\n";
-        std::fs::write(&path, &edited).unwrap();
-        adapt_config(&app, "windows", || Ok(Skia::Unused)).unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), edited);
     }
 }

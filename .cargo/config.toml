@@ -7,6 +7,7 @@
 
 # div-text calls HarfBuzz, which Skia's build leaves out without these two
 # arguments: then no program links. A variable in the environment, such as the
-# full list in docs/DEVELOPMENT.md, takes precedence.
+# full list in docs/DEVELOPMENT.md, takes precedence. Ganesh needs SK_USE_VMA
+# to create an allocator in builds with Vulkan.
 [env]
-SKIA_GN_ARGS = "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false"
+SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags_cc = [ "-DSK_USE_VMA" ]'

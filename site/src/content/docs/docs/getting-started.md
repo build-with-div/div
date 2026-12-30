@@ -13,16 +13,21 @@ imports it as `div`.
 
 ## Before you start
 
-You need a PC with a 64-bit x86 processor and Windows or Linux. There is no
-version for macOS or for ARM processors yet. On it you need
-[Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and clang, and
-about 15 GB of free disk space. Rust and the C++ tools have to be there before
-step 1; `div doctor` checks the rest for you after it.
+The release targets x64 Windows and Linux. Native ARM64 builds on both systems
+are experimental. On ARM64, build from a checkout with the ARM64 changes.
+There are no ready-made ARM64 demos or Skia archives. Allow 15 GB and install
+the tools under [Compiling Skia yourself](#compiling-skia-yourself).
 
-Installing, creating an app and its first build need the internet. Besides
-GitHub and crates.io, the build of the Skia graphics library fetches its tools
-and libraries from Google's servers (`googlesource.com` and
-`chrome-infra-packages.appspot.com`), which a company network may block.
+For either architecture, install [Rust](https://rustup.rs) 1.87 or later,
+Git and C++ build tools before step 1. Allow about 8 GB of disk space on x64.
+`div doctor` checks the tools after step 1. Installing, creating an app and its first build need the internet, for
+GitHub and crates.io.
+
+Div draws with the Skia graphics library, which is written in C++. Where a
+finished Skia fits your system, `div` downloads that. Where none does, your
+first build compiles Skia, which takes longer and needs more tools: see
+[Compiling Skia yourself](#compiling-skia-yourself). `div doctor` says which of
+the two you get, and why.
 
 ### Windows
 
@@ -31,14 +36,10 @@ Install these, then open a new terminal so that it finds them:
 - [Rust](https://rustup.rs) and [Git](https://git-scm.com).
 - The [Visual Studio C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
   with the workload "Desktop development with C++".
-- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
-  switched on in its installer.
-- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
-  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
-  your `PATH`.
-- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
-  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
-  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
+
+For native ARM64, run `rustup default stable-aarch64-pc-windows-msvc`.
+Select the MSVC ARM64 build tools and Windows SDK in Visual Studio Installer
+and install ARM64 LLVM for clang-cl and libclang.dll.
 
 Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
@@ -52,11 +53,14 @@ Install Rust from [rustup.rs](https://rustup.rs). On Debian or Ubuntu, install
 these packages:
 
 ```sh
-sudo apt install git build-essential clang libclang-dev ninja-build pkg-config python3 \
+sudo apt install git curl build-essential pkg-config \
   libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
   libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libxcursor1 libxi6
 ```
+
+For native ARM64, run `rustup default stable-aarch64-unknown-linux-gnu`.
+Use the distribution's native clang and clang++ to compile Skia.
 
 On Fedora, `div doctor` prints the `dnf` command for the libraries that are
 missing.
@@ -65,6 +69,12 @@ Div's windows on Linux are X11 windows. On a Wayland desktop they run through
 XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
+
+On ARM64, run `cargo install --locked --path crates/div-cli` from the
+checkout root, then run `div doctor`. When creating the app in step 2, add `--framework-path`
+followed by the absolute path to that checkout.
+
+On x64, install the release from its tag.
 
 ```sh
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
@@ -102,7 +112,7 @@ my-app/
 ├── Cargo.lock       # the exact versions; keep it in Git
 ├── build.rs         # a larger stack on Windows, see below
 ├── .cargo/
-│   └── config.toml  # how Skia is compiled; leave it as it is
+│   └── config.toml  # where Skia comes from; leave it as it is
 ├── assets/          # files shipped next to your binary
 ├── src/
 │   ├── main.rs      # the app, its menu and its main window
@@ -130,17 +140,22 @@ div dev
 ```
 
 A window opens. `div dev` rebuilds and restarts the app each time you
-save. The first build compiles the Skia graphics library and takes a while:
-for the `minimal` template on CI machines it was about 8 to 11 minutes on
-Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
+save a Rust file, and shows a changed CSS file in the open window. The first
+build compiles Div and takes a while. With a finished Skia it
+took 2 to 5 minutes for the smallest template, in three runs on Windows and three
+on Linux with eight build jobs and every package already downloaded. Packages that
+the `div` command itself does not need are downloaded first. Later builds are
+much shorter.
 
 `div dev` says so when you close the window, keeps running, and opens it again
 at your next change. Press Ctrl+C in the terminal to end it.
 
 ### Without a screen
 
-On a server, in a container or over SSH no window can open. Let the app draw
-its first frame into a picture instead. No window opens then, and the app ends:
+On a server, in a container or over SSH, the app can save a picture and exit
+without opening a window. Div runs finite startup animations for up to three
+seconds on the document clock, without waiting in real time. Loops stay on
+their first frame.
 
 ```sh
 DIV_RENDER_PNG=first-frame.png cargo run
@@ -210,8 +225,12 @@ web, and `light-dark()` picks a color for the system's light or dark setting:
 }
 ```
 
-Change the heading or a color and save; the app restarts with your change. It
-is a new start, so the count is 0 again. If your change does not compile, the
+Change a color in `src/app.css` and save. The open window shows it at once, and
+the count stays. A mistake in the CSS is printed in the terminal with its line,
+and the window keeps the old style.
+
+Change the heading in `src/app.rs` and save; the app restarts with your change.
+It is a new start, so the count is 0 again. If your change does not compile, the
 terminal shows the error and the old window stays open.
 
 The browser's styles come from one line in `src/main.rs`,
@@ -244,7 +263,7 @@ Look at the pictures in `tests/snapshots` and keep them in Git. From then on
 div build
 ```
 
-The first `div build` compiles Skia once more, for the release profile, so it
+The first `div build` compiles Div once more, for the release profile, so it
 takes about as long as the first `div dev`.
 
 You get a release binary with your `assets/` beside it in
@@ -256,6 +275,55 @@ holds the licences of the code in it; ship it with the app.
 A PC that runs the app needs a little more: on Windows Microsoft's Visual C++
 runtime, on Linux some common system libraries. See
 [What your users need](/docs/guides/packaging/#what-your-users-need).
+
+## Compiling Skia yourself
+
+`div` compiles Skia from source where no finished one fits: on a Linux with an
+older C library, with an older Visual Studio, after you changed Skia's features
+or options, where a variable or a Cargo configuration file of yours says so or
+names another Skia, or when the download fails. It says so in one line with the
+reason.
+To compile it although a finished one fits, add a line to `Cargo.toml`:
+
+```toml
+[package.metadata.div]
+skia = "source"
+```
+
+The finished Skia is what this build makes on GitHub's machines, with the same
+sources and options; [Rendering](/docs/rendering/#a-finished-skia) says what
+that means for pixels.
+
+You need about 15 GB of free disk space and more tools. On Windows:
+
+- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
+  switched on in its installer.
+- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
+  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
+  your `PATH`.
+- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
+  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
+  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
+
+On Debian or Ubuntu:
+
+```sh
+sudo apt install clang libclang-dev ninja-build python3
+```
+
+The build also fetches tools and libraries from Google's servers
+(`googlesource.com` and `chrome-infra-packages.appspot.com`), which a company
+network may block. For the `minimal` template on CI machines the first build took
+about 8 to 11 minutes on Linux and 14 to 16 minutes on Windows, and the first
+`div build` compiles Skia once more.
+
+On Windows the project's folder cannot be deep: Ninja stops at paths of 260
+characters. `div doctor` and `div new` check that and say what to do. A folder
+near the drive's root for all that Cargo compiles is enough in most cases:
+
+```powershell
+$env:CARGO_TARGET_DIR = "C:\t"
+```
 
 ## Stack size on Windows
 

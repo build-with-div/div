@@ -4,7 +4,16 @@ version = "0.1.0-alpha.1"
 edition = "2021"
 publish = false
 
+[package.metadata.div]
+name = "Canvas board"
+icon = "../../../brand/icon/app-icon-512.png"
+
+[target.'cfg(windows)'.build-dependencies]
+png = "=0.18.1"
+toml = "=1.1.4"
+
 [features]
+drawing-bench = ["divui/drawing-bench"]
 default = []
 linux = ["divui/linux", "divui/dialog"]
 macos = ["divui/macos", "divui/dialog"]
@@ -13,6 +22,7 @@ windows = ["divui/windows", "divui/dialog"]
 [dependencies]
 # `toBlob` calls back in a later task.
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }
+div-components = { path = "../../../crates/div-components" }
 
 [dev-dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["testing"] }

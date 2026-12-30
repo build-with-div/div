@@ -264,6 +264,7 @@ impl Engine {
             .get_mut(&control.index)
             .ok_or(EngineError::NotAControl)?
             .custom_validity = message.to_owned();
+        self.mark_dirty(div_style::InvalidationClass::Accessibility);
         Ok(())
     }
 

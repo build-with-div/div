@@ -4,11 +4,17 @@
 //!
 //! Run it in release with the platform's feature:
 //! `cargo run --release -p divui --features windows --example window_costs
-//! [-- --idle SECONDS] [--json FILE]`, or `linux` on Linux. It drives the
-//! app through the calls the native event loop makes, in the loop's order.
+//! [-- --idle SECONDS] [--json FILE]`, or `linux` on Linux, `macos` on macOS.
+//! On macOS, /bin/ps reads this process's current resident size between
+//! timing samples. The example drives the app through the calls the native
+//! event loop makes, in the loop's order.
 //! What the system does with a finished frame, such as an upload to the
 //! graphics card, is not in the times. It is a measurement, not a test:
 //! the times depend on the machine and on what else runs there.
+
+#[cfg(any(test, all(feature = "macos", target_os = "macos")))]
+#[path = "window_costs/macos.rs"]
+mod macos;
 
 #[cfg(not(any(
     all(feature = "linux", target_os = "linux"),
@@ -35,6 +41,8 @@ fn main() {
     all(feature = "windows", target_os = "windows")
 ))]
 mod costs {
+    #[cfg(target_os = "macos")]
+    use super::macos::memory;
     use div::prelude::*;
     use div::stylesheet;
     use div_platform::{PlatformApplication, PlatformEvent, PointerButton, PointerPhase};
@@ -340,7 +348,7 @@ mod costs {
     }
 
     /// What the process holds in memory now, in MB: the working set on
-    /// Windows, the resident set on Linux.
+    /// Windows, the resident set on Linux and macOS.
     #[cfg(target_os = "windows")]
     fn memory() -> f64 {
         use windows::Win32::System::ProcessStatus::{

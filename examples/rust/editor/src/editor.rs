@@ -266,7 +266,13 @@ impl Editor {
 
     pub fn focus(&self) -> Result<(), Error> {
         let keys = self.keys();
-        keys.map_or(Ok(()), |keys| keys.focus())
+        // The input follows the caret. Only the editor decides when to reveal it.
+        keys.map_or(Ok(()), |keys| {
+            keys.focus_with(FocusOptions {
+                prevent_scroll: true,
+                ..Default::default()
+            })
+        })
     }
 
     fn keys(&self) -> Option<Element> {

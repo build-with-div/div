@@ -137,12 +137,13 @@ impl FormState {
 }
 
 /// A `form` element that checks its [`Field`]s before it submits. `gap` is
-/// the space between its children (24px by default).
+/// the space between its children (24px by default). Without a state it
+/// validates the fields. Pass a FormState to handle a valid submission.
 #[allow(non_snake_case)]
 #[component]
 pub fn Form(
-    state: FormState,
-    #[prop(default = "24px")] gap: &'static str,
+    #[prop(builder_default = FormState::new(|_| {}))] state: FormState,
+    #[prop(default = String::from("24px"), into)] gap: String,
     children: Children,
 ) -> ViewNode {
     let form = element(
@@ -150,7 +151,7 @@ pub fn Form(
         "form",
         &[("display", "flex"), ("flex-direction", "column")],
     );
-    set(&form, &[("gap", gap)]);
+    set(&form, &[("gap", &gap)]);
     // The fields show their errors themselves.
     form.set_attribute("novalidate", "")
         .expect("set novalidate");
@@ -201,7 +202,11 @@ pub fn Form(
     ViewNode::Element(form)
 }
 
+#[path = "field_message.rs"]
+mod field_message;
+
 struct FieldParts {
+    invalid_message: String,
     id: String,
     name: String,
     validate: Option<Validate>,
@@ -243,7 +248,7 @@ impl FieldState {
             .as_ref()
             .and_then(WeakElement::upgrade);
         let message = native
-            .and_then(|native| native.validation_message().ok())
+            .and_then(|native| field_message::message(&native, Some(&self.field.invalid_message)))
             .unwrap_or_default();
         if !message.is_empty() {
             return Some(message);
@@ -366,12 +371,15 @@ pub enum FieldOrientation {
 
 /// One control with its label, description and error. `name` is the name its
 /// value is sent under, and `validate` a check of the application's own.
+/// `invalid_message` replaces changing native constraint messages while typing.
+/// Required fields and application errors keep their own messages.
 /// While `disabled` is true the control is too, and the label is faded.
 #[allow(non_snake_case)]
 #[component]
 pub fn Field(
     #[prop(optional, into)] name: String,
     #[prop(optional, into)] validate: Option<Validate>,
+    #[prop(optional, into)] invalid_message: String,
     #[prop(optional)] orientation: FieldOrientation,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
@@ -395,6 +403,7 @@ pub fn Field(
     }
     let state = FieldState {
         field: Rc::new(FieldParts {
+            invalid_message,
             id: unique_id("field"),
             name,
             validate,

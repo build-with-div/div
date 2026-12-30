@@ -6,6 +6,8 @@
 //! declarations that match an element as CSS Cascade 5 orders them: origin
 //! and importance, then layer, then specificity, then order of appearance.
 
+#[doc(hidden)]
+pub mod font_files;
 pub mod page_rule;
 
 use crate::container_query::ContainerQuery;

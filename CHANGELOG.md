@@ -46,6 +46,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   for the window's own `focus` hears it twice when a new window starts and
   nothing in it has had the focus yet, as in Chrome. Set a state there; don't
   count.
+- The Tab key scrolls to the element that it focuses, as far as Chrome does.
+- `Element::focus()` and `divui_element_focus` scroll the focused element
+  into view. In Rust, use `focus_with` with `prevent_scroll` to keep the
+  scroll position.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through
@@ -104,6 +108,22 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
   `view!` must pass the new arguments. `ButtonSize` has four icon sizes.
+- Import unstyled dialog tags and their props from
+  `div_components::primitives::dialog::*`. The shorter
+  `div_components::primitives::*` still provides `DialogState` and
+  `DialogOptions` and can now be used alongside `div_components::*`
+  for styled dialogs.
+- `Input`, `Textarea` and `CommandInput` take a live `value`. A
+  `Signal<String>` also receives edits. Placeholders and text defaults
+  accept strings, signals, memos and closures. When constructing props
+  structs directly, use `Option<TextProp>` for these fields, for example
+  `placeholder: Some("Name".into())`, and set unused fields to `None`.
+  This includes choice placeholders and menu radio group defaults.
+- `button_type`, `input_type`, the `value` of `RadioGroupItem`, `TabsTrigger`
+  and `TabsContent`, the `title`, `description` and `heading` of command parts,
+  `invalid_message`, the `width` of `Combobox` and the `gap` of `Form` are
+  `String`s. In `view!` they take a plain literal, such as
+  `input_type="email"`. Code that builds props structs passes a `String`.
 - C ABI: `divui_document_root` gives the `body` element. The page's overflow,
   scroll position and scroll sizes belong to `html`, which the new
   `divui_document_element` gives.
@@ -126,6 +146,16 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Added
 
+- `div_components::prelude::*` brings in styled components, their props
+  and state types alongside `div::prelude::*`.
+- `div::prelude::*` includes `StylePreset`.
+- **Long lists:** `VirtualFor` gives elements only to the rows in sight, so a
+  list of 100,000 rows starts and scrolls like a short one. Rows can have any
+  height, and what is in sight stays in place when rows above it change. A list
+  can start and stay at its end, as in a chat, and scroll to a row. The Tab key
+  reaches every row, and screen readers hear which of how many a row is
+  ([guide](site/src/content/docs/docs/guides/long-lists.mdx),
+  [record](docs/progress/2026-12-30-long-lists.md)).
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it
@@ -160,6 +190,11 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   and `location`; `copy`, `cut` and `paste` on every element, and formatted
   text pasted into a `contenteditable` one; data of your own on an event with
   `Event::with_detail`.
+- Text inputs, text areas and editable elements have a customizable editing menu on right-click, Menu or Shift+F10.
+- **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
+  which go on while they are held
+  ([record](docs/progress/2026-12-29-scroll-bars.md)).
+- Dragging an empty element leaves nearby scroll boxes still. Scroll thumbs keep the arrow cursor during a drag, and the middle button can operate scroll bars on Linux ([record](docs/progress/2026-12-29-pointer-gaps.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.
@@ -171,13 +206,27 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
-- **macOS:** the window code, menus and dialogs are written and compile for
-  Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
+- On **macOS** the default app passed its tests and drew a frame on Apple
+  silicon. The window, wake and clipboard checks passed. The runtime
+  remains experimental. Div now extracts individual faces from font
+  collections for CoreText. The `window_costs` example reads current
+  resident memory on macOS.
+- A WebSocket checks the close timeout before writing more data, so a late
+  write cannot restart an expired timer.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
-- **CLI:** the `shadcn` template; `div build` writes the third-party notices
+  [Component defaults](docs/progress/2026-12-29-everyday.md) let a control
+  keep its own state. A text input needs only `<Input />`. Cards and table
+  cells can omit `css`, and rows start unselected.
+- **CLI:** `div dev` shows a changed CSS file in the running app, without a
+  build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
-  app goes; `div doctor` checks more of the machine.
+  app goes; `div doctor` checks more of the machine. New projects can install a
+  [finished Skia](docs/skia-archives.md) instead of compiling it: `div`
+  downloads the one that fits, checks its SHA-256, and compiles Skia where none
+  is published or fits, saying why. `div skia` does this for plain `cargo`. On
+  Windows `div new` and `div doctor` check that a project's folder is not too
+  deep to compile Skia in.
 - **Tests:** queries by role and label, display scales, prepared answers for
   file dialogs, window size and visibility, key presses and drags;
   `div::testing::retained_sizes` and `live_documents` find what an app keeps by
@@ -192,6 +241,85 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Div needs Rust 1.87 or newer. It was 1.85.
+- On Linux, Div talks to the system's message bus with `zbus` 5.19 and
+  `zvariant` 5.15, which repair RUSTSEC-2026-0724 and RUSTSEC-2026-0741. A
+  message from another program can no longer take up a gigabyte of memory.
+  If `div new` made your project before, remove the lines for `zbus` and
+  `zbus_xml` from its `[patch.crates-io]` table.
+- A scroll box counts the margins at the end of its content and all tracks of
+  a grid, and ignores boxes without an area, as Chrome does
+  ([record](docs/progress/2026-12-30-scroll-child-margins.md)).
+- In debug builds, `div-components` warns when a controlled property
+  has a signal without its change callback. For example, `Switch` names
+  `on_checked_change` when you supply only `checked`.
+- Windows and Linux windows show the first frame with a software copy and
+  prepare Vulkan in the background when processor drawing is expensive.
+  Small updates stay on the processor, which also takes over if the device fails.
+- Windows apps without a console show one message box per run for the
+  first startup error or unhandled panic. A callback failure leaves
+  the window responsive. Later reports go to standard error. Apps
+  started in a terminal keep printing there.
+- The eleven Windows demos have the Div icon. File properties show the
+  demo name, its version and “Div contributors” as the company.
+- [Experimental ARM64 builds](docs/progress/2026-12-29-arm.md) on Windows and Linux use native compiler settings and build Skia from source. The demo packer recognizes ARM64 programs. Release downloads remain x64.
+- The Linux demo packer strips symbols from copies of the programs.
+  The build folder keeps the original binaries.
+- `DIV_RENDER_PNG` lets finite startup animations finish, up to three
+  seconds of document time. Loops stay on their first frame.
+- The components gallery opens on a design review. Change team replies,
+  edit meeting details or pick a date and time. Try the checklist, reminders
+  and notes with a live word count in light and dark side by side.
+- After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
+  on buttons, links, checkboxes and focusable divs. Shift still shows it.
+- A select that displays several rows, such as `<select size="4">`,
+  no longer shows a drop-down arrow.
+- Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
+- The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
+- Frames can skip building pointer targets and client rectangles until something asks for them.
+- Repeated scrolling can skip searching the page for sticky boxes and fixed backgrounds.
+- Recording ordinary flex and grid items can skip repeated searches for stacking order.
+- Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
+- Laying out large grids uses less temporary storage for item fragments.
+- Short flex rows and columns keep less memory for their child boxes.
+- Animation frame callbacks that leave a window unchanged can finish without presenting a frame.
+- Recording plain text can skip font lookups for decorations and baseline adjustments.
+- Large accessibility trees compare nodes in traversal order and sort only references to changes.
+- Rows with the same style inputs share cascade results, making long lists faster to build.
+- Elements that an app builds before it attaches them get their styles in one
+  step, when something first reads them. Table and list elements share styles
+  as other elements do. A styled table of 1,000 rows with a button in each is
+  ready in under half a second in a release build, where it took almost six.
+- Linux X11 apps can use the IBus portal on the session bus. Div connects
+  in the background and falls back to XIM if the portal is unavailable.
+  A new focus can reconnect after an input service restart. Late commits
+  from a previous field are discarded.
+  A replayed Ctrl+A from an input method no longer inserts a control byte.
+- Focus puts the caret into a `contenteditable` element, before the `focus`
+  event. An empty one shows its caret at once, and the first letter typed
+  into it reaches the input method. A selection that a program sets in such
+  an element focuses it.
+- Editable elements report an active composition during start and update.
+  Cancelling a preview in a text field sends `beforeinput` while the
+  preview is still present. Windows and X11 coalesce a synthetic empty
+  preview with the commit that follows it.
+- Failed validation checks now mark native fields invalid in the
+  accessibility tree. The Windows adapter still omits this state.
+- Screen readers get the native window title when the window has no
+  explicit accessible name. `SelectTrigger` accepts `aria_label` for
+  controls without a visible label.
+- Windows apps move Ctrl+Right to the next word or punctuation in text
+  controls. Command dialogs now expose their title and description to
+  screen readers. A form `Field` can use `invalid_message` to keep the
+  same validation hint while the user types.
+- Text that an input method composes is underlined in `contenteditable`
+  elements too, and the line has Chrome's place, length and thickness in all
+  editors. `line-height` moves the text of an input as in Chrome.
+- Input methods can position the caret inside composing text. The demos expose
+  more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Text in popups and other independent layers uses grayscale smoothing
+  when the layer lacks an opaque background. Text on the page can keep
+  its color smoothing in the same frame.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can
@@ -234,7 +362,7 @@ A number from before the first public version. The crates had it until
 0.1.0-alpha.1.
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on
-  the retained pure-Rust Div engine.
+  the retained Div engine, written in Rust.
 - Added a generated typed style schema and compile-time checked `view!` style
   literals; removed supported HTML, CSS-text, and generic string-style paths.
 - Added immutable scenes, deterministic lifecycle invalidation, hit testing,

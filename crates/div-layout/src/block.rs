@@ -592,15 +592,17 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                 style,
             ));
             let metrics = font.font_metrics().copied().unwrap_or_default();
-            let line =
-                div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
-            let content_height =
-                (fragment.size.height - border.top - border.bottom).clamp_negative_to_zero();
-            let line_height = LayoutUnit::from_f32(line.ascent + line.descent);
-            border.top
-                + ((content_height - line_height).clamp_negative_to_zero()
-                    / LayoutUnit::from_i32(2))
-                + LayoutUnit::from_f32(line.ascent)
+            let line = div_text::used_line_height_metrics(
+                &metrics,
+                &div_style::LineHeight::Normal,
+                style.font_size,
+            );
+            let top = border.top + padding.top;
+            let content = fragment.size.height - border.bottom - padding.bottom - top;
+            let source = doc.source_document();
+            let letters =
+                crate::text_control::single_line_top(source, style, content.to_f32().max(0.0));
+            top + LayoutUnit::from_f32(letters + line.ascent)
         }
         Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
             if node.browser_control.is_some() && node.form_control_native_appearance =>
@@ -7365,7 +7367,7 @@ pub fn establishes_new_fc(style: &ComputedStyle) -> bool {
     style.creates_new_formatting_context()
 }
 
-fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+pub(crate) fn establishes_new_fc_for_node(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let style = &doc.node(node).style;
     style.display.is_new_formatting_context()
         || (style.display == Display::ListItem && style.list_item_is_flow_root)
@@ -38211,7 +38213,11 @@ mod tests {
     // docs/progress/evidence/windows-text-oracle-v1.json.
     #[test]
     fn consecutive_clearing_break_without_intervening_float_keeps_line_strut() {
-        let mut doc = Document::new();
+        let mut doc = if cfg!(target_os = "macos") {
+            Document::new_with_font_collection(div_text::FontCollection::deterministic_test())
+        } else {
+            Document::new()
+        };
         let vp = doc.root();
         let parent = doc.create_node(ElementTag::Div);
         doc.update_resolved_style(parent, |style| style.display = Display::Block);

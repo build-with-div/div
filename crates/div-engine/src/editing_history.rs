@@ -5,6 +5,11 @@ use super::*;
 use crate::PageSelection;
 use std::collections::HashSet;
 
+#[path = "composed_paint.rs"]
+mod composed_paint;
+#[path = "preedit.rs"]
+mod preedit;
+
 /// Which host edits can be combined with the preceding transaction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostEditKind {
@@ -584,6 +589,8 @@ impl Engine {
             composition.text = text.to_owned();
             composition.mutations.extend(mutations);
         }
+        // The line under the preview is found when the frame is recorded.
+        self.mark_dirty_flags(crate::InvalidationClass::Paint);
         result
     }
 
@@ -602,6 +609,7 @@ impl Engine {
             .composition
             .take()
             .expect("active host composition");
+        self.mark_dirty_flags(crate::InvalidationClass::Paint);
         if commit {
             if !composition.mutations.is_empty() {
                 let after = self.host_history_selection(host)?;

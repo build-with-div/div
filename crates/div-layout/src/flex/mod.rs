@@ -18,6 +18,7 @@ mod inline_axis;
 #[allow(dead_code)]
 mod intrinsic;
 mod item;
+mod item_fragments;
 mod line;
 mod line_breaker;
 mod line_flexer;

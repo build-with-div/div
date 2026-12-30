@@ -33,7 +33,7 @@
 //! in one gesture, the scroll buttons, right-to-left.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use div::prelude::{
     create_effect, current_document, on_cleanup, untrack, Element, Event, Signal, WeakElement,
@@ -41,6 +41,7 @@ use div::prelude::{
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
+use super::focus::KEEP_SCROLL;
 use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
@@ -95,7 +96,7 @@ struct Select {
     popup: RefCell<Option<Rc<Popup>>>,
     options: RefCell<Vec<Option_>>,
     search: RefCell<(String, f64)>,
-    refresh: RefCell<Vec<Rc<dyn Fn()>>>,
+    refresh: RefCell<Vec<Weak<dyn Fn()>>>,
     /// The value part, whose text the item-aligned position lines up with.
     value_span: RefCell<Option<WeakElement>>,
     item_aligned: Cell<bool>,
@@ -111,11 +112,15 @@ impl SelectState {
     /// A new select in the current document.
     pub fn new(options: SelectOptions) -> Self {
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Select", "value", signal, options.on_value_change)
+            }
             None => Controllable::uncontrolled(options.default_value, options.on_value_change),
         };
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("Select", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         let initial = value.get_untracked();
@@ -286,31 +291,34 @@ impl SelectState {
     /// The value part: a `span` showing the chosen option's text, else
     /// `placeholder`.
     pub fn value_text(&self, placeholder: &str) -> Element {
+        self.value_text_prop(placeholder.into())
+    }
+
+    pub(crate) fn value_text_prop(&self, placeholder: crate::TextProp) -> Element {
         let span = create("span");
         set_attribute(&span, "data-slot", "select-value");
         *self.select.value_span.borrow_mut() = Some(span.downgrade());
         set(&span, &[("pointer-events", "none")]);
-        // The state keeps this closure, so the closure must not keep the state.
-        let select = Rc::downgrade(&self.select);
+        // The placeholder itself can capture the select. The effect owns
+        // the refresh callback and the select only keeps a weak reference.
+        let state = self.clone();
         let weak = span.downgrade();
-        let placeholder = placeholder.to_owned();
         let refresh: Rc<dyn Fn()> = Rc::new(move || {
-            let (Some(select), Some(span)) = (select.upgrade(), weak.upgrade()) else {
+            let Some(span) = weak.upgrade() else {
                 return;
             };
-            let state = SelectState { select };
             let text = state
                 .value()
                 .and_then(|value| state.option_text(&value))
-                .unwrap_or_else(|| placeholder.clone());
+                .unwrap_or_else(|| placeholder.get());
             span.set_text(&text).expect("set the value text");
         });
-        self.select.refresh.borrow_mut().push(refresh.clone());
-        let state = self.clone();
-        create_effect(move || {
-            let _ = state.value();
-            refresh();
-        });
+        {
+            let mut callbacks = self.select.refresh.borrow_mut();
+            callbacks.retain(|callback| callback.strong_count() > 0);
+            callbacks.push(Rc::downgrade(&refresh));
+        }
+        create_effect(move || refresh());
         span
     }
 
@@ -463,7 +471,7 @@ impl SelectState {
             if blocked.get_untracked() {
                 state.focus_content();
             } else if !option.has_focus().unwrap_or(false) {
-                let _ = option.focus();
+                let _ = option.focus_with(KEEP_SCROLL);
             }
         });
         let state = self.clone();
@@ -480,9 +488,15 @@ impl SelectState {
 
     /// Refresh the value text once the options it names exist.
     pub(crate) fn refresh_value_text(&self) {
-        let refresh: Vec<_> = self.select.refresh.borrow().clone();
-        for refresh in refresh {
-            refresh();
+        let callbacks: Vec<_> = self
+            .select
+            .refresh
+            .borrow()
+            .iter()
+            .filter_map(Weak::upgrade)
+            .collect();
+        for refresh in callbacks {
+            untrack(|| refresh());
         }
     }
 
@@ -515,7 +529,7 @@ impl SelectState {
             return;
         }
         if let Some(content) = self.select.content.borrow().clone() {
-            let _ = content.focus();
+            let _ = content.focus_with(KEEP_SCROLL);
         }
     }
 
@@ -681,7 +695,7 @@ impl SelectState {
             match chosen {
                 Some((element, _)) => focus_option(element),
                 None => {
-                    let _ = content.focus();
+                    let _ = content.focus_with(KEEP_SCROLL);
                 }
             }
         } else if !open && popup.is_shown() {

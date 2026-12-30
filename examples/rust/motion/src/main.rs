@@ -6,6 +6,8 @@
     windows_subsystem = "windows"
 )]
 
+#[cfg(all(test, feature = "drawing-bench"))]
+mod drawing_bench;
 mod entrance;
 mod gesture;
 mod layout;
@@ -15,11 +17,13 @@ mod spring;
 mod tests;
 
 use div::prelude::*;
+use div_components::register_fonts;
 
 const SIZE: (f64, f64) = (640.0, 680.0);
 stylesheet!(sheet, "src/motion.css");
 
 fn view() -> ViewNode {
+    register_fonts(&current_document()).expect("the bundled fonts are valid");
     view! {
         <main>
             <h1 id="motion-title">"Motion playground"</h1>
@@ -34,6 +38,11 @@ fn view() -> ViewNode {
 
 #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
+fn start() -> Result<(), Error> {
     let app = App::builder()
         .title("Motion playground")
         .size(LogicalSize::new(SIZE.0, SIZE.1))

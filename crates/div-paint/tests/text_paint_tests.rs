@@ -27,7 +27,7 @@ fn make_font(size: f32) -> Font {
     let mut desc = FontDescription::new();
     desc.size = size;
     desc.specified_size = size;
-    Font::new(desc)
+    Font::new_in_collection(desc, div_text::FontCollection::deterministic_test())
 }
 
 fn shape_text(text: &str) -> ShapeResult {
@@ -1148,6 +1148,7 @@ fn paint_text_fragment_no_shape_result() {
         multicol_fragmentation: None,
         fragmentation_writing_direction: None,
         principal_box_rect: None,
+        grid_tracks: None,
         resolved_transform: None,
         decoration_paint_block_size: None,
         decoration_limit_preserves_inline_coverage: false,
@@ -1559,6 +1560,7 @@ fn paint_ellipsis_hidden_visibility_no_output() {
         multicol_fragmentation: None,
         fragmentation_writing_direction: None,
         principal_box_rect: None,
+        grid_tracks: None,
         resolved_transform: None,
         decoration_paint_block_size: None,
         decoration_limit_preserves_inline_coverage: false,

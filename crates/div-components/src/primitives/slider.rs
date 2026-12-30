@@ -173,7 +173,9 @@ impl SliderState {
     pub fn new(options: SliderOptions) -> Self {
         let scale = Scale::new(options.min, options.max, options.step);
         let values = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Slider", "value", signal, options.on_value_change)
+            }
             None => {
                 let default = options.default_value.iter().map(|value| scale.snap(*value));
                 Controllable::uncontrolled(default.collect(), options.on_value_change)

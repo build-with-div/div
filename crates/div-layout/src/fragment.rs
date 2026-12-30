@@ -414,6 +414,9 @@ pub struct Fragment {
     /// Resolved margin (in LayoutUnit, for debug/paint use).
     pub margin: BoxStrut,
 
+    /// Where the tracks of a grid container are, in its border box.
+    pub grid_tracks: Option<PhysicalRect>,
+
     /// Child fragments, positioned relative to this fragment.
     pub children: crate::FragmentChildren,
 
@@ -940,6 +943,7 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
+            grid_tracks: None,
             children: crate::FragmentChildren::new(),
             shape_result: None,
             text_content: None,
@@ -1023,6 +1027,7 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
+            grid_tracks: None,
             children: crate::FragmentChildren::new(),
             shape_result: Some(shape_result),
             text_content: Some(text_content),

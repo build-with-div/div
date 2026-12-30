@@ -42,6 +42,12 @@ For an installer, signing and updates see
 
 ## What your users need
 
+Vulkan is optional. On Linux, Div loads the Vulkan loader at run time, so
+there is no extra required package for drawing. On Windows the graphics
+driver supplies `vulkan-1.dll`. Div loads it only from the Windows system
+directory. Leave it out of your app folder. If Vulkan is missing, the
+processor draws the window.
+
 An app that runs on your PC can still fail to start on another one:
 
 - **Windows:** the

@@ -18,3 +18,35 @@ import Guide from '../../../../components/Guide.astro';
 
 The [component library](/components/#form) has a `Form` and a `Field` that show
 the errors for you.
+
+## The editing menu
+
+Right-click a text input, a text area or a `contenteditable` element, or focus
+it and press Menu or Shift+F10. Use the arrows and Enter, or type a first
+letter. When two commands share a letter, press it again to cycle between
+them and Enter to choose. Escape and Tab dismiss the menu.
+
+The menu uses the field's colour scheme and works without the `menu` feature.
+Undo, Redo, Cut, Copy, Paste, Delete and Select all use the same editing
+commands as the keyboard. Editable elements also offer Paste as plain text.
+Password fields disable Cut and Copy. Read-only fields still allow Copy and
+Select all.
+
+Use `Document::set_field_menu` to replace English labels and append actions
+for the document. Each callback receives the field after the menu closes.
+An app action can run on a read-only or password field too.
+
+```rust
+use div::{Document, FieldMenu, FieldMenuCommand};
+
+fn configure(document: &Document) {
+    document.set_field_menu(
+        FieldMenu::new()
+            .label(FieldMenuCommand::SelectAll, "Select everything")
+            .item("Help", |_| println!("Press Ctrl+Z to undo an edit.")),
+    );
+}
+```
+
+Pass `FieldMenu::default()` to restore the defaults. To replace the whole
+menu for one element, handle `contextmenu` and call `event.prevent_default()`.

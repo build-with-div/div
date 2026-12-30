@@ -1,14 +1,17 @@
 # Div on macOS
 
-Div has not run on a Mac yet. This page says what there is, how to try it,
-and what is missing. Windows, menus and dialogs have
+This page says what works, how to try it and what is missing.
+Windows, menus and dialogs have
 [a page of their own](macos-windows.md). The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**Status, 28 December 2026:** the code for a Mac is written, with and without
-windows, and the compiler accepts it for `aarch64-apple-darwin`. It has not been linked or run
-on a Mac. Treat everything below as untested until the first green run of the
-[macOS workflow](CI.md#macos).
+**macOS is next and remains experimental.** On 29 December 2026 the
+[macOS workflow](CI.md#macos) ran on a virtual Apple M1 with macOS 15.8.3.
+The framework suite passed 12,305 tests and failed 84. The default app
+passed another four tests and drew its first frame. The `hello` example
+wrote a PNG. Two windows presented frames, the event loop woke up and
+the clipboard round-tripped Unicode text. See the
+[results and follow-up](progress/2026-12-29-arm.md#second-native-runs).
 
 ## What is meant to work
 
@@ -55,15 +58,15 @@ cargo test -p div-text
 ```
 
 `div doctor` checks these tools, looks for libclang in the ones that
-`xcode-select` has chosen, and says that nobody has run Div on a Mac yet. A Rust
+`xcode-select` has chosen, and warns that windows are experimental. A Rust
 for Intel Macs is an error there. `div build`
 makes a folder with the program, its assets and the notices, not an `.app`, and
 warns that the app's icon is not used.
 
 ## Text
 
-CoreText, the text system of macOS, reads and draws every font, those that come
-with an app too. Text is gray, without colored edges, and is not hinted.
+CoreText reads system and application fonts. The bundled bitmap-only
+Noto Color Emoji face does not load there. Use Apple Color Emoji. Text is gray, without colored edges, and is not hinted.
 
 | CSS family | Font on macOS |
 |---|---|
@@ -83,7 +86,7 @@ In tests, use the fonts that Div brings along, as on the other systems:
 
 ## What is missing
 
-- A run on a Mac, and packaging as an `.app`.
+- A green framework run on a Mac and packaging as an `.app`.
 - What [Windows on macOS](macos-windows.md#what-is-missing) lists.
 - Any comparison with Chrome on macOS. Div's reference is Chrome 147, and Chrome
   draws text differently on each system. Until Chrome on macOS is recorded, a

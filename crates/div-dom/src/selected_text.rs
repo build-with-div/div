@@ -43,6 +43,20 @@ impl SelectionColors {
 /// By text node and the piece's start in its inline formatting context.
 pub type SelectedPieces = HashMap<(NodeId, usize), SelectedText>;
 
+/// The part of a piece of text that an input method composes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ComposedText {
+    /// Where it starts along the line, from the start of the text's fragment.
+    pub from: f32,
+    /// Where it ends.
+    pub to: f32,
+    /// The line runs down the page.
+    pub vertical: bool,
+}
+
+/// By the same keys.
+pub type ComposedPieces = HashMap<(NodeId, usize), ComposedText>;
+
 /// The fragment that owns the editing caret's paint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PageCaretOwner {
@@ -82,6 +96,24 @@ impl Document {
             return None;
         }
         self.selected_text.get(&(node, text_start))
+    }
+
+    /// The part of a piece of `node`'s text that an input method composes.
+    pub fn composed_text(&self, node: NodeId, text_start: usize) -> Option<ComposedText> {
+        if self.composed_text.is_empty() {
+            return None;
+        }
+        self.composed_text.get(&(node, text_start)).copied()
+    }
+
+    /// Every composed piece.
+    pub fn composed_pieces(&self) -> &ComposedPieces {
+        &self.composed_text
+    }
+
+    /// Replace what is painted as composed.
+    pub fn set_composed_pieces(&mut self, pieces: ComposedPieces) {
+        self.composed_text = pieces;
     }
 
     /// Every selected piece.

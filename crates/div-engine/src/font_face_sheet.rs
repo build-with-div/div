@@ -142,6 +142,19 @@ impl Engine {
     }
 }
 
+/// Give the faces of `to` the loaded fonts of the faces of `from` with the
+/// same rule, so a sheet's new text does not load its fonts again.
+pub(crate) fn move_loaded_fonts(from: &mut [SheetFontFace], to: &mut [SheetFontFace]) {
+    for face in to {
+        let same = from
+            .iter_mut()
+            .find(|old| matches!(old.state, FaceState::Registered(_)) && old.rule == face.rule);
+        if let Some(old) = same {
+            face.state = std::mem::replace(&mut old.state, FaceState::Unused);
+        }
+    }
+}
+
 /// Register the first source that is a font.
 fn load(
     collection: &div_text::FontCollection,

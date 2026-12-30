@@ -6,6 +6,7 @@ description = "Renders test patterns to PNG for pixel comparison with Chromium"
 
 [features]
 default = []
+vulkan-comparison = ["div-compositor/vulkan-comparison"]
 ganesh-gl = ["div-compositor/ganesh-gl", "skia-safe/gl"]
 
 [[bin]]

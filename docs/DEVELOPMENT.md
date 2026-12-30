@@ -1,7 +1,9 @@
 # Developing Div v0.2
 
 The supported workspace is the Cargo workspace at the repository root. It
-contains the one pure-Rust engine used by the safe Rust API, headless rendering, Linux runtime, and C ABI.
+contains the one engine that the Rust API, headless rendering, the Windows and
+Linux runtimes and the C ABI share. The engine is written in Rust and draws with
+Skia, a C++ library.
 A Chromium checkout is not required for ordinary builds.
 
 Application interaction runs in native Rust through public `Document` and
@@ -32,7 +34,7 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
 
 ## Prerequisites
 
-- Rust 1.85 or newer.
+- Rust 1.87 or newer.
 - Python 3.12 or newer for generators and accountability tools.
 - A C/C++ compiler, Ninja, pkg-config, Fontconfig/FreeType development files,
   and OpenGL headers for building rust-skia.
@@ -59,10 +61,16 @@ CI sets, or tests that compare with Chrome can fail; an app made by
 ```bash
 export CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++
 export FORCE_SKIA_BUILD=1 SKIA_NINJA_COMMAND=ninja RUST_MIN_STACK=4194304
-export SKIA_GN_ARGS='skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "-O2" ]'
+export SKIA_GN_ARGS='skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "-O2" ]'
 ```
 
-The settings for Windows are [below](#windows-x64-msvc). Then:
+The settings for Windows are [below](#windows-x64-msvc). For Vulkan,
+keep `-DSK_USE_VMA` in the Skia compiler flags. The pinned Rust bindings
+leave memory allocation to Ganesh. Skia compiles Vulkan Memory Allocator
+with Vulkan support, but Ganesh needs this define to create the allocator.
+Prebuilt Vulkan archives need the flag at compile time too.
+
+Then:
 
 ```bash
 cargo build --workspace --locked
@@ -160,7 +168,7 @@ $env:FORCE_SKIA_BUILD = "1"
 $env:SKIA_NINJA_COMMAND = "ninja"
 $env:RUST_MIN_STACK = "4194304"
 $env:PYTHONUTF8 = "1"
-$env:SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "/clang:-ffp-contract=off" ]'
+$env:SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "/clang:-ffp-contract=off" ]'
 cargo build --workspace --locked
 cargo test --workspace --locked
 cargo build --locked --package div-ffi
@@ -278,6 +286,9 @@ so one archive could reach both dev and release builds with different code.
 Linux and WSL keep compiling Skia from source. CI's Linux jobs reuse Skia
 through another tool, which reads the optimisation level from the build files
 (see [Compiled Skia](CI.md#compiled-skia)).
+
+New projects of `div new` install other archives, of which there is one for all
+profiles on Linux too: see [The finished Skia](skia-archives.md).
 
 The archive saves the Skia compile only (about 3 minutes on 24 cores, and
 about 140 MB per feature set). Most of a target directory is Rust: the

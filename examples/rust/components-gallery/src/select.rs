@@ -19,20 +19,20 @@ fn theme_content(grouped: bool) -> ViewNode {
             <SelectContent>
                 <SelectGroup>
                     <SelectLabel>"Themes"</SelectLabel>
-                    <SelectItem value={"light"}>"Light"</SelectItem>
-                    <SelectItem value={"dark"}>"Dark"</SelectItem>
-                    <SelectItem value={"system"}>"System"</SelectItem>
+                    <SelectItem value="light">"Light"</SelectItem>
+                    <SelectItem value="dark">"Dark"</SelectItem>
+                    <SelectItem value="system">"System"</SelectItem>
                 </SelectGroup>
                 <SelectSeparator />
-                <SelectItem value={"custom"} disabled={true}>"Custom"</SelectItem>
+                <SelectItem value="custom" disabled={true}>"Custom"</SelectItem>
             </SelectContent>
         }
     } else {
         view! {
             <SelectContent>
-                <SelectItem value={"light"}>"Light"</SelectItem>
-                <SelectItem value={"dark"}>"Dark"</SelectItem>
-                <SelectItem value={"system"}>"System"</SelectItem>
+                <SelectItem value="light">"Light"</SelectItem>
+                <SelectItem value="dark">"Dark"</SelectItem>
+                <SelectItem value="system">"System"</SelectItem>
             </SelectContent>
         }
     }
@@ -40,6 +40,7 @@ fn theme_content(grouped: bool) -> ViewNode {
 
 /// One select of the theme options.
 fn theme_select(
+    label: &'static str,
     options: SelectOptions,
     size: SelectSize,
     invalid: bool,
@@ -48,16 +49,23 @@ fn theme_select(
     let state = SelectState::new(options);
     view! {
         <Select state={state}>
-            <SelectTrigger size={size} invalid={invalid} width={"180px"}>
-                <SelectValue placeholder={"Theme"} />
+            <SelectTrigger aria_label={label} size={size} invalid={invalid} width="180px">
+                <SelectValue placeholder="Theme" />
             </SelectTrigger>
             {theme_content(grouped)}
         </Select>
     }
 }
 
-/// The examples.
+/// Bare triggers, including the placeholder-only case captured in Chrome.
 pub fn section() -> ViewNode {
+    examples("")
+}
+
+/// The gallery supplies the field name independently of the current theme.
+pub fn examples(label: &'static str) -> ViewNode {
+    let theme_select =
+        |options, size, invalid, grouped| theme_select(label, options, size, invalid, grouped);
     crate::row(vec![
         theme_select(SelectOptions::default(), SelectSize::Default, false, false),
         theme_select(

@@ -2,6 +2,10 @@
 //! DOM contract (`role`, `aria-*`, `data-*`, `tabindex`), without visual
 //! style. See RFC 0003 (`docs/alpha/rfcs/0003-component-primitives.md`).
 //!
+//! Import `div_components::prelude::*` for state and styled tags.
+//! For unstyled dialog tags, import
+//! `div_components::primitives::dialog::*` on its own.
+//!
 //! Accordion, Collapsible, Combobox, Command, Dialog, Menu, Menubar, Popover,
 //! Radio Group, Select, Slider, Toggle and Tooltip follow the WAI-ARIA
 //! Authoring Practices Guide. Progress and Toast use WAI-ARIA 1.2; Hover Card
@@ -21,6 +25,7 @@ pub mod command;
 pub mod controllable;
 pub mod dialog;
 pub(crate) mod dismiss;
+pub(crate) mod focus;
 pub(crate) mod form_input;
 pub mod hover_card;
 pub mod id;
@@ -44,11 +49,7 @@ pub use checkbox::{CheckboxOptions, CheckboxState, CheckedState};
 pub use combobox::{ComboboxOptions, ComboboxState};
 pub use command::{CommandGroup, CommandOptions, CommandState};
 pub use controllable::{Controllable, OnChange};
-pub use dialog::{
-    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
-    DialogDescriptionProps, DialogOptions, DialogProps, DialogState, DialogTitle, DialogTitleProps,
-    DialogTrigger, DialogTriggerProps,
-};
+pub use dialog::{DialogOptions, DialogState};
 pub use hover_card::{HoverCardOptions, HoverCardState};
 pub use keys::{Held, Key};
 pub use menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};

@@ -11,6 +11,9 @@
 
 use div::StylePreset;
 use div::prelude::*;
+use div_components::register_fonts;
+
+mod removal;
 
 stylesheet!(styles, "src/todo.css");
 
@@ -34,7 +37,9 @@ impl Item {
 }
 
 fn todo_app() -> ViewNode {
-    current_document()
+    let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
+    document
         .adopt_stylesheet(&styles::SHEET)
         .expect("the style sheet applies");
     let items = create_signal(vec![
@@ -73,7 +78,7 @@ fn todo_app() -> ViewNode {
                 <button id="add" disabled={draft.with(|text| text.trim().is_empty())}>"Add"</button>
             </form>
             <ul>{rows}</ul>
-            <p id="left">{left(&items.get())}</p>
+            <p id="left" role="status">{left(&items.get())}</p>
         </main>
     }
 }
@@ -88,8 +93,8 @@ fn row(item: Item, items: Signal<Vec<Item>>) -> ViewNode {
                     on:change={move |_| done.update(|done| *done = !*done)} />
                 <span>{title}</span>
             </label>
-            <button class="remove" aria-label={remove}
-                on:click={move |_| items.update(|items| items.retain(|item| item.id != id))}>
+            <button class="remove" id={format!("remove-{id}")} aria-label={remove}
+                on:click={move |_| removal::remove(items, id)}>
                 "Remove"
             </button>
         </li>
@@ -134,6 +139,9 @@ fn main() -> Result<(), Error> {
 mod tests {
     use super::*;
     use div::testing::TestApp;
+
+    mod focus_tests;
+    mod list_tests;
 
     fn ui() -> TestApp {
         TestApp::new(LogicalSize::new(SIZE.0, SIZE.1))

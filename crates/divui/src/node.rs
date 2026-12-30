@@ -207,7 +207,7 @@ impl Node {
     /// edits do not change it, where the DOM's `childNodes` is live.
     pub fn child_nodes(&self) -> Result<Vec<Node>, Error> {
         let document = self.document();
-        document.with_engine(|engine| {
+        document.read_tree(|engine| {
             engine
                 .child_nodes(self.handle())?
                 .into_iter()
@@ -225,7 +225,7 @@ impl Node {
         if !self.shares_document(other)? {
             return Ok(false);
         }
-        self.document().with_engine(|engine| {
+        self.document().read_tree(|engine| {
             let mut node = Some(other.handle());
             while let Some(current) = node {
                 if current == handle {
@@ -247,7 +247,7 @@ impl Node {
     fn shares_document(&self, other: &Node) -> Result<bool, Error> {
         for node in [self, other] {
             node.document()
-                .with_engine(|engine| engine.element_tag(node.handle()))??;
+                .read_tree(|engine| engine.element_tag(node.handle()))??;
         }
         Ok(Rc::ptr_eq(
             &self.document().inner.engine,
@@ -259,7 +259,7 @@ impl Node {
     pub fn is_connected(&self) -> Result<bool, Error> {
         Ok(self
             .document()
-            .with_engine(|engine| engine.is_connected(self.handle()))??)
+            .read_tree(|engine| engine.is_connected(self.handle()))??)
     }
 
     /// Take the node out of its parent and keep it, with its descendants,
@@ -277,7 +277,7 @@ impl Node {
 }
 
 fn follow(document: &Document, handle: NodeHandle, link: Link) -> Result<Option<Node>, Error> {
-    document.with_engine(|engine| {
+    document.read_tree(|engine| {
         link(engine, handle)?
             .map(|handle| Node::from_handle(document, engine, handle))
             .transpose()
@@ -290,7 +290,7 @@ pub(crate) fn element_along(
     start: Option<NodeHandle>,
     link: Link,
 ) -> Result<Option<Element>, Error> {
-    let found = document.with_engine(|engine| {
+    let found = document.read_tree(|engine| {
         let mut node = start;
         while let Some(handle) = node {
             if engine.is_authored_element(handle)? {

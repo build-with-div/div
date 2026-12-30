@@ -56,6 +56,9 @@
 //! evaluated again, and if any result flipped the document restyles at the
 //! next `update()`. Nothing is evaluated while no rule is inside `@media`.
 
+mod buckets;
+mod reuse;
+
 use crate::sibling_rules::{self, PlaceMarks, SiblingGap, SiblingRules};
 use std::borrow::Cow;
 use std::cmp::Reverse;
@@ -152,7 +155,7 @@ struct CompiledRule {
 }
 
 pub(crate) struct AdoptedSheet {
-    id: StyleSheetId,
+    pub(crate) id: StyleSheetId,
     pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
     /// Where layers are declared: `StyleSheet::layer_order`.
@@ -314,6 +317,7 @@ impl Positions {
 }
 
 /// What the difference of two styles of a node invalidates.
+#[derive(Clone)]
 enum StyleChange {
     None,
     /// The colors of what is there.
@@ -532,6 +536,7 @@ impl InvalidationIndex {
 /// The adopted sheets and their derived buckets.
 #[derive(Default)]
 pub(crate) struct RuleSet {
+    reuse: reuse::Reuse,
     pub(crate) sheets: Vec<AdoptedSheet>,
     /// How many of the first sheets are the document's base sheets.
     pub(crate) base_count: usize,
@@ -544,10 +549,7 @@ pub(crate) struct RuleSet {
     pub(crate) layer_ranks: Vec<Vec<u32>>,
     /// Distinct layers per origin: user agent, author.
     layer_counts: [u32; 2],
-    by_id: HashMap<String, Vec<RuleRef>>,
-    by_class: HashMap<String, Vec<RuleRef>>,
-    by_tag: HashMap<String, Vec<RuleRef>>,
-    universal: Vec<RuleRef>,
+    buckets: buckets::Index,
     pub(crate) flags: RuleFlags,
     /// What the selectors read of an element's siblings.
     pub(crate) siblings: SiblingRules,
@@ -1038,10 +1040,7 @@ impl RuleSet {
                 self.pseudo_elements.push(pseudo);
             }
         }
-        self.by_id.clear();
-        self.by_class.clear();
-        self.by_tag.clear();
-        self.universal.clear();
+        self.buckets = buckets::Index::default();
         self.flags = RuleFlags::default();
         self.siblings = SiblingRules::default();
         self.index = InvalidationIndex::default();
@@ -1063,13 +1062,7 @@ impl RuleSet {
                         rule: rule_index as u32,
                         selector: selector_index as u32,
                     };
-                    match bucket_key(selector) {
-                        Some((0, key)) => self.by_id.entry(key.to_owned()).or_default(),
-                        Some((1, key)) => self.by_class.entry(key.to_owned()).or_default(),
-                        Some((_, key)) => self.by_tag.entry(key.to_owned()).or_default(),
-                        None => &mut self.universal,
-                    }
-                    .push(reference);
+                    self.buckets.add(selector, reference);
                 }
             }
         }
@@ -1137,6 +1130,7 @@ impl RuleSet {
 
     /// The last `@property` rule of each name, in cascade order.
     fn register_properties(&mut self, media: &MediaValues) {
+        self.reuse.clear();
         let mut found: BTreeMap<&str, ((usize, u32), &PropertyRegistration)> = BTreeMap::new();
         for (index, sheet) in self.sheets.iter().enumerate() {
             for property in &sheet.properties {
@@ -1181,7 +1175,7 @@ impl RuleSet {
 
 /// A matched rule and the specificity of its most specific matching
 /// selector.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Matched {
     sheet: u32,
     rule: u32,
@@ -1523,6 +1517,12 @@ impl Engine {
         change: SelectorChange,
     ) -> Result<(), EngineError> {
         if self.rule_set.is_empty() {
+            return Ok(());
+        }
+        // A wait covers the whole tree, so also what `:has()` asks of it.
+        let (SelectorChange::Attribute { node, .. }
+        | SelectorChange::Children { parent: node, .. }) = change;
+        if self.styles_wait(node) {
             return Ok(());
         }
         match change {
@@ -2097,6 +2097,8 @@ impl Engine {
                 RestyleScope::Element => elements.push(node),
             }
         }
+        let single = roots.is_empty() && elements.len() == 1;
+        let mut leaf = None;
         let mut known: HashSet<NodeId> = roots.iter().copied().collect();
         let mut kept = Vec::new();
         let places = self.sibling_index.keep();
@@ -2115,6 +2117,9 @@ impl Engine {
                 || animated_base_changed
                 || self.has_box_rules(node)?
             {
+                if single && self.single_restyle_leaf(node) {
+                    leaf = Some(update);
+                }
                 roots.push(node);
                 known.insert(node);
             } else {
@@ -2130,11 +2135,14 @@ impl Engine {
         if roots.is_empty() {
             return Ok(());
         }
-        let updates = self.prepare_native_cascade_roots(&roots)?;
+        let updates = match leaf {
+            Some(update) => vec![update],
+            None => self.prepare_native_cascade_roots(&roots)?,
+        };
         let changed: Vec<_> = updates
             .iter()
             .map(|update| {
-                let change = self.style_change(update.old_style(self), &update.style);
+                let change = self.shared_change(update.old_style(self), &update.style);
                 (update.node, change)
             })
             .collect();
@@ -2254,16 +2262,19 @@ impl Engine {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
         let data = self.document.node(node);
-        let mut candidates: Vec<RuleRef> = rules.universal.clone();
+        let Some(buckets) = rules.buckets.get(pseudo_element) else {
+            return Ok(Vec::new());
+        };
+        let mut candidates: Vec<RuleRef> = buckets.universal.clone();
         if let Some(id) = data.plain_attribute("id") {
-            candidates.extend(rules.by_id.get(id).into_iter().flatten());
+            candidates.extend(buckets.by_id.get(id).into_iter().flatten());
         }
         if let Some(classes) = data.plain_attribute("class") {
             for class in classes
                 .split(is_html_space)
                 .filter(|token| !token.is_empty())
             {
-                candidates.extend(rules.by_class.get(class).into_iter().flatten());
+                candidates.extend(buckets.by_class.get(class).into_iter().flatten());
             }
         }
         let is_html = data.namespace == Namespace::Html;
@@ -2271,9 +2282,9 @@ impl Engine {
             // Type selectors are kept in lowercase, and match the names of
             // elements outside the HTML namespace in any case.
             let rules = if is_html {
-                rules.by_tag.get(name)
+                buckets.by_tag.get(name)
             } else {
-                rules.by_tag.get(&name.to_ascii_lowercase())
+                buckets.by_tag.get(&name.to_ascii_lowercase())
             };
             candidates.extend(rules.into_iter().flatten());
         }
@@ -2322,13 +2333,16 @@ impl Engine {
         Ok(matched)
     }
 
-    /// Whether some rule matches this pseudo-element of `handle`'s element.
+    /// Whether any matching rule can require a generated box.
     pub(crate) fn matches_pseudo_element(
         &self,
         handle: NodeHandle,
         pseudo: PseudoElement,
     ) -> Result<bool, EngineError> {
-        Ok(!self.matched_rules(handle, Some(pseudo), false)?.is_empty())
+        let matches = self.matched_rules(handle, Some(pseudo), false)?;
+        Ok(matches
+            .iter()
+            .any(|m| !self.rule_set.sheets[m.sheet as usize].rules[m.rule as usize].box_reset()))
     }
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s

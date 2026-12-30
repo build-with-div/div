@@ -9,7 +9,7 @@ name = "div-site-showcase"
 description = "Renders the Div website's screenshots with Div"
 version = "0.0.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "Apache-2.0"
 publish = false
 
@@ -32,5 +32,3 @@ read-fonts = { path = "../../vendor/read-fonts-v0_37" }
 font-types = { path = "../../vendor/font-types-v0_11" }
 bytemuck = { path = "../../vendor/bytemuck-v1" }
 bytemuck_derive = { path = "../../vendor/bytemuck_derive-v1" }
-zbus = { path = "../../vendor/zbus-v5" }
-zbus_xml = { path = "../../vendor/zbus_xml-v5_1" }

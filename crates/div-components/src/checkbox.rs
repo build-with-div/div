@@ -31,7 +31,7 @@ use crate::theme::look;
 #[allow(non_snake_case)]
 #[component]
 pub fn Checkbox(
-    state: CheckboxState,
+    #[prop(builder_default = CheckboxState::new(Default::default()))] state: CheckboxState,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,

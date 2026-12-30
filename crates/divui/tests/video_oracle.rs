@@ -9,6 +9,9 @@
 //! direction.
 #![cfg(feature = "testing")]
 
+#[path = "support/arm_video.rs"]
+mod arm_video;
+
 use div::prelude::*;
 use div::video::{HtmlVideoElement, VideoFrame, VideoReadyState, VideoSource};
 use div::{
@@ -617,8 +620,14 @@ fn the_pixels_are_chromiums() {
             }
         }
     }
+    let samples = if cfg!(target_arch = "aarch64") {
+        arm_video::SAMPLES
+    } else {
+        &[]
+    };
     let listed: BTreeMap<_, _> = GAPS
         .iter()
+        .chain(samples)
         .map(|(scene, cell, scales, _)| (((*scene).to_owned(), *cell), *scales))
         .collect();
     for (cell, scales) in &found {

@@ -1,5 +1,6 @@
 //! The root view, made of shadcn/ui components. Edit it while `div dev` runs:
-//! the app rebuilds and restarts on save.
+//! the app rebuilds and restarts on save. A change in app.css shows without a
+//! restart.
 
 use crate::{State, Task};
 use div::prelude::*;
@@ -56,11 +57,11 @@ fn page(state: State) -> ViewNode {
             </header>
             <Tabs state={tabs}>
                 <TabsList>
-                    <TabsTrigger value={"tasks"}>"Tasks"</TabsTrigger>
-                    <TabsTrigger value={"about"}>"About"</TabsTrigger>
+                    <TabsTrigger value="tasks">"Tasks"</TabsTrigger>
+                    <TabsTrigger value="about">"About"</TabsTrigger>
                 </TabsList>
-                <TabsContent value={"tasks"}>{tasks_card(state)}</TabsContent>
-                <TabsContent value={"about"}>{about_card()}</TabsContent>
+                <TabsContent value="tasks">{tasks_card(state)}</TabsContent>
+                <TabsContent value="about">{about_card()}</TabsContent>
             </Tabs>
         </main>
     }
@@ -79,7 +80,7 @@ fn dark_switch(state: State) -> ViewNode {
 /// the draft does.
 fn draft_field(state: State) -> ViewNode {
     let field = view! {
-        <Input input_type={"text"} placeholder={"What needs doing?"} />
+        <Input input_type="text" placeholder="What needs doing?" />
     };
     if let ViewNode::Element(input) = &field {
         input

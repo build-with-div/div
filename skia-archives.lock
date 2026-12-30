@@ -1,0 +1,44 @@
+{
+  "about": "The finished Skia that `div` installs, by system. Written by tools/release/skia_archives.py; see docs/skia-archives.md.",
+  "rust_skia": "a31b86ba3b767344d39af3b8c30043003d8fc991",
+  "archives": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-x86_64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
+      "sha256": null,
+      "bytes": null,
+      "features": [
+        "binary-cache",
+        "embed-icudtl",
+        "freetype-woff2",
+        "jpeg",
+        "jpeg-decode",
+        "jpeg-encode",
+        "pdf",
+        "vulkan"
+      ],
+      "gn_args_sha256": "b9e32271b81c925ed1402932dea99f45305d7d6d5a7606fa0f6c4a880ab4945a",
+      "compiler": null,
+      "msvc": null
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-x86_64-unknown-linux-gnu-ftwoff2-jpegd-jpege-pdf-vulkan.tar.gz",
+      "sha256": null,
+      "bytes": null,
+      "features": [
+        "binary-cache",
+        "embed-icudtl",
+        "freetype-woff2",
+        "jpeg",
+        "jpeg-decode",
+        "jpeg-encode",
+        "pdf",
+        "vulkan"
+      ],
+      "gn_args_sha256": "292f0f4f0bab5eaa502bd85443d4a1e4d257c445327a1b68f4fe066d4aec4c2f",
+      "compiler": null,
+      "glibc": null
+    }
+  ]
+}

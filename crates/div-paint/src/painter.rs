@@ -53,8 +53,12 @@ use skia_safe::{
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+#[path = "in_flow.rs"]
+mod in_flow;
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
+#[path = "text_fonts.rs"]
+mod text_fonts;
 
 #[cfg(test)]
 #[path = "picture_tests.rs"]
@@ -75,10 +79,15 @@ mod scroll_overflow;
 #[path = "scrollbar_frame.rs"]
 mod scrollbar_frame;
 use scrollbar_frame::native_scrollbar_frame;
+#[path = "scroll_bar_parts.rs"]
+mod scroll_bar_parts;
+pub use scroll_bar_parts::{scroll_bars, ScrollBar};
 #[path = "canvas_background_layer.rs"]
 mod canvas_background_layer;
 #[path = "select_arrow.rs"]
 mod select_arrow;
+#[path = "select_control.rs"]
+mod select_control;
 #[path = "textarea_resize.rs"]
 mod textarea_resize;
 use textarea_resize::native_textarea_can_resize;
@@ -2251,18 +2260,11 @@ fn paint_fragment_contents(
     // tiles are rastered in the layer's own space; a rotated or skewed layer
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
-    let has_composited_layer = fragment.owns_element_box()
-        && style.will_change_transform
-        && !suppress_transform
-        && canvas.local_to_device_as_3x3().rect_stays_rect();
-    if has_composited_layer {
-        canvas.save_layer_alpha_f(None, 1.0);
-    }
+    let layer = crate::layer_text::layer(fragment, style, doc);
+    let has_composited_layer = layer.begin_group(canvas, style, fragment, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
-    let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
-        crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
-    });
+    let _lcd_text_layer = layer.enter(canvas, fragment, doc);
     let effect_box = {
         let border = fragment.border_box_rect();
         Rect::from_xywh(
@@ -2443,7 +2445,8 @@ fn paint_fragment_contents(
     // group or clip. Otherwise the scoped child paint handles that phase.
     let _negative_flex_children = (style.visibility == Visibility::Visible
         && style.display.is_flex()
-        && !keeps_stacking_descendants(fragment, doc))
+        && !keeps_stacking_descendants(fragment, doc)
+        && !in_flow::ordinary(&fragment.children, doc))
     .then(|| paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset));
 
     // Table part visibility does not suppress its background inside an
@@ -3274,25 +3277,7 @@ fn paint_form_control(
             text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
-            paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
-            if doc.attribute(fragment.node_id, "multiple").is_some()
-                && doc.node(fragment.node_id).form_control_native_appearance
-                && doc.zoom() == 1.0
-            {
-                paint_native_listbox_corners(canvas, fragment, abs_offset, opacity_multiplier);
-            }
-            if doc.node(fragment.node_id).form_control_native_appearance
-                && doc.attribute(fragment.node_id, "multiple").is_none()
-            {
-                select_arrow::paint_select_arrow(
-                    canvas,
-                    abs_offset,
-                    fragment.size,
-                    fragment.border.right,
-                    doc.zoom(),
-                    opacity_multiplier,
-                );
-            }
+            select_control::paint(canvas, fragment, doc, abs_offset, opacity_multiplier);
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
             if doc.node(fragment.node_id).form_control_native_appearance =>
@@ -4213,18 +4198,6 @@ fn paint_native_listbox_corners(
     }
 }
 
-fn first_descendant_text(doc: &Document, node_id: NodeId) -> Option<&str> {
-    if let Some(text) = doc.node(node_id).text.as_deref() {
-        return Some(text);
-    }
-    for child in doc.children(node_id) {
-        if let Some(text) = first_descendant_text(doc, child) {
-            return Some(text);
-        }
-    }
-    None
-}
-
 fn paint_control_text_lines(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4288,44 +4261,6 @@ fn paint_control_text_lines(
         );
     }
     canvas.restore();
-}
-
-fn paint_select_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
-        for child in doc.children(node_id) {
-            if matches!(
-                doc.node(child).tag,
-                ElementTag::Option | ElementTag::OptGroup
-            ) {
-                if let Some(text) = first_descendant_text(doc, child) {
-                    return Some(text);
-                }
-            }
-        }
-        None
-    }
-
-    let Some(text) = first_option_text(doc, fragment.node_id) else {
-        return;
-    };
-    let multiple = doc.attribute(fragment.node_id, "multiple").is_some();
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        if multiple { 0.0 } else { doc.zoomed(4.0) },
-        !multiple,
-        None,
-    );
 }
 
 fn paint_checkable_control(
@@ -4904,7 +4839,7 @@ fn paint_file_input_control(
     );
 }
 
-fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
+pub(crate) fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
     if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }
@@ -6829,6 +6764,7 @@ fn paint_replaced_content(
         return;
     };
     if keeps_pixels(style) {
+        crate::damage::samples::pixelated(canvas, destination, &image);
         canvas.draw_image_rect_with_sampling_options(
             &image,
             None,
@@ -7775,6 +7711,14 @@ fn paint_children_with_stacking_order(
         .or(source_parent_display);
     let parent_is_flex = parent_display.is_some_and(Display::is_flex);
     let parent_is_grid = parent_display.is_some_and(Display::is_grid);
+    let item_flow = parent_is_flex || parent_is_grid;
+    let ordinary = in_flow::ordinary(children, doc);
+    if ordinary
+        && !fragmented_flex_items
+        && in_flow::paint_in_sequence(canvas, children, doc, offset, table_owner, item_flow)
+    {
+        return;
+    }
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7836,9 +7780,8 @@ fn paint_children_with_stacking_order(
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
     let direct = non_negative_z.len();
-    let item_flow = parent_is_flex || parent_is_grid;
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
-    if is_stacking_context || collects || item_flow {
+    if !ordinary && (is_stacking_context || collects || item_flow) {
         for &idx in &in_flow {
             let child = &children[idx];
             if (is_stacking_context || collects)
@@ -7917,7 +7860,7 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
+    if let Some(owner) = table_owner.filter(|owner| !ordinary && owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
                 &children[index],
@@ -11603,7 +11546,7 @@ fn scan_layer_lcd_text_contents(
         &doc.node(fragment.node_id).style
     };
     if fragment.owns_element_box() {
-        if style.will_change_transform {
+        if crate::layer_text::independent(fragment, style, doc) {
             return;
         }
         if saves_layer(style) {
@@ -12698,7 +12641,7 @@ pub fn has_overflow_border_radius(fragment: &Fragment, style: &ComputedStyle) ->
 /// CSS mixed Clip/Visible axes retain a rectangular paint-property clip.
 /// A separate layout-owned continuation clip keeps its existing rounded
 /// source contour; it is not evidence of an authored both-axis overflow node.
-fn paint_rounded_overflow_clip_eligible(
+pub(crate) fn paint_rounded_overflow_clip_eligible(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -14193,6 +14136,7 @@ fn draw_nonrenderable_uniform_rounded_border(
     blend_with_background_at_inner_edge: bool,
     paint: &Paint,
 ) {
+    crate::damage::samples::square_joins(canvas, border_rect, inner_rect, inner_radii);
     let has_radius = |radius: Point| radius.x > 0.0 || radius.y > 0.0;
     for side in [
         BorderSide::Top,
@@ -14747,7 +14691,7 @@ fn scroller_is_composited(
     ) else {
         return false;
     };
-    device_scale >= 1.5
+    crate::layer_text::allow_transparent_scrolling(device_scale)
         || (scroll_width == LayoutUnit::zero() && scroll_height == LayoutUnit::zero())
 }
 
@@ -14844,9 +14788,8 @@ fn paint_native_scrollbars(
         } else {
             (client_height, outer.height())
         };
-        // The bar is whole device pixels long, also when the box is not.
-        let button = (18.0 * proportion).round().min((length / 2.0).floor());
-        let track_length = (length - 2.0 * button).max(0.0);
+        let button = scroll_bar_parts::button_length(length, proportion);
+        let used = scroll_bar_parts::UsedPart::of(doc, style, fragment.node_id, horizontal);
         let total = if horizontal {
             scrollport.content_rect.width().to_f32()
         } else {
@@ -14865,7 +14808,7 @@ fn paint_native_scrollbars(
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
                 proportion,
                 &track,
-                arrows([false; 2]),
+                used.arrows(arrows([false; 2])),
                 forced.as_ref(),
             );
             continue;
@@ -14883,19 +14826,8 @@ fn paint_native_scrollbars(
                 node.scroll_top
             }
         };
-        let thumb_length = ((length / total.max(1.0) * track_length).round())
-            .max((17.0 * proportion).floor())
-            .min(track_length);
-        let raw_position = if maximum > 0.0 {
-            scroll.max(0.0) * (track_length - thumb_length) / maximum
-        } else {
-            0.0
-        };
-        let position = if raw_position > 0.0 && raw_position < 1.0 {
-            1.0
-        } else {
-            raw_position.trunc()
-        };
+        let (position, thumb_length) =
+            scroll_bar_parts::thumb_place(length, button, (total, maximum), scroll, proportion);
         let raw_thickness = (9.0 * proportion).round();
         let thumb_thickness = raw_thickness - (thickness - raw_thickness) % 2.0;
         paint_fluent_scrollbar_track(
@@ -14905,7 +14837,7 @@ fn paint_native_scrollbars(
             button,
             style.device_scale_factor as f32,
             &track,
-            arrows([scroll > 0.0, scroll < maximum]),
+            used.arrows(arrows([scroll > 0.0, scroll < maximum])),
             forced.as_ref(),
         );
         // The thumb is placed in its scrollbar frame, which for an element
@@ -14934,7 +14866,7 @@ fn paint_native_scrollbars(
                 ClipOp::Intersect,
                 true,
             );
-            let mut fill = thumb.clone();
+            let mut fill = used.thumb(&thumb).clone();
             let scale = style.device_scale_factor as f32;
             // cc encloses the thumb in physical content coordinates before
             // replay. Keep the rounded mask in target coordinates. This quad
@@ -15360,6 +15292,7 @@ fn paint_text_fragment(
         }
         _ => paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
     }
+    crate::selection_painter::paint_composed_fragment(canvas, doc, fragment, abs_offset, style);
 }
 
 fn text_ancestor_context(
@@ -15411,7 +15344,7 @@ fn paint_text_glyphs(
 
     // Resolve font metrics from the styled font (CSS font-family/size), not
     // from the first shaped run which may be a fallback font (emoji, CJK).
-    let metrics = resolve_decoration_metrics(doc, style, shape_result);
+    let metrics = text_fonts::decoration_metrics(doc, style, shape_result);
 
     // Text content for CJK detection in skip-ink Auto mode.
     let text_content = fragment.text_content.as_deref();
@@ -15425,14 +15358,17 @@ fn paint_text_glyphs(
             | div_layout::TextRunOrientation::CounterClockwise
     );
     let upright = fragment.text_run_orientation == div_layout::TextRunOrientation::Upright;
-    let all_ahem_runs = !shape_result.runs.is_empty()
-        && shape_result.runs.iter().all(|run| {
-            run.font_data
-                .typeface()
-                .family_name()
-                .eq_ignore_ascii_case("Ahem")
-        });
     let deterministic_text_profile = uses_deterministic_text_profile(style);
+    let subscript = text_has_subscript_ancestor(fragment, doc);
+    let all_ahem_runs =
+        text_fonts::needs_family(style, rotated, deterministic_text_profile, subscript)
+            && !shape_result.runs.is_empty()
+            && shape_result.runs.iter().all(|run| {
+                run.font_data
+                    .typeface()
+                    .family_name()
+                    .eq_ignore_ascii_case("Ahem")
+            });
     let parent_has_visible_border =
         !fragment.node_id.is_none() && !doc.node(fragment.node_id).parent.is_none() && {
             let parent_style = &doc.node(doc.node(fragment.node_id).parent).style;
@@ -15558,12 +15494,8 @@ fn paint_text_glyphs(
             } else {
                 baseline
             };
-            let baseline = snap_aliased_ahem_keyword_baseline(
-                baseline,
-                style,
-                all_ahem_runs,
-                text_has_subscript_ancestor(fragment, doc),
-            );
+            let baseline =
+                snap_aliased_ahem_keyword_baseline(baseline, style, all_ahem_runs, subscript);
             let baseline = snap_tiny_aliased_ahem_ink_start(baseline, style, all_ahem_runs);
             let inline_origin = abs_offset.left.to_f32();
             (inline_origin, baseline)
@@ -16063,7 +15995,7 @@ pub(crate) fn background_clip_radii(
     )
 }
 
-fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
+pub(crate) fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
     matches!(
         position,
         GradientStopPosition::HintPercent(_)
@@ -17510,6 +17442,7 @@ fn paint_css_image_tile(
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
             if keeps_pixels(style) {
+                crate::damage::samples::pixelated(canvas, tile, &image);
                 canvas.draw_image_rect_with_sampling_options(
                     &image,
                     None,
@@ -17951,6 +17884,7 @@ fn paint_css_image_tile(
                 resolve_background_position(gradient.center_y, tile.top, tile.height(), 0.0),
             );
             let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            crate::damage::samples::conic(canvas, center);
             let sample_center_phase = |coordinate: f32| {
                 ((coordinate * device_scale).rem_euclid(1.0) - 0.5).abs() < 1.0e-5
             };
@@ -27402,6 +27336,10 @@ fn shade_3d_light(
 // Already derived in the style crate.
 
 #[cfg(test)]
+#[path = "border_samples.rs"]
+mod border_samples;
+
+#[cfg(test)]
 mod tests {
     #[allow(unused_imports)]
     use super::*;
@@ -27478,13 +27416,7 @@ mod tests {
     }
 
     fn surface_bytes(surface: &mut skia_safe::Surface) -> Vec<u8> {
-        surface
-            .image_snapshot()
-            .peek_pixels()
-            .expect("raster pixels")
-            .bytes()
-            .expect("pixel bytes")
-            .to_vec()
+        crate::capture_pixels::bgra(surface)
     }
 
     fn table_background_guard_document(
@@ -29365,7 +29297,12 @@ mod tests {
                 [196, 196, 196, 255],
                 "top-right outer half diagonal",
             ),
-            (141, 8, [185, 185, 185, 255], "top-right half boundary"),
+            (
+                141,
+                8,
+                super::border_samples::GROOVE,
+                "top-right half boundary",
+            ),
             (
                 139,
                 10,
@@ -29424,7 +29361,7 @@ mod tests {
         let pixel_at = |x: usize, y: usize| &pixels[(y * 48 + x) * 4..][..4];
         for (x, y, expected, part) in [
             (30, 50, [0, 255, 0, 255], "light outer half"),
-            (31, 50, [0, 144, 0, 255], "half boundary"),
+            (31, 50, super::border_samples::RIDGE, "half boundary"),
             (32, 50, [0, 171, 0, 255], "dark inner half"),
         ] {
             assert_eq!(pixel_at(x, y), expected, "{part} at ({x}, {y})");
@@ -31025,7 +30962,7 @@ mod tests {
 
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| &pixels[(y * 200 + x) * 4..][..4];
-        // raster_n32_premul exposes the native BGRA byte order.
+        // surface_bytes requests BGRA explicitly.
         assert_eq!(pixel(87, 89), [230, 232, 236, 255]);
         assert_ne!(pixel(50, 151), [238, 238, 238, 255]);
     }

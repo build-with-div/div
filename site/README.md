@@ -81,6 +81,16 @@ site CI never builds Rust or Skia.
 | `showcase/reference/example.html` | The same card as HTML, with Geist and a small reset that matches Div's lack of default styles |
 | `showcase/capture.py` | Draws that page with the pinned Chromium through the components harness (Linux or WSL) |
 
+`src/assets/showcase/demo-*` are for the repository's README, `docs/demos.md` and
+the release text, not for the site: four demo programs of
+[`examples/rust`](../examples/rust) in use, each as a moving WebP and as a still
+PNG for readers who ask for less motion. The frames come from the demo itself,
+driven by `TestApp` without a window: the dashboard and the Markdown editor at
+scale 1.5, the gallery and the form at 1.25. A script added the mouse pointer and
+made the WebP; it is not in this repository. The demos bring their fonts, and the
+recordings were made with the system's fonts switched off, so that no font of a PC
+is in the pictures. Keep the dashboard under 700 kB and the others under 300 kB.
+
 ```powershell
 powershell -File site\showcase\render.ps1            # every scene and docs example
 powershell -File site\showcase\render.ps1 app team   # some scenes
@@ -163,8 +173,8 @@ What the checks find:
 `find` in `features.mjs` holds other words that the search of the page finds
 an entry by, such as "dark mode" for "light and dark".
 
-`measurements.json` has the numbers of 26 December 2026. Replace them, with
-their dates and commits, after the final measurement of the alpha.
+`measurements.json` has the numbers of 25, 26 and 29 December 2026. When they are
+measured again, replace them with their dates and commits.
 
 ## The home page
 

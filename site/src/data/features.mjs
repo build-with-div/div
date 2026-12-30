@@ -436,7 +436,7 @@ export const areas = [
       },
       {
         name: 'Typing',
-        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
+        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', ['field context menus', 'Right-click, Menu or Shift+F10 in text inputs, text areas and editable elements. Apps can change the labels and add actions.'], 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
         partly: [['date and time fields', 'With the browser look; without it time, month, week and date-and-time fields are text fields']],
         notYet: ['EditContext', 'spell checking'],
       },
@@ -730,7 +730,7 @@ export const areas = [
       'download progress': 'fetch streaming',
     },
     groups: [
-      { name: 'Views', works: ['view! markup', 'your own components', 'children and props', 'lists with keys', 'conditions', 'fragments without wrapper elements', 'element references', 'values shared with child components (context)'] },
+      { name: 'Views', works: ['view! markup', 'your own components', 'children and props', 'lists with keys', 'long lists with elements only for the rows in sight', 'conditions', 'fragments without wrapper elements', 'element references', 'values shared with child components (context)'] },
       { name: 'State', works: ['signals', 'derived values (memo)', 'effects', 'batched updates', 'cleanup', 'signals from other threads', 'loading data (resource)'] },
       { name: 'Styling', works: ['style sheets checked when you build', 'style sheets read while running', 'typed Rust styles', 'scoped styles', 'browser look or plain look'] },
       { name: 'Safety', works: ['error boundaries', 'a panic does not close the app', 'errors reported to the app'] },
@@ -785,10 +785,10 @@ export const areas = [
   {
     id: 'access',
     name: 'Accessibility',
-    intro: 'For screen readers and keyboard users. Compared with Chrome’s accessibility tree, but not yet tried with a real screen reader.',
+    intro: 'For screen readers and keyboard users. Compared with Chrome’s accessibility tree, and tried with NVDA on Windows and Orca on Linux.',
     ariaGroup: 'ARIA attributes',
     groups: [
-      { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], notYet: ['tests with a real screen reader'] },
+      { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], partly: [['the words real screen readers say', 'NVDA and Orca read the demo apps; some words differ from Chrome’s, and a switch is announced as a button']] },
       {
         name: 'What is passed on',
         works: ['roles', 'names and descriptions', 'live regions', 'messages from code (ariaNotify)', 'text by line, word and character', 'press, expand and increase', 'the place of focus rings drawn on a canvas'],
@@ -845,16 +845,17 @@ export const areas = [
     more: { label: 'The CLI', href: '/docs/services/cli/' },
     find: {
       'div dev (rebuild and restart on save)': 'hot reload live reload watch',
-      'changing styles without a restart': 'hot reload live reload hmr css',
+      'changed CSS files without a restart': 'hot reload live reload hmr css',
+      'changing markup without a restart': 'hot reload live reload hmr',
       inspector: 'devtools debugger',
       'crates.io': 'cargo add',
       'div new': 'create scaffold starter',
     },
     groups: [
-      { name: 'Command line', works: ['div new', 'div dev (rebuild and restart on save)', 'div build', 'div doctor'] },
+      { name: 'Command line', works: ['div new', 'div dev (rebuild and restart on save)', 'div build', 'div skia', 'div doctor'] },
       { name: 'Templates', works: ['default: a menu, state and tests', 'minimal: one window', 'shadcn: components, light and dark'] },
       { name: 'Release build', works: ['program icon', 'assets folder', 'third-party notices'] },
-      { name: 'While developing', notYet: ['changing styles without a restart', 'inspector'] },
+      { name: 'While developing', works: ['changed CSS files without a restart'], notYet: ['changing markup without a restart', 'inspector'] },
       {
         name: 'Getting it',
         works: ['install from GitHub', 'ready-made demo programs'],
@@ -880,8 +881,8 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows, menus and dialogs are written and compile; nobody has run them on a Mac yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
-      { name: 'Drawing', works: ['software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Vulkan, Metal and Direct3D'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows open and draw on a Mac, and nearly all tests pass; nobody has used the apps there by hand yet'], ['Windows and Linux on ARM64', 'Builds from source, and nearly all tests pass; no ready-made downloads yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
+      { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
     ],
   },

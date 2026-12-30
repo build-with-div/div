@@ -244,7 +244,7 @@ div::stylesheet!(joined_vertical {
 #[allow(non_snake_case)]
 #[component]
 pub fn Toggle(
-    state: ToggleState,
+    #[prop(builder_default = ToggleState::new(Default::default()))] state: ToggleState,
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
     #[prop(optional, into)] disabled: BoolProp,
@@ -264,7 +264,7 @@ pub fn Toggle(
 #[allow(non_snake_case)]
 #[component]
 pub fn ToggleGroup(
-    state: ToggleGroupState,
+    #[prop(builder_default = ToggleGroupState::new(Default::default()))] state: ToggleGroupState,
     #[prop(optional)] variant: ToggleVariant,
     #[prop(optional)] size: ToggleSize,
     #[prop(optional)] spacing: u16,

@@ -27,7 +27,7 @@ pub fn section() -> ViewNode {
         .map(|number| {
             view! {
                 <div>
-                    <Separator orientation={Orientation::Horizontal} />
+                    <Separator />
                     <div style:padding="8px 0px">{format!("Release 0.{number}")}</div>
                 </div>
             }

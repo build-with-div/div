@@ -28,9 +28,8 @@
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, NodeId};
-use div_geometry::{LayoutUnit, PhysicalRect};
 use div_layout::Fragment;
-use div_style::{ComputedStyle, Direction, Overflow};
+use div_style::Overflow;
 
 /// Where focus is after a press, as the default action of its `mousedown`. See
 /// [`Engine::focus_after_press`].
@@ -368,35 +367,17 @@ impl Engine {
         })
     }
 
-    /// Whether the point (x, y), in viewport coordinates and CSS pixels, is on
-    /// a scrollbar of the node's scroll box, as of the latest layout.
-    pub(crate) fn is_on_scrollbar(&self, node: NodeId, x: f32, y: f32) -> bool {
-        let Some(fragment) = self
-            .latest_fragment
-            .as_ref()
-            .and_then(|root| root.find_scroll_box(node))
-        else {
-            return false;
-        };
-        let Some(scrollbars) = Scrollbars::of(fragment, &self.document.node(node).style) else {
-            return false;
-        };
-        let (x, y) = self.device_point(x, y);
-        self.point_in_scroll_box(node, fragment, x, y)
-            .is_some_and(|(x, y)| scrollbars.contains(x, y))
-    }
-
     /// The point (x, y), in viewport coordinates and device pixels, in those of
     /// `fragment`, the node's scroll box. `None` when the node has no box or a transform that
     /// can't be inverted.
-    fn point_in_scroll_box(
+    pub(crate) fn point_in_scroll_box(
         &self,
         node: NodeId,
         fragment: &Fragment,
         x: f32,
         y: f32,
     ) -> Option<(f32, f32)> {
-        let to_border_box = self.fragment_box_worlds.get(&node)?.inverse()?;
+        let to_border_box = self.hit_map().worlds.get(&node)?.inverse()?;
         let (x, y) = to_border_box.project_point(x, y);
         let border_box = self.reveal_fragment(node)?.border_box_rect().offset;
         let (x, y) = (x + border_box.left.to_f32(), y + border_box.top.to_f32());
@@ -410,61 +391,6 @@ impl Engine {
         } else {
             (x, y)
         })
-    }
-}
-
-/// The classic scrollbars of a scroll box, in its fragment's coordinates.
-///
-/// CSS Overflow 3, "4.1. Scrollbar Contributions to Sizing", puts them between
-/// the inner border edge and the outer padding edge, so they adjoin the
-/// scrollport.
-struct Scrollbars {
-    scrollport: PhysicalRect,
-    thickness: LayoutUnit,
-    horizontal: bool,
-    vertical: bool,
-    vertical_on_left: bool,
-}
-
-impl Scrollbars {
-    /// The scrollbars that layout gave `fragment`, the scroll box of an
-    /// element styled by `style`.
-    fn of(fragment: &Fragment, style: &ComputedStyle) -> Option<Self> {
-        if let Some(viewport) = fragment.viewport_scrollport {
-            return Some(Self {
-                scrollport: viewport.client_rect,
-                thickness: viewport.scrollbar_thickness,
-                horizontal: viewport.horizontal_scrollbar,
-                vertical: viewport.vertical_scrollbar,
-                vertical_on_left: false,
-            });
-        }
-        let scrollbars = fragment.element_scrollbars?;
-        let style = fragment.layout_style(style);
-        Some(Self {
-            scrollport: scrollbars.client_rect(fragment),
-            thickness: scrollbars.thickness,
-            horizontal: scrollbars.horizontal,
-            vertical: scrollbars.vertical,
-            vertical_on_left: style.writing_mode.is_horizontal()
-                && style.direction == Direction::Rtl,
-        })
-    }
-
-    /// Whether the point (x, y) is on a scrollbar. The corner between two
-    /// scrollbars and a gutter without a scrollbar belong to neither.
-    fn contains(&self, x: f32, y: f32) -> bool {
-        let (left, top, width, height) = self.scrollport.to_f32_rect();
-        let (right, bottom) = (left + width, top + height);
-        let thickness = self.thickness.to_f32();
-        let vertical = if self.vertical_on_left {
-            left - thickness..left
-        } else {
-            right..right + thickness
-        };
-        let horizontal = bottom..bottom + thickness;
-        (self.vertical && vertical.contains(&x) && (top..bottom).contains(&y))
-            || (self.horizontal && horizontal.contains(&y) && (left..right).contains(&x))
     }
 }
 

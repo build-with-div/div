@@ -5,6 +5,7 @@
 //! readers never see. Hidden content keeps its nodes with the hidden flag.
 
 use crate::accessibility::{dialog_reports_modal, node_id};
+use crate::accessibility_nodes::Nodes;
 use crate::accessible_name::NameSource;
 use crate::aria::Semantics;
 use crate::text_runs::text_runs;
@@ -87,11 +88,11 @@ fn count(value: Option<&str>) -> Option<usize> {
 }
 
 impl Engine {
-    pub(crate) fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
+    pub(crate) fn build_accessibility_nodes(&self) -> Result<Nodes, EngineError> {
         let semantics = Semantics::new(self);
         let owners = semantics.owners();
         let mut static_runs = crate::static_text_runs::static_text_runs(&semantics);
-        let mut nodes = HashMap::with_capacity(semantics.order.len());
+        let mut nodes = Nodes::with_capacity(semantics.order.len() + static_runs.len());
         // The nodes a screen reader can reach.
         let mut shown = HashSet::new();
         let root = self.resolve(self.root())?;
@@ -625,8 +626,13 @@ impl Semantics<'_> {
     }
 
     fn invalid(&self, node: DomNodeId) -> Option<Invalid> {
-        // Chromium reports a required checkbox that is not checked at once,
-        // and an empty text field only after `aria-invalid` says so.
+        if self
+            .handle(node)
+            .is_some_and(|field| self.engine.reported_invalid(field))
+        {
+            return Some(Invalid::True);
+        }
+        // A required checkbox that is not checked is invalid even before a check.
         if self.native_control(node) == Some(FormControlRole::Checkbox)
             && self.attribute(node, "required").is_some()
             && self.control(node).is_some_and(|control| !control.checked)
@@ -1242,12 +1248,7 @@ impl Semantics<'_> {
     }
 
     /// "2 of 5" for the items of lists, menus, tab lists and trees.
-    fn number_sets(
-        &self,
-        order: &[NodeId],
-        shown: &HashSet<NodeId>,
-        nodes: &mut HashMap<NodeId, Node>,
-    ) {
+    fn number_sets(&self, order: &[NodeId], shown: &HashSet<NodeId>, nodes: &mut Nodes) {
         for id in order {
             let Some(container) = nodes.get(id) else {
                 continue;

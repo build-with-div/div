@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use div_dom::{Document, NodeId};
 use div_geometry::{
-    BoxStrut, LayoutUnit, Length, LengthType, LogicalOffset, LogicalSize, PhysicalOffset,
-    PhysicalSize, WritingModeConverter, INDEFINITE_SIZE,
+    BoxStrut, LayoutUnit, Length, LengthType, LogicalOffset, LogicalRect, LogicalSize,
+    PhysicalOffset, PhysicalSize, WritingModeConverter, INDEFINITE_SIZE,
 };
 use div_style::{Display, GridAutoFlowDirection, ItemPosition};
 
@@ -27,6 +27,7 @@ mod baseline;
 mod container;
 mod contribution;
 mod fragmentation;
+mod item_fragments;
 mod item_layout;
 mod lines;
 mod placement;
@@ -695,12 +696,12 @@ pub(crate) fn grid_layout_contents(
     };
     // The items that are no subgrids come first, for the baselines that they
     // share with the items of subgrids.
-    let mut laid_out = Vec::with_capacity(grid.items.len());
-    for item in &grid.items {
+    let mut laid_out = item_fragments::ItemFragments::new(grid.items.len());
+    for (index, item) in grid.items.iter().enumerate() {
         if self::subgrid::subgridded_axes(doc, item.node_id) == (false, false) {
             let ((_, area_inline), _) = areas(item);
             let margins = grid.margins(item.node_id, area_inline);
-            laid_out.push((item, layout_child(item, None), margins));
+            laid_out.push(index, layout_child(item, None), margins);
         }
     }
     if inherited_columns.is_none() {
@@ -717,10 +718,12 @@ pub(crate) fn grid_layout_contents(
         positions: &row_positions,
         baselines: &row_baselines,
     };
-    let mut laid_out: HashMap<NodeId, Fragment> = laid_out
-        .into_iter()
-        .map(|(item, child, _)| (item.node_id, child))
-        .collect();
+    let mut item_fragments = laid_out.finish(&grid.items, |item| {
+        layout_child(
+            item,
+            grid.subgrid_space(item, Some(sized_columns), Some(sized_rows), None),
+        )
+    });
 
     let physical_size =
         logical_box.physical_size(LogicalSize::new(container_inline, container_block));
@@ -735,9 +738,17 @@ pub(crate) fn grid_layout_contents(
     fragment.element_scrollbars = element_scrollbars;
     fragment.border = border;
     fragment.padding = padding;
+    if let (Some(inline), Some(block)) = (column_positions.extent(), row_positions.extent()) {
+        fragment.grid_tracks = Some(converter.to_physical_rect(LogicalRect::new(
+            LogicalOffset::new(
+                content_origin.inline_offset + inline.0,
+                content_origin.block_offset + block.0,
+            ),
+            LogicalSize::new(inline.1, block.1),
+        )));
+    }
 
-    let mut item_fragments = Vec::new();
-    for item in &grid.items {
+    for (item, child) in grid.items.iter().zip(&mut item_fragments) {
         let child_style = &doc.node(item.node_id).style;
         let (column_start, area_inline) =
             column_positions.area(item.column_start, item.column_span);
@@ -760,16 +771,10 @@ pub(crate) fn grid_layout_contents(
         );
         let [auto_inline_start, auto_inline_end, auto_block_start, auto_block_end] =
             auto_margins(child_style, writing_direction);
-        let mut child = laid_out.remove(&item.node_id).unwrap_or_else(|| {
-            layout_child(
-                item,
-                grid.subgrid_space(item, Some(sized_columns), Some(sized_rows), None),
-            )
-        });
         let stretched_block_extent = stretch_block.then_some(child.size.height);
         if space.has_block_fragmentation() && writing_direction.is_horizontal() {
             crate::block::apply_forced_descendant_offsets_at(
-                &mut child,
+                child,
                 doc,
                 space.fragmentainer_block_size,
                 content_origin.block_offset + row_start,
@@ -788,7 +793,7 @@ pub(crate) fn grid_layout_contents(
             && child_logical_box.sizes.block_size.is_auto()
         {
             if let Some(fragmented_extent) = fragment_inline_content(
-                &mut child,
+                child,
                 space.fragmentainer_block_size,
                 content_origin.block_offset + row_start,
             ) {
@@ -857,7 +862,7 @@ pub(crate) fn grid_layout_contents(
             + logical_margins.inline_start
             + if auto_inline_start {
                 inline_auto_share
-            } else if let Some(shift) = baseline_shift(item, &child, true) {
+            } else if let Some(shift) = baseline_shift(item, child, true) {
                 shift
             } else if inline_auto_count == 0 {
                 item_alignment_offset(justify, inline_free, child_style.justify_self.overflow)
@@ -868,7 +873,7 @@ pub(crate) fn grid_layout_contents(
             + logical_margins.block_start
             + if auto_block_start {
                 block_auto_share
-            } else if let Some(shift) = baseline_shift(item, &child, false) {
+            } else if let Some(shift) = baseline_shift(item, child, false) {
                 shift
             } else if block_auto_count == 0 {
                 item_alignment_offset(align, block_free, child_style.align_self.overflow)
@@ -883,13 +888,12 @@ pub(crate) fn grid_layout_contents(
             child.size,
         );
         child.margin = crate::block::resolve_margins(child_style, area_inline);
-        crate::relative::apply_relative_offset(&mut child, child_style, area_inline, area_block);
-        item_fragments.push((item.clone(), child));
+        crate::relative::apply_relative_offset(child, child_style, area_inline, area_block);
     }
     let mut descendant_oof_candidates = Vec::new();
     (fragment.first_baseline, fragment.last_baseline) =
         container_baselines(doc, &grid, &item_fragments, node_id, physical_size);
-    for (_, mut child) in item_fragments {
+    for child in &mut item_fragments {
         for mut candidate in std::mem::take(&mut child.oof_candidates) {
             // A right-to-left block reports the static position of its own
             // child from its inline-start side; this grid needs the left one.
@@ -907,8 +911,8 @@ pub(crate) fn grid_layout_contents(
             candidate.static_position.top = candidate.static_position.top + child.offset.top;
             descendant_oof_candidates.push(candidate);
         }
-        fragment.children.push(child);
     }
+    fragment.children = item_fragments.into();
 
     let is_root = node_id == doc.root();
     let establishes_cb = style.position.is_positioned()

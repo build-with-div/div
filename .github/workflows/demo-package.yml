@@ -46,7 +46,7 @@ jobs:
       # The flags of ci.yml, rust-parity.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
@@ -60,7 +60,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            build-essential clang libclang-18-dev libfontconfig1-dev \
+            binutils build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
             pkg-config python3
@@ -77,9 +77,7 @@ jobs:
         continue-on-error: ${{ inputs.test-package }}
 
       - name: Build the demos
-        run: |
-          cargo build --locked --release --features linux $(printf -- '--package %s ' $DEMOS)
-          (cd "$CARGO_TARGET_DIR/release" && strip $DEMOS) # function names: 15 MB of the archive
+        run: cargo build --locked --release --features linux $(printf -- '--package %s ' $DEMOS)
 
       - name: Pack them
         run: >-
@@ -89,6 +87,16 @@ jobs:
 
       - name: Unpack the archive and let each demo draw its first frame
         run: python3 tools/release/package_demos.py check dist/*.tar.gz --unpack "$RUNNER_TEMP/unpacked" --render
+
+      - name: Check that the packed programs have no static symbol table
+        run: |
+          for demo in $DEMOS; do
+            sections=$(readelf --sections --wide "$RUNNER_TEMP/unpacked"/div-demos-*/"$demo")
+            if [[ "$sections" == *" SYMTAB "* ]]; then
+              echo "$demo still has a static symbol table"
+              exit 1
+            fi
+          done
 
       - name: Show the SHA-256 sum
         run: cat dist/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
@@ -110,7 +118,7 @@ jobs:
       # The flags and the toolset of ci.yml, windows-msvc.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",

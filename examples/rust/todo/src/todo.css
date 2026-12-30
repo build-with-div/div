@@ -8,7 +8,7 @@
     --accent: light-dark(#2563eb, #3b82f6);
     --accent-hover: light-dark(#1d4ed8, #2563eb);
     --danger: light-dark(#b91c1c, #f87171);
-    font-family: system-ui, sans-serif;
+    font-family: Geist, sans-serif;
     font-size: 15px;
 }
 

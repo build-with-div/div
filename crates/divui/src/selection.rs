@@ -48,7 +48,7 @@ use crate::node::Node;
 use crate::style::Error;
 use div_dom::FormControlRole;
 use div_engine::{
-    EditCommand, Engine, HostMove, HostMovePlan, NodeHandle, PagePoint, SelectionMove,
+    EditCommand, Engine, FocusOrigin, HostMove, HostMovePlan, NodeHandle, PagePoint, SelectionMove,
 };
 
 /// What a [`Selection`] holds (DOM `Selection.type`).
@@ -126,8 +126,13 @@ impl Document {
         }
         let extend = modifiers.contains(Modifiers::SHIFT);
         let primary = button == Some(MouseButton::Main);
-        let press = self
-            .with_engine_mut(|engine| engine.page_press(target, point, clicks, extend, primary))?;
+        let press = self.with_engine_mut(|engine| {
+            if button == Some(MouseButton::Secondary) {
+                engine.context_page_press(target, point)
+            } else {
+                engine.page_press(target, point, clicks, extend, primary)
+            }
+        })?;
         let Some(press) = press else {
             // A field takes the selection to its own text.
             return self.with_engine_mut(|engine| {
@@ -396,7 +401,8 @@ impl Selection {
     }
 
     /// Select from one place to another (`setBaseAndExtent`). An offset
-    /// outside its node, or inside a character, is an error.
+    /// outside its node, or inside a character, is an error. A selection that
+    /// begins in an element with `contenteditable` focuses that element.
     pub fn set_base_and_extent(
         &self,
         anchor: impl Into<Node>,
@@ -416,7 +422,18 @@ impl Selection {
         };
         let (anchor, focus) = (point(&anchor, anchor_offset), point(&focus, focus_offset));
         self.document
-            .with_engine_mut(|engine| engine.set_page_selection(anchor, focus).map(|_| ()))
+            .with_engine_mut(|engine| engine.set_page_selection(anchor, focus).map(|_| ()))?;
+        let host = self.document.with_engine(Engine::editing_host_to_focus)?;
+        match host {
+            Some(host)
+                if self
+                    .document
+                    .with_engine(|engine| engine.can_focus(host))?? =>
+            {
+                self.document.change_focus(Some(host), FocusOrigin::Script)
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Put the selection at a place, without text (`collapse`).

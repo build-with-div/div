@@ -1,0 +1,62 @@
+# The Markdown editor: a tool bar, a text area to read by line, word and
+# character, a page with links, tasks and a table, and a question.
+program markdown
+page markdown.html
+window Markdown
+arguments {work}/notes.md
+file notes.md
+
+## Out of the text and round the tool bar
+Escape
+only nvda: in chrome: quiet Shift+Tab
+seek Tab "New" 6
+Tab x21
+
+## The page beside the text
+only nvda: in chrome: quiet Insert+F2
+Escape
+Tab x3
+
+## The text by line, word and character
+Shift+Tab x3
+Ctrl+Home
+Down
+Down
+Ctrl+Right
+Ctrl+Right
+Ctrl+Left
+Right
+Right
+End
+Shift+Left
+Shift+Ctrl+Left
+Right
+Backspace
+Ctrl+End
+type Open again on Monday.
+Enter
+Up
+review caret line
+review word
+
+## Reading the page
+only nvda: in chrome: quiet Insert+F2
+Escape
+Tab x2
+Space
+review object
+review next object
+review next object
+review next object
+review line
+review next line
+
+## A question
+seek Tab "New" 6
+Enter
+wait 1000
+Tab
+Tab
+Tab
+Escape
+wait 1000

@@ -1,6 +1,6 @@
 # Continuous integration and release gates
 
-The supported CI surface is the pure-Rust v0.2 workspace. The workflows have
+CI covers the Cargo workspace at the repository root. The workflows have
 read-only repository permissions unless a tag job explicitly needs an
 attestation identity.
 
@@ -41,20 +41,18 @@ Since 16 October 2026, RustSec has published informational unmaintained
 notices RUSTSEC-2026-0370, 0371 and 0372 for `zvariant`, `zbus_names` and
 `zvariant_derive`, which merged into `zbus` 6.0. Every published
 `accesskit_unix`, `accesskit_atspi_common` and `atspi` release still requires
-`zbus` 5 (and `zbus` 6 requires Rust 1.89, above the 1.85 MSRV). On
+`zbus` 5 (and `zbus` 6 requires Rust 1.89, above the 1.87 MSRV). On
 25 October 2026 these three notices received a reviewed exemption that
 expires on 25 January 2027 and fails the gate once it is unused; see
 the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
-archived Open UI repository. Checked again on 27 December 2026: the notices
+archived Open UI repository. Checked again on 30 December 2026: the notices
 stay, because the newest releases (`accesskit_unix` 0.24.2, `atspi` 0.30.0)
-still require `zbus` 5.
+still require `zbus` 5. The `zbus` 5 releases still get repairs: 5.19.2 of
+29 December 2026 has those of RUSTSEC-2026-0724 and RUSTSEC-2026-0741.
 
 `cargo audit` compares only packages from crates.io with the advisories. It
 skips the crates under `vendor/`, so its pass says nothing about their code,
-and a new notice about one of them does not show up. What stands behind the
-vendored `zbus` is `vendor/zbus-v5/OPENUI-BACKPORT.json` and the test
-`zbus_unknown_header` of `div-platform`, which `hardening.yml` runs; see
-[Dependency review](v02/dependency-review.md#zbus-backport-rustsec-2026-0724).
+and a new notice about one of them does not show up.
 
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
@@ -215,6 +213,14 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-componen
   --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
 ```
 
+## Finished Skia for new projects
+
+`.github/workflows/skia-archives.yml` is started by hand only. It compiles Skia
+with the options of a new project, packs it with its licence texts as artifacts,
+and builds an app with each archive on a system without Ninja and clang. It
+publishes nothing. [The finished Skia](skia-archives.md) has the steps after it.
+`cli-template` does not use these archives: it checks the route from source.
+
 ## Install flow
 
 `.github/workflows/install-flow.yml` follows the getting-started guide on
@@ -225,6 +231,11 @@ works fails the run. It installs the CLI from GitHub at one commit, runs
 `div doctor`, creates an app, checks that the app is pinned to that commit,
 builds it, and draws the first frame of the finished program into a picture that
 must not be blank.
+
+Each system runs twice. `any` is what a user gets: the
+[finished Skia](skia-archives.md) once `skia-archives.lock` has one, and the app
+must then use it; until then Skia from source. `source` follows the guide's
+section about compiling Skia, so that route stays tested.
 
 Nothing is cached, so the times in the run's summary are what a newcomer waits.
 The report and the picture are artifacts. The workflow runs weekly, on `main`
@@ -239,9 +250,14 @@ The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 ## macOS
 
 `.github/workflows/macos.yml` is started by hand only and is no required check.
-On an Apple silicon runner it builds the framework and its tests, runs the tests,
-creates an app from the default template, tests it and draws its first frame, and
-draws the `hello` example. Three tests of `div-platform` are the check of the
+On Apple silicon it compiles test programs and examples separately. A broken
+example leaves the job red and the tests still run. If a test program fails
+to build, `tools/ci/ready_tests.py` runs the executables Cargo reported from
+that build in their package directories. The summary lists build errors.
+Documentation tests and the `window_costs` memory check run separately.
+The workflow also creates an app from the default template, tests it and
+draws its first frame, then draws the `hello` example.
+Three tests of `div-platform` are the check of the
 window runtime: `multi_window` and `wake` open small windows, and `clipboard`
 writes a line and puts the old text back. The run's summary lists the
 failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
@@ -295,8 +311,10 @@ crates must be published in the dependency order documented in
 Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
 program draw its first frame. A program that keeps files gets a folder beside
-the pictures for them, not the user's. On Linux the names of functions are
-stripped from the programs first; Windows programs hold none. The archive and
+the pictures for them, not the user's. For Linux the packer runs `strip`
+from binutils on temporary copies. It checks the programs before and after
+stripping. The workflow uses `readelf` to check the unpacked programs for
+remaining static symbol tables. The archive and
 its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
 uploads nothing elsewhere and can only read the repository. For a release, the
 archives of a run on the released commit are attached to it by hand.
@@ -386,6 +404,90 @@ This covers all libraries that Skia's build can have included.
 
 The input `test-package` packs all the same. The archive's name and its README
 then say that it is not for sharing, and the README lists what is wrong.
+
+## Screen readers and input methods
+
+Start `.github/workflows/assistive.yml` by hand before a release. It runs
+only on GitHub-hosted Windows 2025, Windows 11 ARM and Ubuntu 24.04 images. The drivers send
+real keystrokes and change input settings. Keep them off personal desktops.
+
+| Input | Default | Effect |
+|---|---|---|
+| `nvda` | true | Windows, portable NVDA 2026.3.3 with the silent synthesizer |
+| `orca` | true | Ubuntu's Orca under Xvfb and Openbox with a private session bus and a speech service that records text |
+| `narrator` | false | Windows 11 ARM Narrator, last phrase only, without timings |
+| `ime` | both | Try Japanese and Chinese on `linux`, `windows`, `both` or `none` |
+| `windows_ime_host` | windows-2025 | Run Windows input trials on x64 or select `windows-11-arm` to try the client image |
+| `only` | empty | All eight reader scenarios, or names from `tools/assistive/steps` without the extension, e.g. `signup,todo` |
+| `programs` | empty | Build all seven programs, or supply the ID of a trusted earlier run of this workflow to reuse its builds for a driver change |
+
+Use a fresh build for release evidence. The program artifacts last seven
+days. Each `assistive-results-*` artifact lasts fourteen days and identifies
+the program and driver commits separately. The browser, reader, raw reader
+logs and browser profile stay on the disposable runner. The downloads are
+checked by `tools/assistive/prepare.py`. Ubuntu packages come from the image's
+signed repositories and the job records their versions.
+
+The same reader tries each demo and its small HTML counterpart in Chrome
+for Testing 147.0.7727.50. Each text file pairs what the reader said after
+each step. Use `differences.txt` to find the steps to review and
+`*-keys.json` to see intervening keys during a search. The job summary counts
+equal and differing paired steps by demo and scenario, excluding headings and
+one-sided commands. A missed search or a reader log warning such as an audio
+initialization error stays in `problems.txt` for review. A reader or program
+that fails to run, silence throughout a scenario, or any change to a reviewed
+transcript in `tools/assistive/expected/<reader>/<scenario>.txt` fails the
+reader check. Div and Chrome can differ in a reviewed pair. Success alone
+does not establish that the announcements are useful. See the
+[review instructions](../tests/assistive/spoken/README.md).
+
+On Ubuntu, each install prints `apt-cache policy` and names packages with no
+candidate. Orca and IBus install separately after the shared X packages.
+The job saves the installed reader and input method versions in `packages.txt`.
+IBus uses Mozc (`mozc-jp`, active on launch) and `libpinyin` in a separate
+X session. Check `ibus-engines.txt` for the engines the daemon registered.
+Compare `ibus-daemon.txt` and `ibus-trials.txt` with the GTK entry's
+`ime/<language>/gtk/entry.jsonl`. The driver checks the selected engine
+before opening any client, with GTK focus, after two seconds and after
+Ctrl+Space. It reports engine processes and reads back the selection before
+typing in each demo control. A failed selection leaves composition untested.
+
+For Orca, correlate the Unix timestamps in `atspi-events.jsonl` with the
+key times and opening process ID in `orca/*-keys.json`. The observer records
+window activation, focus, name changes and active descendants independently
+of speech. The Chrome comparison requests sticky focus mode for controls
+outside Markdown and removes only exact phrases of the pinned browser's
+testing infobar. A key that reaches the browser UI still needs review.
+
+All seven Linux input trials, including the repeated Japanese name field,
+launch without `IBUS_ADDRESS`. D-Bus activation gets the Xvfb display
+before the daemon starts. Check `packages.txt` for the service file and
+`ibus-portal.txt` for the bus owner, process, context interface and calls.
+Each control's `route.txt` must show only `portal`. Its `errors.txt` records
+the key decisions. A fallback to winit fails the portal check.
+The GTK log records the same spelling and conversion keys. A successful
+composition still needs visual review.
+
+Windows Server 2025 builds the x64 programs and runs NVDA and, by
+default, the Windows input trials. A separate
+`windows-11-arm` job uses those programs under emulation or downloads the
+same verified `programs` artifact. It has 40 minutes for the selected
+Narrator and optional ARM IME checks. Narrator starts and stops through
+Ctrl+Windows+Enter. Its artifact is `assistive-results-windows-client`.
+For each language it logs capabilities before and after setup, installs
+Basic only if absent and supplies the Microsoft input profile before
+applying the language list. The trial checks the focused thread's layout.
+Each language has six minutes. Before, install, after and profile setup
+have 15, 165, 15 and 30 seconds respectively. A servicing timeout still
+allows the profile and fields to run. Each field has 34 seconds, including
+up to 13 seconds for focus and engine selection and six seconds per
+subsequent phase. Look in `ime/<language>/<phase>/result.txt` for setup
+and in each control's `steps/` directory for individual operations.
+Check `ime/<language>/<control>/result.txt` against the
+event log. Compare the demo's pictures at preview, conversion, Escape and
+commit. Check the composing underline and compare the candidate window's
+position in `positions.json` with the caret in the demo. The automated checks
+cover events and values. They cannot certify those visual details.
 
 ## Local source checks
 

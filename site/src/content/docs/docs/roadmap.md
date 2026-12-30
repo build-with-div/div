@@ -8,8 +8,9 @@ change. The [features page](/features/) lists everything with its state today.
 
 ## 0.1.0-alpha.1: Windows and Linux
 
-- The `div` CLI: `new`, `dev` (rebuild and restart on save) and `build`.
-- HTML elements with their behavior: forms, labels, links, dialogs, popovers
+- The `div` CLI: `new`, `dev` (rebuild and restart on save; changed CSS files
+  without a restart) and `build`.
+- Elements with HTML's names and behavior: forms, labels, links, dialogs, popovers
   and native controls, and a browser preset for their look.
 - Stylesheets with the cascade, layers, custom properties, media queries, and
   states such as `:hover` and `:focus-visible`; transitions, animations and
@@ -26,10 +27,14 @@ change. The [features page](/features/) lists everything with its state today.
 [The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 has eleven demo programs to try without building anything.
 
+## Next
+
+- **macOS.** The code is written and compiles; the next step is running it on Macs.
+- **ARM**, on Windows, Linux and Apple silicon.
+- Reloading markup without a restart.
+
 ## Later
 
-- macOS. The code is written and compiles; it has never run on a Mac.
-- Reloading markup and styles without a restart.
 - Video frames in YUV and in graphics memory. Div will not include a decoder or
   a player.
 

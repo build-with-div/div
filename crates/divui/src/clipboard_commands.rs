@@ -139,8 +139,11 @@ impl Document {
     }
 
     pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
+        self.paste_content(self.clipboard_content())
+    }
+
+    pub(crate) fn paste_content(&self, read: Result<ClipboardContent, Error>) -> Result<(), Error> {
         // While another program uses it, the clipboard has nothing to paste.
-        let read = self.clipboard_content();
         let in_use = read.is_err();
         let mut content = read.unwrap_or_default();
         if self.focused_editing_host()?.is_some() {

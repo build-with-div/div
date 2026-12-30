@@ -7,6 +7,8 @@ use div_style::{
 };
 use std::collections::HashSet;
 
+mod preview;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub struct AnimationId(pub u64);
 
@@ -770,6 +772,15 @@ impl AnimationInstance {
     }
 }
 
+/// An animated scroll at the time of the latest frame.
+#[derive(Clone, Copy)]
+pub(crate) struct RunningScroll {
+    /// Where it goes, in device pixels.
+    pub(crate) to: (f64, f64),
+    /// Its speed, in device pixels a millisecond.
+    pub(crate) speed: (f64, f64),
+}
+
 #[derive(Clone)]
 pub(crate) struct ScrollAnimationInstance {
     pub target: NodeHandle,
@@ -783,6 +794,8 @@ pub(crate) struct ScrollAnimationInstance {
     pub(crate) by_script: bool,
     /// Its time starts with the next frame, not with the last one.
     awaits_frame: bool,
+    /// How long before the frame it awaited it can have started.
+    lead_ms: f64,
     /// Whether it has an end to report: not if it goes nowhere.
     has_end: bool,
 }
@@ -849,6 +862,7 @@ impl Engine {
                 easing,
                 by_script: false,
                 awaits_frame: false,
+                lead_ms: 0.0,
                 has_end,
             },
         );
@@ -1771,6 +1785,7 @@ impl Engine {
             || self.has_moving_bar()
             || (!self.reduced_motion && !self.scroll_animations.is_empty())
             || self.is_flinging()
+            || self.scroll_bar_repeats()
             || self.animations.values().any(|animation| {
                 // Reduced motion reaches CSS effects as a media query only.
                 (!self.reduced_motion || animation.css.is_some())
@@ -2116,7 +2131,8 @@ impl Engine {
                 progress,
                 before: sample.phase == AnimationPhase::Before,
             });
-        let changed = snapshot.last_sample != sampled;
+        let changed = snapshot.last_sample != sampled
+            || (sampled.is_some() && snapshot.last_phase != Some(sample.phase));
 
         let phase_changed = snapshot.last_phase != Some(sample.phase);
         let was_before =
@@ -2222,11 +2238,60 @@ impl Engine {
         }
     }
 
+    /// Let a scroll that a held scroll bar began start now, or `lead_ms`
+    /// before the next frame when that is later. Its end is reported when the
+    /// pointer lets go of the bar.
+    pub(crate) fn hold_scroll_end(&mut self, id: ScrollAnimationId, lead_ms: f64) {
+        if let Some(animation) = self.scroll_animations.get_mut(&id) {
+            animation.awaits_frame = true;
+            animation.lead_ms = lead_ms;
+            animation.has_end = false;
+        }
+    }
+
+    /// Let the running scroll of `target` report its end. Whether one runs.
+    pub(crate) fn release_scroll_end(&mut self, target: NodeHandle) -> bool {
+        let mut runs = false;
+        for animation in self.scroll_animations.values_mut() {
+            if animation.target == target {
+                animation.has_end = true;
+                runs = true;
+            }
+        }
+        runs
+    }
+
+    /// Where the animated scroll of `target` goes, and how fast it is.
+    pub(crate) fn running_scroll(&self, target: NodeHandle) -> Option<RunningScroll> {
+        /// A small part of the way, to measure the pace on.
+        const PART: f64 = 1.0 / 1024.0;
+        let animation = self
+            .scroll_animations
+            .values()
+            .find(|animation| animation.target == target)?;
+        let elapsed = if animation.awaits_frame {
+            0.0
+        } else {
+            self.animation_time_ms - animation.start_time_ms
+        };
+        let progress = (elapsed / animation.duration_ms).clamp(0.0, 1.0 - PART);
+        let pace = (animation.easing.sample(progress + PART) - animation.easing.sample(progress))
+            / (PART * animation.duration_ms);
+        Some(RunningScroll {
+            to: animation.to,
+            speed: (
+                (animation.to.0 - animation.from.0) * pace,
+                (animation.to.1 - animation.from.1) * pace,
+            ),
+        })
+    }
+
     pub(crate) fn sample_scroll_animations(&mut self) -> Result<(), EngineError> {
         let now = self.animation_time_ms;
         for animation in self.scroll_animations.values_mut() {
             if std::mem::take(&mut animation.awaits_frame) {
-                animation.start_time_ms = now;
+                let since = now - animation.start_time_ms;
+                animation.start_time_ms = now - since.clamp(0.0, animation.lead_ms);
             }
         }
         let samples = self

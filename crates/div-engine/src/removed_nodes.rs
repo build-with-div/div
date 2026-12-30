@@ -154,12 +154,12 @@ mod tests {
         engine.append_child(root, new).unwrap();
         let new_node = engine.resolve(new).unwrap();
         assert_ne!(new_node, old_node);
-        assert!(engine.fragment_rects.contains_key(&old_node));
+        assert!(engine.hit_map().rects.contains_key(&old_node));
         assert!(engine.node_bounds(new_node).is_none());
 
         engine.update().unwrap();
         assert_eq!(engine.document.reusable_node_count(), 1);
-        assert!(!engine.fragment_rects.contains_key(&old_node));
+        assert!(!engine.hit_map().rects.contains_key(&old_node));
         assert_eq!(engine.bounds(new).unwrap().unwrap().width, 70.0);
         let reused = sized(&mut engine, 90);
         assert_eq!(engine.resolve(reused).unwrap(), old_node);

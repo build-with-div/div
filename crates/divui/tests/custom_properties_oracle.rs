@@ -176,7 +176,9 @@ fn line_height(style: &ComputedStyle, value: &str) -> bool {
         (LineHeight::Normal, "normal") => true,
         (LineHeight::Normal, _) | (_, "normal") => false,
         (LineHeight::Length(length), value) => length == px(value),
-        (LineHeight::Number(number), value) => number * style.font_size == px(value),
+        (LineHeight::Number(number), value) => {
+            LineHeight::number_to_px(number, style.font_size) == px(value)
+        }
         (LineHeight::Percentage(percent), value) => percent / 100.0 * style.font_size == px(value),
     }
 }

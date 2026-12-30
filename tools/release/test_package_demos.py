@@ -58,7 +58,7 @@ def windows_program(*libraries: str, late: tuple[str, ...] = (), console: bool =
 
 
 def linux_program(*libraries: str, inside: bytes = b"") -> bytes:
-    return b"\x7fELF\x02\x01\x01\0\0" + b"\0".join(map(str.encode, libraries)) + b"\0GLIBC_2.9\0GLIBC_2.39\0" + inside
+    return b"\x7fELF\x02\x01\x01" + bytes(11) + struct.pack("<H", 62) + b"\0".join(map(str.encode, libraries)) + b"\0GLIBC_2.9\0GLIBC_2.39\0" + inside
 
 
 class Texts(unittest.TestCase):
@@ -420,7 +420,7 @@ class Decisions(unittest.TestCase):
                          [10, 1])
         decisions = demo_notices.load_decisions()
         entries = {name: decisions[name, version] for name, version in
-                   (("skrifa", "0.40.0"), ("fastrand", "2.5.0"), ("libc", "0.2.184"), ("zvariant", "5.9.0"))}
+                   (("skrifa", "0.40.0"), ("fastrand", "2.5.0"), ("libc", "0.2.184"), ("zvariant", "5.15.2"))}
         for name, origin in (("skrifa", "FreeType"), ("skrifa", "HarfBuzz"), ("fastrand", "Stack Overflow"),
                              ("libc", "Linux kernel"), ("zvariant", "GLib")):
             entry = Component(name, entries[name].version, entries[name].licence, texts=[("LICENSE", MIT)])
@@ -644,11 +644,24 @@ class Programs(unittest.TestCase):
 
 
 class Packages(unittest.TestCase):
+    SYMBOLS = b"\0demo_function_symbol"
+
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.notices = demo_notices.Notices([Component("itoa", "1.0.18", "MIT", texts=[("LICENSE", MIT)])], [], COMMIT)
+        self.strip = mock.Mock(side_effect=self.strip_symbols)
+
+    def strip_symbols(self, command: list, **_: object) -> mock.Mock:
+        """The tests use short headers instead of complete ELF files."""
+        self.assertEqual(command[:2], ["strip", "--strip-all"])
+        path = Path(command[2])
+        self.assertNotEqual(path.parent, self.folder / "built")
+        data = path.read_bytes()
+        self.assertTrue(data.endswith(self.SYMBOLS))
+        path.write_bytes(data.removesuffix(self.SYMBOLS))
+        return mock.Mock(returncode=0)
 
     def programs(self, system: str, leave_out: str | None = None) -> Path:
         folder = self.folder / "built"
@@ -656,22 +669,57 @@ class Packages(unittest.TestCase):
         for demo in package_demos.DEMOS:
             if demo.name != leave_out:
                 data = (windows_program("kernel32.dll", "msvcp140.dll") if system == "windows"
-                        else linux_program("libc.so.6", "libfontconfig.so.1"))
+                        else linux_program("libc.so.6", "libfontconfig.so.1", inside=self.SYMBOLS))
                 (folder / package_demos.program_name(demo.name, system)).write_bytes(data)
         return folder
 
     def pack(self, system: str, output: str = "dist", leave_out: str | None = None, test_package: bool = False) -> Path:
         options = argparse.Namespace(
-            system=system, programs=self.programs(system, leave_out), skia_libraries=self.folder,
+            system=system, arch="x86_64", programs=self.programs(system, leave_out), skia_libraries=self.folder,
             output=self.folder / output, built_with=[], offline=True, commit=COMMIT, epoch=1_700_000_000,
             test_package=test_package)
         with mock.patch.object(demo_notices, "collect", return_value=self.notices), \
+                mock.patch.object(package_demos.subprocess, "run", self.strip), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return package_demos.pack(options)
 
     def check(self, archive: Path, name: str = "unpacked") -> list[str]:
         with contextlib.redirect_stdout(io.StringIO()):
             return package_demos.check(argparse.Namespace(archive=archive, unpack=self.folder / name, render=False))
+
+    def test_only_the_linux_copies_lose_symbols(self) -> None:
+        self.pack("windows")
+        self.strip.assert_not_called()
+        archive = self.pack("linux")
+        self.assertEqual(self.strip.call_count, len(package_demos.DEMOS))
+        self.assertEqual(self.check(archive), [])
+        folder = next((self.folder / "unpacked").iterdir())
+        for demo in package_demos.DEMOS:
+            original = (self.folder / "built" / demo.name).read_bytes()
+            self.assertTrue(original.endswith(self.SYMBOLS))
+            self.assertEqual((folder / demo.name).read_bytes(), original.removesuffix(self.SYMBOLS))
+        self.assertIn(MIT, (folder / package_demos.NOTICES).read_text(encoding="utf-8"))
+
+    def test_strip_errors_stop_packing_even_a_test_package(self) -> None:
+        for failure in (FileNotFoundError("strip"), [mock.Mock(returncode=1, stderr="bad file")]):
+            self.strip.side_effect = failure
+            with self.assertRaisesRegex(PackageError, "components-gallery.*strip"):
+                self.pack("linux", test_package=True)
+            self.assertFalse((self.folder / "dist").exists())
+
+    def test_the_checks_cover_both_sides_of_stripping(self) -> None:
+        self.SYMBOLS = b"\0libunknown.so.1"
+        with self.assertRaisesRegex(PackageError, "libunknown.so.1"):
+            self.pack("linux")
+
+        def unexpected_output(command: list, **_: object) -> mock.Mock:
+            Path(command[2]).write_bytes(linux_program("libunexpected.so.3"))
+            return mock.Mock(returncode=0)
+
+        self.SYMBOLS = Packages.SYMBOLS
+        self.strip.side_effect = unexpected_output
+        with self.assertRaisesRegex(PackageError, "libunexpected.so.3"):
+            self.pack("linux")
 
     def test_an_archive_for_each_system(self) -> None:
         for system, wanted in (("windows", "vcruntime"), ("linux", "libfontconfig1")):
@@ -780,6 +828,18 @@ class Packages(unittest.TestCase):
 
 class Repository(unittest.TestCase):
     """The list of demos agrees with the rest of the repository."""
+
+    def test_windows_apps_have_their_display_name_and_the_div_icon(self) -> None:
+        for demo in package_demos.DEMOS:
+            with self.subTest(demo=demo.name):
+                folder = ROOT / "examples/rust" / demo.name
+                package = tomllib.loads((folder / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+                div = package["metadata"]["div"]
+                self.assertEqual(div["name"], demo.title)
+                self.assertTrue((folder / div["icon"]).samefile(ROOT / "brand/icon/app-icon-512.png"))
+                build = folder / package.get("build", "build.rs")
+                if not build.samefile(ROOT / "examples/rust/demo_build.rs"):
+                    self.assertEqual(build.read_text(encoding="utf-8").strip(), 'include!("../demo_build.rs");')
 
     def test_each_demo_is_an_example_and_in_the_guide(self) -> None:
         guide = (ROOT / "docs/demos.md").read_text(encoding="utf-8")

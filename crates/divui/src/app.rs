@@ -1,5 +1,12 @@
 //! Fallible application and deterministic headless lifecycle APIs.
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_drawing;
+
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
@@ -16,7 +23,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Environment variable naming a PNG file: when set, [`App::run`] renders
-/// the first frame there instead of opening a window.
+/// a still there after up to three seconds of simulated startup animation.
 pub const RENDER_PNG_ENV: &str = "DIV_RENDER_PNG";
 
 /// A size in logical CSS pixels, independent of the display scale.
@@ -41,7 +48,12 @@ pub enum BackendPreference {
     /// Choose an available backend automatically.
     #[default]
     Auto,
-    /// Request the OpenGL backend.
+    /// Prefer the display adapter on Windows, then integrated graphics.
+    /// Use the processor if Vulkan is unavailable.
+    Vulkan,
+    /// Prefer discrete Vulkan hardware, with automatic processor fallback.
+    VulkanHighPerformance,
+    /// Present processor-drawn frames through OpenGL.
     OpenGl,
     /// Request the software backend.
     Software,
@@ -138,6 +150,10 @@ impl AppBuilder {
     /// Build the app and its document without opening a window. Invalid viewport dimensions are
     /// an error.
     pub fn build(self) -> Result<App, Error> {
+        crate::run_main(|| self.build_app())
+    }
+
+    fn build_app(self) -> Result<App, Error> {
         let viewport = ViewportMetrics::from_logical_size(
             self.options.size.width,
             self.options.size.height,
@@ -153,6 +169,12 @@ impl AppBuilder {
             root_scope: None,
             owns_document: true,
             exit_requested: AppExitHandle::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            window_raster_time: std::time::Duration::ZERO,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "macos", target_os = "macos"),
@@ -190,6 +212,7 @@ impl AppBuilder {
             ))]
             file_drag: FileDrag::default(),
         };
+        app.document.use_platform_word_navigation()?;
         // The document starts with the operating system's color scheme and
         // motion preference, before any view mounts, as a page starts with
         // them in Chromium; so a list `match_media` creates while mounting
@@ -267,6 +290,12 @@ pub struct App {
     /// The app made the document, so the document ends with it.
     owns_document: bool,
     exit_requested: AppExitHandle,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    window_raster_time: std::time::Duration,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "macos", target_os = "macos"),
@@ -397,6 +426,7 @@ impl App {
     /// report a change in the first frame.
     pub fn from_document(document: Document, options: WindowOptions) -> Result<Self, Error> {
         ViewportMetrics::from_logical_size(options.size.width, options.size.height, 1.0)?;
+        document.use_platform_word_navigation()?;
         // The document's options are the app's choice: windows it opens
         // later get the same raster configuration.
         let engine_options = Some(EngineOptions {
@@ -409,6 +439,12 @@ impl App {
             root_scope: None,
             owns_document: false,
             exit_requested: AppExitHandle::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            window_raster_time: std::time::Duration::ZERO,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "macos", target_os = "macos"),
@@ -538,16 +574,20 @@ impl App {
     /// A panic in the view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
-        let _report = crate::app_spec::report_panics();
-        self.mount_in_window(view)?;
-        self.run_document()
+        crate::run_main(|| {
+            let _report = crate::app_spec::report_panics();
+            self.mount_in_window(view)?;
+            self.run_mounted()
+        })
     }
 
     /// Block in the native event loop using the document already attached.
     ///
-    /// When `DIV_RENDER_PNG` names a file, render the first frame there
-    /// without opening a window and return. Smoke tests and the CLI use this
-    /// to check an app's output on machines without a display. It uses the
+    /// When `DIV_RENDER_PNG` names a file, render a still there without
+    /// opening a window and return. Finite animations advance by up to
+    /// three seconds of document time. Loops stay on the first frame.
+    /// Smoke tests and the CLI use this to check an app's output on
+    /// machines without a display. It uses the
     /// default form-control accent, so the image does not depend on the
     /// system theme.
     ///
@@ -556,6 +596,10 @@ impl App {
     /// as in a browser window behind another one. An element focused before
     /// this call has had its `focus` event and gets no second one.
     pub fn run_document(self) -> Result<(), Error> {
+        crate::run_main(|| self.run_mounted())
+    }
+
+    fn run_mounted(self) -> Result<(), Error> {
         self.document.enter_window()?;
         self.document.update_all()?;
         if let Some(path) = std::env::var_os(RENDER_PNG_ENV) {
@@ -598,7 +642,7 @@ impl App {
     ) -> Result<(), Error> {
         // The image shows the window as the active one.
         self.document.set_window_focus(true)?;
-        self.document.begin_frame(0.0)?;
+        self.document.prepare_png_frame()?;
         self.document.render_to_png(path)
     }
 
@@ -612,6 +656,29 @@ impl App {
         self.exit_requested.0.get()
     }
 }
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[path = "platform_observer.rs"]
+mod platform_observer;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[path = "text_input_id.rs"]
+mod text_input_id;
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[path = "callback_frame.rs"]
+mod callback_frame;
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -813,14 +880,12 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::Presented { .. } | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
-        if let Some(handler) = self.platform_event_handler.as_mut() {
-            crate::context::run_callback(
-                &self.document,
-                || "a platform event handler".into(),
-                || handler(&event),
-            );
-        }
+        self.observe_platform_event(event);
         Ok(())
+    }
+
+    fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+        self.deliver_preedit(text, cursor)
     }
 
     fn key_input(&mut self, input: div_platform::KeyboardInput) -> Result<(), String> {
@@ -862,75 +927,45 @@ impl div_platform::PlatformApplication for App {
         Ok(())
     }
 
+    #[cfg(all(feature = "windows", windows))]
+    fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+        self.software_compositor.borrow().last_window_recording()
+    }
+
+    fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
+        Some(self.drawing_workload())
+    }
+
     fn render(&mut self, time_ms: f64) -> Result<div_platform::SoftwareFrame, String> {
-        #[cfg(feature = "async")]
-        self.document
-            .set_background_image_decoding(true)
-            .map_err(|error| error.to_string())?;
-        self.document.note_frame_time(time_ms);
-        self.document
-            .begin_frame(time_ms)
-            .map_err(|error| error.to_string())?;
-        let scene = self
-            .document
-            .with_engine_mut(|engine| engine.scene())
-            .map_err(|error| error.to_string())?;
-        let mut compositor = self.software_compositor.borrow_mut();
-        let mut frame = compositor
-            .render(&scene)
-            .map_err(|error| error.to_string())?;
-        // What changed since the frame the last call returned (RFC 0006 A3).
-        let mut damage: Option<Vec<div_platform::DamageRect>> =
-            compositor.last_render_damage().map(|rects| {
-                rects
-                    .iter()
-                    .map(|rect| div_platform::DamageRect {
-                        x: rect.x,
-                        y: rect.y,
-                        width: rect.width,
-                        height: rect.height,
-                    })
-                    .collect()
-            });
-        drop(compositor);
-        let popups = self
-            .document
-            .overlay_popups(&mut crate::native_popup::Pixels {
-                bytes: &mut frame.pixels,
-                width: frame.width,
-                height: frame.height,
-                stride: frame.stride,
-                scale: frame.viewport.device_scale_factor(),
-            })
-            .map_err(|error| error.to_string())?;
-        let changed = self.document.note_drawn_popups(popups);
-        if let Some(damage) = &mut damage {
-            damage.extend(changed.into_iter().map(|(x, y, width, height)| {
-                div_platform::DamageRect {
-                    x,
-                    y,
-                    width,
-                    height,
-                }
-            }));
-        }
-        #[cfg(feature = "async")]
-        self.document
-            .start_image_decodes()
-            .map_err(|error| error.to_string())?;
-        self.shown.set(Some(
-            self.document
-                .with_engine(|engine| Shown::now(engine, scene.generation()))
-                .map_err(|error| error.to_string())?,
-        ));
-        Ok(div_platform::SoftwareFrame {
-            width: frame.width,
-            height: frame.height,
-            viewport: frame.viewport,
-            stride: frame.stride,
-            pixels: frame.pixels,
-            damage,
-        })
+        self.render_frame(time_ms, false)?
+            .ok_or_else(|| "a native repaint needs a frame".into())
+    }
+
+    fn has_frame_callbacks(&self) -> bool {
+        self.document.has_animation_frame_callbacks()
+    }
+
+    fn render_frame(
+        &mut self,
+        time_ms: f64,
+        allow_skip: bool,
+    ) -> Result<Option<div_platform::SoftwareFrame>, String> {
+        self.prepare_scene(time_ms, allow_skip)?
+            .map(|scene| self.software_frame(&scene))
+            .transpose()
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    fn render_window(
+        &mut self,
+        time_ms: f64,
+        allow_skip: bool,
+        draw: &mut div_platform::DrawScene<'_>,
+    ) -> Result<div_platform::WindowDrawing, String> {
+        self.draw_window(time_ms, allow_skip, draw)
     }
 
     fn exit_requested(&self) -> bool {
@@ -953,6 +988,10 @@ impl div_platform::PlatformApplication for App {
         self.document
             .text_input_area()
             .map_err(|error| error.to_string())
+    }
+
+    fn text_input_id(&self) -> Option<u128> {
+        self.document.text_input_id()
     }
 
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
@@ -997,18 +1036,7 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn is_settled(&self) -> bool {
-        let Some(shown) = self.shown.get() else {
-            return false;
-        };
-        !self.is_animating()
-            && !self.needs_redraw()
-            && !self.document.drag_active()
-            && self
-                .document
-                .with_engine(|engine| {
-                    engine.is_scene_current(shown.scene) && Shown::now(engine, shown.scene) == shown
-                })
-                .unwrap_or(false)
+        !self.is_animating() && self.unchanged_frame()
     }
 
     fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {
@@ -1040,7 +1068,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
-        if self.document.is_over_popup(x, y) {
+        if self.document.is_over_popup(x, y)
+            || self
+                .scroll_bar_has_cursor()
+                .map_err(|error| error.to_string())?
+        {
             return Ok(div_platform::CursorIcon::Default);
         }
         self.document
@@ -1104,9 +1136,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn accessibility_changed(&self) -> bool {
-        self.document
-            .with_engine(div_engine::Engine::has_accessibility_changes)
-            .unwrap_or(false)
+        self.document.field_menu_accessibility_changed()
+            || self
+                .document
+                .with_engine(div_engine::Engine::has_accessibility_changes)
+                .unwrap_or(false)
     }
 
     fn accessibility_update(&mut self) -> Result<div_platform::TreeUpdate, String> {
@@ -1117,6 +1151,13 @@ impl div_platform::PlatformApplication for App {
 
     fn accessibility_action(&mut self, request: div_platform::ActionRequest) -> Result<(), String> {
         use div_engine::EngineError;
+        if self
+            .document
+            .field_menu_action(&request)
+            .map_err(|error| error.to_string())?
+        {
+            return Ok(());
+        }
         let target_action = self
             .document
             .with_engine(|engine| engine.accessibility_action_from_request(&request))
@@ -1157,11 +1198,7 @@ pub fn exit() {
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::BackendPreference {
-    match backend {
-        BackendPreference::Auto => div_platform::BackendPreference::Auto,
-        BackendPreference::OpenGl => div_platform::BackendPreference::OpenGl,
-        BackendPreference::Software => div_platform::BackendPreference::Software,
-    }
+    window_drawing::preference(backend)
 }
 
 #[cfg(any(
@@ -1335,10 +1372,12 @@ impl HeadlessApp {
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
         let keep_opened = crate::shell::Keep::new();
+        let document = Document::with_options(viewport, options)?;
+        document.use_platform_word_navigation()?;
         Ok(Self {
             _keep_opened: keep_opened,
             app: App {
-                document: Document::with_options(viewport, options)?,
+                document,
                 options: WindowOptions {
                     size: LogicalSize::new(viewport.logical_width(), viewport.logical_height()),
                     ..WindowOptions::default()
@@ -1347,6 +1386,12 @@ impl HeadlessApp {
                 owns_document: true,
                 exit_requested: AppExitHandle::default(),
                 engine_options: Some(options),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
+                window_raster_time: std::time::Duration::ZERO,
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "macos", target_os = "macos"),
@@ -1471,6 +1516,13 @@ impl HeadlessApp {
         self.app.document.render_to_png(path)
     }
 }
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod scroll_bar_cursor;
 
 #[cfg(test)]
 mod tests {

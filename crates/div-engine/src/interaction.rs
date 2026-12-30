@@ -2,6 +2,7 @@
 
 use crate::active_chain;
 use crate::focus_navigation::NavigationStart;
+use crate::scroll_bar_press::ScrollBarInput;
 use crate::text_caret::CaretMove;
 use crate::text_entry::{
     self, EditKind, Replacement, SelectionState, TextEdit, TextEntry, TextHistory, TextKind,
@@ -141,6 +142,8 @@ pub struct PointerUpdate {
     /// The range whose thumb this release let go of with another value than it
     /// had at the press. The frontend sends it `change`.
     pub range_change: Option<NodeHandle>,
+    /// What a scroll bar does with the event.
+    pub scroll_bar: ScrollBarInput,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,6 +275,7 @@ pub struct ControlState {
     /// HTML's user validity: the user changed the control or submitted its
     /// form, which `:user-valid` and `:user-invalid` ask.
     pub(crate) user_validity: bool,
+    pub(crate) invalid_reported: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
     pub(crate) default_value: Option<String>,
@@ -342,6 +346,7 @@ impl ControlState {
             files: Vec::new(),
             default_value: None,
             user_validity: false,
+            invalid_reported: false,
             default_selected: false,
             settled_option: None,
         })
@@ -661,15 +666,21 @@ impl Engine {
             PointerEventKind::Move => false,
         };
         let stays = kind != PointerEventKind::Move || self.pointers.pressing.contains(&pointer_id);
+        let held = (buttons_before.unwrap_or(0), buttons);
+        let scroll_bar = self.follow_scroll_bar(pointer_id, kind, (x, y), held)?;
+        if scroll_bar == ScrollBarInput::Moved {
+            return Ok(PointerUpdate::of_scroll_bar(scroll_bar));
+        }
         let capture_changes = self.process_pending_capture(pointer_id);
         // A cancelled mouse is forgotten here. Another pointer leaves its
         // hover path after `pointercancel`, as a lifted touch does.
         let clear = kind == PointerEventKind::Cancel && pointer_id == MOUSE_POINTER_ID;
         let mut update = self.route_pointer(pointer_id, x, y, stays, clear)?;
         update.capture_changes = capture_changes;
+        update.scroll_bar = scroll_bar;
+        self.after_scroll_bar_input(pointer_id, (x, y), update.target);
         let target = update.target;
 
-        let held = (buttons_before.unwrap_or(0), buttons);
         self.follow_range_drag(pointer_id, kind, (x, y), held, &mut update)?;
         update.activation = match kind {
             PointerEventKind::Down => {
@@ -691,7 +702,7 @@ impl Engine {
             }
             PointerEventKind::Up => {
                 update.pressed = self.active_pointers.remove(&pointer_id);
-                self.active_chains.remove(&pointer_id);
+                self.finish_bar_active_chain(pointer_id, scroll_bar);
                 update
                     .pressed
                     .filter(|pressed| Some(*pressed) == target && !self.is_disabled(*pressed))
@@ -703,6 +714,13 @@ impl Engine {
             }
             PointerEventKind::Move => None,
         };
+        if matches!(
+            scroll_bar,
+            ScrollBarInput::Released | ScrollBarInput::IdleMiddleRelease
+        ) {
+            // A press that ends on its scroll bar clicks nothing.
+            (update.activation, update.pressed) = (None, None);
+        }
         // A press, release or cancel changes `:active`.
         if kind != PointerEventKind::Move {
             self.note_selector_state_change();
@@ -714,7 +732,7 @@ impl Engine {
     /// captor, or the hit node. A pointer that `stays` with the page has the
     /// root element where it hits nothing, which is outside the page.
     /// `clear` forgets the hover path, as a cancel does.
-    fn route_pointer(
+    pub(crate) fn route_pointer(
         &mut self,
         pointer_id: u64,
         x: f32,
@@ -722,7 +740,8 @@ impl Engine {
         stays: bool,
         clear: bool,
     ) -> Result<PointerUpdate, EngineError> {
-        let target = match self.pointer_capture(pointer_id) {
+        let holder = self.scroll_bar_target(pointer_id);
+        let target = match holder.or_else(|| self.pointer_capture(pointer_id)) {
             Some(captured) => Some(captured),
             None => match self.hit_test(x, y)? {
                 None if stays => Some(self.root_element()),
@@ -766,6 +785,7 @@ impl Engine {
             pressed: None,
             range_value: None,
             range_change: None,
+            scroll_bar: ScrollBarInput::None,
         })
     }
 
@@ -841,6 +861,7 @@ impl Engine {
         let stays = self.pointers.pressing.contains(&pointer_id);
         let mut update = self.route_pointer(pointer_id, x, y, stays, false)?;
         update.capture_changes = capture_changes;
+        self.after_scroll_bar_input(pointer_id, (x, y), update.target);
         Ok(update)
     }
 
@@ -863,6 +884,7 @@ impl Engine {
         self.active_pointers.remove(&pointer_id);
         self.active_chains.remove(&pointer_id);
         self.forget_range_drag(pointer_id);
+        self.forget_scroll_bar(pointer_id);
         self.hover_paths.remove(&pointer_id);
         self.note_selector_state_change();
     }
@@ -882,7 +904,8 @@ impl Engine {
         }
         self.update()?;
         let Some(inverse) = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)
             .and_then(|world| world.inverse())
         else {
@@ -910,8 +933,10 @@ impl Engine {
     /// the mouse left the window during a drag; the caller reports it again
     /// after a release outside. The pointer-leave-v1 capture records both.
     pub fn pointer_leave(&mut self, pointer_id: u64) -> PointerUpdate {
+        self.clear_idle_middle(pointer_id);
         let (mut left, mut previous_target) = (Vec::new(), None);
         if !self.pointer_stays(pointer_id) {
+            self.highlight_scroll_bar(None);
             self.note_selector_state_change();
             left = self.hover_paths.remove(&pointer_id).unwrap_or_default();
             if !self.pointers.hover_target_removed.remove(&pointer_id) {
@@ -928,6 +953,7 @@ impl Engine {
             pressed: None,
             range_value: None,
             range_change: None,
+            scroll_bar: ScrollBarInput::None,
         }
     }
 
@@ -950,6 +976,7 @@ impl Engine {
         self.pointers.pressing.remove(&pointer_id);
         self.active_pointers.remove(&pointer_id);
         self.active_chains.remove(&pointer_id);
+        self.forget_scroll_bar(pointer_id);
         self.note_selector_state_change();
         PointerUpdate {
             target: None,
@@ -961,6 +988,7 @@ impl Engine {
             activation: None,
             pressed: None,
             range_value: None,
+            scroll_bar: ScrollBarInput::None,
         }
     }
 
@@ -1501,7 +1529,14 @@ impl Engine {
                 unit,
                 extend,
             } => {
-                control.move_selection(direction, unit, extend);
+                if self.windows_word_navigation
+                    && direction == TextDirection::Forward
+                    && unit == TextUnit::Word
+                {
+                    text_entry::word_navigation::forward(control, extend);
+                } else {
+                    control.move_selection(direction, unit, extend);
+                }
                 TextEdit::default()
             }
             EditCommand::Delete { direction, unit } => control.delete(direction, unit),

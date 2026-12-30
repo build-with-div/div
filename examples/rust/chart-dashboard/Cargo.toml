@@ -3,7 +3,15 @@ name = "chart-dashboard"
 version = "0.1.0-alpha.1"
 edition = "2021"
 publish = false
-build = "../stack_reserve.rs"
+build = "../demo_build.rs"
+
+[package.metadata.div]
+name = "Chart dashboard"
+icon = "../../../brand/icon/app-icon-512.png"
+
+[target.'cfg(windows)'.build-dependencies]
+png = "=0.18.1"
+toml = "=1.1.4"
 
 [features]
 default = []
@@ -13,6 +21,7 @@ windows = ["divui/windows"]
 
 [dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui" }
+div-components = { path = "../../../crates/div-components" }
 
 [dev-dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["testing"] }

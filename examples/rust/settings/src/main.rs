@@ -14,11 +14,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    RadioGroupOptions, RadioGroupState, SelectOptions, SelectState, SwitchOptions, SwitchState,
-    TabsOptions, TabsState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 const APP_ID: &str = "dev.example.settings";
 
@@ -126,20 +122,6 @@ fn follow_look(settings: Settings) {
     });
 }
 
-/// For `ref=` on a text field: its `value` attribute, which a reset of the
-/// form returns to, follows a setting. `default_value` takes a constant.
-fn saved(settings: Settings, name: &'static str) -> impl FnOnce(&Element) {
-    move |field| {
-        let field = field.downgrade();
-        create_effect(move || {
-            if let Some(field) = field.upgrade() {
-                let value = settings.get(name);
-                field.set_attribute("value", &value).expect("a text field");
-            }
-        });
-    }
-}
-
 fn profile(settings: Settings) -> ViewNode {
     let form = FormState::new(move |data| settings.set(data.iter()));
     // `Input` has no `max_length`, and `required` takes spaces, as in HTML.
@@ -151,18 +133,18 @@ fn profile(settings: Settings) -> ViewNode {
         <Form state={form}>
             <Field name="name" validate={short}>
                 <FieldLabel>"Name"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "name")} />
+                <Input required={true} default_value={move || settings.get("name")} />
                 <FieldError />
             </Field>
             <Field name="email">
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} required={true} ref={saved(settings, "email")} />
+                <Input input_type="email" required={true} default_value={move || settings.get("email")} />
                 <FieldDescription>"For messages about your account."</FieldDescription>
                 <FieldError />
             </Field>
             <div class="buttons">
                 <Button>"Save"</Button>
-                <Button variant={ButtonVariant::Outline} button_type={"reset"}>"Undo changes"</Button>
+                <Button variant={ButtonVariant::Outline} button_type="reset">"Undo changes"</Button>
             </div>
         </Form>
     }
@@ -199,7 +181,7 @@ fn appearance(settings: Settings) -> ViewNode {
             <Field>
                 <FieldLabel>"Accent color"</FieldLabel>
                 <Select state={accent}>
-                    <SelectTrigger width={"200px"}><SelectValue placeholder={"Choose"} /></SelectTrigger>
+                    <SelectTrigger width="200px"><SelectValue placeholder="Choose" /></SelectTrigger>
                     <SelectContent>
                         {ACCENTS.iter().map(|(name, label, _)| view! {
                             <SelectItem value={*name}>{*label}</SelectItem>
@@ -242,12 +224,12 @@ fn network(settings: Settings) -> ViewNode {
             </Field>
             <Field name="host" disabled={move || !on.get()} validate={host}>
                 <FieldLabel>"Address"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "host")} />
+                <Input required={true} default_value={move || settings.get("host")} />
                 <FieldError />
             </Field>
             <Field name="port" disabled={move || !on.get()} validate={port}>
                 <FieldLabel>"Port"</FieldLabel>
-                <Input input_type={"text"} ref={saved(settings, "port")} />
+                <Input default_value={move || settings.get("port")} />
                 <FieldError />
             </Field>
             <div class="buttons"><Button>"Save"</Button></div>
@@ -271,13 +253,13 @@ fn app(settings: Settings) -> ViewNode {
             <h1>"Settings"</h1>
             <Tabs state={tabs}>
                 <TabsList>
-                    <TabsTrigger value={"profile"}>"Profile"</TabsTrigger>
-                    <TabsTrigger value={"appearance"}>"Appearance"</TabsTrigger>
-                    <TabsTrigger value={"network"}>"Network"</TabsTrigger>
+                    <TabsTrigger value="profile">"Profile"</TabsTrigger>
+                    <TabsTrigger value="appearance">"Appearance"</TabsTrigger>
+                    <TabsTrigger value="network">"Network"</TabsTrigger>
                 </TabsList>
-                <TabsContent value={"profile"}><div class="panel">{profile(settings)}</div></TabsContent>
-                <TabsContent value={"appearance"}><div class="panel">{appearance(settings)}</div></TabsContent>
-                <TabsContent value={"network"}><div class="panel">{network(settings)}</div></TabsContent>
+                <TabsContent value="profile"><div class="panel">{profile(settings)}</div></TabsContent>
+                <TabsContent value="appearance"><div class="panel">{appearance(settings)}</div></TabsContent>
+                <TabsContent value="network"><div class="panel">{network(settings)}</div></TabsContent>
             </Tabs>
             <p class="status" role="status">{settings.status.get()}</p>
         </main>
@@ -285,6 +267,10 @@ fn app(settings: Settings) -> ViewNode {
 }
 
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+fn start() -> Result<(), Error> {
     let file = match std::env::args_os().nth(1) {
         Some(file) => PathBuf::from(file),
         None => div::paths::of(APP_ID)?.config.join("settings.txt"),

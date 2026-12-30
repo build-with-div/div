@@ -430,7 +430,7 @@ pub enum StyleProperty {
 /// Schema-generated values for renderer longhands appended after the stable
 /// v0.2 property surface. Variants are property-bound; the paired snap value
 /// writes both logical alignments through the existing align property.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "constructor-tokens", derive(crate::constructor_tokens::ConstructorTokens))]
 pub enum RendererStyleValue {
     ScrollSnapAlignPair([ScrollSnapAlign; 2]),
@@ -772,16 +772,6 @@ pub enum RendererStyleValue {
     PositionVisibility(crate::PositionVisibility),
     AnchorScope(crate::AnchorScope),
     ForcedColorAdjust(crate::ForcedColorAdjust),
-}
-
-impl PartialEq for RendererStyleValue {
-    fn eq(&self, other: &Self) -> bool {
-        // Several renderer value types intentionally avoid semantic equality
-        // (notably decoded images and gradients). Their deterministic Debug
-        // representation is sufficient for the authored-value no-op cache.
-        std::mem::discriminant(self) == std::mem::discriminant(other)
-            && format!("{self:?}") == format!("{other:?}")
-    }
 }
 
 impl RendererStyleValue {
@@ -2355,6 +2345,8 @@ pub enum RendererInternalStyleValue {
     OwnTransform(Option<TransformList>),
     TransformMatrix(Option<crate::TransformMatrix>),
     AnimationSnapshot(Option<AnimationSnapshot>),
+    ActiveTransformAnimation(bool),
+    ActiveOpacityAnimation(bool),
     NativeControlText(bool),
     EmbeddedDocumentText(bool),
     NativeButtonTextMetrics(bool),
@@ -2392,6 +2384,8 @@ impl RendererInternalStyleValue {
             Self::OwnTransform(value) => style.own_transform = value,
             Self::TransformMatrix(value) => style.transform_matrix = value,
             Self::AnimationSnapshot(value) => style.animation_snapshot = value,
+            Self::ActiveTransformAnimation(value) => style.active_transform_animation = value,
+            Self::ActiveOpacityAnimation(value) => style.active_opacity_animation = value,
             Self::NativeControlText(value) => style.native_control_text = value,
             Self::EmbeddedDocumentText(value) => style.embedded_document_text = value,
             Self::NativeButtonTextMetrics(value) => style.native_button_text_metrics = value,

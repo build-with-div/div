@@ -96,7 +96,7 @@ jobs:
       # OPT_LEVEL (-O0 in dev builds) after Skia's own -O3; this later flag wins.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
@@ -199,7 +199,7 @@ jobs:
           --package div-ffi
           --package div-cli
           --package div-wpt-script
-          --features "divui/async divui/http divui/websocket divui/testing"
+          --features "divui/async divui/http divui/websocket divui/testing divui/live-css"
 
       # site/showcase renders the website's screenshots. It is its own Cargo
       # workspace, so no other step compiles it, and a divui or
@@ -244,7 +244,7 @@ jobs:
       # contraction off for clang on non-Windows only.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
@@ -387,6 +387,8 @@ jobs:
             tools.release.test_v02_packaging \
             tools.release.test_windows_sdk \
             tools.release.test_package_demos \
+            tools.release.test_skia_archives \
+            tools.framework.test_path_limit \
             tools.release.test_dependency_security
 
       - name: Verify immutable closure ledgers byte for byte
@@ -508,7 +510,7 @@ jobs:
           --package div-ffi
           --package div-cli
           --package div-wpt-script
-          --features divui/async
+          --features "divui/async divui/live-css"
 
       - name: Confirm LF checkout bytes are unchanged
         if: steps.scope.outputs.scope != 'skip'
@@ -740,7 +742,7 @@ jobs:
           python3 tools/ffi/generate_control_keyboard_cases.py --check
           python3 tools/release/build_v02_linux.py --verify-source
           python3 -m unittest tools.release.test_v02_packaging tools.release.test_windows_sdk \
-            tools.release.test_package_demos
+            tools.release.test_package_demos tools.release.test_skia_archives
           python3 tools/conformance/verify_v02.py
           python3 tools/performance/verify_v02.py
           python3 tools/performance/verify_v02.py \

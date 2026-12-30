@@ -7866,6 +7866,36 @@ where = "`crates/div-text/fonts/NotoSansDevanagari-Regular.ttf`"
 use = "Bundled, unmodified, in the deterministic test font collection. The licence is the font's own statement (name IDs 0, 7 and 13); until 28 December 2026 Div recorded it as Apache-2.0 in M0014."
 crates = ["crates/div-text"]
 
+[[material]]
+id = "M0025"
+name = "ash"
+version = "0.38.0+1.3.281"
+spdx = "MIT OR Apache-2.0"
+notice = "licensing/notices/ash-MIT.txt"
+where = "Cargo package ash, checksum in Cargo.lock. The MIT text is copied from LICENSE-MIT."
+use = "Runtime Vulkan loading and Vulkan API bindings. App and demo packaging collect both licences from the package."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0026"
+name = "Vulkan Memory Allocator"
+version = "a6bfc237255a6bac1513f7c1ebde6d8aed6b5191"
+spdx = "MIT"
+notice = "licensing/notices/vulkan-memory-allocator.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 DEPS, vulkanmemoryallocator"
+use = "Ganesh Vulkan allocation, compiled into Skia. Packaged in LICENSE-vulkan."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0027"
+name = "Vulkan headers in Skia"
+version = "VK_HEADER_VERSION 313"
+spdx = "Apache-2.0 AND BSD-3-Clause"
+notice = "licensing/notices/vulkan-headers.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 include/third_party/vulkan"
+use = "Declarations for Ganesh. Packaged in LICENSE-vulkan with the directory licence and the Apache-2.0 header notices."
+crates = ["crates/div-compositor"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
@@ -9320,4 +9350,147 @@ used_by = [
     "crates/divui/tests/print_oracle.rs",
     "tests/fidelity/fixtures/print-state-v1/chromium-linux.json",
     "tools/qualification/capture_print_state_oracle.py",
+]
+
+[[fact]]
+id = "F0077"
+kind = "observed"
+subject = "What the mouse does on a scroll bar in the pinned Chrome 147"
+facts = [
+    "an arrow scrolls by 40 px and the track by 87.5% of the scrollport; Shift and a press on the track bring the thumb to the pointer; a drag of the thumb follows the pointer, and on Windows the thumb goes back while the pointer is more than eight thicknesses beside the bar",
+    "a held arrow or track scrolls on after 250 ms with 20 steps a second, and the track stops when the thumb is under the pointer; the first step takes from 190 ms, when it is 130 device pixels long or shorter, down to 95 ms from 490 on",
+    "a held thumb or arrow is #636363, or #d1d1d1 in a dark scheme, and so is a hovered thumb on Windows",
+    "the element gets the press and the release but no moves between them and no click; the selection stays; `scrollend` comes at the release",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux and Windows (tools/qualification/capture_scroll_bar_oracle.py): the oracles tests/fidelity/fixtures/scroll-bar-v1/chromium-linux.json (sha256 f86f1d824cbf3019c3fdf8237affb2149642fb9351459c6c2445eb3fb2a34ae0) and tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json (sha256 ca056c5168eaecdc961802f34e7b87f71233378f42e6caacd29ccb0a766d9642)."
+used_by = [
+    "crates/div-engine/src/scroll_bar_press.rs",
+    "crates/div-paint/src/scroll_bar_parts.rs",
+    "crates/divui/tests/scroll_bar_oracle.rs",
+    "tests/fidelity/fixtures/scroll-bar-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json",
+    "tools/qualification/capture_scroll_bar_oracle.py",
+]
+
+[[fact]]
+id = "F0078"
+kind = "observed"
+subject = "When the pinned Chrome 147 smooths text in a layer in grey instead of in colour"
+facts = [
+    "a viewport-fixed or top-layer box keeps coloured smoothing when an opaque fill covers its text, and gets grey smoothing when no fill does or when it has an outset shadow, also one with a transparent colour or a negative spread",
+    "will-change: transform and a running transform animation give grey text, and coloured text comes back when the animation has ended; an animation of the opacity alone keeps it",
+    "a repeating gradient of opaque colours counts as a fill; a fill that cuts through a line does not cover it",
+    "clear scrolling contents stay coloured at scales 1 and 1.25 and are grey at 1.5 and 2",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_popup_text_oracle.py): the oracles tests/fidelity/fixtures/popup-text-v1/chromium-linux.json (sha256 645007310c9811360d57bff90660e11b7e0ec3469e2f2ba94f4ac37a522ea2b0) and tests/fidelity/fixtures/popup-text-v1/coverage-linux.json (sha256 351a1a43debdc2568a11ba9ee4210d7ff5ab2d2ff7e68c404102090cc05656dd)."
+used_by = [
+    "crates/div-engine/src/authored_source/raster_effects.rs",
+    "crates/div-paint/src/layer_text.rs",
+    "crates/divui/tests/popup_text_oracle.rs",
+    "tests/fidelity/fixtures/popup-text-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/popup-text-v1/coverage-linux.json",
+    "tools/qualification/capture_popup_text_oracle.py",
+]
+
+[[fact]]
+id = "F0079"
+kind = "observed"
+subject = "Drags that begin beside text and the middle button on a scroll bar in the pinned Chrome 147"
+facts = [
+    "a drag scrolls the boxes around the press only when the press was on selectable text; a press on an empty box puts the caret there and scrolls nothing",
+    "on Linux the middle button takes the thumb, or brings it to the pointer on the track, and repeats on an arrow; on Windows it steps nothing, and a drag from the thumb scrolls on to the end at scale 1 and does nothing at 1.5",
+    "a middle press that scrolled nothing leaves the box active until the next move",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux and Windows (tools/qualification/capture_scroll_bar_oracle.py --pointer-gaps): the oracles tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-linux.json (sha256 51bfb395ae808555de081b4206d7d8a07863889c664b5096abf7a8692fda8590) and tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json (sha256 aa785b105ca9e041e14886d399a6f6ccb55b47d666b890de4a05d274063c5b25)."
+used_by = [
+    "crates/div-engine/src/page_selection/selection_hit.rs",
+    "crates/div-engine/src/scroll_bar_press/middle.rs",
+    "crates/div-engine/src/scroll_bar_press/thumb_drag.rs",
+    "crates/divui/tests/scroll_bar_oracle/pointer_gaps.rs",
+    "tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-linux.json",
+    "tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json",
+    "tools/qualification/capture_scroll_bar_oracle.py",
+    "tools/qualification/pointer_gap_cases.py",
+]
+
+[[fact]]
+id = "F0080"
+kind = "observed"
+subject = "The selection of an editing host after focus in the pinned Chrome 147"
+facts = [
+    "focus from a script, Tab or Shift+Tab puts the caret at the first place in the host that shows something, before the `focus` event, and into the host itself while it is empty (cases `*-script`, `*-tab`, `*-back`)",
+    "white space that does not show, elements without a box and empty paragraphs are skipped, and the caret stands before a `<br>`, a control or an element that can't be edited (cases `indent-*`, `spaced-*`, `hidden-*`, `emptyblock-*`, `line-*`, `field-*`, `fixed-*`)",
+    "a selection that begins in the host stays, and any other is replaced (cases `text-within`, `text-across-again`, `text-into`, `*-outside`)",
+    "a selection from a script that begins in a host focuses that host, and one elsewhere leaves the focus (cases `text-across`, `text-to-other`, `text-away`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_caret_oracle.py), in tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json (sha256 d25ab55e20ae3787cb2989923c090a614b1dc893bff3dc4400cc44e98d194845)."
+used_by = [
+    "crates/div-engine/src/editing_focus.rs",
+    "crates/divui/src/document.rs",
+    "crates/divui/src/selection.rs",
+    "crates/divui/tests/editing_host_caret.rs",
+    "tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json",
+    "tools/qualification/capture_editing_host_caret_oracle.py",
+]
+
+[[fact]]
+id = "F0081"
+kind = "observed"
+subject = "The line under composed text in the pinned Chrome 147"
+facts = [
+    "the line stands at the bottom of the font's box, as high as its rounded ascent and descent, and `line-height` does not move it from the letters (cases `host`, `host-tight`, `input-loose`, `area`)",
+    "it is one CSS pixel thick, rounded down to device pixels, and has the colour `-webkit-text-fill-color` gives the letters (cases `host-color`, `host-fill`, `input-color`)",
+    "it leaves out one device pixel at each end of the text, after the ends are widened to 1/64 pixel, and only its ends are smoothed (cases `host-uneven`, `input-uneven`, `host-moved`)",
+    "in `vertical-rl` it stands at the left side of the font's box (case `host-upright`)",
+    "an input's line is centred in its content box, and the space `line-height` adds above the letters is a whole number of pixels (cases `input-normal`, `input-tight`, `input-tall`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_composition_underline_oracle.py), in tests/fidelity/fixtures/composition-underline-v1/lines-linux.json (sha256 fd4cd687fced6406e65fd65877c1b48f5a25d2789e08d0ca0e7d8d3bbe6f4d04)."
+used_by = [
+    "crates/div-layout/src/text_control.rs",
+    "crates/div-paint/src/selection_painter.rs",
+    "crates/divui/tests/composition_underline.rs",
+    "tests/fidelity/fixtures/composition-underline-v1/lines-linux.json",
+    "tools/qualification/capture_composition_underline_oracle.py",
+]
+
+[[fact]]
+id = "F0082"
+kind = "observed"
+subject = "How far the Tab key and `focus()` scroll in the pinned Chrome 147"
+facts = [
+    "up and down, an element that is in view does not scroll, one that is partly in view goes to the nearest edge, and one that is out of sight goes to the middle (cases `plain`, `border`)",
+    "to the side, an element that is out of sight goes to the middle and one that is partly in view stays; a text field that is partly in view goes to the nearest edge (cases `sideways`, `plain/field`)",
+    "`scroll-margin` does not make an element that is in view count as out of sight, and `scroll-padding` makes the box smaller (cases `scroll-margin`, `scroll-padding`)",
+    "a text field is shown as a whole and then its caret, unless its text is selected; a `textarea` only by its caret (cases `plain/field`, `plain/area`)",
+    "a caret goes to the middle from its exact place, before it is moved to a whole pixel (cases `script/field`, `script-uneven/field`, `script-tall/field`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_tab_reveal_oracle.py), in tests/fidelity/fixtures/tab-reveal-v1/chromium-linux.json (sha256 3133bc86376818da6ce55b93c1a502e5ef34ea48deef745383215cd07f50b586)."
+used_by = [
+    "crates/div-engine/src/scroll_into_view.rs",
+    "crates/div-engine/src/text_caret.rs",
+    "crates/divui/src/document.rs",
+    "crates/divui/tests/tab_reveal.rs",
+    "tests/fidelity/fixtures/tab-reveal-v1/chromium-linux.json",
+    "tools/qualification/capture_tab_reveal_oracle.py",
+]
+
+[[fact]]
+id = "F0083"
+kind = "observed"
+subject = "How the margins of its children lengthen a scroll box in the pinned Chrome 147"
+facts = [
+    "the margins that a block, a float or a flex item asks for count at the end of a scroll box, also those of a block that is too wide for them (displays `block`, `flex`, `column`, `wrap`)",
+    "the end margin of a block collapses with those of its last children first, and an empty block adds none of its own (contents `nested`, `end-of-two`, `empty-last-end`)",
+    "in a grid, all of its tracks count and the margins of its items do not (displays `tracks`, `tracks-end`, `narrow-tracks`)",
+    "a box without an area adds nothing, and to a box that scrolls neither does one that lies wholly before its start (contents `absolute-point`, `absolute-line`, `absolute-above`, `holds-point`)",
+    "a box that does not scroll counts how far such a box goes in the other direction (displays `visible`, `clip`; contents `relative-left-below`, `absolute-left-below`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_scroll_child_margins_oracle.py), in tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json (sha256 40f998b6f5092611282d8f4a00431218ed71a0b76ed779eb34ff421e25643703)."
+used_by = [
+    "crates/div-layout/src/grid.rs",
+    "crates/div-layout/src/scroll_area.rs",
+    "crates/div-layout/src/scroll_child_margins.rs",
+    "crates/divui/tests/scroll_child_margins.rs",
+    "tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json",
+    "tools/qualification/capture_scroll_child_margins_oracle.py",
 ]

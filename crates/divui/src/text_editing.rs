@@ -9,6 +9,11 @@
 use super::*;
 use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
+#[path = "composition_clear.rs"]
+mod composition_clear;
+#[path = "word_navigation.rs"]
+mod word_navigation;
+
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
     pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
@@ -115,7 +120,7 @@ impl Document {
     }
 
     /// Run editing keys against the page selection in a focused host.
-    pub(super) fn editing_host_key(
+    pub(crate) fn editing_host_key(
         &self,
         key_code: i32,
         key: &str,
@@ -325,11 +330,19 @@ impl Document {
     /// Replace the active edit's preview. An empty preview clears its visible
     /// text while retaining the edit for a later commit or cancellation.
     pub fn dispatch_composition_update(&self, text: &str) -> Result<(), Error> {
+        self.dispatch_preedit(text, None)
+    }
+
+    pub(crate) fn dispatch_preedit(
+        &self,
+        text: &str,
+        cursor: Option<(usize, usize)>,
+    ) -> Result<(), Error> {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
         if self.host_composition_text(target)?.is_some() {
-            return self.update_editing_host_composition(target, text, false);
+            return self.update_editing_host_composition(target, text, false, cursor);
         }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
@@ -339,15 +352,13 @@ impl Document {
             if !self.still_composing(target, generation)? {
                 return Ok(());
             }
-            if !text.is_empty() {
-                self.before_edit(target, input_type, Some(text), true)?;
-                if !self.still_composing(target, generation)? {
-                    return Ok(());
-                }
+            self.before_edit(target, input_type, Some(text), true)?;
+            if !self.still_composing(target, generation)? {
+                return Ok(());
             }
         }
         self.mutate_control(target, false, |engine| {
-            engine.update_composition(target, text)
+            engine.update_control_preedit(target, text, cursor)
         })?;
         if text.is_empty() {
             self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
@@ -373,21 +384,23 @@ impl Document {
             return Ok(());
         };
         if self.host_composition_text(target)?.is_some() {
-            return self.update_editing_host_composition(target, text, true);
+            return self.update_editing_host_composition(target, text, true, None);
         }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         let start = self.composition_start(target)?;
+        let announced = text.is_empty() && self.clear_was_announced(target)?;
         let goes_on = {
             let _step = self.composition_step(CompositionStep::Committing);
             let mut goes_on = true;
-            if !text.is_empty() {
+            if !announced {
                 self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
                 goes_on = self.still_composing(target, generation)?;
             }
             // `beforeinput` follows also when the listener above took the
             // focus away, but not when it started another composition.
-            if self.inner.composition_generation.get() == generation
+            if !announced
+                && self.inner.composition_generation.get() == generation
                 && self.target_is_live(target)?
             {
                 self.before_edit(target, input_type, Some(text), true)?;
@@ -429,6 +442,7 @@ impl Document {
         target: NodeHandle,
         text: &str,
         commit: bool,
+        cursor: Option<(usize, usize)>,
     ) -> Result<(), Error> {
         let generation = self.inner.composition_generation.get();
         let preview = self.host_composition_text(target)?.unwrap_or_default();
@@ -468,7 +482,7 @@ impl Document {
             }
         }
         let changed =
-            self.with_engine_mut(|engine| engine.update_host_composition(target, text))?;
+            self.with_engine_mut(|engine| engine.update_host_preedit(target, text, cursor))?;
         if commit {
             self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
             self.inner.composition_target.set(None);
@@ -755,7 +769,7 @@ impl Document {
 
     /// The default action of a caret or deletion key in a text control.
     /// Whether the control used the key.
-    pub(super) fn text_key(
+    pub(crate) fn text_key(
         &self,
         target: NodeHandle,
         key_code: i32,

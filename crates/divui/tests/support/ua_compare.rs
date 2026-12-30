@@ -178,7 +178,10 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
         "font-weight" => number(style.font_weight.0),
         "line-height" => match style.line_height {
             LineHeight::Normal => "normal".to_owned(),
-            LineHeight::Number(value) => format!("{}px", number(value * style.font_size)),
+            LineHeight::Number(value) => format!(
+                "{}px",
+                number(LineHeight::number_to_px(value, style.font_size))
+            ),
             LineHeight::Length(value) => format!("{}px", number(value)),
             LineHeight::Percentage(value) => format!("{}%", number(value)),
         },
@@ -470,8 +473,12 @@ fn case_document(suite: &Suite, case: &Value) -> (Document, Vec<(String, Element
     (document, elements)
 }
 
+#[path = "mac_ua.rs"]
+mod mac_ua;
+
 /// Compare every value of every recorded case.
 pub fn compare(suite: &Suite) {
+    let mut mac = mac_ua::samples(suite.fixtures);
     let gaps = suite.gaps;
     let fixture = fixture(suite.fixtures);
     let reference: BTreeMap<String, String> =
@@ -514,9 +521,13 @@ pub fn compare(suite: &Suite) {
                     Some(index) => {
                         used.insert(index);
                     }
-                    None => found.push(format!(
-                        "{case_id}/{id} {property}: Chromium {chromium}, Div {div}"
-                    )),
+                    None => {
+                        let key = format!("{case_id}/{id} {property}");
+                        match mac.remove(key.as_str()) {
+                            Some(value) => assert_eq!(div, value, "{key}"),
+                            None => found.push(format!("{key}: Chromium {chromium}, Div {div}")),
+                        }
+                    }
                 }
             };
             for name in names {
@@ -607,6 +618,7 @@ pub fn compare(suite: &Suite) {
         }
     }
     if only.is_none() {
+        assert!(mac.is_empty(), "M1 differences no longer present: {mac:?}");
         for (index, gap) in gaps.iter().enumerate() {
             if !used.contains(&index) {
                 found.push(format!(

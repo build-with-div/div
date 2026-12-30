@@ -8,6 +8,9 @@
 //! Chromium paints both the same.
 //! `PIXEL_OUT=DIR` writes Div's pictures there.
 
+#[path = "support/arm_embedded.rs"]
+mod arm_embedded;
+
 use div::{
     AttributeNamespace, Document, Element, EngineOptions, Event, FontFaceDescriptor, HeadlessApp,
     ListenerHandle, Namespace, RasterConfiguration, ViewportMetrics,
@@ -249,16 +252,29 @@ fn pictures_and_html_in_svg_have_the_pixels_of_pinned_chromium() {
                 differing += usize::from(by > 0);
             }
             if differing > 0 {
-                found.push((case.clone(), scale, differing));
+                found.push((case.as_str(), scale, differing, largest));
                 report +=
                     &format!("(\"{case}\", \"{scale}\", {differing}), // at most {largest}\n");
             }
         }
     }
+    if cfg!(target_arch = "aarch64") {
+        let gaps: Vec<_> = arm_embedded::SAMPLES
+            .iter()
+            .copied()
+            .filter(|(case, ..)| cfg!(target_os = "linux") || !TEXT.contains(case))
+            .collect();
+        assert_eq!(found, gaps, "differing pixels:\n{report}");
+        return;
+    }
+    let found: Vec<_> = found
+        .into_iter()
+        .map(|(case, scale, count, _)| (case, scale, count))
+        .collect();
     let gaps: Vec<_> = PIXEL_GAPS
         .iter()
         .filter(|(case, ..)| cfg!(target_os = "linux") || !TEXT.contains(case))
-        .map(|(case, scale, count)| (case.to_string(), *scale, *count))
+        .copied()
         .collect();
     assert!(found == gaps, "differing pixels:\n{report}");
 }

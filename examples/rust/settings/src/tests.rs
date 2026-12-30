@@ -8,6 +8,8 @@ use div::ColorScheme;
 
 use super::*;
 
+mod panel_test;
+
 /// A folder for one test's file, deleted when it ends.
 struct Folder(PathBuf);
 

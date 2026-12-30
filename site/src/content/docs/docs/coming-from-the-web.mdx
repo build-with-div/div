@@ -3,8 +3,8 @@ title: Coming from the web
 description: What the web platform's parts are called in Div, and which ones Div does not have.
 ---
 
-Div has HTML elements, CSS and DOM-style events, and your code is Rust. There
-is no JavaScript engine and no webview. For a page made with React, Tailwind
+You write elements with HTML's names in Rust, and style them with CSS. Events
+work as in the DOM. There is no HTML file, no JavaScript and no browser. For a page made with React, Tailwind
 and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 
 ## The page and the DOM
@@ -29,6 +29,7 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | `useMemo`, `useEffect` | `create_memo`, `create_effect` |
 | React context | `provide_context`, `use_context` |
 | `{list.map(…)}` with keys | [`For`](/docs/guides/lists/) |
+| TanStack Virtual, react-window | [`VirtualFor`](/docs/guides/long-lists/), built in |
 | `{open && …}` | `Show` |
 
 ## CSS
@@ -36,6 +37,7 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | On the web | In Div |
 | --- | --- |
 | a `.css` file | `stylesheet!`, checked when you compile |
+| hot reload of CSS | the same with `div dev`, for CSS files; a changed Rust file restarts the app |
 | CSS modules, scoped styles | `css!` on an element |
 | `style="…"` | `style:prop="value"` or `style:prop={value}` |
 | custom properties, `@media`, `@layer`, `@scope`, `@starting-style` | the same |

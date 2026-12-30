@@ -109,7 +109,7 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
         name,
         body,
     } = parse_header.parse2(input)?;
-    let (text, place, origin, rebuild, folder) = match body {
+    let (text, place, origin, rebuild, folder, file) = match body {
         Body::File(path) => {
             let (text, full_path) = read_sheet(&path)?;
             let folder = full_path.parent().map(PathBuf::from).unwrap_or_default();
@@ -117,12 +117,15 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             let rebuild = quote!(
                 const _: &[u8] = ::core::include_bytes!(#full);
             );
+            // Nothing, but for `div dev`: see `divui`'s `live_css_macro.rs`.
+            let file = quote!(::div::__stylesheet_file!(SHEET, #full, #path, #browser););
             (
                 text,
                 Place::whole(path.span()),
                 path.value(),
                 Some(rebuild),
                 folder,
+                Some(file),
             )
         }
         Body::Inline(group) => {
@@ -130,7 +133,7 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             let folder = std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default();
             let origin = String::from("the sheet");
             let place = Place::tokens(group.stream(), group.span());
-            (text, place, origin, None, PathBuf::from(folder))
+            (text, place, origin, None, PathBuf::from(folder), None)
         }
     };
     let span = place.span;
@@ -233,9 +236,15 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                     let mut sheet = #root::stylesheet::StyleSheet::new(
                         #root::stylesheet::CascadeOrigin::Author,
                     );
-                    #(#statements)*
+                    __append_to(&mut sheet);
                     sheet
                 });
+            // Div's user-agent rules come from several files but share a
+            // single sheet. Keep the constructor local to the caller.
+            pub(super) fn __append_to(sheet: &mut #root::stylesheet::StyleSheet) {
+                #file
+                #(#statements)*
+            }
             #dropped
             /// The classes this sheet's selectors use.
             pub mod classes {

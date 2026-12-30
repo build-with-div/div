@@ -14,3 +14,10 @@ divui.workspace = true
 [dev-dependencies]
 divui = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[[bench]]
+name = "list_costs"
+harness = false

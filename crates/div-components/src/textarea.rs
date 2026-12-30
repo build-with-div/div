@@ -31,14 +31,19 @@ use crate::theme::look;
 /// shadcn styles with the destructive color. `disabled` and `invalid` can
 /// follow a signal: see [`BoolProp`].
 ///
+/// `placeholder`, `default_value` and `value` take [`TextProp`](crate::TextProp).
+/// The default is restored on reset. `value` sets the live text and, for a
+/// `Signal<String>`, writes edits and resets back to the signal.
+///
 /// For a form: `name` is the name the value is sent under, or the name of the
 /// [`Field`](crate::Field) around it; `required` and `min_length` are
 /// checked when the form is submitted; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn Textarea(
-    #[prop(optional, into)] placeholder: Option<&'static str>,
-    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional, into)] placeholder: crate::TextProp,
+    #[prop(optional, into)] default_value: crate::TextProp,
+    #[prop(optional, into)] value: crate::TextProp,
     #[prop(optional, into)] rows: Option<u32>,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] invalid: BoolProp,
@@ -75,7 +80,6 @@ pub fn Textarea(
     let min_length = min_length.map(|length| length.to_string());
     let rows = rows.map(|rows| rows.to_string());
     for (name, value) in [
-        ("placeholder", placeholder),
         ("rows", rows.as_deref()),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
@@ -88,11 +92,9 @@ pub fn Textarea(
                 .unwrap_or_else(|error| panic!("set {name}: {error}"));
         }
     }
-    if let Some(value) = default_value {
-        textarea
-            .set_text(value)
-            .expect("set textarea default value");
-    }
+    placeholder.set_placeholder(&textarea);
+    default_value.set_default(&textarea);
+    value.set_value(&textarea);
     disabled
         .or(crate::form::field_disabled())
         .attributes(&textarea, &[("disabled", "")]);

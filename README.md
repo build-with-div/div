@@ -1,16 +1,32 @@
 # Div
 
-Everything you love about web UI, none of the weight.
+Desktop apps in Rust, styled with CSS and checked against Chrome.
 
-Div is a native Rust UI framework for desktop apps. It lays out and paints
-CSS-styled views with Skia: no HTML, no JavaScript, no webview. Its renderer
-is measured pixel by pixel against Chrome for Testing 147.0.7727.50, so
-designs built for the web can be ported and checked.
+Div is a UI framework. You write elements with HTML's names in Rust and style
+them with CSS. There is no HTML file, no JavaScript and no browser in your app:
+Div does the layout and the drawing itself, with the Skia graphics library.
+Whole pages are compared with Chrome for Testing 147.0.7727.50, pixel by pixel,
+so a design made for the web can be carried over and checked.
 
 Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 is its first version, and the API will change. Apps run on Windows and on Linux
-(X11; on Wayland through XWayland). There is no macOS version yet.
-[Status](docs/status.md) says what works, what is measured and what is missing.
+(X11, including XWayland on Wayland desktops), both on x64. Native ARM64
+builds on Windows and Linux are experimental. The [native runs](docs/progress/2026-12-29-arm.md#second-native-runs)
+still have failures. Demo downloads are x64 only. [macOS](docs/macos.md) is next.
+[Status](docs/status.md) says what works, what is measured and what is missing,
+and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
+how it differs from other Rust UI frameworks.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-chart-dashboard.png"><img src="site/src/assets/showcase/demo-chart-dashboard.webp" alt="The chart dashboard in its dark theme, with area, bar, line and ring charts. The mouse moves over a chart and a small box shows the values of each day, the year changes from 2025 to 2026, and the bars of the sales chart go from stacked to grouped"></picture>
+
+<p>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-components-gallery.png"><img src="site/src/assets/showcase/demo-components-gallery.webp" width="49%" alt="The components gallery in its dark theme: a command palette opens and finds 'Billing' while 'bil' is typed, then a dialog with two text fields opens and closes"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-signup.png"><img src="site/src/assets/showcase/demo-signup.webp" width="49%" alt="The sign-up form: 'Create account' on the empty form marks the fields in red with a message at each, the messages go away as the fields are filled in, and at the end an answer says that the account was created"></picture>
+</p>
+
+Three of the demo programs in use: `chart-dashboard`, `components-gallery` and
+`signup`. Div drew every frame, without a window; only the mouse pointer was
+added afterwards. The figures are made up.
 
 A whole app, in one file:
 
@@ -41,15 +57,19 @@ The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-al
 has eleven demo programs for Windows and Linux. Unpack the archive and start one;
 nothing is installed. [Demos](docs/demos.md) says what each one shows.
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-markdown.png"><img src="site/src/assets/showcase/demo-markdown.webp" alt="The Markdown editor: text typed on the left shows at once on the finished page on the right, a task is ticked, the page scrolls to a table and to coloured code, and the window changes to the dark theme"></picture>
+
+This one is `markdown`, an editor with the finished page beside the text.
+
 ## Start an app
 
 Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
 command, built from this repository, makes a project with the right
 dependencies.
 
-You need a PC with a 64-bit x86 processor, about 15 GB of free disk space, Rust
-1.85 or newer, Git, Python 3, Ninja and clang, and on Windows the Visual Studio
-C++ build tools.
+You need a PC with a 64-bit x86 processor, about 8 GB of free disk space, Rust
+1.87 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
+some packages.
 [Getting started](site/src/content/docs/docs/getting-started.md) says how to
 install them on each system.
 
@@ -58,25 +78,27 @@ cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-
 div doctor      # names what is missing and how to get it
 div new my-app
 cd my-app
-div dev         # opens the app; builds it again when you save a file
+div dev         # opens the app; shows a saved CSS file, builds again for a Rust file
 ```
 
 The app keeps the version of Div that your `div` command has, whatever changes
 here later. Installing downloads about 850 MB (2 GB on disk), mostly the sources
 of the Skia graphics library, and warns about patches `not used in the crate
-graph`; that is expected. The first `div dev` compiles Skia. For the smallest template
-that took 8 to 16 minutes on CI machines. In your code the package `divui` is
-called `div`: `use div::prelude::*`.
+graph`; that is expected. `div` then downloads a finished Skia if one fits your
+system. If none does, `div doctor` says why, and the first `div dev` compiles Skia:
+that takes Python 3, Ninja, clang and 15 GB of disk space, and for the smallest
+template it took 8 to 16 minutes on CI machines. In your code the package `divui`
+is called `div`: `use div::prelude::*`.
 
 No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
-draws the app's first frame into a picture instead of opening a window.
+draws the app into a picture after up to three seconds of simulated animation.
 [Without a screen](site/src/content/docs/docs/getting-started.md#without-a-screen)
 has the line for PowerShell.
 
 ## Run the examples
 
-They need the same tools, and a copy of this repository. The first one compiles
-Skia again, for this copy:
+They need a copy of this repository. The first one compiles Skia from source, so
+they also need [the tools for that](site/src/content/docs/docs/getting-started.md#compiling-skia-yourself):
 
 ```bash
 git clone --branch v0.1.0-alpha.1 https://github.com/build-with-div/div
@@ -151,6 +173,13 @@ earlier history, the retired C++/Blink backend and the progress logs remain.
 - [Rendering pipeline](docs/architecture/rendering-pipeline-overview.md)
 - [Renderer contract](docs/renderer/contract.md)
 - [C ABI](crates/div-ffi/README.md)
-- [Alpha plan](docs/alpha/plan.md) and [RFCs](docs/alpha/rfcs)
+- [What comes next](site/src/content/docs/docs/roadmap.md)
+- [RFCs](docs/alpha/rfcs) and the [plan](docs/alpha/plan.md) for the first alpha
 
-Div is licensed under Apache-2.0.
+## Licence
+
+Div is licensed under [Apache-2.0](LICENSE). Parts of its layout, style, text
+and drawing code are ported from Chromium and other projects under their own
+permissive licences. [NOTICE](NOTICE) names every ported file with its source,
+and [LICENSING.md](LICENSING.md) has the rules. `div build` puts the notices next
+to your app.

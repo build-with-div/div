@@ -3,12 +3,12 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
-import shutil
 import tarfile
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.release import generate_v02_contract
 
@@ -20,41 +20,70 @@ release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 
 
-# The required backports: name, version and directory under vendor/.
-BACKPORTS = (("zbus_xml", "5.1.0", "zbus_xml-v5_1"), ("zbus", "5.13.0", "zbus-v5"))
+# The backports of the test workspaces: name, version and directory under
+# vendor/. Div itself has none at present.
+BACKPORTS = (("zeta_part", "5.1.0", "zeta_part-v5_1"), ("epsilon-part", "2.0.3", "epsilon-part-v2"))
+
+
+def write_backport(rust: Path, name: str, version: str, directory: str) -> str:
+    """Write a vendored crate with its provenance, and return its declaration."""
+    source = rust / "vendor" / directory
+    (source / "src").mkdir(parents=True)
+    (source / "LICENSE").write_text(f"The licence of {name}\n")
+    (source / "src/lib.rs").write_text(f"//! {name}\n")
+    (source / "Cargo.toml").write_text(
+        f'[package]\nname = "{name}"\nversion = "{version}"\nlicense = "MIT"\n')
+    inventory = [{"path": path, "sha256": release.sha256(source / path)}
+                 for path in ("Cargo.toml", "LICENSE", "src/lib.rs")]
+    digest = hashlib.sha256(
+        json.dumps(inventory, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    archive = hashlib.sha256(name.encode()).hexdigest()
+    provenance = {
+        "schema_version": 1, "changes": [], "files": inventory, "license_file": "LICENSE",
+        "package": {"name": name, "version": version, "license": "MIT"},
+        "source_inventory_sha256": digest,
+        "upstream": {"archive_sha256": archive, "archive_url": f"https://example.com/{name}.crate"},
+    }
+    record = source / "OPENUI-BACKPORT.json"
+    record.write_text(json.dumps(provenance))
+    return (f"\n[workspace.metadata.div.dependency-backports.{name}]\n"
+            f'version = "{version}"\npath = "vendor/{directory}"\nlicense = "MIT"\n'
+            f'provenance-sha256 = "{release.sha256(record)}"\n'
+            f'source-inventory-sha256 = "{digest}"\nupstream-archive-sha256 = "{archive}"\n')
 
 
 class V02PackagingTests(unittest.TestCase):
     def backport_metadata(self, source: Path) -> dict:
-        """The metadata of the backports beside `source`, that of zbus_xml first."""
+        """The metadata of the backports beside `source`, the first of BACKPORTS first."""
         return {"packages": [{
             "name": name, "version": version, "source": None,
             "license": "MIT", "manifest_path": str(source.parent / directory / "Cargo.toml"),
         } for name, version, directory in BACKPORTS]}
 
     def test_backport_sdk_source_license_identity_and_example_root_patch(self) -> None:
-        metadata = self.backport_metadata(release.RUST / "vendor/zbus_xml-v5_1")
-        backports = release.dependency_backports(metadata)
-        self.assertEqual({(item["name"], item["version"]) for item in backports},
-                         {(name, version) for name, version, _ in BACKPORTS})
-        sbom = release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
-        records = {record["name"]: record for record in sbom["packages"]}
-        provenances = {}
-        for name, _, directory in BACKPORTS:
-            source = release.RUST / "vendor" / directory
-            provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
-            provenances[name] = provenance
-            self.assertEqual(provenance["package"]["rust_version"], "1.85")
-            record = records[name]
-            self.assertEqual(record["downloadLocation"], "NOASSERTION")
-            self.assertEqual(record["licenseDeclared"], "MIT")
-            self.assertEqual(record["checksums"][0]["checksumValue"],
-                             provenance["source_inventory_sha256"])
-            self.assertNotEqual(record["checksums"][0]["checksumValue"],
-                                provenance["upstream"]["archive_sha256"])
-            self.assertIn(provenance["upstream"]["archive_sha256"], record["sourceInfo"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            rust, first = self.backport_test_root(root / "workspace")
+            metadata = self.backport_metadata(first)
+            with mock.patch.object(release, "RUST", rust):
+                backports = release.dependency_backports(metadata)
+                sbom = release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
+            self.assertEqual({(item["name"], item["version"]) for item in backports},
+                             {(name, version) for name, version, _ in BACKPORTS})
+            records = {record["name"]: record for record in sbom["packages"]}
+            provenances = {}
+            for name, _, directory in BACKPORTS:
+                source = rust / "vendor" / directory
+                provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
+                provenances[name] = provenance
+                record = records[name]
+                self.assertEqual(record["downloadLocation"], "NOASSERTION")
+                self.assertEqual(record["licenseDeclared"], "MIT")
+                self.assertEqual(record["checksums"][0]["checksumValue"],
+                                 provenance["source_inventory_sha256"])
+                self.assertNotEqual(record["checksums"][0]["checksumValue"],
+                                    provenance["upstream"]["archive_sha256"])
+                self.assertIn(provenance["upstream"]["archive_sha256"], record["sourceInfo"])
             hashes = []
             for repetition in range(2):
                 share = root / str(repetition) / "share/divui"
@@ -65,7 +94,7 @@ class V02PackagingTests(unittest.TestCase):
                     release.rust_example_backport_patches(backports)
                 patches = tomllib.loads(manifest)["patch"]["crates-io"]
                 for name, version, directory in BACKPORTS:
-                    source = release.RUST / "vendor" / directory
+                    source = rust / "vendor" / directory
                     staged = share / f"sources/backports/{name}-{version}"
                     for entry in provenances[name]["files"]:
                         self.assertEqual((staged / entry["path"]).read_bytes(),
@@ -79,22 +108,18 @@ class V02PackagingTests(unittest.TestCase):
                 hashes.append(hashlib.sha256(archive.read_bytes()).digest())
             self.assertEqual(*hashes)
 
-    def test_zbus_backport_names_the_advisory_that_it_corrects(self) -> None:
-        source = release.RUST / "vendor/zbus-v5"
-        provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
-        self.assertEqual(provenance["advisories"], ["RUSTSEC-2026-0724"])
-        modified = {entry["path"] for entry in provenance["files"] if entry["modified"]}
-        self.assertEqual({change["file"] for change in provenance["changes"]}, modified)
-        self.assertTrue(all("RUSTSEC-2026-0724" in change["reason"]
-                            for change in provenance["changes"]))
+    def test_the_workspace_declares_the_backports_that_it_has(self) -> None:
+        manifest = tomllib.loads((release.RUST / "Cargo.toml").read_text(encoding="utf-8"))
+        declared = manifest["workspace"].get("metadata", {}).get("div", {}).get("dependency-backports", {})
+        found = {path.parent for path in (release.RUST / "vendor").glob("*/OPENUI-BACKPORT.json")
+                 if json.loads(path.read_bytes()).get("schema_version") == 1}
+        self.assertEqual({release.RUST / entry["path"] for entry in declared.values()}, found)
 
     def backport_test_root(self, root: Path) -> tuple[Path, Path]:
         rust = root / "rust"
-        source = rust / "vendor/zbus_xml-v5_1"
-        for _, _, directory in BACKPORTS:
-            shutil.copytree(release.RUST / "vendor" / directory, rust / "vendor" / directory)
-        shutil.copyfile(release.RUST / "Cargo.toml", rust / "Cargo.toml")
-        return rust, source
+        tables = [write_backport(rust, *backport) for backport in BACKPORTS]
+        (rust / "Cargo.toml").write_text("[workspace]\n" + "".join(tables))
+        return rust, rust / "vendor" / BACKPORTS[0][2]
 
     def test_backport_rejects_changed_missing_added_and_symlinked_source(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -134,21 +159,24 @@ class V02PackagingTests(unittest.TestCase):
                     release.dependency_backports(self.backport_metadata(source), rust_root=rust)
 
     def test_required_backport_rejects_missing_wrong_and_registry_selection(self) -> None:
-        source = release.RUST / "vendor/zbus_xml-v5_1"
-        for corruption in ("absent", "version", "license", "registry", "manifest"):
-            metadata = self.backport_metadata(source)
-            if corruption == "absent":
-                metadata["packages"] = []
-            elif corruption == "version":
-                metadata["packages"][0]["version"] = "5.1.1"
-            elif corruption == "license":
-                metadata["packages"][0]["license"] = "Apache-2.0"
-            elif corruption == "registry":
-                metadata["packages"][0]["source"] = "registry+https://github.com/rust-lang/crates.io-index"
-            else:
-                metadata["packages"][0]["manifest_path"] = str(source / "other.toml")
-            with self.subTest(corruption=corruption), self.assertRaisesRegex(SystemExit, "not selected"):
-                release.dependency_backports(metadata)
+        with tempfile.TemporaryDirectory() as temporary:
+            rust, source = self.backport_test_root(Path(temporary))
+            for corruption in ("absent", "version", "license", "registry", "manifest"):
+                metadata = self.backport_metadata(source)
+                if corruption == "absent":
+                    metadata["packages"] = []
+                elif corruption == "version":
+                    metadata["packages"][0]["version"] = "5.1.1"
+                elif corruption == "license":
+                    metadata["packages"][0]["license"] = "Apache-2.0"
+                elif corruption == "registry":
+                    metadata["packages"][0]["source"] = \
+                        "registry+https://github.com/rust-lang/crates.io-index"
+                else:
+                    metadata["packages"][0]["manifest_path"] = str(source / "other.toml")
+                with self.subTest(corruption=corruption), \
+                        self.assertRaisesRegex(SystemExit, "not selected"):
+                    release.dependency_backports(metadata, rust_root=rust)
 
     def test_backport_rejects_parent_traversal_before_path_normalization(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -160,14 +188,14 @@ class V02PackagingTests(unittest.TestCase):
             # Lexical abspath would erase alias/.. and name the declared source;
             # the OS follows alias first, so the original path has another owner.
             metadata["packages"][0]["manifest_path"] = str(
-                rust / "vendor/alias/../zbus_xml-v5_1/Cargo.toml"
+                rust / f"vendor/alias/../{BACKPORTS[0][2]}/Cargo.toml"
             )
             with self.assertRaisesRegex(SystemExit, "noncanonical"):
                 release.dependency_backports(metadata, rust_root=rust)
             with self.assertRaisesRegex(SystemExit, "noncanonical"):
                 release.dependency_backports(self.backport_metadata(source),
                                             rust_root=rust / "vendor/alias/../..")
-            metadata["packages"][0]["manifest_path"] = "vendor/zbus_xml-v5_1/Cargo.toml"
+            metadata["packages"][0]["manifest_path"] = f"vendor/{BACKPORTS[0][2]}/Cargo.toml"
             with self.assertRaisesRegex(SystemExit, "noncanonical"):
                 release.dependency_backports(metadata, rust_root=rust)
 
@@ -184,7 +212,7 @@ class V02PackagingTests(unittest.TestCase):
             })
             backports = release.dependency_backports(metadata, rust_root=rust)
             self.assertEqual([(item["name"], item["version"]) for item in backports],
-                             [("zbus", "5.13.0"), ("zbus_xml", "5.1.0")])
+                             sorted((name, version) for name, version, _ in BACKPORTS))
 
     def test_deterministic_archive_normalizes_metadata_and_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -222,11 +250,13 @@ class V02PackagingTests(unittest.TestCase):
                 }
             ]
         }
-        metadata["packages"].extend(self.backport_metadata(
-            release.RUST / "vendor/zbus_xml-v5_1"
-        )["packages"])
-        first = release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
-        second = release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
+        with tempfile.TemporaryDirectory() as temporary:
+            rust, source = self.backport_test_root(Path(temporary))
+            metadata["packages"].extend(self.backport_metadata(source)["packages"])
+            with mock.patch.object(release, "RUST", rust):
+                first, second = (
+                    release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
+                    for _ in range(2))
         self.assertEqual(first, second)
         self.assertEqual(first["spdxVersion"], "SPDX-2.3")
         self.assertEqual(first["packages"][0]["licenseDeclared"], "Apache-2.0")

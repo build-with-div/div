@@ -297,32 +297,12 @@ mod tests {
         }
     }
 
-    /// The lone modifier keys that Chromium ignores (`click-then-Control`,
-    /// `-Alt` and `-Meta`): the capture sends them with their own modifier
-    /// bit set, and a key held with Control, Alt or Meta does not show the
-    /// focus. `note_key_down` takes no key, and its caller notes every key
-    /// press, so these cases cannot follow the oracle through this interface;
-    /// the report names the gap. Plain targets only: the others show their
-    /// focus anyway.
-    const MODIFIER_GAP: [&str; 12] = [
-        "button/click-then-Control",
-        "button/click-then-Alt",
-        "button/click-then-Meta",
-        "link/click-then-Control",
-        "link/click-then-Alt",
-        "link/click-then-Meta",
-        "tabindex-div/click-then-Control",
-        "tabindex-div/click-then-Alt",
-        "tabindex-div/click-then-Meta",
-        "checkbox/click-then-Control",
-        "checkbox/click-then-Alt",
-        "checkbox/click-then-Meta",
-    ];
+    mod matrix_keys;
 
     /// Every case of `focus-visible-matrix-v1`, replayed as the engine calls
     /// this module. Each step maps to the inputs of the interface:
     ///
-    /// - `["key", name]`: the key goes down, so `note_key_down`; when the
+    /// - `["key", name]`: notify the engine when the flags indicate focus. When the
     ///   recorded active element then differs (Tab), a focus change from the
     ///   keyboard. The capture's Tab from the date input stays in its fields,
     ///   which the record shows as no change.
@@ -340,7 +320,6 @@ mod tests {
         let cases = oracle["cases"].as_array().unwrap();
         assert_eq!(cases.len(), 156);
         let mut failures = Vec::new();
-        let mut gap = Vec::new();
         for case in cases {
             let name = case["name"].as_str().unwrap();
             let target = case["target"].as_str().unwrap();
@@ -348,14 +327,16 @@ mod tests {
             let states = case["states"].as_array().unwrap();
             assert_eq!(states.len(), steps.len() + 1, "{name}");
             let mut page = Page::default();
-            let mut differs = false;
             for (index, state) in states.iter().enumerate() {
                 let recorded = state[0].as_str();
                 if index > 0 {
                     let step = steps[index - 1].as_array().unwrap();
                     let origin = match step[0].as_str().unwrap() {
                         "key" => {
-                            page.modality.note_key_down();
+                            let key = &oracle["keys"][step[1].as_str().unwrap()];
+                            if matrix_keys::indicates_focus(key) {
+                                page.modality.note_key_down();
+                            }
                             FocusOrigin::Keyboard
                         }
                         "click" => FocusOrigin::Pointer,
@@ -373,22 +354,13 @@ mod tests {
                 );
                 let expected = (state[1].as_bool().unwrap(), state[2].as_bool().unwrap());
                 if actual != expected {
-                    differs = true;
-                    if !MODIFIER_GAP.contains(&name) {
-                        failures.push(format!(
-                            "{name}: step {index}: expected {expected:?}, got {actual:?}"
-                        ));
-                    }
+                    failures.push(format!(
+                        "{name}: step {index}: expected {expected:?}, got {actual:?}"
+                    ));
                 }
-            }
-            if differs {
-                gap.push(name);
-            } else if MODIFIER_GAP.contains(&name) {
-                failures.push(format!("{name}: listed as a gap but follows Chromium"));
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
-        assert_eq!(gap.len(), MODIFIER_GAP.len(), "{gap:?}");
     }
 
     /// `focus-options-v1`: `focus()` with and without `focusVisible`, after a

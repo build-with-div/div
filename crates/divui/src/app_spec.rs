@@ -150,11 +150,16 @@ impl AppSpec {
     /// Open the declared windows and block until the app exits.
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
-    /// window's first frame there instead, as [`App::run`] does.
+    /// window there after up to three seconds of simulated startup
+    /// animation, as [`App::run`] does.
     ///
     /// A panic in a view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run(self) -> Result<(), Error> {
+        crate::run_main(|| self.run_app())
+    }
+
+    fn run_app(self) -> Result<(), Error> {
         let _report = report_panics();
         crate::paths::set_current(&self.id);
         let defaults = Defaults {
@@ -188,7 +193,7 @@ impl AppSpec {
 }
 
 /// Keep the app going when its code panics, until the result is dropped. An
-/// image of the first frame is asked for to find out whether the app works,
+/// image of the app is requested to find out whether the app works,
 /// so there a panic ends the program.
 pub(crate) fn report_panics() -> Option<crate::panics::ReportByDefault> {
     std::env::var_os(RENDER_PNG_ENV)
@@ -264,6 +269,8 @@ pub(crate) fn run_windows(
             &defaults.title,
             defaults.icon.as_ref(),
         );
+        #[cfg(feature = "live-css")]
+        crate::live_css::start();
         div_platform::run_windows(desktop::Controller {
             defaults,
             exit_on_last_window_closed,
@@ -707,8 +714,42 @@ mod desktop {
             Ok(())
         }
 
+        #[cfg(all(feature = "windows", windows))]
+        fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+            self.app.window_recording()
+        }
+
+        fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
+            self.app.window_workload()
+        }
+
         fn render(&mut self, time_ms: f64) -> Result<SoftwareFrame, String> {
             self.with(|app| app.render(time_ms))
+        }
+
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        fn render_window(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+            draw: &mut div_platform::DrawScene<'_>,
+        ) -> Result<div_platform::WindowDrawing, String> {
+            self.with(|app| app.render_window(time_ms, allow_skip, draw))
+        }
+
+        fn has_frame_callbacks(&self) -> bool {
+            self.app.has_frame_callbacks()
+        }
+
+        fn render_frame(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+        ) -> Result<Option<SoftwareFrame>, String> {
+            self.with(|app| app.render_frame(time_ms, allow_skip))
         }
 
         fn exit_requested(&self) -> bool {
@@ -725,6 +766,13 @@ mod desktop {
                 Some(action) => self.run_menu_action(action),
                 None => Ok(()),
             }
+        }
+
+        fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+            self.with(|app| app.preedit(text, cursor))?;
+            #[cfg(feature = "menu")]
+            self.run_chosen()?;
+            Ok(())
         }
 
         fn key_input(&mut self, input: KeyboardInput) -> Result<(), String> {
@@ -756,6 +804,10 @@ mod desktop {
 
         fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
             self.app.text_input_area()
+        }
+
+        fn text_input_id(&self) -> Option<u128> {
+            self.app.text_input_id()
         }
 
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {

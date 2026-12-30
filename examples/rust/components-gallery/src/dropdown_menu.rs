@@ -5,6 +5,9 @@
 
 use std::rc::Rc;
 
+#[path = "menu_feedback.rs"]
+mod menu_feedback;
+
 use div::prelude::*;
 use div_components::primitives::Align;
 use div_components::{
@@ -22,14 +25,14 @@ use div_components::{
 /// The examples, with the last item chosen shown beside them.
 pub fn section() -> ViewNode {
     let chosen = create_signal(String::from("nothing yet"));
-    let choose = move |name: &'static str| move || chosen.set(name.to_owned());
+    let choose = move |name| menu_feedback::choose(chosen, name);
     let position = create_signal(String::from("bottom"));
     let on_position: Rc<dyn Fn(String)> = Rc::new(move |value| position.set(value));
     crate::row(vec![
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={ButtonVariant::Outline}>
                         "Open"
                     </Button>
                 </DropdownMenuTrigger>
@@ -69,9 +72,9 @@ pub fn section() -> ViewNode {
                         value={position}
                         on_value_change={on_position}
                     >
-                        <DropdownMenuRadioItem value={"top"}>"Top"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"bottom"}>"Bottom"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"right"} disabled={true}>
+                        <DropdownMenuRadioItem value="top">"Top"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="bottom">"Bottom"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="right" disabled={true}>
                             "Right"
                         </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
@@ -89,7 +92,7 @@ pub fn section() -> ViewNode {
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm}>
                         "Aligned at the end"
                     </Button>
                 </DropdownMenuTrigger>

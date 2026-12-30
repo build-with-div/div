@@ -9,9 +9,13 @@
 //!
 //! A few canvases differ between Intel and AMD in pinned Chromium itself.
 //! The fixture's `cpu-classes.json` lists them, with one oracle per CPU
-//! class, chosen by this machine's RCPPS fingerprint. An unknown fingerprint
-//! fails: no skip, no nearest class, no tolerance.
+//! class, chosen by this machine's RCPPS fingerprint. Unknown x86
+//! fingerprints fail. ARM64 checks the dimensions of those three canvases
+//! and reports the missing pictures. All other pictures must match exactly
+//! or have the exact differences in support/arm_raster.rs.
 
+#[path = "support/arm_raster.rs"]
+mod arm_raster;
 #[path = "support/cpu_class.rs"]
 mod cpu_class;
 
@@ -220,6 +224,7 @@ fn traces_match_chromium() {
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("canvas-traces");
     let mut failures = Vec::new();
     let mut known = Vec::new();
+    let mut arm = arm_raster::expected(false, platform);
     let mut checked_canvases = 0;
     let mut checked_observations = 0;
     for path in &traces {
@@ -279,6 +284,13 @@ fn traces_match_chromium() {
         );
         for (id, canvas) in &replay.canvases {
             let key = format!("{name}.{id}");
+            if cfg!(target_arch = "aarch64") && cpu.canvases.contains(&key) {
+                let recorded = &want_canvases[id];
+                assert_eq!(recorded["width"], canvas.width, "{key}");
+                assert_eq!(recorded["height"], canvas.height, "{key}");
+                eprintln!("{key}: dimensions checked, no ARM64 picture for this x86 RCPPS blend");
+                continue;
+            }
             let png = match oracle_png(&root, platform, &key, &cpu, fingerprint) {
                 Ok(png) => png,
                 Err(why) => {
@@ -293,7 +305,11 @@ fn traces_match_chromium() {
                 (canvas.width, canvas.height),
                 "{name}.{id}: size"
             );
-            let gap = known_gap(platform, &key);
+            let gap = if cfg!(target_arch = "aarch64") {
+                None
+            } else {
+                known_gap(platform, &key)
+            };
             if rgba == canvas.rgba {
                 if gap.is_some() {
                     failures.push(format!(
@@ -324,6 +340,13 @@ fn traces_match_chromium() {
                     "{key}: {differing} of {} pixels differ (max channel delta {max})",
                     w * h
                 );
+                if cfg!(target_arch = "aarch64") {
+                    match arm.remove(key.as_str()) {
+                        Some(expected) if expected == (differing, max) => known.push(message),
+                        expected => failures.push(format!("{message}, ARM64 listed {expected:?}")),
+                    }
+                    continue;
+                }
                 match gap {
                     Some(why) => {
                         known.push(format!("{message}: known gap: {why}"));
@@ -333,6 +356,10 @@ fn traces_match_chromium() {
             }
         }
     }
+    assert!(
+        arm.is_empty(),
+        "missing or now exact ARM64 differences: {arm:?}"
+    );
     eprintln!(
         "{} traces, {checked_canvases} canvases, {checked_observations} observations checked against Chromium ({platform})",
         traces.len()

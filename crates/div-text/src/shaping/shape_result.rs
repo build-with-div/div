@@ -20,6 +20,8 @@ use skrifa::{
 use super::clusters::{character_advances, clusters, glyph_range, part_of_run, Cluster};
 use crate::font::FontPlatformData;
 
+mod layer_font;
+
 /// Selects the outline rasterizer used when a shaped run becomes a Skia
 /// text blob. Chromium's Linux controls and hinted author text use
 /// Fontations-compatible paths; unhinted author strikes retain their resolved
@@ -62,6 +64,7 @@ fn run_raster<'a>(
     raster_policy: TextRasterPolicy,
     device_scale: f32,
     device_matrix: Option<&Matrix>,
+    lcd: bool,
 ) -> (TextRasterPolicy, RasterFont<'a>) {
     let source_font = run.font_data.sk_font();
     // Author text follows the resolved face's raster parameters. A
@@ -116,7 +119,12 @@ fn run_raster<'a>(
     // scaler behind `source_font`; only Linux Chromium substitutes
     // Fontations outlines.
     let compatible_font = if web_font {
-        super::web_font_outlines::web_font(compatible_source_font, &run.glyphs, device_matrix)
+        let grey = layer_font::on_layer(compatible_source_font, lcd);
+        super::web_font_outlines::web_font(
+            grey.as_ref().unwrap_or(compatible_source_font),
+            &run.glyphs,
+            device_matrix,
+        )
     } else {
         (raster_policy != TextRasterPolicy::Skia
             && crate::font::GlyphRasterizer::platform()
@@ -143,7 +151,7 @@ fn run_raster<'a>(
         // fragmented paint.
         None => RasterFont::Resolved(source_font),
     };
-    (raster_policy, raster_font)
+    (raster_policy, raster_font.for_run(lcd, run))
 }
 
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob
@@ -267,7 +275,7 @@ fn fontations_compatible_font(
     // The resolved typeface includes authored variation settings and derived
     // weight, width, slant and optical size. Reading its original font bytes
     // alone loses that instance and paints the default glyph outline.
-    let coordinates = source_font.typeface().variation_design_position()?;
+    let coordinates = super::coordinates::position(&source_font.typeface())?;
     let key = CompatibleKey {
         typeface: source_font.typeface().unique_id(),
         coordinates: coordinates
@@ -750,6 +758,25 @@ impl ShapeResult {
         device_scale: f32,
         device_matrix: Option<&Matrix>,
     ) -> Option<TextBlob> {
+        self.to_text_blob_on_layer(
+            device_origin_x,
+            raster_policy,
+            device_scale,
+            device_matrix,
+            true,
+        )
+    }
+
+    /// As [`Self::to_text_blob_under`], with the recording layer's permission
+    /// to use LCD masks. Each run still chooses its own font and positions.
+    pub fn to_text_blob_on_layer(
+        &self,
+        device_origin_x: Option<f32>,
+        raster_policy: TextRasterPolicy,
+        device_scale: f32,
+        device_matrix: Option<&Matrix>,
+        lcd: bool,
+    ) -> Option<TextBlob> {
         if self.runs.is_empty() || self.num_glyphs() == 0 {
             return None;
         }
@@ -769,7 +796,7 @@ impl ShapeResult {
                 continue;
             }
             let (raster_policy, raster_font) =
-                run_raster(run, raster_policy, device_scale, device_matrix);
+                run_raster(run, raster_policy, device_scale, device_matrix, lcd);
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), run.num_glyphs, None);
             glyphs_out.copy_from_slice(&run.glyphs);
@@ -873,7 +900,7 @@ impl ShapeResult {
         let mut placements = placements.iter();
         for (run, glyphs) in pieces {
             let (raster_policy, raster_font) =
-                run_raster(run, raster_policy, device_scale, device_matrix);
+                run_raster(run, raster_policy, device_scale, device_matrix, true);
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), glyphs.len(), None);
             glyphs_out.copy_from_slice(&run.glyphs[glyphs]);

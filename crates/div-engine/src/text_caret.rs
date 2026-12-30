@@ -4,6 +4,8 @@
 //! The expected moves, selections and scroll offsets are recorded from
 //! Chromium 147 in `tests/fidelity/fixtures/text-control-v1`.
 
+mod field_menu;
+
 use div_compositor::SceneRect;
 use div_dom::{ElementTag, FormControlRole, TextCaret};
 use div_layout::text_control::{line_scroll_range, value_editor, TextControlEditor};
@@ -304,7 +306,8 @@ impl Engine {
         };
         let node = self.resolve(handle)?;
         let Some(inverse) = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)
             .and_then(|world| world.inverse())
         else {
@@ -698,7 +701,7 @@ impl Engine {
             return Ok(None);
         };
         let node = self.resolve(handle)?;
-        let Some(world) = self.fragment_box_worlds.get(&node) else {
+        let Some(world) = self.hit_map().worlds.get(&node) else {
             return Ok(None);
         };
         let control = &self.controls[&handle.index];
@@ -732,18 +735,20 @@ impl Engine {
     /// Measured in pinned Chromium 147 (`caret.json`, at 1 and 1.25): the
     /// caret is one CSS pixel wide with its middle at the text's edge, starts
     /// on a whole pixel of the control, and covers all the device pixels it
-    /// touches where the control is.
+    /// touches where the control is. Also returns how much lower than its
+    /// exact place the caret is then: one that goes to the middle of a scroller
+    /// is measured there (`tab-reveal-v1`, `script/field`).
     pub(crate) fn expose_caret(
         &mut self,
         handle: NodeHandle,
-    ) -> Result<Option<SceneRect>, EngineError> {
+    ) -> Result<Option<(SceneRect, f32)>, EngineError> {
         self.reveal_caret(handle)?;
         self.update()?;
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
         let node = self.resolve(handle)?;
-        let Some(world) = self.fragment_box_worlds.get(&node).copied() else {
+        let Some(world) = self.hit_map().worlds.get(&node).copied() else {
             return Ok(None);
         };
         let zoom = self.document.zoom();
@@ -761,6 +766,7 @@ impl Engine {
             width,
             height: rect.height.round(),
         };
+        let lowered = caret.y - (editor.origin.1 + rect.y);
         let data = self.document.node(node);
         let (scroll_x, scroll_y) = (data.scroll_left, data.scroll_top);
         let exposed = |x: f32, y: f32| {
@@ -795,11 +801,11 @@ impl Engine {
             short(local.y, local.y + local.height, top, bottom),
         );
         if (x, y) == (0.0, 0.0) {
-            return Ok(Some(shown));
+            return Ok(Some((shown, lowered)));
         }
         self.scroll_text(handle, scroll_x + x, scroll_y + y)?;
         let data = self.document.node(node);
-        Ok(Some(exposed(data.scroll_left, data.scroll_top)))
+        Ok(Some((exposed(data.scroll_left, data.scroll_top), lowered)))
     }
 
     /// Scroll the control as little as it takes to show the caret.

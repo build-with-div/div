@@ -38,7 +38,7 @@ hardening workflow runs all 58 scenarios, Mesa OpenGL on X11 through Xvfb, and
 software presentation through XWayland on a headless Wayland compositor for pull
 requests.
 Its scheduled/manual jobs additionally compile the public headless and Linux
-surfaces at the Rust 1.85 MSRV, check C opaque-handle ownership under Miri,
+surfaces at the Rust 1.87 MSRV, check C opaque-handle ownership under Miri,
 exercise the C ABI under AddressSanitizer and LeakSanitizer, run C consumers
 under UndefinedBehaviorSanitizer, and execute bounded sessions of all
 fuzz targets.

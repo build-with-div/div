@@ -17,9 +17,12 @@ pub enum ScrollAlignment {
     Center,
     End,
     Nearest,
-    /// How `focus()` scrolls: nothing when the target is in view, its nearest
-    /// edge when a part of it is, its centre when none is.
+    /// How `focus()` scrolls up and down: nothing when the target is in view,
+    /// its nearest edge when a part of it is, its centre when none is.
     CenterIfNeeded,
+    /// How `focus()` scrolls to the side: the target's centre when no part of
+    /// it is in view, nothing otherwise.
+    CenterIfHidden,
 }
 
 #[cfg(test)]
@@ -880,14 +883,18 @@ fn map_rect(transform: WorldTransform, rect: SceneRect) -> SceneRect {
         .map_rect(rect.width, rect.height)
 }
 
+/// `margin` is what the target wants to have around it. It does not make a
+/// target that is out of view a partly visible one (`tab-reveal-v1`).
 fn alignment_delta(
-    start: f32,
-    end: f32,
+    [start, end]: [f32; 2],
+    margin: [f32; 2],
     client_start: f32,
     client_end: f32,
     alignment: ScrollAlignment,
     reversed: bool,
 ) -> f64 {
+    let hidden = end <= client_start || start >= client_end;
+    let (start, end) = (start - margin[0], end + margin[1]);
     let low = (start - client_start) as f64;
     let high = (end - client_end) as f64;
     match alignment {
@@ -906,16 +913,11 @@ fn alignment_delta(
             }
         }
         ScrollAlignment::Center => (low + high) / 2.0,
-        ScrollAlignment::CenterIfNeeded => {
-            let hidden = end <= client_start || start >= client_end;
-            let alignment = if hidden {
-                ScrollAlignment::Center
-            } else {
-                ScrollAlignment::Nearest
-            };
-            alignment_delta(start, end, client_start, client_end, alignment, reversed)
+        ScrollAlignment::CenterIfNeeded | ScrollAlignment::CenterIfHidden if hidden => {
+            (low + high) / 2.0
         }
-        ScrollAlignment::Nearest => {
+        ScrollAlignment::CenterIfHidden => 0.0,
+        ScrollAlignment::Nearest | ScrollAlignment::CenterIfNeeded => {
             // Fully contained and oversized rectangles spanning both edges
             // already expose as much as this scrollport can show.
             if (low >= 0.0 && high <= 0.0) || (low < 0.0 && high > 0.0) {
@@ -969,16 +971,56 @@ impl Engine {
     /// show its caret, which [`Self::reveal_caret`] brought into the control's
     /// own view.
     pub fn reveal_caret_in_page(&mut self, control: NodeHandle) -> Result<(), EngineError> {
-        let Some(exposed) = self.expose_caret(control)? else {
+        self.reveal_caret_by(control, ScrollAlignment::Nearest)
+    }
+
+    /// Scroll to what the Tab key or a script gave the focus, as recorded in
+    /// `tab-reveal-v1`: an element as a whole, a text area's caret, and with a
+    /// text field also its caret unless all its text is selected.
+    pub fn reveal_new_focus(&mut self, focused: NodeHandle) -> Result<(), EngineError> {
+        let role = self.document.node(self.resolve(focused)?).form_control;
+        let area = role == Some(div_dom::FormControlRole::TextArea);
+        let field = !area && self.can_edit_text(focused).unwrap_or(false);
+        if !area {
+            let options = ScrollIntoViewOptions {
+                block: ScrollAlignment::CenterIfNeeded,
+                inline: if field {
+                    ScrollAlignment::CenterIfNeeded
+                } else {
+                    ScrollAlignment::CenterIfHidden
+                },
+                ..Default::default()
+            };
+            self.scroll_into_view(focused, options)?;
+        }
+        let selected = self.controls.get(&focused.index).is_some_and(|control| {
+            let (start, end) = control.selection();
+            start != end
+        });
+        if area || field && !selected {
+            self.reveal_caret_by(focused, ScrollAlignment::CenterIfNeeded)?;
+        }
+        Ok(())
+    }
+
+    fn reveal_caret_by(
+        &mut self,
+        control: NodeHandle,
+        align: ScrollAlignment,
+    ) -> Result<(), EngineError> {
+        let Some((exposed, lowered)) = self.expose_caret(control)? else {
             return Ok(());
         };
+        let lift = match align {
+            ScrollAlignment::CenterIfNeeded => lowered,
+            _ => 0.0,
+        };
         let node = self.resolve(control)?;
-        let nearest = [(ScrollAlignment::Nearest, false); 2];
         let plan = self.reveal_plan(
             node,
             exposed,
-            [0.0; 4],
-            nearest,
+            [0.0, lift, 0.0, -lift],
+            [(align, false); 2],
             ScrollIntoViewContainer::All,
         )?;
         for (ancestor, x, y) in plan {
@@ -1071,7 +1113,8 @@ impl Engine {
             PhysicalOffset::zero()
         };
         let world = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)?
             .then(WorldTransform::translate(
                 -principal.left.to_f64() + anonymous_offset.left.to_f64(),
@@ -1208,8 +1251,8 @@ impl Engine {
             let (x, y) = self.device_scroll_offset(handle)?;
             let (new_x, new_y) = area.clamp_offset(
                 (x + alignment_delta(
-                    local.x - margin[0],
-                    local.x + local.width + margin[2],
+                    [local.x, local.x + local.width],
+                    [margin[0], margin[2]],
                     snapport[0],
                     snapport[0] + snapport[2],
                     x_align,
@@ -1217,8 +1260,8 @@ impl Engine {
                 ))
                 .round(),
                 (y + alignment_delta(
-                    local.y - margin[1],
-                    local.y + local.height + margin[3],
+                    [local.y, local.y + local.height],
+                    [margin[1], margin[3]],
                     snapport[1],
                     snapport[1] + snapport[3],
                     y_align,

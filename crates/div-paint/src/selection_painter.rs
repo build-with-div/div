@@ -1,13 +1,60 @@
 //! Painting of a selected piece of text: the highlight, then the letters in
 //! it in the selection's colours, and the others as they are.
 
-use div_dom::SelectedText;
+use div_dom::{Document, SelectedText};
+use div_geometry::{LayoutUnit, PhysicalOffset};
+use div_layout::Fragment;
 use div_style::ComputedStyle;
 use skia_safe::{ClipOp, Paint, PaintStyle, Rect};
 
 use crate::painter::set_paint_css_color_with_alpha;
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
+
+/// The composed part of a line of text.
+pub(crate) struct Composed {
+    /// The top left corner of the line's letters, or in vertical text the top
+    /// right one.
+    pub corner: (f32, f32),
+    /// Where the part starts and ends, from there along the line.
+    pub part: (f32, f32),
+    /// The height of the font's box.
+    pub height: f32,
+    pub vertical: bool,
+}
+
+/// The line under composed text, `width` thick and in the letters' colour. It
+/// leaves out a device pixel at both ends (`composition-underline-v1`).
+pub(crate) fn paint_composed(
+    canvas: &Canvas,
+    text: &Composed,
+    style: &ComputedStyle,
+    width: f32,
+    opacity: f32,
+) {
+    let mut line = Paint::default();
+    line.set_style(PaintStyle::Fill);
+    line.set_anti_alias(true);
+    let color = style.text_fill_color.resolve(&style.color);
+    set_paint_css_color_with_alpha(&mut line, &color, opacity);
+    // The part is widened to whole layout units first.
+    let from = LayoutUnit::from_f32_floor(text.part.0).to_f32() + 1.0;
+    let to = LayoutUnit::from_f32_ceil(text.part.1).to_f32() - 1.0;
+    if from >= to {
+        return;
+    }
+    canvas.save();
+    // Letters stand on whole pixels.
+    canvas.translate((text.corner.0, text.corner.1.round()));
+    if text.vertical {
+        canvas.rotate(90.0, None);
+    }
+    canvas.draw_rect(
+        Rect::from_ltrb(from, text.height - width, to, text.height),
+        &line,
+    );
+    canvas.restore();
+}
 
 /// `paint` draws the piece's text in the style it is given. `origin` is the
 /// top left corner of the text's fragment.
@@ -57,4 +104,32 @@ pub(crate) fn paint_selected(
     canvas.clip_rect(letters, ClipOp::Intersect, false);
     paint(canvas, &changed);
     canvas.restore();
+}
+
+/// The line under the composed part of a fragment of an editing host's text.
+pub(crate) fn paint_composed_fragment(
+    canvas: &Canvas,
+    doc: &Document,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+    style: &ComputedStyle,
+) {
+    let Some(composed) = doc.composed_text(fragment.node_id, fragment.text_start) else {
+        return;
+    };
+    let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
+    let metrics = font.font_metrics().copied().unwrap_or_default();
+    let beyond = if composed.vertical {
+        fragment.size.width.to_f32()
+    } else {
+        0.0
+    };
+    let text = Composed {
+        corner: (offset.left.to_f32() + beyond, offset.top.to_f32()),
+        part: (composed.from, composed.to),
+        height: metrics.int_ascent() + metrics.int_descent(),
+        vertical: composed.vertical,
+    };
+    let width = crate::theme_zoom::line_width(doc);
+    paint_composed(canvas, &text, style, width, 1.0);
 }

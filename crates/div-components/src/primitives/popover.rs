@@ -45,6 +45,7 @@ use crate::css::set;
 
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
+use super::focus::KEEP_SCROLL;
 use super::id::unique_id;
 use super::popup::{close_popups_within, place_popover, PageHold, Placement};
 pub use super::popup::{Align, Side};
@@ -108,7 +109,9 @@ impl PopoverState {
     /// until [`Self::set_placement`] says otherwise.
     pub fn new(options: PopoverOptions) -> Self {
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("Popover", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         Self {
@@ -319,14 +322,14 @@ impl PopoverState {
             let document = current_document();
             let mut candidates = Vec::new();
             focusable_descendants(&content, &mut candidates);
-            focus_first(&document, &candidates);
+            focus_first(&document, &candidates, KEEP_SCROLL);
             let focused_inside = document
                 .focused_element()
                 .ok()
                 .flatten()
                 .is_some_and(|focused| content.contains(&focused).unwrap_or(false));
             if !focused_inside {
-                let _ = content.focus();
+                let _ = content.focus_with(KEEP_SCROLL);
             }
         } else if !open {
             close_popups_within(&content);
@@ -351,7 +354,7 @@ impl PopoverState {
                         focused.is_some_and(|focused| content.contains(&focused).unwrap_or(false));
                     if inside {
                         if let Some(trigger) = state.trigger_element() {
-                            let _ = trigger.focus();
+                            let _ = trigger.focus_with(KEEP_SCROLL);
                         }
                     }
                     let _ = content.hide_popover();
@@ -424,7 +427,7 @@ fn hold_modal(content: &Element) -> ModalHold {
             };
             if let Some(target) = target {
                 event.prevent_default();
-                let _ = target.focus();
+                let _ = target.focus_with(KEEP_SCROLL);
             }
         })
         .expect("trap Tab");

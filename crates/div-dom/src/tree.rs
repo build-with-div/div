@@ -585,6 +585,8 @@ pub struct Document {
     /// The colour under everything where it is not the one of the root
     /// element's colour scheme: a sheet of paper has the user's own.
     pub paper_color: Option<Color>,
+    /// The part of a scroll bar that is drawn as used.
+    pub scroll_bar_highlight: Option<crate::ScrollBarHighlight>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -595,6 +597,7 @@ pub struct Document {
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
     pub(crate) page_caret: Option<crate::PageCaret>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
+    pub(crate) composed_text: crate::ComposedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
     /// The styles of nodes, one of each.
     styles: SharedStyles,
@@ -638,6 +641,7 @@ impl Document {
             prefers_dark: false,
             forced_colors: None,
             paper_color: None,
+            scroll_bar_highlight: None,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
@@ -648,6 +652,7 @@ impl Document {
             top_layer: Vec::new(),
             page_caret: None,
             selected_text: Default::default(),
+            composed_text: Default::default(),
             field_selection: None,
             styles: Default::default(),
         };

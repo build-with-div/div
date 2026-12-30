@@ -2,7 +2,7 @@
 
 Public runtime dependencies added for Div v0.2 are pinned in
 `Cargo.lock` and must be stable releases compatible with Rust
-1.85 or newer. `generate_v02_contract.py` rejects prerelease packages and
+1.87 or newer. `generate_v02_contract.py` rejects prerelease packages and
 freezes the lockfile digest.
 
 ## Required security check
@@ -16,7 +16,7 @@ advisories, licenses or transitive compiler requirements.
 
 The checker requires cargo-audit **0.22.2**, installed separately with Rust
 **1.94.1**. The tool's own [manifest requires Rust 1.88](https://github.com/RustSec/rustsec/blob/281452c35cf0870969042374110f099a411bc185/cargo-audit/Cargo.toml);
-this does not change the framework's Rust 1.85 floor or release compiler.
+this does not change the framework's Rust 1.87 floor or release compiler.
 
 ```bash
 cargo +1.94.1 install cargo-audit --version =0.22.2 --locked \
@@ -50,7 +50,7 @@ lockfiles. A new standalone release graph requires explicit admission.
 
 | Package | Version | License | Purpose and maintenance review |
 |---|---:|---|---|
-| accesskit | 0.25.0 | MIT OR Apache-2.0 | Canonical cross-platform semantic node, tree-update, and action vocabulary. Stable release from the maintained AccessKit project; its Rust 1.85 MSRV matches Div. |
+| accesskit | 0.25.0 | MIT OR Apache-2.0 | Canonical cross-platform semantic node, tree-update, and action vocabulary. Stable release from the maintained AccessKit project; its Rust 1.85 MSRV is below Div's. |
 | accesskit_winit | 0.34.0 | Apache-2.0 | Maintained AccessKit adapter for winit and the Unix AT-SPI bridge; stable and Rust 1.85 compatible. |
 | winit | 0.30.13 | Apache-2.0 | Maintained event-loop and window abstraction; stable with an MSRV below Div's. On Linux only its `x11` feature is on: its `wayland` feature always brings in wayland-protocols-plasma ([record](../progress/2026-12-26-linux-without-plasma.md)). |
 | xkbcommon-dl | 0.4.2 | MIT | Loads libxkbcommon at run time. winit's X11 backend already brings it in; Div asks it whether libxkbcommon-x11 is installed before winit starts, because winit panics without that library. MSRV 1.64. |
@@ -66,7 +66,7 @@ lockfiles. A new standalone release graph requires explicit admission.
 
 Transitive package `uuid` 1.26.1 is used by AccessKit tree identifiers and is
 covered by the same lockfile, license, MSRV, and advisory checks. Scheduled CI
-compiles the public headless and Linux framework surfaces with Rust 1.85; the
+compiles the public headless and Linux framework surfaces with Rust 1.87; the
 SDK workflow repeats that compiler floor for both native SDK architectures.
 
 The isolated fuzz workspace pins `libfuzzer-sys` 0.4.13 under its combined
@@ -75,79 +75,33 @@ requires a nightly compiler only for fuzz execution, and is excluded from the
 runtime workspace and all release artifacts.
 
 All eleven crates.io packages declare Apache-2.0, repository/homepage metadata,
-the Rust 1.85 floor, and the workspace's version. Internal dependencies carry both a
+the Rust 1.87 floor, and the workspace's version. Internal dependencies carry both a
 local path and an exact registry version. The non-publishable `div-ffi`
 crate is packaged as the native SDK after the same dependency review.
 
-## XML dependency backport and publication gate
+## The Linux message bus packages
 
-The Linux accessibility graph uses `zbus_xml` 5.1.0 through
-`zbus-lockstep` 0.5.2 and AccessKit. Its upstream `quick-xml` 0.38 requirement
-selects a version affected by RUSTSEC-2026-0194 and RUSTSEC-2026-0195. The
-patched `quick-xml` 0.41 line supports Rust 1.79, while newer published
-`zbus_xml` releases require Rust 1.87. Div retains its Rust 1.85 floor.
+On Linux, Div uses `zbus` itself, for file dialogs, the appearance settings,
+opening links and showing a file in its folder, and through AccessKit for
+screen readers. It uses `zbus` 5.19.2 and `zvariant` 5.15.2 from crates.io.
+These have the repairs of two notices:
 
-The workspace therefore applies `vendor/zbus_xml-v5_1`: the official MIT
-licensed 5.1.0 crate with only its normalized `Cargo.toml` dependency
-requirement changed from `quick-xml` 0.38 to 0.41. Its Rust source, tests,
-license and original manifest remain byte-identical to the upstream archive.
-`OPENUI-BACKPORT.json` records the official archive checksum, each original
-and retained file checksum, the manifest change, and the canonical retained
-source inventory digest. The upstream standalone lockfile is omitted because
-the active production graph is governed by the framework lockfile.
+- RUSTSEC-2026-0724: one message with an unknown header field or flag cut a
+  program off from the bus. The test `zbus_unknown_header` of `div-platform`
+  covers it.
+- RUSTSEC-2026-0741: a message of 1 MiB could take up 1 GiB of memory, and some
+  conversions of received values could end the program.
+
+They need Rust 1.87. Until 29 December 2026 Div's floor was 1.85, and Div carried
+its own corrected copies of `zbus` 5.13.0 and `zbus_xml` 5.1.0. An app did not
+get those by itself, because Cargo does not hand a `[patch]` table on. Now an app
+gets the repaired packages without one. A project that `div new` made before
+still has two lines for `zbus` and `zbus_xml` in its `[patch.crates-io]` table:
+remove them when you move it to a newer Div.
+
+`zbus_xml` 5.2 no longer uses `quick-xml`, so the notices about that package
+(RUSTSEC-2026-0194 and 0195) don't concern Div any more.
 
 The production lock also selects `crossbeam-epoch` 0.9.20, which fixes
-RUSTSEC-2026-0204 and retains its Rust 1.61 minimum. Fuzz has a separate lock;
-both active locks remain subject to the complete strict security check.
-Dependency resolution and source review do not replace Rust 1.85 compilation,
-Linux feature checks, upstream XML round-trip/error guards or a fresh audit.
-
-Cargo only honors `[patch]` at the final consuming workspace root;
-[dependency manifests do not propagate patches](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section).
-This local backport does not make the registry copy of `zbus_xml` 5.1.0 patched.
-The SDK ships the verified backport source and license, identifies it in the
-SBOM, and adds an explicit root patch to its Rust example manifests. Standalone
-crates.io consumer publication remains blocked until a compatible fixed
-upstream graph is published or an actual consumer explicitly applies and
-qualifies the backport. Publishing a Div crate alone cannot satisfy that
-gate.
-
-## zbus backport: RUSTSEC-2026-0724
-
-`zbus` before 6.9.0 stops reading from a connection when the header of a
-message has a field with an unknown code, and before 6.0 also when it has an
-unknown flag. On Linux, Div uses `zbus` 5.13.0 itself, for file dialogs, the
-appearance settings, opening links and showing a file in its folder, and through
-AccessKit. No published `accesskit_unix` or `atspi` uses `zbus` 6 (crates.io,
-27 December 2026), so a newer `zbus` in Div would leave the old one in the
-graph.
-
-`vendor/zbus-v5` is the official MIT licensed 5.13.0 crate with the correction
-of 6.9.0: a field with an unknown code is skipped without decoding its value,
-and an unknown flag is left out. A field with code 0 is still an error, as in
-6.9.0. `OPENUI-BACKPORT.json` lists the six files that differ and the checksums
-of both official archives. The base stays 5.13.0 because later releases that
-AccessKit's newest version asks for (`^5.19`) require Rust 1.87, and Div's floor
-is 1.85.
-
-The security check passes because no lockfile of Div holds the crates.io copy
-any more. `cargo audit` does not look at vendored crates, so the correction is
-shown by the test `zbus_unknown_header` of `div-platform`, not by the check.
-
-**What this means for an app.** On Linux, a program on the same message bus can
-send one message that cuts an app with the uncorrected `zbus` off from the bus.
-The usual buses pass such a message on: dbus-broker one with an unknown field,
-and current versions of dbus-daemon one with an unknown flag. A file dialog that
-is open then fails, and until the app is restarted it no longer follows a change
-of the dark mode and screen readers can lose it. AccessKit and atspi have no release with the
-corrected `zbus` yet, and Cargo does not hand Div's `[patch]` on to an app, so
-the app needs the line itself, with the Div commit that its other lines name:
-
-```toml
-[patch.crates-io]
-zbus = { git = "https://github.com/build-with-div/div", rev = "<commit>" }
-```
-
-`div new` writes this line into new projects. An older project gets it by moving
-to a newer Div, as [Getting started](https://div.build/docs/getting-started/)
-describes; the commit has to be one that has `vendor/zbus-v5`.
+RUSTSEC-2026-0204. Fuzz has a separate lock; both active locks remain subject to
+the complete strict security check.

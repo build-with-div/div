@@ -439,9 +439,10 @@ def style_inventory() -> dict[str, object]:
     # `position-area`, `position-try-fallbacks`, `position-try-order`,
     # `position-visibility` and `anchor-scope` make five more.
     # `forced-color-adjust` is one more. The page boxes of a printed document
-    # read the three counter properties.
-    if public_count != 311:
-        raise ValueError(f"expected 311 consumed author fields, found {public_count}")
+    # read the three counter properties. `will-change` decides whether the text
+    # of a layer can be smoothed in colour.
+    if public_count != 312:
+        raise ValueError(f"expected 312 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

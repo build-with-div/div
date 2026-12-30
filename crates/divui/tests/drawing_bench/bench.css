@@ -1,0 +1,25 @@
+/* The Div scenes. The numbers are those of ../common/src/scene.rs. */
+body { margin: 0; background-color: white; font-family: "Segoe UI"; color: #1f2937 }
+div, button { box-sizing: border-box }
+
+.port { height: 100vh; overflow: auto; scrollbar-width: none }
+.all { position: relative }
+.all .row { position: absolute; left: 0; width: 100% }
+.row { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border-bottom: 1px solid #e5e7eb }
+.avatar {
+    display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px;
+    border-radius: 18px; color: white; font-size: 13px; line-height: 18px;
+}
+.words { flex: 1; min-width: 0 }
+.name { font-size: 14px; line-height: 20px; font-weight: 600 }
+.detail { font-size: 12px; line-height: 16px; color: #6b7280 }
+.amount { font-size: 14px; line-height: 20px }
+
+.board {
+    display: grid; grid-template-columns: repeat(40, 22px); grid-auto-rows: 28px; gap: 2px;
+    padding: 26px 21px; height: 100vh;
+}
+.cell {
+    display: flex; align-items: center; justify-content: center; border-radius: 4px;
+    color: white; font-size: 10px; line-height: 14px;
+}

@@ -14,11 +14,7 @@
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    CheckboxOptions, CheckboxState, RadioGroupOptions, RadioGroupState, SelectOptions, SelectState,
-    SwitchOptions, SwitchState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 /// The countries that the select offers.
 const COUNTRIES: [(&str, &str); 4] = [
@@ -85,30 +81,30 @@ fn sign_up_form(
         <Form state={form}>
             <Field name="name">
                 <FieldLabel>"Name"</FieldLabel>
-                <Input input_type={"text"} placeholder={"Ada Lovelace"} required={true} />
+                <Input placeholder="Ada Lovelace" required={true} />
                 <FieldError />
             </Field>
-            <Field name="email">
+            <Field name="email" invalid_message="Please enter an email address.">
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} placeholder={"ada@example.com"} required={true} />
+                <Input input_type="email" placeholder="ada@example.com" required={true} />
                 <FieldDescription>"We send a link to confirm it."</FieldDescription>
                 <FieldError />
             </Field>
-            <Field name="password">
+            <Field name="password" invalid_message="Please use at least 8 characters.">
                 <FieldLabel>"Password"</FieldLabel>
-                <Input input_type={"password"} required={true} min_length={8} />
+                <Input input_type="password" required={true} min_length={8} />
                 <FieldDescription>"At least 8 characters."</FieldDescription>
                 <FieldError />
             </Field>
             <Field name="repeat" validate={same_password}>
                 <FieldLabel>"Repeat the password"</FieldLabel>
-                <Input input_type={"password"} required={true} />
+                <Input input_type="password" required={true} />
                 <FieldError />
             </Field>
             <Field name="country">
                 <FieldLabel>"Country"</FieldLabel>
                 <Select state={country}>
-                    <SelectTrigger><SelectValue placeholder={"Choose a country"} /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choose a country" /></SelectTrigger>
                     <SelectContent>
                         {ViewNode::Fragment(COUNTRIES.iter().map(|(code, name)| view! {
                             <SelectItem value={*code}>{*name}</SelectItem>
@@ -121,12 +117,12 @@ fn sign_up_form(
                 <FieldLabel>"Plan"</FieldLabel>
                 <RadioGroup state={plan}>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"free"} disabled={false} id={"plan-free"} />
-                        <Label html_for={"plan-free"}>"Free"</Label>
+                        <RadioGroupItem value="free" id="plan-free" />
+                        <Label html_for="plan-free">"Free"</Label>
                     </div>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"team"} disabled={false} id={"plan-team"} />
-                        <Label html_for={"plan-team"}>"Team"</Label>
+                        <RadioGroupItem value="team" id="plan-team" />
+                        <Label html_for="plan-team">"Team"</Label>
                     </div>
                 </RadioGroup>
                 <FieldError />
@@ -146,11 +142,11 @@ fn sign_up_form(
                 </FieldContent>
             </Field>
             <div style:display="flex" style:gap="8px">
-                <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                <Button>
                     "Create account"
                 </Button>
-                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}
-                    button_type={"reset"}>
+                <Button variant={ButtonVariant::Outline}
+                    button_type="reset">
                     "Reset"
                 </Button>
             </div>
@@ -182,19 +178,8 @@ fn application_view() -> ViewNode {
         account.set(format!("Account created. {}", summary(data)));
         Ok(())
     });
-    // The answer stands above the form, and the button that asks for it below.
     let answer = create_node_ref();
-    create_effect(move || {
-        if account.with(String::is_empty) {
-            return;
-        }
-        if let Some(answer) = answer.get() {
-            answer
-                .scroll_into_view(Default::default())
-                .expect("show the answer");
-        }
-    });
-    view! {
+    let page = view! {
         <main
             style:display="flex"
             style:justify-content="center"
@@ -217,7 +202,7 @@ fn application_view() -> ViewNode {
                 >
                     {account.get()}
                 </p>
-                <Card css={&[]}>
+                <Card>
                     <CardHeader>
                         <CardTitle>"Create an account"</CardTitle>
                         <CardDescription>"All fields are required, except the news."</CardDescription>
@@ -226,7 +211,20 @@ fn application_view() -> ViewNode {
                 </Card>
             </div>
         </main>
-    }
+    };
+    // The answer stands above the form, and the button that asks for it below.
+    // This comes after the view, which shows the answer first.
+    create_effect(move || {
+        if account.with(String::is_empty) {
+            return;
+        }
+        if let Some(answer) = answer.get() {
+            answer
+                .scroll_into_view(Default::default())
+                .expect("show the answer");
+        }
+    });
+    page
 }
 
 #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
@@ -278,6 +276,8 @@ fn find(root: &Element, name: &str, value: &str) -> Option<Element> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod message_tests;
 
     fn type_in(document: &Document, name: &str, text: &str) {
         let field = find(&document.body(), "name", name).expect("a field");
@@ -344,7 +344,16 @@ mod tests {
         assert_eq!(account(), "", "the server refuses the address");
 
         type_in(&document, "email", "ada@example.com");
+        // In a low window the button and the answer do not show together.
+        document
+            .set_viewport(ViewportMetrics::from_logical_size(560.0, 500.0, 1.0).unwrap())
+            .unwrap();
+        document.update_all().unwrap();
+        send.scroll_into_view(Default::default()).unwrap();
         click(&document, &send);
+        document.update_all().unwrap();
+        let top = by("id", "account").bounding_rect().unwrap().unwrap().y;
+        assert!((0.0..500.0).contains(&top), "the answer is at {top}");
         assert_eq!(
             account(),
             "Account created. name: Ada, email: ada@example.com, country: fr, \

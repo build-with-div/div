@@ -39,8 +39,8 @@ fn app_view() -> ViewNode {
             <button style:padding="6px 14px" style:margin="4px" on:click={move |_| {
                 shown.set(clipboard::read_text().unwrap_or_else(|error| error.to_string()));
             }}>"Show clipboard"</button>
-            <p>{format!("Copied {} time(s).", copies.get())}</p>
-            <p style:white-space="pre-wrap">{shown.get()}</p>
+            <p role="status">{format!("Copied {} time(s).", copies.get())}</p>
+            <p role="status" style:white-space="pre-wrap">{shown.get()}</p>
         </div>
     }
 }

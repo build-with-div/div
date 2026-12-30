@@ -4484,7 +4484,7 @@ fn give_items_final_position(
     // Two-pass approach per line:
     //   Pass 1: Layout all items, collect fragments and baseline data
     //   Pass 2: Compute line baseline, then position items
-    let mut children = Vec::new();
+    let mut children = super::item_fragments::for_items(items);
     // Track the flex container's first/last baseline from the baseline
     // alignment group: content_offset_y + line.cross_axis_offset + line_max_ascent.
     // Only set for row flex (not column) and non-wrap-reverse, where cross
@@ -7072,7 +7072,11 @@ mod tests {
     #[test]
     fn vertical_column_cross_margin_reduces_fit_content_before_wrapping() {
         fn content_base(cross_margin: i32) -> LayoutUnit {
-            let mut doc = Document::new();
+            let mut doc = if cfg!(target_os = "macos") {
+                Document::new_with_font_collection(div_text::FontCollection::deterministic_test())
+            } else {
+                Document::new()
+            };
             let item = doc.create_node(ElementTag::Div);
             {
                 doc.update_resolved_style(item, |style| {

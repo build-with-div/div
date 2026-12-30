@@ -35,7 +35,7 @@ jobs:
       # equal to the flags `div new` writes for an app on macOS.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
@@ -82,24 +82,67 @@ jobs:
           # An Intel Mac or a translated shell would test another target.
           grep -qx 'host: aarch64-apple-darwin' out/macos/machine.txt
 
-      - name: Test the report tool
-        run: python -m unittest tools.ci.test_cargo_test_report
+      - name: Test the report and recovery tools
+        run: python -m unittest tools.ci.test_cargo_test_report tools.ci.test_ready_tests
 
       # Everything is compiled before anything runs, and a crate that does not
       # compile does not hide the errors of the others.
-      - name: Build the crates and their tests
+      - name: Compile the test programs
+        id: programs
         run: |
           set -o pipefail
-          cargo build --locked --keep-going --tests $PACKAGES 2>&1 | tee out/macos/build.log
+          # Keep diagnostics in the log and Cargo's list of executables separately.
+          cargo build --locked --keep-going --tests \
+            --message-format=json-render-diagnostics $PACKAGES \
+            2>&1 > out/macos/programs.jsonl | tee out/macos/build.log
+
+      # A normal cargo test also builds examples as applications. Keep that
+      # check independent so a broken example cannot block any test.
+      - name: Build the examples
+        if: "!cancelled() && steps.programs.outcome != 'skipped'"
+        run: |
+          set -o pipefail
+          cargo build --locked --keep-going --examples $PACKAGES 2>&1 | tee out/macos/examples.log
+
+      - name: List targets that did not compile
+        if: failure() && steps.programs.outcome != 'skipped'
+        run: |
+          {
+            echo '## Build failures'
+            echo '~~~'
+            grep -h '^error' out/macos/build.log out/macos/examples.log || echo 'See the build logs.'
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # The tests with a window end themselves after a minute. Without a runtime
       # for windows they fail instead of being passed over.
       - name: Run the tests
+        if: "!cancelled() && steps.programs.outcome != 'skipped'"
+        env:
+          DIV_REQUIRE_DISPLAY: "1"
+          BUILD_RESULT: ${{ steps.programs.outcome }}
+        run: |
+          set -o pipefail
+          if [[ "$BUILD_RESULT" == success ]]; then
+            cargo test --locked --no-fail-fast --tests $PACKAGES
+          else
+            # Repeating a failed build with cargo test runs no tests at all.
+            python tools/ci/ready_tests.py out/macos/programs.jsonl
+          fi 2>&1 | tee out/macos/test.log
+
+      - name: Check the resident memory reading
+        if: "!cancelled() && steps.programs.outcome != 'skipped'"
+        run: |
+          set -o pipefail
+          cargo test --locked --no-fail-fast --example window_costs $PACKAGES 2>&1 | tee -a out/macos/test.log
+
+      - name: Run documentation tests
+        if: "!cancelled() && steps.programs.outcome != 'skipped'"
         env:
           DIV_REQUIRE_DISPLAY: "1"
         run: |
           set -o pipefail
-          cargo test --locked --no-fail-fast $PACKAGES 2>&1 | tee out/macos/test.log
+          cargo test --locked --no-fail-fast --doc $PACKAGES 2>&1 | tee -a out/macos/test.log
 
       - name: List the failures by crate
         if: always() && hashFiles('out/macos/test.log') != ''

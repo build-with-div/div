@@ -182,6 +182,7 @@ fn read(client: &Client) {
         let tab: IUIAutomationSelectionItemPattern = pattern(&tab, UIA_SelectionItemPatternId);
         assert!(tab.CurrentIsSelected().unwrap().as_bool());
         let switch = client.find(UIA_ButtonControlTypeId, "Wi-Fi");
+        assert_eq!(switch.CurrentAriaRole().unwrap().to_string(), "switch");
         let switch: IUIAutomationElement6 = switch.cast().unwrap();
         assert_eq!(
             switch.CurrentFullDescription().unwrap().to_string(),

@@ -1,5 +1,5 @@
-//! Components gallery: every shadcn/ui component of `div-components`, one at
-//! a time, in the light and the dark theme side by side.
+//! Components gallery: a working overview and examples of each component
+//! in the light and the dark theme side by side.
 //!
 //! The sidebar lists the components; choose one to see its examples, and
 //! "Both", "Light" or "Dark" to choose the themes. Hover the buttons, press
@@ -34,11 +34,13 @@ mod command;
 mod context_menu;
 mod dialog;
 mod dropdown_menu;
+mod field_label;
 mod form;
 mod hover_card;
 mod kbd;
 mod menubar;
 mod navigation_menu;
+mod overview;
 mod pagination;
 mod popover;
 mod progress;
@@ -234,7 +236,7 @@ const COMPONENTS: &[Entry] = &[
     },
     Entry {
         name: "Select",
-        build: select::section,
+        build: || select::examples("Theme"),
         slots: &["select-trigger"],
     },
     Entry {
@@ -314,12 +316,13 @@ enum Themes {
 
 /// The fonts, and the body's font: menus, toasts and tooltips are appended
 /// to the body, so the page's font is the body's, as on a shadcn page
-/// (`font-sans` on the body).
+/// (`font-sans` on the body). Inter has the signs that Geist lacks, such as
+/// the Command key's in the menus.
 fn prepare_document() {
     register_fonts(&current_document()).expect("register the bundled fonts");
     let body = current_document().body();
     for (name, value) in [
-        ("font-family", "Geist"),
+        ("font-family", "Geist, Inter"),
         ("line-height", "1.5"),
         ("margin-top", "0px"),
         ("margin-right", "0px"),
@@ -334,10 +337,10 @@ fn prepare_document() {
 
 #[cfg(any(test, feature = "linux", feature = "macos", feature = "windows"))]
 fn application_view() -> ViewNode {
-    gallery(0, Themes::Both)
+    gallery(overview::INDEX, Themes::Both)
 }
 
-/// The sidebar and the chosen component, starting on `COMPONENTS[first]`.
+/// The sidebar and the chosen page.
 fn gallery(first: usize, themes: Themes) -> ViewNode {
     prepare_document();
     let chosen = create_signal(first);
@@ -356,12 +359,14 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
         <div
             style:display="flex"
             style:height="100vh"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:line-height="1.5"
         >
             {sidebar(chosen, shown)}
-            {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
-            {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            <main style:display="flex" style:flex-grow="1" style:flex-basis="0px" style:min-width="0px">
+                {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
+                {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            </main>
         </div>
     }
 }
@@ -437,6 +442,7 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
             style:color={sidebar_theme(shown).foreground.color()}
         >
             <div style:display="flex" style:gap="2px" style:padding-bottom="12px">{themes}</div>
+            {overview::navigation(chosen, shown)}
             <div
                 style:padding="0px 8px 4px"
                 style:font-size="12px"
@@ -461,6 +467,7 @@ fn nav_button(
     view! {
         <button
             data-slot={slot}
+            aria-current={active()}
             on:click={move |_| choose()}
             style:display="flex"
             style:padding="6px 8px"
@@ -469,7 +476,7 @@ fn nav_button(
             style:border-bottom-style="none"
             style:border-left-style="none"
             style:border-radius="6px"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:font-size="14px"
             style:line-height="20px"
             style:color={sidebar_theme(shown).foreground.color()}
@@ -488,8 +495,7 @@ fn nav_button(
 /// One theme's half of the page: shadcn's `bg-background text-foreground`
 /// page holding the chosen component's examples.
 fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
-    let examples = COMPONENTS
-        .iter()
+    let examples = overview::pages()
         .enumerate()
         .map(|(index, entry)| {
             let build = entry.build;
@@ -523,7 +529,7 @@ fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes
         >
             <div style:display="flex" style:align-items="baseline" style:gap="8px">
                 <h1 style:font-size="20px" style:font-weight="600">
-                    {COMPONENTS[chosen.get()].name}
+                    {overview::title(chosen.get())}
                 </h1>
                 <span style:font-size="12px" style:color={theme.muted_foreground.color()}>
                     {name}
@@ -584,7 +590,7 @@ fn buttons() -> ViewNode {
         .map(|(variant, text)| {
             view! {
                 <span on:click={move |_| clicks.set(clicks.get() + 1)}>
-                    <Button variant={variant} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={variant}>
                         {text}
                     </Button>
                 </span>
@@ -595,11 +601,11 @@ fn buttons() -> ViewNode {
         .into_iter()
         .map(|(size, text)| {
             view! {
-                <Button variant={ButtonVariant::Outline} size={size} disabled={false}>{text}</Button>
+                <Button variant={ButtonVariant::Outline} size={size}>{text}</Button>
             }
         })
         .chain(std::iter::once(view! {
-            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={true}>
+            <Button disabled={true}>
                 "Disabled"
             </Button>
         }))
@@ -664,9 +670,10 @@ fn badges() -> ViewNode {
 
 /// A label above a field, as shadcn's examples lay them out.
 pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px" style:width="256px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -675,9 +682,10 @@ pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
 /// A field that fills its container's width, as in shadcn's Dialog and
 /// Sheet examples.
 pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -690,29 +698,25 @@ fn inputs() -> ViewNode {
             field(
                 "Email",
                 view! {
-                    <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
-                        disabled={false} invalid={false} />
+                    <Input input_type="email" placeholder="Email" />
                 },
             ),
             field(
                 "Name",
                 view! {
-                    <Input input_type={"text"} placeholder={None} default_value={Some("Ada Lovelace")}
-                        disabled={false} invalid={false} />
+                    <Input default_value="Ada Lovelace" />
                 },
             ),
             field(
                 "Disabled",
                 view! {
-                    <Input input_type={"text"} placeholder={Some("Disabled")} default_value={None}
-                        disabled={true} invalid={false} />
+                    <Input placeholder="Disabled" disabled={true} />
                 },
             ),
             field(
                 "Invalid",
                 view! {
-                    <Input input_type={"email"} placeholder={None} default_value={Some("not an email")}
-                        disabled={false} invalid={true} />
+                    <Input input_type="email" default_value="not an email" invalid={true} />
                 },
             ),
         ],
@@ -793,17 +797,17 @@ fn tabs() -> ViewNode {
     view! {
         <Tabs state={state}>
             <TabsList>
-                <TabsTrigger value={"account"} disabled={false}>"Account"</TabsTrigger>
-                <TabsTrigger value={"password"} disabled={false}>"Password"</TabsTrigger>
-                <TabsTrigger value={"billing"} disabled={true}>"Billing"</TabsTrigger>
+                <TabsTrigger value="account">"Account"</TabsTrigger>
+                <TabsTrigger value="password">"Password"</TabsTrigger>
+                <TabsTrigger value="billing" disabled={true}>"Billing"</TabsTrigger>
             </TabsList>
-            <TabsContent value={"account"}>
+            <TabsContent value="account">
                 <p style:font-size="14px">"Make changes to your account here."</p>
             </TabsContent>
-            <TabsContent value={"password"}>
+            <TabsContent value="password">
                 <p style:font-size="14px">"Change your password here."</p>
             </TabsContent>
-            <TabsContent value={"billing"}>
+            <TabsContent value="billing">
                 <p style:font-size="14px">"Billing is disabled."</p>
             </TabsContent>
         </Tabs>
@@ -822,7 +826,7 @@ fn card_example() -> ViewNode {
                 <CardTitle>"Invite your team"</CardTitle>
                 <CardDescription>"They get an email with a link to this project."</CardDescription>
                 <CardAction>
-                    <Button variant={ButtonVariant::Link} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Link} size={ButtonSize::Sm}>
                         "Skip"
                     </Button>
                 </CardAction>
@@ -832,11 +836,10 @@ fn card_example() -> ViewNode {
                     {wide_field(
                         "Email",
                         view! {
-                            <Input input_type={"email"} placeholder={Some("ada@example.com")}
-                                default_value={None} disabled={false} invalid={false} />
+                            <Input input_type="email" placeholder="ada@example.com" />
                         },
                     )}
-                    <Separator orientation={Orientation::Horizontal} />
+                    <Separator />
                     <div
                         style:display="flex"
                         style:align-items="center"
@@ -854,10 +857,10 @@ fn card_example() -> ViewNode {
             </CardContent>
             <CardFooter>
                 <div style:display="flex" style:gap="8px">
-                    <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                    <Button>
                         "Send"
                     </Button>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={ButtonVariant::Outline}>
                         "Cancel"
                     </Button>
                 </div>
@@ -884,7 +887,7 @@ fn main() -> Result<(), Error> {
     }
     let folder = std::env::args().nth(1).unwrap_or_else(|| ".".to_owned());
     std::fs::create_dir_all(&folder).expect("create the output folder");
-    for (index, entry) in COMPONENTS.iter().enumerate() {
+    for (index, entry) in overview::pages().enumerate() {
         for (themes, suffix) in [(Themes::Light, "light"), (Themes::Dark, "dark")] {
             let mut app =
                 HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
@@ -1670,8 +1673,14 @@ mod frame_times {
 }
 
 #[cfg(test)]
+mod accessibility_tests;
+#[cfg(test)]
 mod tests {
+    mod overview;
+
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
+    mod orca_tests;
+    mod palette_tests;
 
     use super::*;
 
@@ -2017,6 +2026,7 @@ mod tests {
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
         let (_app, document) = page("Dropdown Menu");
+        document.accessibility_update().unwrap();
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let trigger =
             first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
@@ -2028,6 +2038,12 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
+        assert!(document
+            .accessibility_update()
+            .unwrap()
+            .nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Profile chosen")));
     }
 
     /// The submenu opens from its trigger and its item chooses.

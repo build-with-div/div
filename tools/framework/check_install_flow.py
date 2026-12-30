@@ -8,8 +8,9 @@ guide that no longer works fails here:
    into a folder of its own (the commit replaces the release tag that the
    guide names);
 2. `div doctor`, which has to find everything a build needs;
-3. the guide's `div new my-app`, whose Cargo.toml has to name that commit;
-4. `div build`, the first build of the app, Skia included;
+3. the guide's `div new my-app`, whose Cargo.toml has to name that commit, and
+   whose Skia has to be the finished one where `skia-archives.lock` has one;
+4. `div build`, the first build of the app;
 5. the app in `dist/` draws its first frame into a PNG, which has to be a
    picture: decodable, and of more than one color.
 
@@ -18,6 +19,10 @@ built from the repository that the guide names, as a user's is.
 
 `--linux-packages` prints the packages the guide tells Debian and Ubuntu users
 to install, for a machine that has none of them.
+
+`--skia source` follows the guide's section about compiling Skia instead, and
+`--skia finished` insists on the finished one. By default the lock file
+decides, as it does for a user.
 """
 
 from __future__ import annotations
@@ -37,8 +42,15 @@ import time
 import zlib
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools import native_target  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 GUIDE = REPO / "site/src/content/docs/docs/getting-started.md"
+LOCK = REPO / "skia-archives.lock"
+SOURCE_SECTION = "## Compiling Skia yourself"
 EXE = ".exe" if os.name == "nt" else ""
 COMMIT = re.compile(r"[0-9a-f]{40}")
 CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}  # PNG color types with 8-bit samples
@@ -63,12 +75,35 @@ def the_command(guide: str, *start: str) -> list[str]:
     return found[0]
 
 
-def linux_packages(guide: str) -> list[str]:
-    packages = the_command(guide, "sudo", "apt", "install")[3:]
+def linux_packages(guide: str, compiles: bool) -> list[str]:
+    """What the guide installs, and what it adds for a Skia from source if this machine `compiles` it."""
+    first, heading, source = guide.partition(SOURCE_SECTION)
+    if not heading:
+        raise SystemExit(f"the guide has no section `{SOURCE_SECTION}`")
+    packages = []
+    for part in (first, source) if compiles else (first,):
+        packages += the_command(part, "sudo", "apt", "install")[3:]
     unsafe = [name for name in packages if not re.fullmatch(r"[a-z0-9][a-z0-9.+-]*", name)]
     if unsafe or not packages:
         raise SystemExit(f"not package names: {unsafe or 'none given'}")
     return packages
+
+
+def finished_skia(lock: str, system: str, arch: str | None = None) -> bool:
+    """Whether the lock file has a published Skia for this system."""
+    if system.lower() not in native_target.SYSTEMS:
+        return False
+    triple = native_target.target(system, arch or native_target.native())
+    entries = [entry for entry in json.loads(lock)["archives"] if entry["target"] == triple]
+    return any(entry["sha256"] for entry in entries)
+
+
+def uses_finished_skia(config: str) -> bool:
+    """What an app's .cargo/config.toml says about its Skia."""
+    source, finished = "FORCE_SKIA_BUILD = '1'" in config, "FORCE_SKIA_BINARIES_DOWNLOAD = '1'" in config
+    if source == finished:
+        raise SystemExit("the app's .cargo/config.toml names no single way to its Skia")
+    return finished
 
 
 def install_command(guide: str, commit: str, root: Path) -> list[str]:
@@ -181,7 +216,7 @@ def summary(report: dict) -> str:
     names = {
         "install_seconds": "`cargo install` of the command",
         "new_seconds": "`div new`, which fetches Div",
-        "build_seconds": "`div build`, the first build, Skia included",
+        "build_seconds": f"`div build`, the first build, with {report['skia']}",
         "total_seconds": "together",
     }
     rows = [f"| {text} | {report[key] / 60:.1f} min |" for key, text in names.items()]
@@ -191,6 +226,8 @@ def summary(report: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--linux-packages", action="store_true", help="print the guide's Debian and Ubuntu packages and stop")
+    parser.add_argument("--skia", choices=("finished", "source"), help="insist on one way to Skia (default: the lock file's)")
+    parser.add_argument("--compiles-skia", action="store_true", help="print `true` or `false`: whether the app here compiles Skia, and stop")
     parser.add_argument("--rev", help="the commit of Div to install, in full")
     parser.add_argument("--work", type=Path, help="an empty or new folder to work in (default: a temporary one)")
     parser.add_argument("--report", type=Path, help="write a JSON report here")
@@ -198,8 +235,12 @@ def main() -> int:
     args = parser.parse_args()
 
     guide = GUIDE.read_text(encoding="utf-8")
+    finished = args.skia == "finished" or (args.skia is None and finished_skia(LOCK.read_text(encoding="utf-8"), platform.system()))
     if args.linux_packages:
-        print(" ".join(linux_packages(guide)))
+        print(" ".join(linux_packages(guide, not finished)))
+        return 0
+    if args.compiles_skia:
+        print(str(not finished).lower())
         return 0
     if not args.rev or not COMMIT.fullmatch(args.rev):
         parser.error("--rev has to be a commit of 40 hexadecimal digits")
@@ -210,6 +251,8 @@ def main() -> int:
         parser.error(f"{work} is not empty")
     root = work / "installed"
     env = dict(os.environ, PATH=os.pathsep.join([str(root / "bin"), os.environ["PATH"]]))
+    if args.skia == "source":
+        env["FORCE_SKIA_BUILD"] = "1"
     div = str(root / "bin" / f"div{EXE}")
 
     report = {
@@ -217,6 +260,7 @@ def main() -> int:
         "cpus": os.cpu_count(),
         "rustc": first_line(["rustc", "--version"]),
         "commit": args.rev,
+        "skia": "a finished Skia" if finished else "Skia from source",
         "install_seconds": run(install_command(guide, args.rev, root), work, env),
     }
     the_command(guide, "div", "doctor")
@@ -228,6 +272,8 @@ def main() -> int:
     pinned = pinned_commits(manifest)
     if pinned != {args.rev}:
         raise SystemExit(f"the app is pinned to {', '.join(sorted(pinned))}, not to {args.rev}")
+    if uses_finished_skia((app / ".cargo/config.toml").read_text(encoding="utf-8")) != finished:
+        raise SystemExit(f"the app was to use {report['skia']} and does not; `div new` says why above")
     the_command(guide, "div", "build")
     report["build_seconds"] = run([div, "build"], app, env)
     report["total_seconds"] = round(sum(report[f"{step}_seconds"] for step in ("install", "new", "build")), 1)

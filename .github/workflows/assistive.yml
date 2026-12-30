@@ -1,0 +1,350 @@
+name: Screen readers and input methods
+
+on:
+  workflow_dispatch:
+    inputs:
+      nvda:
+        description: NVDA on Windows
+        type: boolean
+        default: true
+      orca:
+        description: Orca on Linux
+        type: boolean
+        default: true
+      narrator:
+        description: Narrator on Windows (last phrase only)
+        type: boolean
+        default: false
+      ime:
+        description: Japanese and Chinese input methods
+        type: choice
+        options: [both, linux, windows, none]
+        default: both
+      windows_ime_host:
+        description: Windows input method host
+        type: choice
+        options: [windows-2025, windows-11-arm]
+        default: windows-2025
+      only:
+        description: Reader step files without .txt, separated by commas (empty for all)
+        type: string
+        default: ''
+      programs:
+        description: Reuse programs from a trusted run of this workflow (run ID, empty to build)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+  DEMOS: components-gallery markdown signup settings log-viewer todo input-methods
+  FORCE_SKIA_BUILD: "1"
+  PYTHONUTF8: "1"
+  RUST_MIN_STACK: "4194304"
+  SKIA_NINJA_COMMAND: ninja
+  ONLY: ${{ inputs.only }}
+  PROGRAMS_RUN: ${{ inputs.programs }}
+
+jobs:
+  linux:
+    if: inputs.orca || inputs.ime == 'both' || inputs.ime == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/out/demos
+      CC: clang
+      CXX: clang++
+      CLANGCC: clang
+      CLANGCXX: clang++
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      # The flags of ci.yml, rust-parity.
+      SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "-O2" ]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust and the build's packages
+        if: inputs.programs == ''
+        run: |
+          sudo apt-get update
+          python3 -m tools.assistive.ubuntu \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+
+      - name: Check the drivers and selected steps
+        run: |
+          bash -n tools/assistive/linux.sh
+          python3 -m unittest discover -s tools/assistive -t .
+          python3 -m tools.assistive.prepare select
+
+      - name: Build the demos
+        if: inputs.programs == ''
+        run: |
+          cargo build --locked --release --features linux $(printf -- '--package %s ' $DEMOS)
+          python3 -m tools.assistive.prepare pack
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.programs == ''
+        with:
+          name: assistive-programs-linux
+          path: out/programs/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check the origin of the programs
+        if: inputs.programs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PROGRAMS_RUN" =~ ^[0-9]+$ ]] || exit 1
+          origin=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PROGRAMS_RUN" --jq '[.event,.path,.head_repository.full_name] | join(" ")')
+          test "$origin" = "workflow_dispatch .github/workflows/assistive.yml $GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@v8
+        if: inputs.programs != ''
+        with:
+          name: assistive-programs-linux
+          path: out/programs/
+          run-id: ${{ inputs.programs }}
+          github-token: ${{ github.token }}
+
+      - name: Identify the programs
+        id: ready
+        run: python3 -m tools.assistive.prepare identify
+
+      - name: Install the X session
+        id: desktop
+        run: |
+          sudo apt-get update
+          python3 -m tools.assistive.ubuntu \
+            dbus-x11 xvfb xauth xdotool x11-utils x11-apps xclip openbox \
+            dconf-gsettings-backend gsettings-desktop-schemas \
+            libxkbcommon-x11-0 libgl1-mesa-dri fonts-noto-cjk
+
+      - name: Read the demos and Chrome with Orca
+        if: inputs.orca
+        timeout-minutes: 90
+        run: |
+          python3 -m tools.assistive.ubuntu apparmor libasound2t64 libnss3 \
+            orca at-spi2-core gir1.2-atspi-2.0 python3-gi python3-speechd speech-dispatcher
+          dpkg-query -W orca at-spi2-core speech-dispatcher | tee -a out/results/packages.txt
+          python3 -m tools.assistive.prepare chrome
+          bash tools/assistive/linux.sh orca
+
+      - name: Try Japanese and Chinese with IBus
+        if: "!cancelled() && steps.desktop.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'linux')"
+        timeout-minutes: 15
+        run: |
+          python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin \
+            x11-xkb-utils python3-gi gir1.2-gtk-3.0
+          dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
+          if ! dpkg-query -L ibus | grep -E '/org\.freedesktop\.portal\.IBus\.service$' | tee -a out/results/packages.txt; then
+            echo 'ibus package does not list the portal activation service' | tee -a out/results/packages.txt
+          fi
+          bash tools/assistive/linux.sh ime
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistive-results-linux
+          path: out/results/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    if: inputs.nvda || inputs.narrator || inputs.ime == 'both' || inputs.ime == 'windows'
+    runs-on: windows-2025
+    outputs:
+      ready: ${{ steps.ready.outcome }}
+    timeout-minutes: 180
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\out\demos
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      # The flags and the toolset of ci.yml, windows-msvc.
+      SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "/clang:-ffp-contract=off" ]
+      VCToolsVersion: "14.44.35207"
+      VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Ninja
+        if: inputs.programs == ''
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install ninja==1.13.0
+
+      - name: Pin the MSVC toolset for every compiler, Skia included
+        if: inputs.programs == ''
+        run: |
+          python tools/ci/msvc_toolset.py list
+          python tools/ci/msvc_toolset.py skia-vc
+          python tools/ci/msvc_toolset.py verify --skia app
+
+      - name: Check the drivers and selected steps
+        run: |
+          python -m unittest discover -s tools/assistive -t .
+          python -m tools.assistive.prepare select
+
+      - name: Build the demos
+        if: inputs.programs == ''
+        run: |
+          cargo build --locked --release --features windows $(printf -- '--package %s ' $DEMOS)
+          python -m tools.assistive.prepare pack
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.programs == ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check the origin of the programs
+        if: inputs.programs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PROGRAMS_RUN" =~ ^[0-9]+$ ]] || exit 1
+          origin=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PROGRAMS_RUN" --jq '[.event,.path,.head_repository.full_name] | join(" ")')
+          test "$origin" = "workflow_dispatch .github/workflows/assistive.yml $GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@v8
+        if: inputs.programs != ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+          run-id: ${{ inputs.programs }}
+          github-token: ${{ github.token }}
+
+      - name: Identify the programs
+        id: ready
+        run: python -m tools.assistive.prepare identify
+
+      - name: Get Chrome for Testing
+        id: browser
+        if: inputs.nvda
+        run: python -m tools.assistive.prepare chrome
+
+      - name: Read the demos and Chrome with portable NVDA
+        if: inputs.nvda
+        timeout-minutes: 90
+        run: |
+          python -m tools.assistive.prepare nvda
+          python -m tools.assistive.read_aloud --reader nvda --reader-program out/nvda/nvda.exe \
+            --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
+
+      - name: Try x64 Windows input (ja-JP)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 6
+        shell: powershell
+        run: python -u -m tools.assistive.windows_trial ja-JP
+
+      - name: Try x64 Windows input (zh-CN)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 6
+        shell: powershell
+        run: python -u -m tools.assistive.windows_trial zh-CN
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistive-results-windows
+          path: out/results/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-client:
+    needs: windows
+    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (inputs.narrator || (inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')))"
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        if: inputs.programs == ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+      # The x64 job already checked the origin of this run before identifying it.
+      - uses: actions/download-artifact@v8
+        if: inputs.programs != ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+          run-id: ${{ inputs.programs }}
+          github-token: ${{ github.token }}
+      - name: Identify the x64 programs
+        id: ready
+        run: python -m tools.assistive.prepare identify
+
+      - name: Read the demos and Chrome with Narrator
+        if: inputs.narrator
+        shell: bash
+        run: |
+          python -m tools.assistive.prepare chrome
+          python -m tools.assistive.read_aloud --reader narrator --reader-program "$WINDIR/System32/Narrator.exe" \
+            --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
+
+      - name: Try Windows input (ja-JP)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 6
+        shell: powershell
+        run: python -u -m tools.assistive.windows_trial ja-JP
+
+      - name: Try Windows input (zh-CN)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 6
+        shell: powershell
+        run: python -u -m tools.assistive.windows_trial zh-CN
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistive-results-windows-client
+          path: out/results/
+          if-no-files-found: error
+          retention-days: 14

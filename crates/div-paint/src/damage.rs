@@ -52,6 +52,7 @@ use skia_safe::{
     PaintStyle, PathEffect, Rect, Shader,
 };
 
+pub(crate) mod samples;
 use crate::backdrop_raster::BackdropReach;
 use crate::paint_program::{OwnedDraw, PaintOwnerPhase, ProgramOperation};
 
@@ -127,6 +128,7 @@ pub(crate) struct PaintChunks {
     /// the uncut one. A raster whose clip cuts one of these must cut it as
     /// the full raster does.
     pub(crate) dependent: Vec<ClipDependent>,
+    pub(crate) samples: Vec<samples::Samples>,
     /// The filtered backdrops that read the pixels around their own, in
     /// paint order and in the recording's coordinates.
     pub(crate) backdrops: Vec<BackdropReach>,
@@ -149,6 +151,8 @@ impl std::fmt::Debug for PaintChunks {
 /// of its pixels (`tests/clip_edge_aa.rs` measures this on Skia).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ClipDependent {
+    /// Ganesh can rasterize this edge in coordinates relative to a layer.
+    pub(crate) layered: bool,
     /// All the draw can touch, clipped by nothing.
     pub(crate) bounds: Rect,
     /// Where it leaves every pixel solid or untouched, whatever the clip
@@ -172,7 +176,11 @@ impl ClipDependent {
         } else {
             Rect::new_empty()
         };
-        Some(Self { bounds, inside })
+        Some(Self {
+            bounds,
+            inside,
+            ..*self
+        })
     }
 }
 
@@ -233,6 +241,7 @@ fn clip_dependent(draw: &OwnedDraw, matrix: &Matrix) -> Option<ClipDependent> {
     };
     let local = local_bounds(draw)?;
     ClipDependent {
+        layered: false,
         bounds: local,
         inside,
     }
@@ -260,6 +269,7 @@ impl PaintChunks {
         self.dithered |= other.dithered;
         self.clip_sensitive |= other.clip_sensitive;
         self.dependent.extend(other.dependent);
+        self.samples.extend(other.samples);
         self.backdrops.extend(other.backdrops);
         self.chunks.extend(other.chunks);
         self.retained_mut().extend(other._retained);
@@ -673,6 +683,7 @@ impl<'a> ChunkScope<'a> {
                     dithered: false,
                     clip_sensitive: false,
                     dependent: Vec::new(),
+                    samples: Vec::new(),
                     backdrops: Vec::new(),
                     _retained: Vec::new(),
                 },
@@ -896,9 +907,10 @@ impl Observer {
         self.chunks.complete &= nested.complete;
         self.chunks.dithered |= nested.dithered;
         self.chunks.clip_sensitive |= nested.clip_sensitive || nested.dithered && self.in_layer();
+        let layered = self.in_layer() || paint.is_some();
         for dependent in &nested.dependent {
             match dependent.mapped(&matrix) {
-                Some(mapped) => self.chunks.dependent.push(mapped),
+                Some(mapped) => self.chunks.dependent.push(mapped.with_layer(layered)),
                 None => self.chunks.clip_sensitive = true,
             }
         }
@@ -1437,7 +1449,7 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
             }
             // Its pixels depend on all that is under it, also outside a
             // damaged part.
-            ProgramOperation::SaveLayerBackdrop(_, filter, area) => {
+            ProgramOperation::SaveLayerBackdrop(_, filter, area, _) => {
                 observer.chunks.complete = false;
                 let matrix = canvas.local_to_device_as_3x3();
                 let reach = observer
@@ -1589,11 +1601,14 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                     && registered_picture(picture).is_some());
             if !spliced {
                 match (clip_dependent(draw, &matrix), local_bounds(draw)) {
-                    (Some(dependent), _) => observer.chunks.dependent.push(dependent),
+                    (Some(dependent), _) => observer.chunks.dependent.push(dependent.with_layer(
+                        observer.in_layer() || matches!(draw, OwnedDraw::Picture(_, _, Some(_))),
+                    )),
                     // Only its clip bounds it.
                     (None, None) if !matches!(draw, OwnedDraw::Clear(_) | OwnedDraw::Color(..)) => {
                         match clip_rect(canvas) {
                             Some(clip) => observer.chunks.dependent.push(ClipDependent {
+                                layered: observer.in_layer(),
                                 bounds: clip.with_outset((1.0, 1.0)),
                                 inside: Rect::new_empty(),
                             }),
@@ -1616,6 +1631,10 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                     Some(picture_matrix) => Matrix::concat(&matrix, picture_matrix),
                     None => matrix,
                 };
+                observer
+                    .chunks
+                    .samples
+                    .extend(chunks.samples.iter().filter_map(|s| s.mapped(&matrix)));
                 for reach in &chunks.backdrops {
                     observer.note_backdrop(reach.mapped(&matrix, clip));
                 }
@@ -1712,6 +1731,7 @@ mod tests {
             dithered: false,
             clip_sensitive: false,
             dependent: Vec::new(),
+            samples: Vec::new(),
             backdrops: Vec::new(),
             _retained: Vec::new(),
         }

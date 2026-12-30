@@ -108,7 +108,9 @@ impl AccordionState {
     #[track_caller]
     pub fn new(options: AccordionOptions) -> Self {
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Accordion", "value", signal, options.on_value_change)
+            }
             None => Controllable::uncontrolled(options.default_value, options.on_value_change),
         };
         Self {

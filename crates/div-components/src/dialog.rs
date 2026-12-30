@@ -356,7 +356,7 @@ pub fn DialogHeader(children: Vec<ViewNode>) -> ViewNode {
 pub fn DialogFooter(
     #[prop(optional, into)] state: Option<DialogState>,
     #[prop(optional, into)] show_close_button: Option<bool>,
-    children: Vec<ViewNode>,
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
 ) -> ViewNode {
     let footer = crate::css::element(
         "div",

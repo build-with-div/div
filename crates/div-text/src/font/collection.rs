@@ -33,6 +33,9 @@ use system_family_misses::SystemFamilyMisses;
 mod untrusted_input;
 use untrusted_input::{decoded_woff_size, usable_locale, MAX_DECODED_FACE_BYTES};
 
+#[path = "sfnt_member.rs"]
+pub(crate) mod sfnt_member;
+
 #[cfg_attr(not(windows), allow(dead_code))]
 #[path = "windows_generic_families.rs"]
 mod windows_generic_families;
@@ -535,17 +538,18 @@ impl FontCollection {
             return Err(FontCollectionError::InvalidFaceIndex);
         }
         let loadable = platform_font_data(&bytes, format)?;
-        let typeface = self
-            .system
-            .0
-            .new_from_data(loadable.as_ref(), Some(descriptor.face_index as usize))
-            .ok_or_else(|| {
-                if format == FontContainerFormat::Collection {
-                    FontCollectionError::InvalidFaceIndex
-                } else {
-                    FontCollectionError::MalformedFont
-                }
-            })?;
+        let typeface = sfnt_member::load(
+            &self.system.0,
+            loadable.as_ref(),
+            descriptor.face_index as usize,
+        )
+        .ok_or_else(|| {
+            if format == FontContainerFormat::Collection {
+                FontCollectionError::InvalidFaceIndex
+            } else {
+                FontCollectionError::MalformedFont
+            }
+        })?;
         if let Some(limits) = &sheet {
             let axis = |tag: &[u8; 4]| {
                 typeface
@@ -1867,6 +1871,9 @@ const TEST_FONTS: &[(&str, f32, &[u8])] = &[
         400.0,
         include_bytes!("../../fonts/NotoSansDevanagari-Regular.ttf"),
     ),
+    // CoreText does not load CBDT/CBLC-only fonts. Emoji fallback tests
+    // request Apple Color Emoji there.
+    #[cfg(not(target_os = "macos"))]
     (
         "Noto Color Emoji",
         400.0,
@@ -2571,10 +2578,17 @@ mod tests {
     #[test]
     fn custom_palette_values_are_owned_and_invalidate_instances() {
         let collection = FontCollection::deterministic_test();
+        // The override is descriptor-owned. Use an outline face where
+        // CoreText cannot read the bundled bitmap-only emoji font.
+        let family = if cfg!(target_os = "macos") {
+            "DejaVu Sans"
+        } else {
+            "Noto Color Emoji"
+        };
         let generation = collection.generation();
         let descriptor = FontPaletteValuesDescriptor {
             name: "brand".into(),
-            family: "Noto Color Emoji".into(),
+            family: family.into(),
             base_palette: FontPaletteBase::Index(0),
             overrides: vec![FontPaletteEntryOverride {
                 index: 2,
@@ -2591,7 +2605,7 @@ mod tests {
         let face = state
             .faces
             .iter()
-            .find(|face| face.info.descriptor.family == "Noto Color Emoji")
+            .find(|face| face.info.descriptor.family == family)
             .unwrap();
         let mut description = FontDescription::default();
         description.palette = FontPalette::Custom("brand".into());

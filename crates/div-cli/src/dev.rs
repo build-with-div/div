@@ -1,5 +1,6 @@
 //! `div dev`: build and run the app, then rebuild and restart it when its
-//! sources change. A failed build leaves the running app alone.
+//! sources change. A failed build leaves the running app alone. When only CSS
+//! files changed, the running app shows them without either: see `live_css`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,7 +9,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::args::DevOptions;
-use crate::cargo::{self, Build};
+use crate::cargo::{self, App, Build};
+use crate::live_css::{self, Answer, Need, Talk};
+use crate::skia_route::{self, Plan};
 use crate::watch::Watcher;
 use crate::Result;
 
@@ -22,50 +25,120 @@ const MAX_COPIES: u32 = 32;
 
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
-    crate::skia::adapt_config(app.directory(), std::env::consts::OS, || {
-        crate::skia::used_by(&app.manifest_path, false)
+    let route = skia_route::prepare(&Plan::new(&app, options.release), || {
+        skia_route::used_by(&app.manifest_path, false)
     })?;
+    skia_route::report(&route);
     let bin = app.bin(options.bin.as_deref())?;
     let watcher = Watcher::new(watched_paths(app.directory(), &app.assets, &app.watch));
-    let build = Build {
-        app: &app,
-        bin: &bin,
-        release: options.release,
-        locked: false,
-    };
-
-    let mut running: Option<Child> = None;
+    let mut manifest = None;
+    let mut features: Option<String> = None;
+    let mut running: Option<Running> = None;
     loop {
-        // Snapshot before building: a save during the build triggers one
-        // more build as soon as this one ends.
-        let sources = watcher.snapshot();
+        // Snapshot before building: a save during the build is seen as soon
+        // as the build ends.
+        let mut seen = watcher.snapshot();
+        let manifest_now = Some(fs::read(&app.manifest_path).unwrap_or_default());
+        if manifest != manifest_now && !options.release {
+            features = live_css::feature(&app);
+        }
+        manifest = manifest_now;
+        let build = Build {
+            app: &app,
+            bin: &bin,
+            release: options.release,
+            locked: false,
+            features: features.as_deref(),
+        };
         let started = Instant::now();
-        let built = cargo::build(&build).and_then(|built| program(&built.executable));
+        let built = cargo::build(&build)
+            .and_then(|built| Ok((program(&built.executable)?, built.executable)));
+        let current = built.is_ok();
         match built {
-            Ok(executable) => {
-                if let Some(child) = running.take() {
-                    stop(child);
+            Ok((program, executable)) => {
+                if let Some(old) = running.take() {
+                    stop(old.app);
                 }
                 eprintln!(
                     "div: built in {:.1}s, starting {}",
                     started.elapsed().as_secs_f64(),
-                    executable.display()
+                    program.display()
                 );
-                running = Some(start(&executable, app.directory(), options)?);
+                let talk = features.as_ref().and_then(|_| Talk::new(&executable));
+                let app = start(&program, app.directory(), options, talk.as_ref())?;
+                running = Some(Running { app, talk });
             }
             Err(error) => {
                 eprintln!("div: {error}; waiting for changes");
             }
         }
-        watcher.wait_for_change(&sources, || report_end(&mut running));
+        // Until a change needs a build.
+        loop {
+            let now = watcher.wait_for_change(&seen, || report_end(&mut running));
+            // After a failed build the running app is not what the sources say.
+            let need = match &running {
+                Some(running) if current && running.talk.is_some() => live_css::need(&seen, &now),
+                _ => Need::Build,
+            };
+            let shown = match need {
+                Need::Nothing => true,
+                Need::Sheets(files) => show(&mut running, &files, &app),
+                Need::Build => false,
+            };
+            if !shown {
+                break;
+            }
+            seen = now;
+        }
         eprintln!("div: change detected, rebuilding");
+    }
+}
+
+/// The app that is open.
+struct Running {
+    app: Child,
+    /// How it hears of changed CSS files, if it can show them.
+    talk: Option<Talk>,
+}
+
+/// Show changed CSS files in the running app. False if that needs a build.
+fn show(running: &mut Option<Running>, files: &[PathBuf], app: &App) -> bool {
+    let Some(Running {
+        app: child,
+        talk: Some(talk),
+    }) = running
+    else {
+        return false;
+    };
+    let answer = talk.show(child, files);
+    let names: Vec<_> = files
+        .iter()
+        .map(|file| file.strip_prefix(app.directory()).unwrap_or(file))
+        .map(|file| file.display().to_string())
+        .collect();
+    let names = names.join(", ");
+    match answer {
+        Answer::Shown => {
+            eprintln!("div: {names} changed; the running app shows it");
+            true
+        }
+        Answer::Kept => {
+            eprintln!(
+                "div: {names} changed; the app keeps the old style until the mistake is gone"
+            );
+            true
+        }
+        Answer::Build(reason) => {
+            eprintln!("div: {names} changed and {reason}");
+            false
+        }
     }
 }
 
 /// Say once that the app has ended by itself: its window was closed, or it
 /// failed. Without this `div dev` looks as if it hangs.
-fn report_end(running: &mut Option<Child>) {
-    let Some(child) = running else {
+fn report_end(running: &mut Option<Running>) {
+    let Some(Running { app: child, .. }) = running else {
         return;
     };
     if let Ok(Some(status)) = child.try_wait() {
@@ -131,12 +204,22 @@ fn in_use(error: &std::io::Error) -> bool {
     )
 }
 
-fn start(executable: &Path, directory: &Path, options: &DevOptions) -> Result<Child> {
-    Command::new(executable)
+fn start(
+    executable: &Path,
+    directory: &Path,
+    options: &DevOptions,
+    talk: Option<&Talk>,
+) -> Result<Child> {
+    let mut command = Command::new(executable);
+    command
         .args(&options.app_args)
         .current_dir(directory)
         .env(DEV_ENV, "1")
-        .stdin(Stdio::piped())
+        .stdin(Stdio::piped());
+    if let Some(talk) = talk {
+        command.env(live_css::ANSWERS_ENV, talk.answers());
+    }
+    command
         .spawn()
         .map_err(|error| format!("cannot start {}: {error}", executable.display()))
 }

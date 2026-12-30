@@ -25,7 +25,7 @@ fn application_view() -> ViewNode {
                 </h1>
 
                 // Dynamic count display — re-renders when count changes.
-                <div style:font-size="72px" style:font-weight="700"
+                <div role="status" style:font-size="72px" style:font-weight="700"
                      style:color="#2b6cb0" style:margin="16px">
                     {count.get()}
                 </div>

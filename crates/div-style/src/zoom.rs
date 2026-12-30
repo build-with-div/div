@@ -571,6 +571,8 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         background_attachments: _,
         shape_image_threshold: _,
         animation_snapshot: _,
+        active_transform_animation: _,
+        active_opacity_animation: _,
         text_align: _,
         white_space: _,
         font_family: _,

@@ -80,7 +80,7 @@ fn Metric(name: &'static str, value: &'static str, change: f64) -> ViewNode {
 }
 
 #[component]
-fn Card(title: &'static str, children: Vec<ViewNode>) -> ViewNode {
+fn Card(title: String, children: Vec<ViewNode>) -> ViewNode {
     view! {
         <section class="card">
             <h2>{title}</h2>
@@ -95,7 +95,7 @@ fn activity() -> ViewNode {
         .map(|&(event, time)| view! { <tr><td>{event}</td><td class="time">{time}</td></tr> })
         .collect();
     view! {
-        <Card title={"Recent activity"}>
+        <Card title="Recent activity">
             <table><tbody>{rows}</tbody></table>
         </Card>
     }
@@ -113,7 +113,7 @@ fn status() -> ViewNode {
             }
         })
         .collect();
-    view! { <Card title={"Services"}><ul>{rows}</ul></Card> }
+    view! { <Card title="Services"><ul>{rows}</ul></Card> }
 }
 
 fn dashboard() -> ViewNode {
