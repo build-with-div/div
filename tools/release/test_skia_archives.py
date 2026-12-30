@@ -5,6 +5,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.release import skia_archives as archives
 
@@ -95,6 +96,19 @@ class ArchiveTest(unittest.TestCase):
         for bad in (command.replace("-O3", "-O0"), command + " -msse3"):
             with self.assertRaises(archives.ArchiveError):
                 archives.check_options(bad, options, LINUX_ARM)
+
+    def test_examples_use_the_desktop_features_that_templates_already_select(self) -> None:
+        metadata = json.dumps({"packages": [{"id": "skia", "name": "skia-bindings", "manifest_path": "Cargo.toml"}],
+                               "resolve": {"nodes": [{"id": "skia", "features": ["vulkan"]}]}})
+        for target in LIBRARIES:
+            with mock.patch.object(archives, "host", return_value=target), mock.patch("subprocess.run") as run:
+                run.return_value.stdout = metadata
+                archives.skia_package(archives.ROOT, {})
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--filter-platform") + 1], target)
+                self.assertEqual(command[command.index("--features") + 1], "linux" if target in (LINUX, LINUX_ARM) else "windows")
+                archives.skia_package(self.folder, {})
+                self.assertNotIn("--features", run.call_args.args[0])
 
     def test_the_lock_has_what_the_files_are(self) -> None:
         run = self.run_of_all()

@@ -96,8 +96,12 @@ def new_project(div: Path, template: str, folder: Path, env: dict[str, str]) -> 
 
 def skia_package(project: Path, env: dict[str, str]) -> tuple[list[str], Path]:
     """The features of `skia-bindings` in a project, and its folder."""
+    target = host()
+    # Like package_demos.py, build the examples with their desktop feature.
+    # The workspace defaults to headless, which does not need Vulkan.
+    desktop = ["--features", TARGETS[target]] if project == ROOT else []
     text = subprocess.run(
-        ["cargo", "metadata", "--format-version", "1", "--filter-platform", host()],
+        ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, *desktop],
         cwd=project, env=env, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     metadata = json.loads(text)
     package = next(entry for entry in metadata["packages"] if entry["name"] == "skia-bindings")
