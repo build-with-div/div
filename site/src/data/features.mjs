@@ -883,7 +883,7 @@ export const areas = [
     groups: [
       { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland. All eleven demos and the C and C++ window examples opened this way on Linux ARM64.'], ['Windows and Linux on ARM64', 'Experimental builds from the development branch for Windows 11 on ARM and Linux ARM64 with glibc. The first alpha downloads are x64.']], building: [['macOS', 'Windows open and draw on a Mac, and nearly all tests pass; nobody has used the apps there by hand yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Metal and Direct3D'] },
-      { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
+      { name: 'Other languages', partly: [['C interface', 'C and C++ examples run on Windows and Linux, including ARM64. The SDK is available to build from source.']] },
     ],
   },
 

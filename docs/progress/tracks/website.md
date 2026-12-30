@@ -7,7 +7,8 @@ now distinguish native ARM64 development builds from the x64 alpha tag.
 `troubleshooting.mdx` covers an x64 Skia flag left in a project and a
 Windows libclang DLL that cannot load in the native build script.
 `is-div-for-me.md` and `site/src/data/features.mjs` describe the experimental
-platforms. The public cover and the first alpha downloads are unchanged.
+platforms and link to the build instructions for the C and C++ SDK. The
+public cover and the first alpha downloads are unchanged.
 
 On Windows ARM64 with Node 26.15.1, from `site/`, `npm ci --no-audit --no-fund`,
 `npm test` (26 tests), `npm run check-reference` and

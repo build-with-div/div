@@ -158,8 +158,12 @@ repository.
 
 ### Can I use it from C or C++?
 
-There is a [C interface](https://github.com/build-with-div/div/blob/main/crates/div-ffi/README.md)
-with examples, which you build from the repository.
+Yes. The [C interface](https://github.com/build-with-div/div/blob/main/crates/div-ffi/README.md)
+has examples in both languages. The native ARM64 tests open windows and
+check input on Windows and Linux. On Linux they also check focus under
+an X11 window manager. You can
+[build the SDK](https://github.com/build-with-div/div/blob/main/docs/v02/packaging.md)
+from the repository. The first alpha release has no SDK download.
 
 ### Can I help? How do I report a fault?
 
