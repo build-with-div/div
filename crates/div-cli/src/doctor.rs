@@ -197,7 +197,7 @@ fn how_to_get_on(tool: &str, os: &str) -> &'static str {
         ("ninja", _) => {
             "run `sudo apt install ninja-build` (Fedora: `sudo dnf install ninja-build`); Skia builds with it"
         }
-        ("clang" | "libclang", "windows") if cfg!(target_arch = "aarch64") => {
+        ("clang" | "libclang", "windows") if crate::host::architecture() == "aarch64" => {
             "install ARM64 LLVM (clang-cl and libclang.dll) from https://github.com/llvm/llvm-project/releases"
         }
         ("clang" | "libclang", "windows") => {
@@ -240,7 +240,7 @@ fn rustc() -> std::result::Result<String, String> {
     let version = version_of(
         "rustc",
         &["--version"],
-        crate::arm::rust(std::env::consts::OS, std::env::consts::ARCH),
+        crate::arm::rust(std::env::consts::OS, crate::host::architecture()),
     )?;
     match parse_rust_version(&version) {
         Some(found) if found >= MIN_RUST => Ok(version),
@@ -288,16 +288,31 @@ fn libclang() -> std::result::Result<String, String> {
         candidates.push(PathBuf::from("/usr/lib64"));
         candidates.push(PathBuf::from("/usr/lib"));
     }
-    candidates
+    let directory = candidates
         .iter()
         .find(|directory| has_libclang(directory, file))
-        .map(|directory| directory.display().to_string())
         .ok_or_else(|| {
             format!(
                 "{file} not found; {}. If it is in another folder, set LIBCLANG_PATH to that folder",
                 how_to_get("libclang")
             )
-        })
+        })?;
+    if cfg!(windows) {
+        let dll = directory.join(file);
+        let expected = crate::host::architecture();
+        if let Some(found) = std::fs::File::open(&dll)
+            .ok()
+            .and_then(crate::arm::dll_arch)
+        {
+            if found != expected {
+                return Err(format!(
+                    "{} is {found}. The active Rust build needs {expected}. Set LIBCLANG_PATH to the matching LLVM bin folder",
+                    dll.display()
+                ));
+            }
+        }
+    }
+    Ok(directory.display().to_string())
 }
 
 fn has_libclang(directory: &Path, file: &str) -> bool {
@@ -314,7 +329,7 @@ fn has_libclang(directory: &Path, file: &str) -> bool {
 
 /// The MSVC C++ build tools, found through Visual Studio's installer.
 pub fn msvc() -> std::result::Result<String, String> {
-    let (component, fix) = crate::arm::msvc(std::env::consts::ARCH);
+    let (component, fix) = crate::arm::msvc(crate::host::architecture());
     let vswhere =
         Path::new(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");
     let output = Command::new(vswhere)

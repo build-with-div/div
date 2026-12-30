@@ -46,7 +46,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
             &app.name,
             &app.version,
             std::env::consts::OS,
-            std::env::consts::ARCH,
+            crate::host::architecture(),
         )
     }));
     let file_name = built

@@ -388,10 +388,13 @@ mod tests {
     #[test]
     fn the_lock_file_belongs_to_this_skia() {
         let lock = parse(LOCK, false).unwrap();
-        for (target, options) in [
-            (LINUX, crate::skia::GN_ARGS),
-            (WINDOWS, crate::skia::WINDOWS_GN_ARGS),
+        for (target, os, arch) in [
+            (LINUX, "linux", "x86_64"),
+            (WINDOWS, "windows", "x86_64"),
+            ("aarch64-unknown-linux-gnu", "linux", "aarch64"),
+            ("aarch64-pc-windows-msvc", "windows", "aarch64"),
         ] {
+            let options = crate::skia::gn_args_on(os, arch);
             let of_target = || lock.archives.iter().filter(|one| one.target == target);
             assert_eq!(of_target().count(), 1, "{target}");
             for archive in of_target() {
@@ -410,7 +413,7 @@ mod tests {
                     .address
                     .starts_with("https://github.com/build-with-div/div/releases/download/skia-"));
                 // A published archive says what it needs.
-                let needs = if target == LINUX {
+                let needs = if os == "linux" {
                     archive.glibc
                 } else {
                     archive.msvc

@@ -25,6 +25,46 @@ pub fn rust(os: &str, arch: &str) -> &'static str {
     }
 }
 
+/// Windows on ARM can run x64 clang.exe. An ARM64 Rust build script still
+/// needs an ARM64 copy of libclang.dll in its own process.
+/// Check the PE Machine field without loading the library.
+pub fn dll_arch(mut file: impl std::io::Read + std::io::Seek) -> Option<&'static str> {
+    let mut dos = [0; 64];
+    file.read_exact(&mut dos).ok()?;
+    if &dos[..2] != b"MZ" {
+        return None;
+    }
+    let offset = u32::from_le_bytes(dos[0x3c..].try_into().ok()?);
+    file.seek(std::io::SeekFrom::Start(offset.into())).ok()?;
+    let mut pe = [0; 6];
+    file.read_exact(&mut pe).ok()?;
+    if &pe[..4] != b"PE\0\0" {
+        return None;
+    }
+    match u16::from_le_bytes([pe[4], pe[5]]) {
+        0x8664 => Some("x86_64"),
+        0xaa64 => Some("aarch64"),
+        _ => None,
+    }
+}
+
+#[test]
+fn windows_llvm_dll_uses_the_machine_in_the_pe_header() {
+    use std::io::Cursor;
+
+    let mut dll = [0; 518];
+    dll[..2].copy_from_slice(b"MZ");
+    dll[0x3c..0x40].copy_from_slice(&512u32.to_le_bytes());
+    dll[512..516].copy_from_slice(b"PE\0\0");
+    for (machine, arch) in [(0x8664u16, "x86_64"), (0xaa64, "aarch64")] {
+        dll[516..].copy_from_slice(&machine.to_le_bytes());
+        assert_eq!(dll_arch(Cursor::new(dll)), Some(arch));
+    }
+    assert_eq!(dll_arch(Cursor::new(&dll[..517])), None);
+    dll[512] = 0;
+    assert_eq!(dll_arch(Cursor::new(dll)), None);
+}
+
 #[test]
 fn native_tools_are_in_the_guide() {
     let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");

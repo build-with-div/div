@@ -177,7 +177,7 @@ pub fn prepare(plan: &Plan, used: impl Fn() -> Result<Used, String>) -> Result<R
     };
     if elsewhere || used()?.kind == Skia::Unused {
         // The file only has to be one for this system.
-        if !edited && !text.contains(skia::gn_args_on(plan.os)) {
+        if !edited && !text.contains(skia::gn_args_on(plan.os, host::architecture())) {
             write(skia::cargo_config(plan.os))?;
             println!(
                 "div: rewrote {} with this system's Skia flags",
