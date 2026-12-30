@@ -9,9 +9,10 @@ There is no download yet, so build the library from this repository. You need
 the tools of [the development guide](../../docs/DEVELOPMENT.md). All commands
 run in the repository's folder.
 
-**1. A picture, without a window.** On Windows, open the "x64 Native Tools
-Command Prompt for VS" from the Start menu. (The "Developer" prompts are set up
-for 32-bit programs, and linking fails there.)
+**1. A picture, without a window.** On Windows, use a Visual Studio native
+tools prompt for the architecture shown by `rustc -vV`. For Windows on ARM
+use the ARM64 C++ tools, Windows SDK and ARM64 LLVM with
+`aarch64-pc-windows-msvc`. For x64 use `x86_64-pc-windows-msvc`.
 
 ```bat
 set PATH=%PATH%;C:\Program Files\LLVM\bin
@@ -20,7 +21,9 @@ clang -std=c11 -Iinclude examples\c\hello.c target\debug\div_ffi.dll.lib "-Wl,/S
 target\debug\hello_c.exe
 ```
 
-On Linux:
+On x64 and ARM64 Linux the shared library uses the LLD linker included with Rustup.
+If your distribution's Rust omits it, install LLD (`sudo apt install lld`
+on Ubuntu). Build and run the C example with the following commands.
 
 ```bash
 cargo build --locked -p div-ffi
