@@ -190,7 +190,7 @@ def dependency_policy() -> bytes:
     return json_bytes(
         {
             "schema_version": 1,
-            "msrv": "1.85",
+            "msrv": manifest["workspace"]["package"]["rust-version"],
             "lockfile_sha256": sha256(ROOT / "Cargo.lock"),
             "prerelease_dependencies": [],
             "license_policy": "Apache-2.0, MIT, BSD, ISC, Unicode, FTL, or separately reviewed",

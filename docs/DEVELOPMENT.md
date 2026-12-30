@@ -34,7 +34,7 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
 
 ## Prerequisites
 
-- Rust 1.85 or newer.
+- Rust 1.87 or newer.
 - Python 3.12 or newer for generators and accountability tools.
 - A C/C++ compiler, Ninja, pkg-config, Fontconfig/FreeType development files,
   and OpenGL headers for building rust-skia.

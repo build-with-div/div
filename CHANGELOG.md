@@ -233,6 +233,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Div needs Rust 1.87 or newer. It was 1.85.
+- On Linux, Div talks to the system's message bus with `zbus` 5.19 and
+  `zvariant` 5.15, which repair RUSTSEC-2026-0724 and RUSTSEC-2026-0741. A
+  message from another program can no longer take up a gigabyte of memory.
+  If `div new` made your project before, remove the lines for `zbus` and
+  `zbus_xml` from its `[patch.crates-io]` table.
 - In debug builds, `div-components` warns when a controlled property
   has a signal without its change callback. For example, `Switch` names
   `on_checked_change` when you supply only `checked`.

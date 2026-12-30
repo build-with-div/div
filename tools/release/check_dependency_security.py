@@ -45,10 +45,10 @@ LOCK_PREFIXES = {"Cargo.lock": "production", "fuzz/Cargo.lock": "fuzz", "site/sh
 # docs/progress/dependency-audit-zbus-exemption-2026-10-25.md
 ZBUS_UPSTREAM = (
     "Merged into zbus 6.0. Div reaches zbus 5 only through AccessKit's "
-    "Linux AT-SPI chain: the newest accesskit_unix (0.24.0, 2026-09-25) "
-    "requires atspi ^0.29 and zbus ^5.19, and the newest atspi (0.30.0, "
-    "2026-05-06) requires zbus ^5.5 (crates.io, checked 2026-10-25). "
-    "zbus 6 also needs Rust 1.89 against the 1.85 MSRV."
+    "Linux AT-SPI chain: the newest accesskit_unix (0.24.2) requires "
+    "atspi ^0.29 and zbus ^5.19, and the newest atspi (0.30.0, "
+    "2026-05-06) requires zbus ^5.5 (crates.io, checked 2026-12-30). "
+    "zbus 6 also needs Rust 1.89 against the 1.87 MSRV."
 )
 REVIEWED_EXEMPTIONS = (
     {"id": "RUSTSEC-2026-0370", "package": "zvariant", "kind": "unmaintained",

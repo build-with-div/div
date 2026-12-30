@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use crate::Result;
 
 /// Oldest Rust the framework supports (the workspace `rust-version`).
-const MIN_RUST: (u32, u32) = (1, 85);
+const MIN_RUST: (u32, u32) = (1, 87);
 
 struct Check {
     name: &'static str,
@@ -347,9 +347,9 @@ mod tests {
             parse_rust_version("rustc 1.94.1 (e408947bf 2026-03-25)"),
             Some((1, 94))
         );
-        assert_eq!(parse_rust_version("rustc 1.85.0-nightly"), Some((1, 85)));
+        assert_eq!(parse_rust_version("rustc 1.87.0-nightly"), Some((1, 87)));
         assert_eq!(parse_rust_version("rustc"), None);
-        assert!((1, 84) < MIN_RUST && (1, 85) >= MIN_RUST);
+        assert!((1, 86) < MIN_RUST && (1, 87) >= MIN_RUST);
     }
 
     /// The packages and addresses of the messages are the guide's.

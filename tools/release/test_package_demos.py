@@ -420,7 +420,7 @@ class Decisions(unittest.TestCase):
                          [10, 1])
         decisions = demo_notices.load_decisions()
         entries = {name: decisions[name, version] for name, version in
-                   (("skrifa", "0.40.0"), ("fastrand", "2.5.0"), ("libc", "0.2.184"), ("zvariant", "5.9.0"))}
+                   (("skrifa", "0.40.0"), ("fastrand", "2.5.0"), ("libc", "0.2.184"), ("zvariant", "5.15.2"))}
         for name, origin in (("skrifa", "FreeType"), ("skrifa", "HarfBuzz"), ("fastrand", "Stack Overflow"),
                              ("libc", "Linux kernel"), ("zvariant", "GLib")):
             entry = Component(name, entries[name].version, entries[name].licence, texts=[("LICENSE", MIT)])

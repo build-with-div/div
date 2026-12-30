@@ -18,7 +18,7 @@ are experimental. On ARM64, build from a checkout with the ARM64 changes.
 There are no ready-made ARM64 demos or Skia archives. Allow 15 GB and install
 the tools under [Compiling Skia yourself](#compiling-skia-yourself).
 
-For either architecture, install [Rust](https://rustup.rs) 1.85 or later,
+For either architecture, install [Rust](https://rustup.rs) 1.87 or later,
 Git and C++ build tools before step 1. Allow about 8 GB of disk space on x64.
 `div doctor` checks the tools after step 1. Installing, creating an app and its first build need the internet, for
 GitHub and crates.io.

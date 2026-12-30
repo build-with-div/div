@@ -17,7 +17,7 @@ packaging tests and does not produce release-qualified evidence.
 
 ## Build inputs
 
-- Rust 1.85 or newer with the requested GNU target.
+- Rust 1.87 or newer with the requested GNU target.
 - Clang or GCC, CMake/Ninja dependencies required by rust-skia, pkg-config,
   FreeType, Fontconfig, and OpenGL development headers.
 - `objcopy`, `strip`, and `readelf` from binutils.
@@ -71,7 +71,8 @@ adds keyless signatures and GitHub artifact attestations; a local development
 build is intentionally unsigned.
 
 Required local backports are declared in the workspace root's
-`workspace.metadata.div.dependency-backports` table. Packaging requires the
+`workspace.metadata.div.dependency-backports` table; at present there are none.
+Packaging requires the
 exact declared package, source path, license, provenance, source inventory and
 upstream archive identity in the resolved Linux graph. Missing provenance or a
 symlink in the original manifest/source path stops the build before path
@@ -90,9 +91,7 @@ native library build and including its accessibility dependency graph.
 Packaged Rust example manifests explicitly apply these sources at the example
 workspace root. Independent Rust consumers must supply the same root patch or
 use a compatible upstream fixed dependency graph; a patch in a Div
-dependency manifest does not propagate. The standalone registry consumer
-publication gate in [dependency review](dependency-review.md#xml-dependency-backport-and-publication-gate)
-remains required.
+dependency manifest does not propagate.
 
 ## Consumer checks
 

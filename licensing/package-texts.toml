@@ -185,7 +185,7 @@ note = "A comment in its file src/unix/linux_like/mod.rs says that a part is ada
 
 [[text]]
 name = "zvariant"
-version = "5.9.0"
+version = "5.15.2"
 licence = "MIT"
 files = []
 status = "approved"

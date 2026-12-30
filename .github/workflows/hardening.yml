@@ -50,8 +50,8 @@ jobs:
             build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build pkg-config
-          rustup toolchain install 1.85.0 --profile minimal
-          rustup default 1.85.0
+          rustup toolchain install 1.87.0 --profile minimal
+          rustup default 1.87.0
       - name: Check the public headless and Linux framework at the MSRV
         run: |
           cargo check --locked --package divui
@@ -161,7 +161,6 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
-      # cargo-audit skips the vendored zbus, so this is what shows its correction.
       - name: Stay on the bus after a message with an unknown header field (RUSTSEC-2026-0724)
         run: cargo test --locked --package div-platform --test zbus_unknown_header
       - name: Speak the desktop's notification protocol, and test an app's notifications

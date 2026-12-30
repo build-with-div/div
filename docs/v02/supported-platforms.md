@@ -371,7 +371,7 @@ expected pixels.
 
 ## Build and release policy
 
-- Rust MSRV: 1.85 until a release manifest explicitly raises it.
+- Rust MSRV: 1.87 until a release manifest explicitly raises it.
 - Public dependencies use stable, lockfile-pinned releases; prereleases are
   rejected by the v0.2 contract verifier.
 - Release builds do not require a Chromium checkout or resource pack.

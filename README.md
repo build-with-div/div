@@ -68,7 +68,7 @@ command, built from this repository, makes a project with the right
 dependencies.
 
 You need a PC with a 64-bit x86 processor, about 8 GB of free disk space, Rust
-1.85 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
+1.87 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
 some packages.
 [Getting started](site/src/content/docs/docs/getting-started.md) says how to
 install them on each system.
