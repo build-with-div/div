@@ -50,6 +50,9 @@ fn editor_describes_the_exit_and_announces_messages() {
         .unwrap();
     let hint = app.by_id(&id).text_content().unwrap();
     assert!(hint.contains("Escape") && hint.contains("Shift+Tab"));
+    // It is for screen readers only.
+    let display = app.by_id(&id).computed_style().unwrap().display;
+    assert_eq!(display, div::prelude::Display::None);
     let tree = app.document().accessibility_update().unwrap();
     let (_, editor) = tree
         .nodes
