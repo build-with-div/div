@@ -25,9 +25,11 @@ Windows and glibc on Linux, each on x64 and ARM64.
   source build, multiple runs and any changed file. The demo packer finds
   the library names in both layouts too.
 - **Demos.** The first Linux packages stopped at three unlisted libraries.
-  `tools/release/package_demos.py` now names the Ubuntu packages for
-  `libXinerama.so.1`, `libXt.so` and `libvulkan.so.1`. Xt's unversioned name
-  requires `libxt-dev`. An unknown library still stops packaging.
+  `tools/release/package_demos.py` now reports the Ubuntu packages for
+  `libXinerama.so.1`, `libXt.so` and `libvulkan.so.1` as optional. The
+  unversioned Xt symlink comes from `libxt-dev`. The default install
+  command and the CLI's Debian package list keep their existing runtime
+  requirements. An unknown library still stops packaging.
 - **Install.** `tools/framework/check_install_flow.py` checks the output
   folder and PE or ELF machine before it moves and runs the app. This also
   catches an x64 program that Windows on ARM could start under emulation.
@@ -47,8 +49,16 @@ chosen ref. The workflows upload artifacts and do not publish releases.
   on Windows 11 ARM64 and Ubuntu 24.04 ARM64 under WSL. All 22 frames were
   nonblank and each pair had the same dimensions. No cross-OS pixel
   equality is assumed.
+  On Linux ARM64, `readelf -d` showed none of the three additional names
+  in any executable's `NEEDED` entries. A second startup check put empty
+  files with those three names first in each demo's `LD_LIBRARY_PATH`.
+  All eleven windows gained focus under Xvfb with Openbox, had none of
+  the three libraries mapped and exited successfully on Alt+F4. This
+  check covers startup and closing, not every optional feature.
 - `gh workflow run skia-archives.yml --ref setup/arm64` at `d3d79169`
-  [built all four archives](https://github.com/build-with-div/div/actions/runs/52736069913).
+  [built all four archives and passed all four consumer jobs](https://github.com/build-with-div/div/actions/runs/52736069913).
+  Each clean app used its own host's archive without Skia compiler tools
+  and rendered identical development and release frames.
   `python tools/release/skia_archives.py lock <artifacts> --number 1 --lock <temporary-file>`
   accepted their manifests, hashes and notices. On Ubuntu ARM64 under WSL,
   `python3 tools/release/skia_archives.py try <artifacts> --div <div> --work <fresh-dir> --release`
@@ -59,6 +69,13 @@ chosen ref. The workflows upload artifacts and do not publish releases.
 - `gh workflow run install-flow.yml --ref setup/arm64` at `9a2dba68`
   [passed all eight jobs](https://github.com/build-with-div/div/actions/runs/52736277623).
   Both the default and explicit source settings used source on all four hosts.
+
+The first [PR check](https://github.com/build-with-div/div/actions/runs/52739681475)
+caught a change to the table of required Debian packages. The CLI compares
+that table with the template and the shipping guide. After separating the
+optional names, `cargo test --locked -p div-cli` passed all 109 tests on
+Ubuntu ARM64 under WSL, including
+`packager::deb_packages_need_what_divs_own_programs_need`.
 
 At `9a2dba68` the following command passed 172 tests on Ubuntu ARM64 under
 WSL. Its first seven modules passed 113 tests on Windows ARM64. In the

@@ -106,7 +106,7 @@ WINDOWS_SETS = ("api-ms-win-",)
 # Microsoft's Visual C++ runtime, which a new Windows does not have.
 VISUAL_CPP = frozenset({"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"})
 
-# The Debian and Ubuntu package of each library a Linux program names.
+# The CLI template and shipping guide also use this table of runtime packages.
 LINUX_LIBRARIES = {
     "ld-linux-x86-64.so.2": "libc6",
     "ld-linux-aarch64.so.1": "libc6",
@@ -116,11 +116,8 @@ LINUX_LIBRARIES = {
     "libX11.so.6": "libx11-6",
     "libXcursor.so.1": "libxcursor1",
     "libXi.so.6": "libxi6",
-    "libXinerama.so.1": "libxinerama1",
     "libXrandr.so.2": "libxrandr2",
     "libXrender.so.1": "libxrender1",
-    # The demos name the unversioned symlink, which the runtime omits.
-    "libXt.so": "libxt-dev",
     "libc.so.6": "libc6",
     "libdl.so.2": "libc6",
     "libfontconfig.so.1": "libfontconfig1",
@@ -129,11 +126,19 @@ LINUX_LIBRARIES = {
     "libm.so.6": "libc6",
     "libpthread.so.0": "libc6",
     "libstdc++.so.6": "libstdc++6",
-    "libvulkan.so.1": "libvulkan1",
     "libxcb.so.1": "libxcb1",
     "libxkbcommon-x11.so.0": "libxkbcommon-x11-0",
     "libxkbcommon.so.0": "libxkbcommon0",
 }
+
+# The desktop binaries also contain these names. All eleven demos can open
+# a window without them. Keep them out of the default install command.
+LINUX_OPTIONAL = {
+    "libXinerama.so.1": "libxinerama1",
+    "libXt.so": "libxt-dev",  # The unversioned symlink.
+    "libvulkan.so.1": "libvulkan1",
+}
+LINUX_NAMES = LINUX_LIBRARIES.keys() | LINUX_OPTIONAL.keys()
 
 # The accounts that GitHub's runners build under.
 BUILD_ACCOUNTS = frozenset({"runner", "runneradmin"})
@@ -188,7 +193,7 @@ def library_name(text: str) -> str:
     `libControlsXkbOpenDisplaylibXi.so.6`. If none does, all of `text`, so that
     a strange library is not missed."""
     def known(name: str) -> bool:
-        return any(library == name or library.startswith(f"{name}.") for library in LINUX_LIBRARIES)
+        return any(library == name or library.startswith(f"{name}.") for library in LINUX_NAMES)
 
     endings = (text[at.start():] for at in re.finditer("lib(?=[A-Za-z])", text))
     return next(filter(known, endings), text)
@@ -259,7 +264,7 @@ def program_problems(programs: dict[str, bytes], system: str, notices: demo_noti
             if windows_console(data):
                 problems.append(f"{name}: opens a console window beside its own")
         else:
-            unknown = linux_libraries(data) - LINUX_LIBRARIES.keys()
+            unknown = linux_libraries(data) - LINUX_NAMES
         if unknown:
             problems.append(f"{name}: needs libraries nobody has looked at: {', '.join(sorted(unknown))}")
         if count := private_paths(data):
@@ -317,8 +322,9 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 f"is missing, install the {runtime} \"Visual C++ Redistributable\" from Microsoft:\n\n"
                 f"    https://aka.ms/vs/17/release/vc_redist.{runtime}.exe")
     else:
-        packages = sorted({LINUX_LIBRARIES[name] for data in programs.values()
-                           for name in linux_libraries(data) if name in LINUX_LIBRARIES} - {"libc6"})
+        libraries = set().union(*map(linux_libraries, programs.values()))
+        packages = sorted({LINUX_LIBRARIES[name] for name in libraries & LINUX_LIBRARIES.keys()} - {"libc6"})
+        optional = sorted({LINUX_OPTIONAL[name] for name in libraries & LINUX_OPTIONAL.keys()})
         major, minor = max(map(glibc_version, programs.values()))
         parts.append(
             "HOW TO START ONE\n\nUnpack the archive and start a program from its folder, for example:\n\n"
@@ -336,6 +342,8 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
             "Debian 12 are too old. They need a desktop with X11 (on Wayland, with XWayland) and\n"
             "these packages, by their names on Debian and Ubuntu. Most desktops have most of them;\n"
             "this installs what is missing:\n\n" + "\n".join([*lines, line]))
+        if optional:
+            parts.append("OPTIONAL LIBRARIES\n\nThe demos can start without these packages.\n\n    " + " ".join(optional))
     built = f"\n\nBuilt from commit {commit}." if commit else ""
     parts.append(
         "LICENCES\n\nDiv is licensed under the Apache License 2.0 (LICENSE). NOTICE lists the code in\n"

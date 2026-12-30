@@ -607,6 +607,8 @@ class Programs(unittest.TestCase):
         self.assertEqual(package_demos.glibc_version(program), (2, 39))
         for texts, wanted in (("libControlsXkbOpenDisplayXSetOMValueslibXi.so.6libXi.so", "libXi.so.6"),
                               ("libControlsXkbOpenDisplaylibXi.so", "libXi.so"),
+                              ("libControlslibXinerama.so.1libXinerama.so", "libXinerama.so.1"),
+                              ("libControlslibvulkan.so.2", "libControlslibvulkan.so.2"),
                               ("libControlslibodd.so.6", "libControlslibodd.so.6"), ("libXi.so.7", "libXi.so.7")):
             self.assertEqual(package_demos.linux_libraries(linux_program(texts)), {wanted}, texts)
 

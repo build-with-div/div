@@ -50,8 +50,11 @@ class DemoArchitecture(unittest.TestCase):
                     text = readme.read_text(encoding="utf-8")
                     self.assertIn(needed, text)
                     if system == "linux":
+                        required, optional = text.split("OPTIONAL LIBRARIES")
+                        self.assertIn(needed, required.split())
                         for package in ("libxinerama1", "libxt-dev", "libvulkan1"):
-                            self.assertIn(package, text.split())
+                            self.assertNotIn(package, required.split())
+                            self.assertIn(package, optional.split())
 
     def test_target_for_notices(self) -> None:
         for system, triple in (("windows", "aarch64-pc-windows-msvc"), ("linux", "aarch64-unknown-linux-gnu")):
