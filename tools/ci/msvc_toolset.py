@@ -177,6 +177,14 @@ def cmd_skia_vc(_: argparse.Namespace) -> None:
     print(f"msvc_toolset: Skia's VC directory {SKIA_VC_VIEW} holds only {version}")
 
 
+def matches_toolset(includes: list[str], tools: Path) -> bool:
+    """Require the pinned STL. The ARM64 image also has that toolset's ATL and MFC headers."""
+    stl = tools / "include"
+    return any(same_path(i, stl) for i in includes) and all(
+        same_path(i, stl) or same_path(i, tools / "atlmfc/include") for i in includes
+    )
+
+
 def cmd_verify(args: argparse.Namespace) -> None:
     version = skia_prebuilt.env_value(dict(os.environ), "VCToolsVersion")
     install_dir = skia_prebuilt.env_value(dict(os.environ), "VCToolsInstallDir")
@@ -215,7 +223,7 @@ def cmd_verify(args: argparse.Namespace) -> None:
         print(output, file=sys.stderr)
         raise SystemExit("msvc_toolset: clang++ rejected the pinned toolset's STL")
     includes = msvc_includes(output)
-    if not includes or not all(same_path(Path(i), tools / "include") for i in includes):
+    if not matches_toolset(includes, tools):
         print(output, file=sys.stderr)
         raise SystemExit(f"msvc_toolset: clang++ used {includes}, not {tools / 'include'}")
     clang_version = output.splitlines()[0] if output else "?"
