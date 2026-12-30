@@ -215,11 +215,15 @@ jobs:
           name: divui-${{ matrix.target }}
           path: dist
       - name: Install RPM and run packaged C example
+        # This container has GCC. The SDK build uses Clang on Ubuntu.
+        env:
+          CC: gcc
+          CXX: g++
         run: |
           dnf install --assumeyes cmake gcc gcc-c++ pkgconf-pkg-config dist/*.rpm
           # The SDK installs under lib, even on systems that search lib64.
           export PKG_CONFIG_PATH=/usr/lib/pkgconfig
-          cc /usr/share/divui/examples/c/hello.c \
+          "$CC" /usr/share/divui/examples/c/hello.c \
             $(pkg-config --cflags --libs divui) -o /tmp/divui-c-hello
           LD_LIBRARY_PATH=/usr/lib /tmp/divui-c-hello
           cmake -S /usr/share/divui/examples/c -B /tmp/cmake-consumer \
