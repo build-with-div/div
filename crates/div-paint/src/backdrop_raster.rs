@@ -12,8 +12,8 @@ use skia_safe::{BlendMode, ClipOp, Color, IRect, ImageFilter, Matrix, Paint, Rec
 
 use crate::damage::UNBOUNDED;
 use crate::render::{
-    create_raster_surface, raster_size, raster_tile_index, replay_tiles, RASTER_TILE_SIZE_PX,
-    RASTER_TILE_STEP_PX,
+    create_raster_surface, raster_size, raster_tile_index, replay_tiles, TileClip,
+    RASTER_TILE_SIZE_PX, RASTER_TILE_STEP_PX,
 };
 use crate::RecordedPicture;
 
@@ -146,14 +146,8 @@ impl Patches {
         recording: &RecordedPicture,
         surface: &mut Surface,
     ) -> Result<(), String> {
-        let select = |tile: IRect| {
-            if self.cover(&tile) {
-                Vec::new()
-            } else {
-                vec![tile]
-            }
-        };
-        replay_tiles(recording, surface, &select, false)?;
+        let select = |tile: IRect| (!self.cover(&tile)).then_some(TileClip::Whole);
+        replay_tiles(recording, surface, &select)?;
         for patch in &self.0 {
             patch.draw(recording, surface)?;
         }

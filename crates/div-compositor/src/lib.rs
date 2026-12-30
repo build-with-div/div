@@ -3,7 +3,7 @@
 pub use div_geometry::PixelBuffer;
 use div_geometry::{RasterConfiguration, RasterSnapping, ViewportMetrics};
 use div_layout::Fragment;
-use div_paint::{rasterize_picture, LayeredPaintCapture, RecordedPicture, RetainedRaster};
+use div_paint::{rasterize_picture, FrameRaster, LayeredPaintCapture, RecordedPicture};
 use skia_safe::image::CachingHint;
 use skia_safe::{Canvas, EncodedImageFormat};
 use std::sync::{Arc, Condvar, Mutex};
@@ -426,19 +426,42 @@ impl std::error::Error for CompositorError {}
 /// Retain the immutable recording while its frame is cached. Scene generations
 /// belong to individual documents, so a generation alone cannot identify pixels.
 ///
-/// The frame's raster is kept too, so the next scene rasters only the tiles
-/// its damage meets (RFC 0006 A2).
-struct CachedFrame {
+/// Software keeps the updatable raster, Ganesh the completed frame.
+struct CachedFrame<T> {
     scene: SceneSnapshot,
-    raster: RetainedRaster,
-    frame: Frame,
+    raster: T,
 }
 
-impl CachedFrame {
-    fn frame_for(&self, scene: &SceneSnapshot) -> Option<Frame> {
-        (self.frame.scene_generation == scene.generation
-            && Arc::ptr_eq(&self.scene.picture, &scene.picture))
-        .then(|| self.frame.clone())
+impl<T> CachedFrame<T> {
+    fn new(scene: &SceneSnapshot, raster: T) -> Self {
+        Self {
+            scene: scene.clone(),
+            raster,
+        }
+    }
+
+    fn matches(&self, scene: &SceneSnapshot) -> bool {
+        self.scene.generation == scene.generation
+            && Arc::ptr_eq(&self.scene.picture, &scene.picture)
+            && self.scene.viewport == scene.viewport
+            && self.scene.raster_configuration == scene.raster_configuration
+    }
+}
+
+impl CachedFrame<FrameRaster> {
+    /// The raster and all frames handed to presenters share one buffer.
+    fn frame(&self) -> Frame {
+        let scene = &self.scene;
+        Frame {
+            width: scene.viewport.physical_width(),
+            height: scene.viewport.physical_height(),
+            viewport: scene.viewport,
+            raster_configuration: scene.raster_configuration,
+            raster_backend_identity: RasterBackendIdentity::cpu_skia(),
+            stride: scene.viewport.physical_width() as usize * 4,
+            pixels: self.raster.pixels().clone(),
+            scene_generation: scene.generation,
+        }
     }
 }
 
@@ -449,7 +472,7 @@ struct CachedLayeredFrame {
 
 pub struct SoftwareCompositor {
     last_presented: Option<SceneGeneration>,
-    last_frame: Option<CachedFrame>,
+    last_frame: Option<CachedFrame<FrameRaster>>,
     last_layered_frame: Option<CachedLayeredFrame>,
     last_source_frame: Option<(Arc<div_paint::SourceLayerPaintCapture>, Frame)>,
     stats: CompositorStats,
@@ -522,10 +545,16 @@ impl SoftwareCompositor {
         // Until this render succeeds, any pixel can differ from what the
         // previous render returned.
         self.last_damage = None;
+        if scene.viewport.physical_size() != scene.picture.viewport.physical_size() {
+            return Err(CompositorError::Raster(
+                "presentation and recording pixel sizes differ".into(),
+            ));
+        }
         if let Some(frame) = self
             .last_frame
             .as_ref()
-            .and_then(|cached| cached.frame_for(scene))
+            .filter(|cached| cached.matches(scene))
+            .map(CachedFrame::frame)
         {
             self.stats.reused += 1;
             self.last_damage = Some(Vec::new());
@@ -534,38 +563,29 @@ impl SoftwareCompositor {
         let (cached, damage) = match self.last_frame.take() {
             Some(previous) => self.raster_since(previous, scene)?,
             None => {
-                let mut raster =
-                    RetainedRaster::new(&scene.picture).map_err(CompositorError::Raster)?;
-                let frame = frame_from_surface(scene, raster.surface())?;
-                let cached = CachedFrame {
-                    scene: scene.clone(),
-                    raster,
-                    frame,
-                };
-                (cached, None)
+                let raster = FrameRaster::new(&scene.picture).map_err(CompositorError::Raster)?;
+                (CachedFrame::new(scene, raster), None)
             }
         };
         self.last_damage = damage;
-        let frame = cached.frame.clone();
+        let frame = cached.frame();
         self.stats.rasterized += 1;
         self.last_presented = Some(scene.generation);
         self.last_frame = Some(cached);
         Ok(frame)
     }
 
-    /// Rasters `scene` from the previous frame's raster: only the tiles that
-    /// the damage between the two scenes meets are rastered again, and only
-    /// the pixels that can have changed are read back. Also returns those
-    /// pixels' rects, or `None` when any pixel can have changed.
+    /// Reuse the previous frame, moving pixels for scrolls and replaying
+    /// damaged tiles. Return the changed rects, or `None` when any pixel
+    /// can have changed.
     fn raster_since(
         &mut self,
-        previous: CachedFrame,
+        previous: CachedFrame<FrameRaster>,
         scene: &SceneSnapshot,
-    ) -> Result<(CachedFrame, Option<Vec<PhysicalSceneRect>>), CompositorError> {
+    ) -> Result<(CachedFrame<FrameRaster>, Option<Vec<PhysicalSceneRect>>), CompositorError> {
         let CachedFrame {
             scene: previous_scene,
             mut raster,
-            frame: previous_frame,
         } = previous;
         let to_irect = |rect: PhysicalSceneRect| {
             skia_safe::IRect::from_xywh(
@@ -586,28 +606,14 @@ impl SoftwareCompositor {
             self.partial.tiles += tiles as u64;
             self.partial.pixels += update.pixels.unwrap_or(0);
         }
-        let (frame, damage) = match update.changed {
-            Some(changed)
-                if previous_frame.viewport == scene.viewport
-                    && previous_frame.raster_configuration == scene.raster_configuration =>
-            {
-                let damage = frame_rects(&previous_frame, &changed);
-                (
-                    patch_frame(previous_frame, scene, raster.surface(), &changed)?,
-                    Some(damage),
-                )
-            }
-            _ => {
-                let room = previous_frame.pixels.into_only();
-                (frame_into(room, scene, raster.surface())?, None)
-            }
-        };
-        let cached = CachedFrame {
-            scene: scene.clone(),
-            raster,
-            frame,
-        };
-        Ok((cached, damage))
+        let damage = update
+            .changed
+            .filter(|_| {
+                previous_scene.viewport == scene.viewport
+                    && previous_scene.raster_configuration == scene.raster_configuration
+            })
+            .map(|changed| frame_rects(scene.viewport, &changed));
+        Ok((CachedFrame::new(scene, raster), damage))
     }
 
     /// Frames rastered partially, and their re-rastered tiles.
@@ -692,9 +698,12 @@ impl SoftwareCompositor {
     }
 }
 
-/// `changed` clipped to the frame: the rects [`patch_frame`] reads back.
-fn frame_rects(frame: &Frame, changed: &[skia_safe::IRect]) -> Vec<PhysicalSceneRect> {
-    let bounds = skia_safe::IRect::from_wh(frame.width as i32, frame.height as i32);
+/// Clip the changed rects to the frame.
+fn frame_rects(viewport: ViewportMetrics, changed: &[skia_safe::IRect]) -> Vec<PhysicalSceneRect> {
+    let bounds = skia_safe::IRect::from_wh(
+        viewport.physical_width() as i32,
+        viewport.physical_height() as i32,
+    );
     changed
         .iter()
         .filter_map(|rect| skia_safe::IRect::intersect(rect, &bounds))
@@ -708,55 +717,8 @@ fn frame_rects(frame: &Frame, changed: &[skia_safe::IRect]) -> Vec<PhysicalScene
         .collect()
 }
 
-/// Reads back only `changed` into the previous frame's pixels. The rest of
-/// the surface is unchanged since `previous` was read from it.
-fn patch_frame(
-    previous: Frame,
-    scene: &SceneSnapshot,
-    surface: &mut skia_safe::Surface,
-    changed: &[skia_safe::IRect],
-) -> Result<Frame, CompositorError> {
-    let mut frame = previous;
-    frame.scene_generation = scene.generation;
-    if changed.is_empty() {
-        return Ok(frame);
-    }
-    let image = surface.image_snapshot();
-    let bounds = skia_safe::IRect::from_wh(frame.width as i32, frame.height as i32);
-    for rect in changed {
-        let Some(rect) = skia_safe::IRect::intersect(rect, &bounds) else {
-            continue;
-        };
-        let info = image
-            .image_info()
-            .with_color_type(skia_safe::ColorType::RGBA8888)
-            .with_dimensions((rect.width(), rect.height()));
-        let offset = rect.top as usize * frame.stride + rect.left as usize * 4;
-        if !image.read_pixels(
-            &info,
-            &mut frame.pixels[offset..],
-            frame.stride,
-            (rect.left, rect.top),
-            CachingHint::Allow,
-        ) {
-            return Err(CompositorError::ReadPixels);
-        }
-    }
-    Ok(frame)
-}
-
-// Canonical and diagnostic readback share the same explicit RGBA/stride path.
+// The two layer diagnostics read their own independent Skia surfaces.
 fn frame_from_surface(
-    scene: &SceneSnapshot,
-    surface: &mut skia_safe::Surface,
-) -> Result<Frame, CompositorError> {
-    frame_into(None, scene, surface)
-}
-
-/// Reads the whole surface back, into the bytes of an earlier frame if they
-/// are given and there are as many.
-fn frame_into(
-    room: Option<Vec<u8>>,
     scene: &SceneSnapshot,
     surface: &mut skia_safe::Surface,
 ) -> Result<Frame, CompositorError> {
@@ -774,9 +736,7 @@ fn frame_into(
     let pixel_len = stride
         .checked_mul(height as usize)
         .ok_or_else(|| CompositorError::Raster("frame allocation overflow".into()))?;
-    let mut pixels = room
-        .filter(|bytes| bytes.len() == pixel_len)
-        .unwrap_or_else(|| vec![0; pixel_len]);
+    let mut pixels = vec![0; pixel_len];
     if !image.read_pixels(&info, &mut pixels, stride, (0, 0), CachingHint::Allow) {
         return Err(CompositorError::ReadPixels);
     }
@@ -1004,6 +964,33 @@ mod tests {
         assert_eq!(compositor.render(&second.clone()).unwrap(), frame);
         assert_eq!(compositor.stats().rasterized, 2);
         assert_eq!(compositor.stats().reused, 1);
+    }
+
+    #[test]
+    fn presentation_changes_invalidate_damage_but_keep_the_recorded_pixels() {
+        let viewport = ViewportMetrics::from_logical_size(960., 720., 1.).unwrap();
+        let scene = recorded_scene(viewport, RasterConfiguration::default());
+        let scaled = ViewportMetrics::from_logical_size(640., 480., 1.5).unwrap();
+        let presented = scene
+            .clone()
+            .with_presentation(scaled, scene.raster_configuration());
+        let mut compositor = SoftwareCompositor::default();
+        let before = compositor.render(&scene).unwrap();
+        let after = compositor.render(&presented).unwrap();
+        assert_eq!(after.viewport, scaled);
+        assert_eq!(before.pixels.as_ptr(), after.pixels.as_ptr());
+        assert_eq!(compositor.last_render_damage(), None);
+        let changed =
+            presented.with_presentation(scaled, RasterConfiguration::chromium_linux_lcd());
+        let frame = compositor.render(&changed).unwrap();
+        assert_eq!(frame.raster_configuration, changed.raster_configuration());
+        assert_eq!(compositor.last_render_damage(), None);
+        assert_eq!(compositor.render(&changed).unwrap(), frame);
+        assert_eq!(compositor.last_render_damage(), Some([].as_slice()));
+        let larger = ViewportMetrics::from_logical_size(961., 720., 1.).unwrap();
+        let invalid = scene.with_presentation(larger, RasterConfiguration::default());
+        assert!(compositor.render(&invalid).is_err());
+        assert_eq!(compositor.last_render_damage(), None);
     }
 
     #[test]

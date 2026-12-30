@@ -104,6 +104,7 @@ pub struct RecordedPicture {
     pub(crate) content_picture: Picture,
     /// Viewport controls are compositor quads, replayed after document tiles.
     pub(crate) viewport_overlay: Option<Picture>,
+    pub(crate) overlay_ink: Vec<Rect>,
     /// Owned viewport content bounds, background and display-list recording.
     pub(crate) viewport_content_layer: Option<crate::RecordedContentLayer>,
     pub viewport: ViewportMetrics,
@@ -775,6 +776,7 @@ fn record_fragment_impl(
         .ok_or_else(|| "Failed to record paint commands".to_string())?;
     let mut overlay_program = None;
     let mut overlay_chunks = None;
+    let mut overlay_ink = Vec::new();
     let viewport_overlay = if fragment
         .viewport_scrollport
         .is_some_and(|scrollport| scrollport.horizontal_scrollbar || scrollport.vertical_scrollbar)
@@ -791,7 +793,9 @@ fn record_fragment_impl(
         );
         overlay_program = program_scope.as_ref().map(|scope| scope.snapshot());
         drop(program_scope);
-        overlay_chunks = Some(chunk_scope.finish());
+        let (chunks, ink) = chunk_scope.finish_with_ink();
+        overlay_chunks = Some(chunks);
+        overlay_ink = ink;
         Some(
             recorder
                 .finish_recording_as_picture(None)
@@ -815,6 +819,7 @@ fn record_fragment_impl(
         picture,
         content_picture,
         viewport_overlay,
+        overlay_ink,
         viewport_content_layer,
         viewport,
         raster_configuration,
@@ -925,17 +930,23 @@ fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
     first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
 }
 
+/// The tile's bleed pixels are drawn for a whole tile. A partial
+/// replay clips to the union's bounds, even when they span the visible
+/// tile, preserving the same clip as the original damage selection.
+pub(crate) enum TileClip {
+    Whole,
+    Part(IRect),
+}
+
 /// Replays the document content tile by tile into `surface`. Every
 /// physical pixel belongs to exactly one tile's visible rect; a tile is
-/// rastered only when `select` accepts that rect. With `refill`, each
-/// selected rect is cleared before its tile is drawn, so a surface that
-/// holds an earlier frame ends with the pixels of a full raster there
-/// (RFC 0006 A2). Returns the visible rects that were drawn.
+/// rastered only when `select` accepts that rect. Each selected rect
+/// replaces the pixels there, even on an uncleared surface (RFC 0006
+/// A2). Returns the visible rects that were drawn.
 pub(crate) fn replay_tiles(
     recording: &RecordedPicture,
     surface: &mut Surface,
-    select: &dyn Fn(IRect) -> Vec<IRect>,
-    refill: bool,
+    select: &dyn Fn(IRect) -> Option<TileClip>,
 ) -> Result<Vec<IRect>, String> {
     let (width, height, scale) = raster_size(recording)?;
     let canvas_color = SkColor::WHITE;
@@ -962,21 +973,13 @@ pub(crate) fn replay_tiles(
             }
             let visible =
                 IRect::from_xywh(destination_x, destination_y, visible_width, visible_height);
-            // The parts of this tile to raster again, in surface pixels.
-            let parts: Vec<IRect> = select(visible)
-                .into_iter()
-                .filter_map(|part| IRect::intersect(&part, &visible))
-                .filter(|part| !part.is_empty())
-                .collect();
-            if parts.is_empty() {
-                continue;
-            }
-            let whole = parts.iter().any(|part| *part == visible);
-            // One rect around the parts: under a clip of several rects,
-            // Skia's anti-aliasing of a path can give its edge pixels other
-            // coverage than the whole tile does, even inside the clip.
-            let bounds = crate::partial_raster::bounds(&parts);
-            let region = skia_safe::Region::from_rect(bounds);
+            let (bounds, region) = match select(visible) {
+                None => continue,
+                Some(TileClip::Whole) => (visible, None),
+                Some(TileClip::Part(bounds)) => {
+                    (bounds, Some(skia_safe::Region::from_rect(bounds)))
+                }
+            };
             // The tile is rastered as it always is: the same tile origin,
             // matrix and picture. Only its clip shrinks to the parts, which
             // are whole device pixels, so every pixel inside them gets the
@@ -984,7 +987,7 @@ pub(crate) fn replay_tiles(
             // bounding-box hierarchy skips draws outside the clip.
             let canvas = tile.canvas();
             canvas.save();
-            if !whole {
+            if let Some(region) = &region {
                 let mut tile_region = region.clone();
                 tile_region.translate((-tile_x, -tile_y));
                 canvas.clip_region(&tile_region, ClipOp::Intersect);
@@ -995,6 +998,23 @@ pub(crate) fn replay_tiles(
             canvas.draw_picture(&recording.content_picture, None, None);
             canvas.restore();
 
+            // A fully opaque part replaces its destination byte for byte.
+            // This also lets Skia convert native order to RGBA in the copy.
+            let local = IRect::from_xywh(
+                bounds.left - tile_x,
+                bounds.top - tile_y,
+                bounds.width(),
+                bounds.height(),
+            );
+            if let Some(pixels) = tile.peek_pixels() {
+                if let Some(subset) = pixels.extract_subset(local) {
+                    if subset.compute_is_opaque() {
+                        surface.write_pixels_from_pixmap(&subset, (bounds.left, bounds.top));
+                        drawn.push(bounds);
+                        continue;
+                    }
+                }
+            }
             let image = tile.image_snapshot();
             let source = Rect::from_xywh(
                 crop_left as f32,
@@ -1010,16 +1030,14 @@ pub(crate) fn replay_tiles(
             );
             let target = surface.canvas();
             target.save();
-            if whole {
-                target.clip_irect(visible, ClipOp::Intersect);
+            if let Some(region) = &region {
+                target.clip_region(region, ClipOp::Intersect);
             } else {
-                target.clip_region(&region, ClipOp::Intersect);
+                target.clip_irect(visible, ClipOp::Intersect);
             }
-            if refill {
-                // A retained surface holds the previous frame here; the full
-                // raster draws each tile over the cleared surface instead.
-                target.clear(canvas_color);
-            }
+            // A translucent tile is composited over white, regardless
+            // of what the previous frame showed in these pixels.
+            target.clear(canvas_color);
             target.draw_image_rect_with_sampling_options(
                 image,
                 Some((&source, SrcRectConstraint::Strict)),
@@ -1031,11 +1049,7 @@ pub(crate) fn replay_tiles(
                 &Paint::default(),
             );
             target.restore();
-            if whole {
-                drawn.push(visible);
-            } else {
-                drawn.push(bounds);
-            }
+            drawn.push(bounds);
         }
     }
     Ok(drawn)
@@ -1060,7 +1074,11 @@ pub(crate) fn compose_viewport_overlay(recording: &RecordedPicture, surface: &mu
         // first canvas scanline into the fractional terminal scanline. This
         // is observable when the first row contains edge-to-edge ink. Apply
         // the same deterministic closure after tiled replay.
-        let image = surface.image_snapshot();
+        // On a borrowed raster a snapshot copies the requested pixels.
+        // Read just the row we draw, never the rest of the window.
+        let image = surface
+            .image_snapshot_with_bounds(IRect::from_wh(width, 1))
+            .unwrap_or_else(|| surface.image_snapshot());
         surface.canvas().draw_image_rect_with_sampling_options(
             image,
             Some((
