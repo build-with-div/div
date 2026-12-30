@@ -46,6 +46,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools import native_target  # noqa: E402
+from tools.release import demo_arch  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 GUIDE = REPO / "site/src/content/docs/docs/getting-started.md"
@@ -188,6 +189,18 @@ def png_pixels(data: bytes) -> tuple[int, int, int, bytes]:
     return width, height, size, b"".join(rows)
 
 
+def check_app(program: Path, system: str, arch: str) -> None:
+    """An x64 app may run under emulation even when the install asked for ARM64."""
+    if system not in native_target.SYSTEMS:
+        return
+    if not program.parent.name.endswith(f"-{system}-{arch}"):
+        raise SystemExit(f"unexpected output folder for {system} {arch}: {program.parent.name}")
+    try:
+        demo_arch.verify({program.name: program.read_bytes()}, system, arch)
+    except demo_arch.PackageError as error:
+        raise SystemExit(str(error)) from error
+
+
 def check_picture(data: bytes) -> dict:
     """The size and number of colors of a frame; a blank one is an error."""
     width, height, size, pixels = png_pixels(data)
@@ -281,6 +294,7 @@ def main() -> int:
     programs = list((app / "dist").glob(f"*/{program_name(manifest)}{EXE}"))
     if len(programs) != 1:
         raise SystemExit(f"`div build` left {len(programs)} programs in dist, not 1")
+    check_app(programs[0], platform.system().lower(), native_target.native())
     picture = args.picture.resolve() if args.picture else work / "first-frame.png"
     # A copy elsewhere shows that the folder in dist is complete by itself.
     moved = work / "moved"

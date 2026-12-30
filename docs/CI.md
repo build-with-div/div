@@ -225,13 +225,14 @@ publishes nothing. [The finished Skia](skia-archives.md) has the steps after it.
 ## Install flow
 
 `.github/workflows/install-flow.yml` follows the getting-started guide on
-machines that hold nothing of Div: an empty Ubuntu 24.04 container, and the
-Windows Server 2025 runner. `tools/framework/check_install_flow.py` reads the
+fresh x64 and ARM64 machines. Linux uses empty Ubuntu 24.04 containers.
+Windows uses Server 2025 on x64 and Windows 11 on ARM64.
+`tools/framework/check_install_flow.py` reads the
 commands and the Linux packages from the guide itself, so a guide that no longer
 works fails the run. It installs the CLI from GitHub at one commit, runs
 `div doctor`, creates an app, checks that the app is pinned to that commit,
-builds it, and draws the first frame of the finished program into a picture that
-must not be blank.
+builds it, checks the architecture in the output folder name and executable
+header, then moves the program and requires a nonblank first frame.
 
 Each system runs twice. `any` is what a user gets: the
 [finished Skia](skia-archives.md) once `skia-archives.lock` has one, and the app
