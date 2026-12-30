@@ -111,6 +111,25 @@ class CargoTestReport(unittest.TestCase):
         self.assertFalse(programs[0].finished)
         self.assertIn("Stopped without a result", report(programs))
 
+    def test_native_runs_and_skips_have_no_libtest_result_or_pass_credit(self) -> None:
+        log = (
+            "     Running tests/clipboard.rs (target/debug/deps/clipboard-0123456789abcdef)\n"
+            "clipboard: skipped (no native runtime or display)\n"
+            "     Running tests\\wake.rs (target\\debug\\deps\\wake-0123456789abcdef.exe)\n"
+            "wake: ok (1 frame presented)\n"
+        )
+        text = report(read(log + PASSING))
+        self.assertIn("3 test programs: 1 passed, 0 failed, 1 ignored.", text)
+        self.assertIn("`clipboard`, `wake`", text)
+        self.assertNotIn("Stopped", text)
+
+    def test_native_error_and_incomplete_log_are_still_reported(self) -> None:
+        log = "     Running tests/clipboard.rs (target/debug/deps/clipboard-0123456789abcdef)\n"
+        for ending in ("", "error: test failed\n" + PASSING, "test copy ... FAILED\n" + PASSING):
+            text = report(read(log + ending))
+            self.assertIn("### clipboard:", text)
+            self.assertIn("Stopped without a result", text)
+
     def test_a_second_result_does_not_hide_the_failures_of_the_first(self) -> None:
         text = report(read(TWO_RESULTS))
         self.assertIn("1 test programs: 2 passed, 1 failed, 0 ignored.", text)

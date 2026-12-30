@@ -5,9 +5,9 @@
     python tools/ci/cargo_test_report.py test.log
 
 Prints Markdown. The report only describes the log: whether the tests passed is
-the exit code of `cargo test`, and this tool does not repeat or change it. A
-test program that stopped without a result line is listed too, because its
-remaining tests never ran.
+the exit code of `cargo test`, and this tool does not repeat or change it.
+List programs with no result line, distinguishing the desktop tests that
+have their own main and never print a libtest result.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import sys
+import tomllib
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # `Running tests/a.rs (target/debug/deps/a-0123456789abcdef)`, and on Windows
@@ -45,6 +46,7 @@ class Program:
     ignored: int = 0
     failures: list[str] = field(default_factory=list)
     finished: bool = False
+    cargo_error: bool = False
 
     def add(self, name: str) -> None:
         if name not in self.failures:
@@ -70,6 +72,8 @@ def read(log: str) -> list[Program]:
             listing = False
         elif not programs:
             continue
+        elif line.startswith("error:"):
+            programs[-1].cargo_error = True
         elif match := FAILED.match(line):
             programs[-1].add(match["name"])
         elif match := RESULT.match(line):
@@ -91,6 +95,19 @@ def read(log: str) -> list[Program]:
     return programs
 
 
+def without_harness() -> set[str]:
+    """The workspace's integration tests with their own main, by binary and source."""
+    crates = Path(__file__).resolve().parents[2] / "crates"
+    names = set()
+    for manifest in crates.glob("*/Cargo.toml"):
+        for test in tomllib.loads(manifest.read_text(encoding="utf-8")).get("test", []):
+            if test.get("harness") is False:
+                name = test["name"]
+                path = test.get("path", f"tests/{name}.rs")
+                names.add(f"{name}: {path}")
+    return names
+
+
 def report(programs: list[Program]) -> str:
     """The Markdown report."""
     passed = sum(program.passed for program in programs)
@@ -103,13 +120,25 @@ def report(programs: list[Program]) -> str:
     ]
     if not programs:
         lines.append("The log names no test program, so nothing was tested.")
-    for program in programs:
+    custom = without_harness()
+    separate = []
+    for index, program in enumerate(programs):
         if program.finished and not program.failed:
+            continue
+        # A later banner means Cargo went on. Keep any failure, Cargo error
+        # or interrupted final program visible even for a custom runner.
+        if (not program.finished and not program.failures and not program.cargo_error
+                and index + 1 < len(programs) and program.name.replace("\\", "/") in custom):
+            separate.append(program.name.split(":")[0])
             continue
         lines += ["", f"### {program.name}", ""]
         if not program.finished:
-            lines.append("Stopped without a result; the tests after that did not run.")
+            lines.append("Stopped without a result. See the Cargo log.")
         lines += [f"- `{name}`" for name in program.failures]
+    if separate:
+        lines += ["", "Programs with their own main are outside the test counts. "
+                  "See the log for individual runs and skips.", "",
+                  ", ".join(f"`{name}`" for name in separate)]
     return "\n".join(lines) + "\n"
 
 
