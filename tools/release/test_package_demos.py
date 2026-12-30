@@ -633,6 +633,7 @@ class Programs(unittest.TestCase):
                 (windows_program("kernel32.dll", "strange.dll"), "windows", "strange.dll"),
                 (windows_program("kernel32.dll", console=True), "windows", "console window"),
                 (linux_program("libstrange.so.3"), "linux", "libstrange.so.3"),
+                (linux_program("libvulkan.so.2"), "linux", "libvulkan.so.2"),
                 (linux_program(inside=b"/home/somebody/x"), "linux", "1 paths of the account"),
                 (windows_program(inside=rb"c:\users\somebody\x"), "windows", "1 paths of the account"),
                 (linux_program(inside=b"index.crates.io-1949cf8c6b5b557f/ring-0.17.14/src"), "linux", "ring 0.17.14"),
