@@ -1,0 +1,100 @@
+---
+import SitePage from '../layouts/SitePage.astro';
+import DemoGallery from '../components/DemoGallery.astro';
+import Icon from '../components/Icon.astro';
+import { apps, examples } from '../data/demos.mjs';
+import { repo, version } from '../lib/site';
+import '../styles/blueprint.css';
+
+const description = 'See desktop apps built with Div, download the demos for Windows and Linux, and explore the Rust source for each example.';
+---
+
+<SitePage title="Demo apps — Div" description={description} path="demos/">
+  <header class="band">
+    <div class="container intro">
+      <div>
+        <h1>Demo apps</h1>
+        <p>Explore {apps.length} native apps built with Div. Download the set for Windows or Linux, or open the Rust source for any app.</p>
+      </div>
+      <div class="actions">
+        <a href={`${repo}/releases/tag/v${version}`}><Icon name="download" size={17} />Download demos</a>
+        <a href={`${repo}/blob/main/docs/demos.md#how-to-start-one`}>Build from source</a>
+      </div>
+    </div>
+  </header>
+  <div class="container demos" data-pagefind-body data-pagefind-meta="title:Demo apps">
+    <DemoGallery />
+    <section>
+      <h2>More Rust examples</h2>
+      <p>Open a project on GitHub to see how it works.</p>
+      <ul>
+        {examples.map(([id, summary]) => (
+          <li>
+            <a href={`${repo}/tree/main/examples/rust/${id}`}>
+              <code>{id}</code>
+              <span>{summary}</span>
+              <Icon name="arrow-up-right" size={16} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</SitePage>
+
+<style>
+  .band {
+    background: var(--ft-band);
+    color: white;
+    padding-block: clamp(32px, 4.5vw, 64px);
+  }
+  .intro, .actions { display: flex; flex-wrap: wrap; }
+  .intro { align-items: end; justify-content: space-between; gap: 24px; }
+  h1, h2 { margin: 0; letter-spacing: -0.025em; line-height: 1.06; }
+  h1 { font-size: clamp(40px, 5.5vw, 70px); }
+  h2 { font-size: clamp(28px, 3.4vw, 42px); }
+  p { margin: 14px 0 0; font-size: 17px; max-width: 56ch; text-wrap: pretty; }
+  .actions { gap: 10px; }
+  .actions a {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 16px;
+    border: 1px solid currentcolor;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .actions a:first-child { background: white; color: var(--ft-band); border-color: white; }
+  .actions a:hover { text-decoration: underline; }
+  .actions a:focus-visible { outline: 3px solid white; }
+  .demos { padding-block: clamp(32px, 4vw, 60px); }
+  section { margin-top: 60px; padding-top: 52px; border-top: 1px solid var(--ou-border-strong); }
+  section p, li span { color: var(--ou-muted); }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 40px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li { border-top: 1px solid var(--ou-border); }
+  li a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 14px 0;
+    text-decoration: none;
+    font-size: 15px;
+    color: var(--ou-accent-text);
+  }
+  code { font: 500 15px var(--sl-font-mono); }
+  li span { grid-column: 1; }
+  li :global(svg) { grid-area: 1 / 2 / 3; }
+  li a:hover code { text-decoration: underline; text-underline-offset: 0.2em; }
+  @media (max-width: 760px) {
+    ul { grid-template-columns: 1fr; }
+  }
+</style>

@@ -12,11 +12,13 @@ site is built with [Astro](https://astro.build/) and
 [Starlight](https://starlight.astro.build/) and drawn by your browser. Its
 source is in [`site/`](https://github.com/build-with-div/div/tree/main/site).
 
-**The screenshots are real.** Every app image on this site is drawn by Div,
-headless, from the Rust in
-[`site/showcase`](https://github.com/build-with-div/div/tree/main/site/showcase),
-and shown as rendered. The browser side of the comparison on the home page
-is the same card as HTML, drawn by Chromium.
+**The screenshots are real.** Div drew the [demo apps](/demos/) from the Rust in
+[`examples/rust`](https://github.com/build-with-div/div/tree/main/examples/rust).
+The recordings use sample data and a mouse pointer added afterwards.
+The other examples come from
+[`site/showcase`](https://github.com/build-with-div/div/tree/main/site/showcase).
+The browser side of the comparison on the home page is the same card as HTML,
+drawn by Chromium.
 
 **Fonts.** Geist and Geist Mono, under the SIL Open Font License 1.1
 ([license](/fonts/Geist-OFL.txt)). The icons on this site are

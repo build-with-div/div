@@ -1,6 +1,6 @@
 # Project website
 
-The Div website: a landing page, docs and a components page, built with
+The Div website includes a landing page, demo gallery, docs and components. It uses
 [Astro](https://astro.build/) 7.3.8 and
 [Starlight](https://starlight.astro.build/) 0.42.8, with Pagefind search.
 
@@ -81,15 +81,21 @@ site CI never builds Rust or Skia.
 | `showcase/reference/example.html` | The same card as HTML, with Geist and a small reset that matches Div's lack of default styles |
 | `showcase/capture.py` | Draws that page with the pinned Chromium through the components harness (Linux or WSL) |
 
-`src/assets/showcase/demo-*` are for the repository's README, `docs/demos.md` and
-the release text, not for the site: four demo programs of
-[`examples/rust`](../examples/rust) in use, each as a moving WebP and as a still
-PNG for readers who ask for less motion. The frames come from the demo itself,
+The landing page and `/demos/` share `src/components/DemoGallery.astro`.
+`src/data/demos.mjs` lists the apps and the smaller source examples. Each app
+has a still PNG in `src/assets/showcase/demo-*`. Four also have an animated
+WebP used by the repository's README, `docs/demos.md` and the release text.
+The gallery defaults to stills for readers who ask for less motion.
+The recorded frames come from the demo itself,
 driven by `TestApp` without a window: the dashboard and the Markdown editor at
 scale 1.5, the gallery and the form at 1.25. A script added the mouse pointer and
 made the WebP; it is not in this repository. The demos bring their fonts, and the
 recordings were made with the system's fonts switched off, so that no font of a PC
 is in the pictures. Keep the dashboard under 700 kB and the others under 300 kB.
+
+The seven other screenshots come from the packaged Rust demos. See the
+[capture notes](../docs/progress/2026-12-30-demo-gallery.md) for the build,
+sample data and steps to reproduce them.
 
 ```powershell
 powershell -File site\showcase\render.ps1            # every scene and docs example

@@ -16,7 +16,7 @@
   --c: var(--ft-sign);
 }
 
-/* The band. Everything on it is white, also in the components it holds. */
+/* The blue band and its white foreground. */
 .hm-band {
   --ou-text: #fff;
   --ou-muted: #fff;
@@ -63,6 +63,56 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   text-wrap: balance;
+}
+/* Slice one continuous measurement line across the wrapped text. */
+@property --hm-reveal {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+.hm-highlight {
+  --hm-reveal: 100%;
+  --ink: #ffeb80;
+  --tick-size: max(0.18em, 5px);
+  --tick-width: min(var(--tick-size), var(--hm-reveal));
+  --stroke: max(0.03em, 1px);
+  --tick: linear-gradient(135deg, transparent 43%, var(--ink) 43% 57%, transparent 57%);
+  --measure:
+    var(--tick) left bottom / var(--tick-width) var(--tick-size) no-repeat,
+    var(--tick) var(--hm-reveal) bottom / var(--tick-width) var(--tick-size) no-repeat,
+    linear-gradient(var(--ink) 0 0) left calc(var(--tick-size) / 2) bottom calc((var(--tick-size) - var(--stroke)) / 2)
+      / max(0px, var(--hm-reveal) - var(--tick-size)) var(--stroke) no-repeat;
+  background: var(--measure);
+  color: var(--ink);
+}
+.hm-hero p .hm-highlight {
+  --delay: 0.9s;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding-bottom: 3px;
+}
+.hm-hero p .hm-highlight + .hm-highlight {
+  --delay: 1.55s;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .hm-highlight {
+      background: var(--measure),
+        linear-gradient(100deg, var(--ink) 44%, #fffbdc 50%, white 56%)
+          calc(90% - var(--hm-reveal) * 0.8) 50% / 250% 100%;
+      background-clip: border-box, border-box, border-box, text;
+      color: transparent;
+      animation: hm-highlight 0.95s cubic-bezier(0.25, 0.65, 0.3, 1) var(--delay, 0.25s) backwards;
+    }
+  }
+}
+@keyframes hm-highlight {
+  from { --hm-reveal: 0%; }
+}
+@media (forced-colors: active) {
+  .hm-highlight {
+    text-decoration: underline;
+  }
 }
 .hm-top p {
   margin: 0;

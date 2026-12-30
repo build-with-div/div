@@ -140,10 +140,15 @@ const { current } = Astro.props;
     color: var(--ou-text);
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
     .nav-link {
       padding: 6px;
     }
+    .nav-link:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @media (max-width: 439px) {
     .nav-link:nth-child(n + 3) {
       display: none;
     }

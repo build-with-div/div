@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { app, example, tiles } from '../src/data/home.mjs';
+import { apps, examples } from '../src/data/demos.mjs';
 import * as written from '../src/data/features.mjs';
 import { buildFeatures, states } from '../src/lib/features.mjs';
 import { mosaic, pitch, size } from '../src/lib/mosaic.mjs';
@@ -12,6 +13,30 @@ const site = (path) => new URL(`../${path}`, import.meta.url);
 const text = (path) => readFileSync(site(path), 'utf8').replace(/\r\n/g, '\n');
 const json = (name) => JSON.parse(text(`src/data/${name}.json`));
 const scenes = text('showcase/src/main.rs');
+
+test('every gallery link points to a Rust example and each app has a still', () => {
+  const ids = [...apps.map(({ id }) => id), ...examples.map(([id]) => id)];
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) {
+    assert.ok(existsSync(site(`../examples/rust/${id}/src/main.rs`)), id);
+  }
+  for (const { id, guide } of apps) {
+    assert.ok(existsSync(site(`src/assets/showcase/demo-${id}.png`)), id);
+    if (guide) assert.ok(existsSync(site(`src/content/docs/docs/guides/${guide}.mdx`)), guide);
+  }
+});
+
+test('the four demo recordings are animated WebPs with matching still dimensions', () => {
+  for (const { id } of apps.slice(0, 4)) {
+    const path = `src/assets/showcase/demo-${id}`;
+    const png = readFileSync(site(`${path}.png`));
+    const webp = readFileSync(site(`${path}.webp`));
+    assert.equal(webp.toString('ascii', 8, 16), 'WEBPVP8X', id);
+    assert.ok(webp[20] & 2, id);
+    assert.equal(webp.readUIntLE(24, 3) + 1, png.readUInt32BE(16), id);
+    assert.equal(webp.readUIntLE(27, 3) + 1, png.readUInt32BE(20), id);
+  }
+});
 
 /** The source of a function of the scenes, up to the next one. */
 function body(name) {
