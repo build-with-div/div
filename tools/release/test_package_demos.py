@@ -861,11 +861,16 @@ class Repository(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/demo-package.yml").read_text(encoding="utf-8")
         names = re.search(r"^  DEMOS: >-\n((?:    .*\n)+)", workflow, re.M)[1].split()
         self.assertEqual(sorted(names), sorted(demo.name for demo in package_demos.DEMOS))
-        # The texts are looked at before the build, and again by the packing.
-        for job in re.split(r"^  windows:\n", workflow, flags=re.M):
-            steps = [job.index("package_demos.py texts --system"), job.index("cargo build"),
-                     job.index("package_demos.py pack --system")]
-            self.assertEqual(steps, sorted(steps))
+        hosts = re.findall(r"^ +host: (\S+)\n +system: (\S+)$", workflow, re.M)
+        self.assertCountEqual(hosts, [
+            (package_demos.native_target.target(system, arch), system)
+            for system in ("linux", "windows") for arch in ("x86_64", "aarch64")
+        ])
+        # The same target supplies the notices before the build and the programs after it.
+        steps = [workflow.index('package_demos.py texts --system "$SYSTEM" --arch "$ARCH"'),
+                 workflow.index("cargo build"),
+                 workflow.index('package_demos.py pack --system "$SYSTEM" --arch "$ARCH"')]
+        self.assertEqual(steps, sorted(steps))
 
 
 if __name__ == "__main__":
