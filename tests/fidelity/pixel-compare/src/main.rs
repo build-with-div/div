@@ -5237,7 +5237,10 @@ mod profile_tests {
 
     #[test]
     fn adjacent_row_flex_items_keep_their_own_height_across_columns() {
-        fn second_or_third_column_items(test_id: &str, column: usize) -> Vec<div_layout::Fragment> {
+        fn second_or_third_column_items(
+            test_id: &str,
+            column: usize,
+        ) -> div_layout::FragmentChildren {
             let (viewport, _) = parse_viewport_options(&[
                 "--viewport".into(),
                 "800x600".into(),

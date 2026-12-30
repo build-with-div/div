@@ -4,6 +4,14 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## ARM64 workspace tests, 30 December 2026
+
+The `pixel-compare` test for adjacent flex items in columns now returns
+the layout tree's `FragmentChildren`. The old return type prevented
+`cargo test --workspace` from compiling. All five tests passed on Linux
+ARM64. The [focused comparison](../2026-12-30-arm64-pixel-compare.md)
+covers the machine code, both fixtures and their damage reports.
+
 ## Status
 
 | Unit | State |
