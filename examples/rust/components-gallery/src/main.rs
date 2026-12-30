@@ -1681,6 +1681,7 @@ mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
     mod orca_tests;
     mod palette_tests;
+    mod popup_frames;
 
     use super::*;
 

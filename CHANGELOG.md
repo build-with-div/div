@@ -318,6 +318,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   editors. `line-height` moves the text of an input as in Chrome.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Dialogs, alert dialogs and sheets close without a dark flash, and a menu, a
+  list or a popover no longer starts its opening again when something on the
+  page scrolls. Popups start on a whole device pixel, so that their text stays
+  in place as the opening ends.
+- `Auto` changes from the processor to Vulkan in the middle of drawing that
+  goes on, such as scrolling, and no longer when a popup opens or closes.
 - Text in popups and other independent layers uses grayscale smoothing
   when the layer lacks an opaque background. Text on the page can keep
   its color smoothing in the same frame.

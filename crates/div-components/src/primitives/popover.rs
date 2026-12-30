@@ -93,6 +93,8 @@ struct Popover {
     content: RefCell<Option<Element>>,
     placement: Cell<Placement>,
     scrolled: RefCell<Option<ListenerHandle>>,
+    /// The anchor's box at the last placement.
+    followed: Cell<Option<div::Rect>>,
     layer: RefCell<Option<Layer>>,
     modal: bool,
     modal_hold: RefCell<Option<ModalHold>>,
@@ -128,6 +130,7 @@ impl PopoverState {
                     align_offset: 0.0,
                 }),
                 scrolled: RefCell::new(None),
+                followed: Cell::new(None),
                 layer: RefCell::new(None),
                 modal: options.modal,
                 modal_hold: RefCell::new(None),
@@ -272,7 +275,20 @@ impl PopoverState {
             return;
         };
         if content.is_popover_open().unwrap_or(false) {
+            let rect = anchor.bounding_rect().ok().flatten();
+            self.popover.followed.set(rect);
             place_popover(&content, &anchor, self.popover.placement.get());
+        }
+    }
+
+    /// Place the content again if its anchor's box changed: a list that
+    /// scrolls elsewhere on the page leaves it where it is.
+    fn place_if_moved(&self) {
+        let anchor = self
+            .anchor_element()
+            .and_then(|anchor| anchor.bounding_rect().ok().flatten());
+        if anchor != self.popover.followed.get() {
+            self.place();
         }
     }
 
@@ -307,7 +323,7 @@ impl PopoverState {
             self.place();
             let state = self.clone();
             let listener = current_document()
-                .on_capture("scroll", move |_| state.place())
+                .on_capture("scroll", move |_| state.place_if_moved())
                 .expect("listen for scrolls");
             self.stop_following_scroll();
             *self.popover.scrolled.borrow_mut() = Some(listener);

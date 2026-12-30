@@ -8,10 +8,17 @@ use std::{
 
 const WINDOW: Duration = Duration::from_millis(250);
 const BUDGET: Duration = Duration::from_millis(25);
+/// Longer than a dialog or a menu takes to open or close. Changing the
+/// renderer draws the whole window again, and its text comes out slightly
+/// different: nothing to do for a fade that is over before the next renderer
+/// is ready.
+const LASTING: Duration = Duration::from_millis(400);
 
 #[derive(Default)]
 pub(super) struct Cost {
     recent: VecDeque<(Instant, Duration)>,
+    /// The first counted frame since the last pause of [`WINDOW`].
+    since: Option<Instant>,
 }
 
 impl Cost {
@@ -48,8 +55,13 @@ impl Cost {
         {
             self.recent.pop_front();
         }
+        if self.recent.is_empty() {
+            self.since = None;
+        }
+        let since = *self.since.get_or_insert(now);
         self.recent.push_back((now, raster));
-        self.recent.len() >= 4
+        now.duration_since(since) >= LASTING
+            && self.recent.len() >= 4
             && self.recent.iter().map(|(_, cost)| *cost).sum::<Duration>() >= BUDGET
     }
 }
@@ -81,22 +93,22 @@ mod tests {
         // Microseconds and per mille of the window from DIV_DRAWING_COST.
         for (raster, damage, frame) in [
             // List scroll
-            (2292, 941, Some(11)),
+            (2292, 941, Some(25)),
             (8491, 839, Some(1)),
             (11032, 908, Some(1)),
             (37007, 783, Some(1)),
             // Long page scroll
-            (1809, 945, Some(14)),
-            (7190, 856, Some(4)),
+            (1809, 945, Some(25)),
+            (7190, 856, Some(25)),
             (8288, 895, Some(1)),
             (28687, 769, Some(1)),
             // Board
             (12465, 977, Some(1)),
             (26729, 823, Some(1)),
-            (12409, 245, Some(4)),
-            (28641, 188, Some(4)),
+            (12409, 245, Some(25)),
+            (28641, 188, Some(25)),
             // Canvas
-            (2805, 1000, Some(9)),
+            (2805, 1000, Some(25)),
             (10088, 1000, Some(1)),
             (11663, 1000, Some(1)),
             (47654, 1000, Some(1)),
@@ -177,15 +189,62 @@ mod tests {
             ));
         }
     }
+
+    /// A menu, a list or a dialog that opens or closes is over before
+    /// another renderer could help. Scrolling and dragging go on.
+    #[test]
+    fn a_popup_that_fades_does_not_change_the_renderer() {
+        let mut cost = Cost::default();
+        let start = Instant::now();
+        let frame = Duration::from_micros(16667);
+        let mut at = start;
+        // Open 200 ms, look for 300 ms, close 200 ms, and again.
+        for _ in 0..10 {
+            for _ in 0..2 {
+                for _ in 0..12 {
+                    at += frame;
+                    let raster = Duration::from_millis(7);
+                    assert!(!cost.observe(Auto, at, false, 1000, 1000, raster));
+                }
+                at += Duration::from_millis(300);
+            }
+        }
+        // The same work without a pause.
+        let lasting = (1..=64).find(|_| {
+            at += frame;
+            cost.observe(Auto, at, false, 1000, 1000, Duration::from_millis(7))
+        });
+        assert_eq!(lasting, Some(25));
+    }
+
+    /// Ready after the scrolling ended, the renderer waits for the next one:
+    /// a menu that opens meanwhile keeps the pictures it had.
+    #[test]
+    fn a_ready_renderer_waits_for_lasting_work() {
+        let mut drawing = super::super::Drawing::new(Auto);
+        drawing.note(true);
+        assert!(drawing.requested);
+        drawing.requested = false;
+        drawing.waiting = true;
+        drawing.note(false);
+        assert!(drawing.waiting && !drawing.requested);
+        drawing.note(true);
+        assert!(!drawing.waiting && !drawing.requested);
+    }
+
     #[test]
     fn suspension_forgets_the_burst_and_cancels_setup() {
         let mut drawing = super::super::Drawing::new(Auto);
-        let now = Instant::now();
-        for _ in 0..5 {
-            drawing.requested =
-                drawing
-                    .cost
-                    .observe(Auto, now, false, 1000, 1000, Duration::from_millis(5));
+        let now = Instant::now() + LASTING;
+        for i in (0..=5).rev() {
+            drawing.requested = drawing.cost.observe(
+                Auto,
+                now - LASTING / 5 * i,
+                false,
+                1000,
+                1000,
+                Duration::from_millis(7),
+            );
         }
         assert!(drawing.requested);
         drawing.suspend(true);
