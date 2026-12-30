@@ -1,5 +1,13 @@
 # Website
 
+## 30 December 2026 — Chromium rendering goal
+
+The [hero paragraph](../../../site/src/pages/index.astro) connects Div’s
+goal of matching Chromium pixel for pixel to reusing layouts and CSS.
+On Windows, `npm test` in `site/` passed 26 tests and `npm run build` built 77
+pages. Chrome showed no page overflow at 13 widths from 320 to 1440 pixels.
+This copy change adds no new rendering measurements.
+
 ## 30 December 2026 — Highlight “native” in the headline
 
 The [headline](../../../site/src/pages/index.astro) and
