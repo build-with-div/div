@@ -713,6 +713,21 @@ fn populate_with(
             let eye = eye.map(|eye| eye.from_child(scrollable_child_offset(child)));
             populate_with(doc, child, eye, keeps);
         });
+    install_area(fragment, compute_area(doc, fragment, eye));
+}
+
+fn install_area(fragment: &mut Fragment, area: Option<ScrollArea>) {
+    if let (Some(viewport), Some(area)) = (&mut fragment.viewport_scrollport, area) {
+        viewport.content_rect = area.content_rect;
+    }
+    fragment.scroll_area = area;
+}
+
+fn compute_area(
+    doc: &dyn LayoutDocument,
+    fragment: &Fragment,
+    eye: Option<Perspective>,
+) -> Option<ScrollArea> {
     if let Some(mut viewport) = fragment.viewport_scrollport {
         viewport.content_rect = viewport_content_rect(
             doc,
@@ -722,8 +737,7 @@ fn populate_with(
             viewport.negative_x,
             viewport.negative_y,
         );
-        fragment.viewport_scrollport = Some(viewport);
-        fragment.scroll_area = Some(ScrollArea {
+        return Some(ScrollArea {
             client_rect: viewport.client_rect,
             content_rect: viewport.content_rect,
             contents_snap_origin: viewport.client_rect.offset,
@@ -734,14 +748,12 @@ fn populate_with(
             table_gutters: PhysicalSize::zero(),
             integer_offsets: false,
         });
-        return;
     }
     if !fragment.owns_layout_box()
         || fragment.kind != FragmentKind::Box
         || matches!(fragment.table_part, Some(FragmentTablePart::GridDecoration))
     {
-        fragment.scroll_area = None;
-        return;
+        return None;
     }
     let style = fragment.layout_style(&doc.node(fragment.node_id).style);
     let (overflow_x, overflow_y) = if fragment.anonymous_layout_box.is_some() {
@@ -844,7 +856,7 @@ fn populate_with(
             reachable(border_box, client, negative_x, negative_y),
         );
     }
-    fragment.scroll_area = Some(ScrollArea {
+    Some(ScrollArea {
         client_rect: client,
         content_rect: content,
         contents_snap_origin: PhysicalOffset::new(
@@ -861,7 +873,7 @@ fn populate_with(
             PhysicalSize::zero()
         },
         integer_offsets: true,
-    });
+    })
 }
 
 /// Recompute viewport overflow from its actual principal layout rectangle and
@@ -922,79 +934,158 @@ pub fn refresh_fragment_overflow(
     document: &Document,
     fragment: &mut Fragment,
 ) -> RetainedOverflowUpdate {
-    fn transforms(
-        document: &Document,
-        fragment: &Fragment,
-        eye: Option<Perspective>,
-        update: &mut RetainedOverflowUpdate,
-    ) {
-        if fragment.owns_element_box() {
-            let style = &document.node(fragment.node_id).style;
-            let resolved = crate::perspective::kept(fragment, style, eye);
-            if fragment.resolved_transform != resolved {
-                update.transforms_changed = true;
-                let old = fragment.resolved_transform.as_deref();
-                if [old, resolved.as_deref()]
-                    .into_iter()
-                    .flatten()
-                    .any(|used| !used.local_applied.is_2d())
-                    || style
-                        .native_transform
-                        .as_ref()
-                        .is_some_and(div_style::transform_contains_3d)
+    let mut update = RetainedOverflowUpdate::default();
+    refresh(document, Target::Unique(fragment), None, None, &mut update);
+    update
+}
+
+// A layout and its cached measurements can share thousands of fragments.
+// Read those lists in place. Only a changed result needs a private copy,
+// and a list already private to this tree can be updated directly.
+enum Target<'a> {
+    Unique(&'a mut Fragment),
+    Shared(&'a Fragment),
+    Changed(Box<Fragment>),
+}
+
+impl Target<'_> {
+    fn read(&self) -> &Fragment {
+        match self {
+            Self::Unique(f) => f,
+            Self::Shared(f) => f,
+            Self::Changed(f) => f,
+        }
+    }
+
+    // Keep the large fragment copy off the recursive stack.
+    #[inline(never)]
+    fn edit(&mut self) -> &mut Fragment {
+        if let Self::Shared(original) = self {
+            *self = Self::Changed(Box::new((**original).clone()));
+        }
+        match self {
+            Self::Unique(f) => f,
+            Self::Changed(f) => f,
+            Self::Shared(_) => unreachable!(),
+        }
+    }
+
+    #[inline(never)]
+    fn replace(&mut self, index: usize, fragment: &mut Fragment) {
+        std::mem::swap(&mut self.edit().children[index], fragment);
+    }
+
+    fn private_children(&mut self) -> Option<&mut [Fragment]> {
+        match self {
+            Self::Unique(f) => f.children.private_for_overflow(),
+            Self::Changed(f) => f.children.private_for_overflow(),
+            Self::Shared(_) => None,
+        }
+    }
+}
+
+// Only allocate a new transform if the resolved value has changed.
+fn refresh_transform(
+    document: &Document,
+    target: &mut Target<'_>,
+    eye: Option<Perspective>,
+    update: &mut RetainedOverflowUpdate,
+) {
+    let fragment = target.read();
+    if fragment.owns_element_box() {
+        let style = &document.node(fragment.node_id).style;
+        let resolved = style
+            .has_transform()
+            .then(|| crate::perspective::seen(fragment, style, eye));
+        if fragment.resolved_transform.as_deref() != resolved.as_ref() {
+            update.transforms_changed = true;
+            let old = fragment.resolved_transform.as_deref();
+            if [old, resolved.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|used| !used.local_applied.is_2d())
+                || style
+                    .native_transform
+                    .as_ref()
+                    .is_some_and(div_style::transform_contains_3d)
+            {
+                update.requires_layout = true;
+            }
+            target.edit().resolved_transform = resolved.map(std::sync::Arc::new);
+        }
+    } else if fragment.resolved_transform.is_some() {
+        target.edit().resolved_transform = None;
+    }
+}
+
+// Transforms read the parent on the way down. Scroll areas read the
+// updated children on the way back up. They use different child offsets.
+fn refresh(
+    document: &Document,
+    mut target: Target<'_>,
+    transform_eye: Option<Perspective>,
+    scroll_eye: Option<Perspective>,
+    update: &mut RetainedOverflowUpdate,
+) -> Option<Box<Fragment>> {
+    refresh_transform(document, &mut target, transform_eye, update);
+    let fragment = target.read();
+    let transform_eye = Perspective::for_children(document, fragment, transform_eye);
+    let scroll_eye = Perspective::for_children(document, fragment, scroll_eye);
+    if !fragment.children.is_empty() {
+        if let Some(children) = target.private_children() {
+            for child in children {
+                let transform = transform_eye.map(|eye| eye.from_child(child.offset));
+                let scroll = scroll_eye.map(|eye| eye.from_child(scrollable_child_offset(child)));
+                refresh(document, Target::Unique(child), transform, scroll, update);
+            }
+        } else {
+            for index in 0..target.read().children.len() {
+                let child = &target.read().children[index];
+                let transform = transform_eye.map(|eye| eye.from_child(child.offset));
+                let scroll = scroll_eye.map(|eye| eye.from_child(scrollable_child_offset(child)));
+                if let Some(mut changed) =
+                    refresh(document, Target::Shared(child), transform, scroll, update)
                 {
-                    update.requires_layout = true;
+                    target.replace(index, &mut changed);
                 }
             }
         }
-        let eye = Perspective::for_children(document, fragment, eye);
-        for child in &fragment.children {
-            let eye = eye.map(|eye| eye.from_child(child.offset));
-            transforms(document, child, eye, update);
-        }
     }
-    fn old_areas(fragment: &Fragment, values: &mut Vec<Option<ScrollArea>>) {
-        values.push(fragment.scroll_area);
-        for child in &fragment.children {
-            old_areas(child, values);
-        }
+
+    let fragment = target.read();
+    let area = compute_area(document, fragment, scroll_eye);
+    let resized = area != fragment.scroll_area;
+    update.ranges_changed |= resized;
+    if resized
+        || fragment
+            .viewport_scrollport
+            .zip(area)
+            .is_some_and(|(port, area)| port.content_rect != area.content_rect)
+    {
+        install_area(target.edit(), area);
     }
-    fn check(
-        document: &Document,
-        fragment: &Fragment,
-        previous: &mut impl Iterator<Item = Option<ScrollArea>>,
-        update: &mut RetainedOverflowUpdate,
-    ) {
-        update.ranges_changed |=
-            previous.next().expect("same retained fragment tree") != fragment.scroll_area;
-        update.requires_layout |= crate::scrollbars::retained_requires_layout(document, fragment);
-        if let Some(viewport) = fragment.viewport_scrollport {
-            let enabled = viewport.scrollbar_thickness > LayoutUnit::zero();
-            let horizontal = enabled
-                && (viewport.overflow_x == Overflow::Scroll
-                    || viewport.overflow_x == Overflow::Auto
-                        && (viewport.content_rect.x() < viewport.client_rect.x()
-                            || viewport.content_rect.right() > viewport.client_rect.right()));
-            let vertical = enabled
-                && (viewport.overflow_y == Overflow::Scroll
-                    || viewport.overflow_y == Overflow::Auto
-                        && (viewport.content_rect.y() < viewport.client_rect.y()
-                            || viewport.content_rect.bottom() > viewport.client_rect.bottom()));
-            update.requires_layout |= (horizontal, vertical)
-                != (viewport.horizontal_scrollbar, viewport.vertical_scrollbar);
-        }
-        for child in &fragment.children {
-            check(document, child, previous, update);
-        }
+    let fragment = target.read();
+    update.requires_layout |= crate::scrollbars::retained_requires_layout(document, fragment);
+    if let Some(viewport) = fragment.viewport_scrollport {
+        let enabled = viewport.scrollbar_thickness > LayoutUnit::zero();
+        let horizontal = enabled
+            && (viewport.overflow_x == Overflow::Scroll
+                || viewport.overflow_x == Overflow::Auto
+                    && (viewport.content_rect.x() < viewport.client_rect.x()
+                        || viewport.content_rect.right() > viewport.client_rect.right()));
+        let vertical = enabled
+            && (viewport.overflow_y == Overflow::Scroll
+                || viewport.overflow_y == Overflow::Auto
+                    && (viewport.content_rect.y() < viewport.client_rect.y()
+                        || viewport.content_rect.bottom() > viewport.client_rect.bottom()));
+        update.requires_layout |=
+            (horizontal, vertical) != (viewport.horizontal_scrollbar, viewport.vertical_scrollbar);
     }
-    let mut update = RetainedOverflowUpdate::default();
-    transforms(document, fragment, None, &mut update);
-    let mut previous = Vec::new();
-    old_areas(fragment, &mut previous);
-    crate::finalize_fragment_transforms(document, fragment);
-    populate(document, fragment);
-    check(document, fragment, &mut previous.into_iter(), &mut update);
-    update
+
+    match target {
+        Target::Changed(fragment) => Some(fragment),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -1082,6 +1173,116 @@ mod tests {
             refresh_fragment_overflow(&doc, &mut fragment),
             RetainedOverflowUpdate::default()
         );
+    }
+
+    #[test]
+    fn refresh_only_detaches_lists_on_a_changed_path() {
+        let mut doc = Document::new();
+        let owner = doc.create_node(ElementTag::Div);
+        let size = PhysicalSize::new(LayoutUnit::from_i32(100), LayoutUnit::from_i32(50));
+        let mut root = Fragment::new_box(owner, size);
+        for _ in 0..2 {
+            let parent = doc.create_node(ElementTag::Div);
+            let leaf = doc.create_node(ElementTag::Div);
+            doc.append_child(owner, parent);
+            doc.append_child(parent, leaf);
+            let mut child = Fragment::new_box(parent, size);
+            child.children.push(Fragment::new_box(leaf, size));
+            root.children.push(child);
+        }
+        populate(&doc, &mut root);
+        crate::finalize_fragment_transforms(&doc, &mut root);
+        let cached = root.clone();
+        assert_eq!(
+            refresh_fragment_overflow(&doc, &mut root),
+            RetainedOverflowUpdate::default()
+        );
+        assert!(root.children.shares_with(&cached.children));
+        let changed = root.children[1].children[0].node_id;
+        doc.update_resolved_style(changed, |style| {
+            style.native_transform = Some(TransformList(vec![TransformOperation::Scale(4., 4.)]));
+        });
+        let mut fresh = root.clone();
+        crate::finalize_fragment_transforms(&doc, &mut fresh);
+        populate(&doc, &mut fresh);
+        let update = refresh_fragment_overflow(&doc, &mut root);
+        assert!(update.transforms_changed && update.ranges_changed);
+        assert_eq!(root.scroll_area, fresh.scroll_area);
+        assert_eq!(root.children[1].scroll_area, fresh.children[1].scroll_area);
+        assert!(root.children[0]
+            .children
+            .shares_with(&cached.children[0].children));
+        assert!(!root.children[1]
+            .children
+            .shares_with(&cached.children[1].children));
+        assert!(cached.children[1].children[0].resolved_transform.is_none());
+        assert_eq!(
+            root.children[1].children[0].resolved_transform,
+            fresh.children[1].children[0].resolved_transform
+        );
+        assert_eq!(
+            refresh_fragment_overflow(&doc, &mut root),
+            RetainedOverflowUpdate::default()
+        );
+    }
+
+    #[test]
+    fn shared_viewport_rechecks_scrollbars_and_perspective_on_each_update() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let child = doc.create_node(ElementTag::Div);
+        doc.append_child(root, child);
+        doc.update_resolved_style(root, |style| style.perspective = Length::px(100.0));
+        let lu = LayoutUnit::from_i32;
+        let size = PhysicalSize::new(lu(100), lu(100));
+        let mut viewport = Fragment::new_box(root, size);
+        let rect = viewport.border_box_rect();
+        viewport.viewport_scrollport = Some(crate::fragment::ViewportScrollport {
+            layout_box_rect: rect,
+            client_rect: rect,
+            content_rect: rect,
+            horizontal_scrollbar: false,
+            vertical_scrollbar: false,
+            scrollbar_thickness: lu(15),
+            overflow_x: Overflow::Auto,
+            overflow_y: Overflow::Auto,
+            negative_x: false,
+            negative_y: false,
+        });
+        viewport.children.push(Fragment::new_box(child, size));
+        populate(&doc, &mut viewport);
+        let cached = viewport.clone();
+        let mut expected = viewport.clone();
+        for distance in [Some(50.0), Some(20.0), None] {
+            doc.update_resolved_style(child, |style| {
+                style.native_transform = distance.map(|z| {
+                    TransformList(vec![TransformOperation::Translate3d(
+                        Length::zero().into(),
+                        Length::zero().into(),
+                        Length::px(z).into(),
+                    )])
+                });
+            });
+            crate::finalize_fragment_transforms(&doc, &mut expected);
+            populate(&doc, &mut expected);
+            let update = refresh_fragment_overflow(&doc, &mut viewport);
+            assert!(update.transforms_changed && update.ranges_changed && update.requires_layout);
+            assert_eq!(
+                viewport.children[0].resolved_transform,
+                expected.children[0].resolved_transform
+            );
+            assert_eq!(viewport.viewport_scrollport, expected.viewport_scrollport);
+            assert_eq!(viewport.scroll_area, expected.scroll_area);
+            assert_eq!(
+                refresh_fragment_overflow(&doc, &mut viewport),
+                RetainedOverflowUpdate {
+                    requires_layout: distance.is_some(),
+                    ..RetainedOverflowUpdate::default()
+                }
+            );
+            assert_eq!(cached.viewport_scrollport.unwrap().content_rect, rect);
+            assert!(cached.children[0].resolved_transform.is_none());
+        }
     }
 
     #[test]
