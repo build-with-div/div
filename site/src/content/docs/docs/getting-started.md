@@ -4,8 +4,8 @@ description: Install the divui CLI, create an app, run it, change it and build i
 ---
 
 Use the [Div CLI](/downloads/) to create, run and package a desktop app.
-The CLI is a prebuilt executable called `div`. Cargo downloads the
-`divui` framework from crates.io. Rust code imports it as `div`.
+Cargo builds the `div` command from the `div-cli` crate. Apps depend on
+the `divui` package from crates.io and import it as `div` in Rust.
 
 ## Before you start
 
@@ -64,24 +64,19 @@ XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
-[Download the CLI](/downloads/) for the host shown by `rustc -vV`.
-Verify the archive's SHA-256 digest, extract it, and add the folder containing
-`div` (or `div.exe` on Windows) to your `PATH`. Open a new terminal and run
+The alpha is in testing. After publication, install the CLI from crates.io
+using your native Rust toolchain. Check the host with `rustc -vV`.
 
 ```sh
+cargo install --locked --version =0.1.0-alpha.1 div-cli
 div --version
 div doctor
 ```
 
-The first command prints the installed version. The second lists any missing
-build tools. Rust and a linker are required to build your app.
-
-If you prefer to compile the CLI, the equivalent crates.io command after
-publication is
-
-```sh
-cargo install --locked --version =0.1.0-alpha.1 div-cli
-```
+Cargo installs the compiled command in its bin directory. Make sure that
+directory is on your `PATH`. The two checks print the installed version and
+report missing tools. The CLI installation does not compile Skia. Your
+first app build can use a [verified Skia download](/downloads/).
 
 ## 2. Create an app
 

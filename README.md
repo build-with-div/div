@@ -52,9 +52,7 @@ fn main() -> Result<(), Error> {
 
 ## Look at it first
 
-The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eleven demo programs for Windows and Linux. Unpack the archive and start one;
-nothing is installed. [Demos](docs/demos.md) says what each one shows.
+[Demos](docs/demos.md) describes the example apps for Windows and Linux.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-markdown.png"><img src="site/src/assets/showcase/demo-markdown.webp" alt="The Markdown editor: text typed on the left shows at once on the finished page on the right, a task is ticked, the page scrolls to a table and to coloured code, and the window changes to the dark theme"></picture>
 
@@ -62,9 +60,10 @@ This one is `markdown`, an editor with the finished page beside the text.
 
 ## Start an app
 
-The first alpha is in preparation. The release will offer a prebuilt
-`div` command and the `divui` package on crates.io. The equivalent CLI
-source install will be available after publication.
+The first alpha is in preparation. After publication, install the
+`div` command from crates.io with Cargo. It builds the CLI locally.
+New apps use the matching `divui` crate. The first app build can use
+a verified Skia download or compile Skia from source.
 
 ```bash
 cargo install --locked --version =0.1.0-alpha.1 div-cli

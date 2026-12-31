@@ -2,69 +2,65 @@
 import SitePage from '../layouts/SitePage.astro';
 import Icon from '../components/Icon.astro';
 import CopyCommand from '../components/CopyCommand.astro';
-import { base, version } from '../lib/site';
+import { base, install, version } from '../lib/site';
+import { publishedCli } from '../lib/project.mjs';
 import { downloads, targets } from '../lib/downloads.mjs';
 import manifest from '../data/downloads.json';
 import '../styles/blueprint.css';
 
 const files = downloads(manifest);
 const directory = `${base}downloads/${version}/`;
-const hosts = targets.map(([target, system, cpu, format]) => ({
-  target, system, cpu, format, cli: files.find(f => f.target === target)?.cli
+const hosts = targets.map(([target, system, cpu]) => ({
+  target, system, cpu, skia: files.find(f => f.target === target)?.skia
 }));
 ---
 
-<SitePage title="Download the Div CLI" description="Native Div CLI downloads for Windows, Linux and macOS." path="downloads/">
+<SitePage title="Install the Div CLI" description="Install div-cli with Cargo. Find optional Skia libraries for Windows, Linux and macOS." path="downloads/">
   <header class="band">
     <div class="container">
       <p class="version">Div {version}</p>
-      <h1>Download the CLI</h1>
-      <p>Use the prebuilt <code>div</code> command to create, run and package desktop apps.
-        You’ll need Rust and a linker to build your app.</p>
+      <h1>Install the CLI</h1>
+      <p>Cargo builds the <code>div</code> command from source on your machine.
+        You’ll need Rust and a linker. Installing the CLI doesn’t build Skia.</p>
     </div>
   </header>
   <div class="container contents" data-pagefind-body>
     <section>
-      <h2>Choose your platform</h2>
-      {files.length === 0 ? (
-        <p class="pending">The first alpha is in testing. Downloads will appear here when all five builds are ready.</p>
+      <h2>Install with Cargo</h2>
+      {publishedCli !== version ? (
+        <p>The first alpha is in testing. This command will work once the packages are published on crates.io.</p>
       ) : (
-        <p>Match the host listed by <code>rustc -vV</code>. On Windows on ARM, choose the native ARM64 toolchain.</p>
+        <p>Use the native Rust toolchain for your computer. Check the host with <code>rustc -vV</code>.</p>
       )}
+      <CopyCommand command={install} />
+      <p>Check for missing tools before creating an app.</p>
+      <CopyCommand command="div doctor" />
+      <p><a href={`${base}docs/getting-started/`}>Create your first app →</a></p>
+    </section>
+    <section>
+      <h2>Optional Skia downloads</h2>
+      <p>Skia draws your app. On the first build, <code>div</code> can download a compatible
+        library and verify its SHA-256 checksum. You don’t need to unpack anything by hand.
+        If no archive fits, Div prepares a <a href={`${base}docs/getting-started/#compiling-skia-yourself`}>source build</a>.</p>
       <ul>
-        {hosts.map(({ target, system, cpu, format, cli }) => (
+        {hosts.map(({ target, system, cpu, skia }) => (
           <li>
             <div class="system"><strong>{system}</strong><span>{cpu}</span></div>
             <code>{target}</code>
-            {cli ? (
+            {skia ? (
               <div class="links">
-                <a class="file" href={directory + cli.name} download>
-                  <Icon name="download" size={16} /> {format.toUpperCase()} · {(cli.bytes / 1e6).toFixed(1)} MB
+                <a class="file" href={directory + skia.name} download>
+                  <Icon name="download" size={16} /> Skia · {(skia.bytes / 1e6).toFixed(1)} MB
                   <span class="sr">{system} {cpu}</span>
                 </a>
-                <a href={directory + cli.name + '.sha256'} aria-label={`SHA-256 for ${system} ${cpu}`}>SHA-256</a>
+                <a href={directory + skia.name + '.sha256'} aria-label={`Skia SHA-256 for ${system} ${cpu}`}>SHA-256</a>
               </div>
             ) : <span class="status">In testing</span>}
           </li>
         ))}
       </ul>
-    </section>
-    <section>
-      <h2>Verify and install</h2>
-      <p>Compare your archive’s SHA-256 with the digest beside its download.
-        Replace <code>FILE</code> with the name of your archive.</p>
-      <dl>
-        <dt>Windows PowerShell</dt><dd><code>Get-FileHash -Algorithm SHA256 FILE</code></dd>
-        <dt>Linux</dt><dd><code>sha256sum FILE</code></dd>
-        <dt>macOS</dt><dd><code>shasum -a 256 FILE</code></dd>
-      </dl>
-      <p>If the digests differ, stop and discard the archive. If they match, extract
-        the archive and add the directory containing <code>div</code> to your
-        <code>PATH</code>. On macOS, run <code>chmod +x div</code> in that
-        directory if the executable bit is missing.</p>
-      <p>Open a new terminal and check your setup.</p>
-      <CopyCommand command="div doctor" />
-      <p><a href={`${base}docs/getting-started/`}>Create your first app →</a></p>
+      <p>To compile Skia yourself, set <code>skia = "source"</code> in the
+        <code>[package.metadata.div]</code> section of your app’s <code>Cargo.toml</code>.</p>
     </section>
   </div>
 </SitePage>
@@ -77,6 +73,7 @@ const hosts = targets.map(([target, system, cpu, format]) => ({
   p { max-width: 65ch; margin: 16px 0 0; line-height: 1.55; }
   .version { margin: 0 0 12px; font-weight: 600; }
   .contents { padding-block: clamp(32px, 4.5vw, 60px); }
+  section :global(.copy) { margin-top: 16px; max-width: 65ch; }
   section + section { margin-top: 52px; }
   ul { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--ou-border-strong); }
   li { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: center;
@@ -86,13 +83,10 @@ const hosts = targets.map(([target, system, cpu, format]) => ({
   .links, .status { justify-self: end; }
   .file { display: inline-flex; align-items: center; gap: 8px; }
   .links, code { font-size: .9rem; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin-block: 24px; }
-  dd { margin: 0; }
   code { overflow-wrap: anywhere; }
   .sr { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 800px) {
-    li, dl { grid-template-columns: 1fr; gap: 7px; }
-    dd { margin-bottom: 12px; }
+    li { grid-template-columns: 1fr; gap: 7px; }
     .links, .status { justify-self: start; }
   }
 </style>

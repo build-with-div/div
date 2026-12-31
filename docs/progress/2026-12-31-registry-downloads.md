@@ -1,4 +1,4 @@
-# CLI downloads and the registry guide, 31 December 2026
+# Cargo installation and optional Skia downloads, 31 December 2026
 
 The full site links to `/downloads/` from the home page. It shows the
 supported targets and verification instructions. An empty
@@ -7,15 +7,17 @@ Pages workflow continues to deploy only the existing cover.
 
 ## When publishing an approved version
 
-1. Verify the release CLI and matching Skia on all five native hosts.
-   Use the final signed bytes wherever signing changes an archive.
-   Set the version in `site/src/lib/project.mjs` and check the guide.
-2. Stage the release files as assets of the matching `v<version>` release.
+1. Set the version in `site/src/lib/project.mjs` and check the guide.
+   Verify the source installation and optional Skia archives on all five
+   native hosts. Set `publishedCli` to that exact version string only after
+   verifying the command against the public registry. The status of the
+   CLI is independent of the optional archive set.
+2. Stage just the five Skia files as assets of the matching `v<version>` release.
    The Pages build reads those assets. Users fetch the files and SHA-256
    sidecars directly from `https://div.build/downloads/<version>/`.
 3. Add the reviewed list of five records to `site/src/data/downloads.json`.
-   Each record gives the Rust `target` and two objects, `cli` and `skia`.
-   Both include the archive's `name`, integer `bytes` and lowercase
+   Each record gives the Rust `target` and a `skia` object containing
+   the archive's `name`, integer `bytes` and lowercase
    `sha256`. See `site/scripts/downloads.test.mjs`. The native lock embedded
    in the final CLI must use those exact Skia URLs and digests.
 4. Build the site and run `node scripts/stage-downloads.mjs <assets>` from
@@ -40,5 +42,7 @@ now distinguish the two cases.
   `node scripts/check-guide-examples.mjs` passed, with 42 guide examples.
 - `npm run build` built 79 pages and `npm run build:cover` verified nine files
   and seven references. Chrome displayed the pending state at widths of
-  375, 430 and 1,210 CSS pixels. The archive tests use synthetic payloads.
+  375 and 430 CSS pixels without overflow and at 1,150 CSS pixels.
+  The archive tests use synthetic payloads. They also reject mixed Skia
+  revisions and manifests containing CLI downloads.
   No public download or public registry install has been measured.
