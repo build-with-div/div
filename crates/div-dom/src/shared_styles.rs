@@ -104,6 +104,11 @@ impl SharedStyles {
         self.styles.len() > self.limit.max(FEW)
     }
 
+    /// Each live node can hold at most a used and a computed style.
+    pub(crate) fn outgrew(&self, nodes: usize) -> bool {
+        self.styles.len() > nodes.saturating_mul(2).max(FEW)
+    }
+
     /// Lets go of the styles that are not among `used`.
     pub(crate) fn keep_only<'a>(&mut self, used: impl Iterator<Item = &'a ComputedStyle>) {
         let used: HashSet<_> = used.map(place).collect();
@@ -230,6 +235,28 @@ mod tests {
         for (index, node) in nodes.iter().enumerate() {
             let same = document.share_style(row(index as i32));
             assert!(one_allocation(&same, &document.node(*node).style));
+        }
+    }
+
+    #[test]
+    fn retiring_many_nodes_keeps_both_attached_and_detached_styles() {
+        let mut doc = Document::new();
+        let make = |doc: &mut Document, index| {
+            let node = doc.create_node(ElementTag::Div);
+            doc.install_resolved_style(node, row(index));
+            node
+        };
+        let first = make(&mut doc, 1);
+        doc.append_child(doc.root(), first);
+        let other = make(&mut doc, 2);
+        let retired: Vec<_> = (3..256).map(|n| make(&mut doc, n)).collect();
+        assert!(doc.shared_styles().len() > 200);
+        doc.release_nodes_after_layout(&retired);
+        assert!(doc.shared_styles().len() <= 3);
+        assert!(doc.known_style(&row(200)).is_none());
+        for id in [first, other] {
+            let style = &doc.node(id).style;
+            assert!(one_allocation(style, &doc.known_style(style).unwrap()));
         }
     }
 

@@ -21,7 +21,7 @@ impl Engine {
     /// them apply, or none and an error. Returns whether anything changed.
     pub fn apply_style(&mut self, handle: NodeHandle, style: &Style) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
-        let mut candidate = self.slots[handle.index as usize].authored.clone();
+        let mut candidate = self.slots[handle.index as usize].authored.editable();
         let mut written = Vec::new();
         for declaration in style.declarations() {
             if !is_cascade_value(&declaration.value)
@@ -83,7 +83,7 @@ impl Engine {
         custom: &[&str],
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
-        let mut candidate = self.slots[handle.index as usize].authored.clone();
+        let mut candidate = self.slots[handle.index as usize].authored.editable();
         let mut removed = Vec::new();
         for &property in properties {
             if candidate.remove(property) {
@@ -111,7 +111,7 @@ impl Engine {
         handle: NodeHandle,
         node: NodeId,
         candidate: AuthoredStyleDeclarations,
-        attribute: Option<Box<StyleAttribute>>,
+        attribute: Option<std::sync::Arc<StyleAttribute>>,
         written: &[StyleProperty],
         custom: bool,
     ) -> Result<(), EngineError> {

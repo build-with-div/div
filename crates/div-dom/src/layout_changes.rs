@@ -75,7 +75,7 @@ struct Journal {
     everything: bool,
     /// Whether the node was touched or created, by index.
     touched: Vec<bool>,
-    /// Touched nodes as they were; `None` for a node created since.
+    /// Touched nodes as they were. New or retired slots have no prior data.
     before: Vec<(u32, Option<Box<NodeData>>)>,
     /// Nodes with a change that their data does not show.
     named: Vec<NodeId>,
@@ -128,7 +128,19 @@ impl NodeArena {
         self.tail.push(data);
     }
 
-    /// Records a change that is not in one node's data.
+    // A detached leaf which was already detached when this journal
+    // started cannot contribute links to a former parent. Treat any
+    // reuse as creation. Keep the original snapshot if the node was
+    // touched earlier, e.g. detached during the current journal.
+    pub(crate) fn retire(&mut self, index: usize) {
+        if let Some(journal) = &mut self.journal {
+            if !journal.everything && !journal.touched[index] {
+                journal.touched[index] = true;
+                journal.before.push((index as u32, None));
+            }
+        }
+    }
+
     /// Records a change of `node` that its data does not show.
     pub(crate) fn changed(&mut self, node: NodeId) {
         let len = self.len();
@@ -143,6 +155,7 @@ impl NodeArena {
         }
     }
 
+    /// Records a change that is not in one node's data.
     pub(crate) fn everything_changed(&mut self) {
         if let Some(journal) = &mut self.journal {
             journal.everything = true;
@@ -1077,6 +1090,38 @@ mod tests {
         doc.append_child(root, reused);
         assert_eq!(reused, new);
         assert_eq!(doc.take_layout_changes(), Some(vec![(reused, Subtree)]));
+    }
+
+    #[test]
+    fn retired_leaves_do_not_pin_their_styles_or_lose_a_move() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let old_parent = child(&mut doc, root);
+        let new_parent = child(&mut doc, root);
+        let gone = child(&mut doc, old_parent);
+        let moved = child(&mut doc, old_parent);
+        doc.detach(gone);
+        doc.track_layout_changes();
+        doc.detach(moved);
+        doc.release_nodes_after_layout(&[moved, gone]);
+        let before = &doc.nodes.journal.as_ref().unwrap().before;
+        let was = |node: NodeId| {
+            before
+                .iter()
+                .find(|(idx, _)| *idx == node.0)
+                .unwrap()
+                .1
+                .as_ref()
+        };
+        assert!(was(gone).is_none());
+        assert_eq!(was(moved).unwrap().parent, old_parent);
+        assert_eq!(child(&mut doc, new_parent), gone);
+        assert_eq!(child(&mut doc, new_parent), moved);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(old_parent, Children)));
+        assert!(changes.contains(&(new_parent, Children)));
+        assert!(changes.contains(&(gone, Subtree)));
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
     }
 
     #[test]

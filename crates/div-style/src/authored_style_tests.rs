@@ -551,3 +551,142 @@ fn ordered_radius_percentage_override_remains_separate_from_axis_ownership() {
     assert!(!StyleProperty::BorderTopLeftRadiusX
         .affects_same_fields_as(StyleProperty::BorderTopLeftRadiusY));
 }
+
+#[test]
+fn unpublished_updates_match_in_place_edits_and_keep_masks() {
+    let mut block = AuthoredStyleDeclarations::default();
+    let px = |value| StyleValue::from(LengthValue::px(value));
+    block
+        .try_set_validated(StyleProperty::Width, px(17.0))
+        .unwrap();
+    let mut declarations = AuthoredStyleDeclarations::default();
+    declarations.set_kept(block.clone());
+    declarations.set_user_agent(block);
+    let margin: StyleValue = Edges::all(LengthValue::Em(2.0)).into();
+    let edits = [
+        (StyleProperty::Margin, margin.clone()),
+        (StyleProperty::Margin, margin.clone()),
+        (StyleProperty::MarginLeft, px(3.0)),
+        (StyleProperty::Width, px(12.0)),
+        (StyleProperty::MarginLeft, px(3.0)),
+        (StyleProperty::MarginLeft, px(4.0)),
+        (StyleProperty::Margin, margin),
+    ];
+    let mut values = SharedDeclarationValues::default();
+    for (property, value) in edits {
+        let before = declarations.clone();
+        let mut expected = before.clone();
+        let changed = expected.try_set_validated(property, value.clone()).unwrap();
+        let next = declarations
+            .try_with_validated(&mut values, property, value)
+            .unwrap();
+        assert_eq!(declarations, before);
+        assert_eq!(next.is_some(), changed);
+        if let Some(next) = next {
+            declarations = next;
+        }
+        assert_eq!(declarations, expected);
+        if property == StyleProperty::Width {
+            assert!(declarations.remove(StyleProperty::MarginLeft));
+        }
+    }
+}
+
+#[test]
+fn field_iteration_visits_live_fields_in_canonical_order() {
+    use super::{CanonicalStyleFields as Fields, CANONICAL_STYLE_FIELDS as ALL};
+    let mut combined = Fields::EMPTY;
+    assert_eq!(combined.iter().next(), None);
+    for metadata in PROPERTY_METADATA {
+        let mask = Fields::for_property(metadata.property);
+        let expected = ALL.iter().copied().filter(|&field| mask.contains(field));
+        assert!(mask.iter().eq(expected), "{:?}", metadata.property);
+        combined = combined.union(mask);
+    }
+    for (index, &field) in ALL.iter().enumerate() {
+        assert_eq!(field as usize, index);
+    }
+    assert!(combined
+        .iter()
+        .eq(ALL.iter().copied().filter(|&f| combined.contains(f))));
+    for metadata in PROPERTY_METADATA {
+        combined.subtract(Fields::for_property(metadata.property));
+        assert!(combined
+            .iter()
+            .eq(ALL.iter().copied().filter(|&f| combined.contains(f))));
+    }
+    assert!(combined.is_empty());
+}
+
+#[test]
+fn direct_assignments_match_projecting_the_owned_fields() {
+    use StyleValue as V;
+    let mut seed = ComputedStyle::initial();
+    seed.update_derived(|fields| {
+        fields.line_width_fractions = [Some(0.25); 6];
+        fields.background_current_color = true;
+        fields.color = Color::WHITE;
+        fields.margin_left = Length::px(19.);
+        fields.flex_shrink = 2.75;
+    });
+    let mut count = 0;
+    for metadata in PROPERTY_METADATA {
+        let property = metadata.property;
+        let renderer = RendererStyleValue::from_computed(&ComputedStyle::initial(), property);
+        let inputs = [
+            V::Length(LengthValue::Em(1.25)),
+            V::Edges(Edges::all(LengthValue::px(-2.))),
+            V::Gap(Gap {
+                row: LengthValue::px(7.),
+                column: LengthValue::px(11.),
+            }),
+            V::Color(Color::from_rgba8(91, 181, 7, 120)),
+            V::Number(0.25),
+            V::Integer(4),
+        ];
+        for value in inputs.into_iter().chain(renderer.map(V::Renderer)) {
+            let input = AuthoredStyleContribution::new(property, value);
+            if !input.can_apply_directly(input.value()) {
+                continue;
+            }
+            let viewport = (480., 270.);
+            let mut expected = seed.clone();
+            input
+                .project_fields(&mut expected, input.value(), viewport)
+                .unwrap();
+            let mut current = seed.clone();
+            input
+                .project_resolved(&mut current, input.value(), viewport)
+                .unwrap();
+            assert_eq!(expected, current, "{property:?}");
+            count += 1;
+        }
+    }
+    assert!(count >= 40);
+}
+
+#[test]
+fn partial_edges_and_fallible_widths_use_the_temporary_style() {
+    use StyleProperty as P;
+    let all = AuthoredStyleContribution::new(P::Margin, Edges::all(LengthValue::px(2.)).into());
+    assert!(all.can_apply_directly(all.value()));
+    let partial = all
+        .without(CanonicalStyleFields::for_property(P::MarginRight))
+        .unwrap();
+    assert!(!partial.can_apply_directly(partial.value()));
+
+    let input = AuthoredStyleContribution::new(P::BorderRightWidth, StyleValue::Integer(4));
+    let mut initial = ComputedStyle::initial();
+    initial.update_derived(|f| f.line_width_fractions[1] = Some(0.5));
+    let mut result = initial.clone();
+    for invalid in [
+        LengthValue::px(-1.).into(),
+        StyleValue::Renderer(RendererStyleValue::BorderTopWidth(2)),
+    ] {
+        assert!(!input.can_apply_directly(&invalid));
+        assert!(input
+            .project_resolved(&mut result, &invalid, (320., 240.))
+            .is_err());
+        assert_eq!(initial, result);
+    }
+}

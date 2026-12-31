@@ -58,11 +58,13 @@
 
 mod buckets;
 mod reuse;
+pub(crate) use reuse::StoredDeclarations;
 
 use crate::sibling_rules::{self, PlaceMarks, SiblingGap, SiblingRules};
 use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
@@ -789,9 +791,7 @@ pub(crate) fn fold(
             StyleValue::Wide(CssWideKeyword::RevertLayer) => {
                 out.try_revert_to(contribution.property(), contribution.fields(), layer_base)
             }
-            value => out
-                .try_set_validated(contribution.property(), value.clone())
-                .map(|_| ()),
+            _ => out.try_apply_validated(contribution),
         };
         result.map_err(|_| EngineError::AllocationFailure)?;
         fields = fields.union(contribution.fields());
@@ -809,10 +809,12 @@ pub(crate) fn fold(
 }
 
 fn compile_declarations(style: &Style) -> Result<AuthoredStyleDeclarations, StyleSheetError> {
-    Engine::canonical_declarations(style).map_err(|error| match error {
+    let mut block = Engine::canonical_declarations(style).map_err(|error| match error {
         EngineError::PropertyType { property } => StyleSheetError::PropertyType { property },
         other => StyleSheetError::Engine(other),
-    })
+    })?;
+    block.shrink_to_fit();
+    Ok(block)
 }
 
 impl RuleSet {
@@ -1198,6 +1200,47 @@ pub(crate) struct StyleAttribute {
 }
 
 impl StyleAttribute {
+    fn parse(
+        text: &str,
+        values: &mut div_style::SharedDeclarationValues,
+    ) -> Result<Self, EngineError> {
+        let parsed = div_style::parse_style_attribute(text);
+        let mut attribute = StyleAttribute {
+            dropped: parsed.dropped,
+            ..StyleAttribute::default()
+        };
+        for declaration in parsed.declarations {
+            if !crate::custom_properties::is_cascade_value(&declaration.value)
+                && !div_style::value_matches_property(declaration.property, &declaration.value)
+            {
+                return Err(EngineError::PropertyType {
+                    property: declaration.property,
+                });
+            }
+            let target = if declaration.important {
+                &mut attribute.important
+            } else {
+                &mut attribute.normal
+            };
+            values
+                .try_add(target, declaration.property, declaration.value)
+                .map_err(|_| EngineError::AllocationFailure)?;
+        }
+        for declaration in parsed.custom {
+            let target = if declaration.important {
+                &mut attribute.important
+            } else {
+                &mut attribute.normal
+            };
+            target
+                .try_set_custom(declaration.declaration)
+                .map_err(|_| EngineError::AllocationFailure)?;
+        }
+        attribute.normal.shrink_to_fit();
+        attribute.important.shrink_to_fit();
+        Ok(attribute)
+    }
+
     /// Take the declarations of `properties` and `custom` out, of either
     /// importance. Returns whether there were any.
     fn remove(&mut self, properties: &[StyleProperty], custom: &[&str]) -> bool {
@@ -1218,8 +1261,8 @@ impl StyleAttribute {
 /// The element's own declarations and its `style` attribute's, as they were
 /// before [`Engine::replace_inline_block`].
 pub(crate) struct PreviousInlineBlock {
-    authored: AuthoredStyleDeclarations,
-    attribute: Option<Option<Box<StyleAttribute>>>,
+    authored: StoredDeclarations,
+    attribute: Option<Option<Arc<StyleAttribute>>>,
 }
 
 /// An element's cascaded declarations, and the fields `!important`
@@ -1299,7 +1342,7 @@ impl Engine {
         }
         let mut candidate = self.slots[handle.index as usize]
             .presentational_hints
-            .clone();
+            .editable();
         if !candidate
             .try_set_validated(property, value)
             .map_err(|_| EngineError::AllocationFailure)?
@@ -1319,7 +1362,7 @@ impl Engine {
         let node = self.resolve(handle)?;
         let mut candidate = self.slots[handle.index as usize]
             .presentational_hints
-            .clone();
+            .editable();
         if !candidate.remove(property) {
             return Ok(false);
         }
@@ -1341,7 +1384,7 @@ impl Engine {
         let node = self.resolve(handle)?;
         let mut candidate = self.slots[handle.index as usize]
             .presentational_hints
-            .clone();
+            .editable();
         if !candidate
             .try_set_validated(property, value)
             .map_err(|_| EngineError::AllocationFailure)?
@@ -1359,7 +1402,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let previous = std::mem::replace(
             &mut self.slots[handle.index as usize].presentational_hints,
-            candidate,
+            self.rule_set.reuse.store(candidate),
         );
         if let Err(error) = self.publish_native_cascade(node) {
             self.slots[handle.index as usize].presentational_hints = previous;
@@ -1379,47 +1422,9 @@ impl Engine {
         node: NodeId,
         value: Option<&str>,
     ) -> Result<(), EngineError> {
-        let candidate = match value {
-            None => None,
-            Some(text) => {
-                let parsed = div_style::parse_style_attribute(text);
-                let mut attribute = StyleAttribute {
-                    dropped: parsed.dropped,
-                    ..StyleAttribute::default()
-                };
-                for declaration in parsed.declarations {
-                    if !crate::custom_properties::is_cascade_value(&declaration.value)
-                        && !div_style::value_matches_property(
-                            declaration.property,
-                            &declaration.value,
-                        )
-                    {
-                        return Err(EngineError::PropertyType {
-                            property: declaration.property,
-                        });
-                    }
-                    let target = if declaration.important {
-                        &mut attribute.important
-                    } else {
-                        &mut attribute.normal
-                    };
-                    target
-                        .try_set_validated(declaration.property, declaration.value)
-                        .map_err(|_| EngineError::AllocationFailure)?;
-                }
-                for declaration in parsed.custom {
-                    let target = if declaration.important {
-                        &mut attribute.important
-                    } else {
-                        &mut attribute.normal
-                    };
-                    target
-                        .try_set_custom(declaration.declaration)
-                        .map_err(|_| EngineError::AllocationFailure)?;
-                }
-                Some(Box::new(attribute))
-            }
-        };
+        let candidate = value
+            .map(|text| self.rule_set.reuse.attribute(text))
+            .transpose()?;
         let previous = std::mem::replace(
             &mut self.slots[handle.index as usize].style_attribute,
             candidate,
@@ -1445,10 +1450,12 @@ impl Engine {
         handle: NodeHandle,
         properties: &[StyleProperty],
         custom: &[&str],
-    ) -> Option<Box<StyleAttribute>> {
+    ) -> Option<Arc<StyleAttribute>> {
         let attribute = self.slots[handle.index as usize].style_attribute.as_ref()?;
         let mut candidate = attribute.clone();
-        candidate.remove(properties, custom).then_some(candidate)
+        Arc::make_mut(&mut candidate)
+            .remove(properties, custom)
+            .then_some(candidate)
     }
 
     /// Store the element's own declarations and, if a write edited it, its
@@ -1457,8 +1464,9 @@ impl Engine {
         &mut self,
         handle: NodeHandle,
         authored: AuthoredStyleDeclarations,
-        attribute: Option<Box<StyleAttribute>>,
+        attribute: Option<Arc<StyleAttribute>>,
     ) -> PreviousInlineBlock {
+        let authored = self.rule_set.reuse.store(authored);
         let slot = &mut self.slots[handle.index as usize];
         PreviousInlineBlock {
             authored: std::mem::replace(&mut slot.authored, authored),

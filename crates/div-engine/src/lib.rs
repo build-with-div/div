@@ -487,16 +487,16 @@ struct Slot {
     /// retained layout cannot name the node.
     created_at_layout: u64,
     native_source: NativeStyleSource,
-    authored: AuthoredStyleDeclarations,
+    authored: rule_cascade::StoredDeclarations,
     /// Presentational hints, which rank below every author rule.
-    presentational_hints: AuthoredStyleDeclarations,
+    presentational_hints: rule_cascade::StoredDeclarations,
     /// The parsed `style` attribute, if the element has one.
-    style_attribute: Option<Box<rule_cascade::StyleAttribute>>,
-    authored_pseudo: [Option<Style>; 4],
+    style_attribute: Option<Arc<rule_cascade::StyleAttribute>>,
+    authored_pseudo: Option<Arc<[Option<Style>; 4]>>,
     // The current unanimated computed source is distinct from presentation.
     // It survives inactive/forwards-filled effects until the final owner leaves.
     animation_base_style: Option<ComputedStyle>,
-    animation_properties: BTreeSet<u16>,
+    animation_properties: Option<Arc<BTreeSet<u16>>>,
 }
 
 #[derive(Debug, Clone)]
@@ -791,12 +791,12 @@ impl Engine {
             native_source: NativeStyleSource::Defaults(
                 document.node(root_node).computed_style().clone(),
             ),
-            authored: AuthoredStyleDeclarations::default(),
-            presentational_hints: AuthoredStyleDeclarations::default(),
+            authored: Default::default(),
+            presentational_hints: Default::default(),
             style_attribute: None,
             authored_pseudo: Default::default(),
             animation_base_style: None,
-            animation_properties: BTreeSet::new(),
+            animation_properties: None,
         };
         Ok(Self {
             id: NEXT_DOCUMENT_ID.fetch_add(1, Ordering::Relaxed),
@@ -1331,12 +1331,12 @@ impl Engine {
             slot.node = Some(node);
             slot.created_at_layout = self.stats.layouts;
             slot.native_source = defaults;
-            slot.authored = AuthoredStyleDeclarations::default();
-            slot.presentational_hints = AuthoredStyleDeclarations::default();
+            slot.authored = Default::default();
+            slot.presentational_hints = Default::default();
             slot.style_attribute = None;
             slot.authored_pseudo = Default::default();
             slot.animation_base_style = None;
-            slot.animation_properties.clear();
+            slot.animation_properties = None;
             index
         } else {
             let index = self.slots.len() as u32;
@@ -1345,12 +1345,12 @@ impl Engine {
                 node: Some(node),
                 created_at_layout: self.stats.layouts,
                 native_source: defaults,
-                authored: AuthoredStyleDeclarations::default(),
-                presentational_hints: AuthoredStyleDeclarations::default(),
+                authored: Default::default(),
+                presentational_hints: Default::default(),
                 style_attribute: None,
                 authored_pseudo: Default::default(),
                 animation_base_style: None,
-                animation_properties: BTreeSet::new(),
+                animation_properties: None,
             });
             index
         };
@@ -2001,12 +2001,12 @@ impl Engine {
                 let slot = &mut self.slots[index as usize];
                 slot.node = None;
                 slot.native_source = NativeStyleSource::Defaults(ComputedStyle::initial());
-                slot.authored = AuthoredStyleDeclarations::default();
-                slot.presentational_hints = AuthoredStyleDeclarations::default();
+                slot.authored = Default::default();
+                slot.presentational_hints = Default::default();
                 slot.style_attribute = None;
                 slot.authored_pseudo = Default::default();
                 slot.animation_base_style = None;
-                slot.animation_properties.clear();
+                slot.animation_properties = None;
                 slot.generation = slot.generation.wrapping_add(1).max(1);
                 self.free_slots.push(index);
             }
@@ -2401,7 +2401,7 @@ impl Engine {
             return Ok(());
         }
         let candidate =
-            staged.unwrap_or_else(|| self.slots[handle.index as usize].authored.clone());
+            staged.unwrap_or_else(|| self.slots[handle.index as usize].authored.editable());
         let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
             self.restore_inline_block(handle, previous);
@@ -2428,7 +2428,7 @@ impl Engine {
         property: StyleProperty,
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
-        let mut candidate = self.slots[handle.index as usize].authored.clone();
+        let mut candidate = self.slots[handle.index as usize].authored.editable();
         let attribute = self.style_attribute_without(handle, &[property], &[]);
         if !candidate.remove(property) && attribute.is_none() {
             return Ok(false);
@@ -2490,7 +2490,7 @@ impl Engine {
         let slot = &self.slots[handle.index as usize];
         if slot.native_source.is_snapshot()
             && slot.authored.contributions().is_empty()
-            && slot.authored_pseudo.iter().all(Option::is_none)
+            && slot.authored_pseudo.is_none()
             && !self.animations.has_target(handle)
             // Derived presentation can equal an explicit renderer input even
             // while its permanent source differs (for example text-area Auto
@@ -2506,6 +2506,7 @@ impl Engine {
         let mut source = self.snapshot_base_style(node, handle.index)?;
         apply_to_computed(&mut source, property, &value, viewport)
             .map_err(|_| EngineError::PropertyType { property })?;
+        let source = self.document.share_style(source);
         let slot = &mut self.slots[handle.index as usize];
         let previous_source =
             std::mem::replace(&mut slot.native_source, NativeStyleSource::Snapshot(source));
@@ -2558,6 +2559,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let source_scrollbar_width = style.scrollbar_width;
+        let style = self.document.share_style(style);
         let slot = &mut self.slots[handle.index as usize];
         let previous_source =
             std::mem::replace(&mut slot.native_source, NativeStyleSource::Snapshot(style));
@@ -2737,10 +2739,18 @@ impl Engine {
             lengths,
         );
         let (substituted, font_rule) = self.font_defaults(substituted, parent);
-        style.update_derived(|fields| {
-            fields.custom_properties = custom;
-            fields.font_size_basis = font_rule.basis;
-        });
+        // Resolving an already computed snapshot often has nothing to
+        // write. Even assigning the same values detaches all the fields.
+        // Check for empty maps so a large inherited map costs no comparison.
+        if style.font_size_basis != font_rule.basis
+            || custom != div_style::CustomProperties::NONE
+            || style.custom_properties != div_style::CustomProperties::NONE
+        {
+            style.update_derived(|fields| {
+                fields.custom_properties = custom;
+                fields.font_size_basis = font_rule.basis;
+            });
+        }
         // Flow-relative properties become physical ones, in their order.
         let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
             Some(settled) => std::borrow::Cow::Owned(settled),
@@ -2815,7 +2825,9 @@ impl Engine {
             }
         }
         let font_size = font_rule.size(font_style.as_ref().unwrap_or(&style).font_size);
-        style.update_derived(|fields| fields.font_size = font_size);
+        if style.font_size.to_bits() != font_size.to_bits() {
+            style.update_derived(|fields| fields.font_size = font_size);
+        }
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.
         // Ordinary declarations retain their existing font-free path.
@@ -2919,10 +2931,18 @@ impl Engine {
                     functions.push((*property, value.with_pixel_lengths(&context)));
                 }
             }
-            let value = value.capture_own_current_color(*property, parent.color);
+            // Only color captures currentColor from the parent. Keep
+            // other inputs borrowed, including lists and shared strings.
+            let color;
+            let value = if *property == StyleProperty::Color {
+                color = value.capture_own_current_color(*property, parent.color);
+                &color
+            } else {
+                value
+            };
             let value = Self::resolve_native_lengths(
                 *property,
-                &value,
+                value,
                 if *property == StyleProperty::FontSize {
                     parent_font
                 } else {
@@ -2991,12 +3011,9 @@ impl Engine {
         root_font: f32,
         viewport: (f32, f32),
     ) -> Result<ComputedStyle, EngineError> {
-        for (target, declarations) in self.slots[index as usize]
-            .authored_pseudo
-            .iter()
-            .enumerate()
-        {
-            let declarations = declarations.as_ref();
+        let authored = self.slots[index as usize].authored_pseudo.as_deref();
+        for target in 0..generated_boxes::CARRIED.len() {
+            let declarations = authored.and_then(|values| values[target].as_ref());
             if let Some(canonical) =
                 self.carried_pseudo_declarations(index, target, declarations)?
             {
@@ -3027,8 +3044,9 @@ impl Engine {
         root_font: f32,
         viewport: (f32, f32),
         metrics: Option<div_style::FontRelativeLengthMetrics>,
-    ) -> StyleValue {
+    ) -> std::borrow::Cow<'_, StyleValue> {
         use div_style::{Edges, Gap, LengthValue};
+        use std::borrow::Cow;
         let resolve = |value: LengthValue| {
             let length = if let Some(metrics) = metrics {
                 value.resolve_with_font_metrics(viewport, font, root_font, metrics)
@@ -3047,7 +3065,7 @@ impl Engine {
                 },
             )
         };
-        match value {
+        Cow::Owned(match value {
             StyleValue::Contextual(value) => {
                 contextual_values::resolve(property, value, font, root_font, viewport, metrics)
             }
@@ -3103,19 +3121,21 @@ impl Engine {
                 };
                 if Self::is_sizing_property(property) || property.is_svg_length() {
                     return match function.length_for(property, &resolver) {
-                        Some(length) => StyleValue::Length(LengthValue::Computed(length)),
-                        None => value.clone(),
+                        Some(length) => {
+                            Cow::Owned(StyleValue::Length(LengthValue::Computed(length)))
+                        }
+                        None => Cow::Borrowed(value),
                     };
                 }
                 match function.line_height(&resolver) {
                     Some(line_height) => {
                         StyleValue::Typography(div_style::TypographyValue::LineHeight(line_height))
                     }
-                    None => value.clone(),
+                    None => return Cow::Borrowed(value),
                 }
             }
-            _ => value.clone(),
-        }
+            _ => return Cow::Borrowed(value),
+        })
     }
 
     /// `width`, `height`, and their minimums and maximums: the properties
@@ -3338,8 +3358,10 @@ impl Engine {
             };
             *destination = Some(Box::new(pseudo));
         });
-        self.slots[handle.index as usize].authored_pseudo[target as usize] =
-            Some(declarations.clone());
+        let authored = self.slots[handle.index as usize]
+            .authored_pseudo
+            .get_or_insert_default();
+        Arc::make_mut(authored)[target as usize] = Some(declarations.clone());
         self.document.install_computed_style(node, resolved);
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
@@ -4967,6 +4989,24 @@ mod tests {
     }
 
     #[test]
+    fn resolving_an_unchanged_snapshot_keeps_its_shared_fields() {
+        let mut engine = font_unit_engine();
+        let child = engine.create_native_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), child).unwrap();
+        engine
+            .set_renderer_style(
+                child,
+                RendererStyleValue::Width(div_geometry::Length::px(35.0)),
+            )
+            .unwrap();
+        let id = engine.resolve(child).unwrap();
+        let resolved = engine.snapshot_base_style(id, child.index).unwrap();
+        let original = engine.slots[child.index as usize].native_source.style();
+        assert_eq!(&resolved, original);
+        assert!(div_dom::one_allocation(&resolved, original));
+    }
+
+    #[test]
     fn native_font_units_retain_nested_lengths_and_final_font_context() {
         use div_style::{FontFamily, FontFamilyList, Gap, LineHeight};
         let mut engine = font_unit_engine();
@@ -5092,6 +5132,50 @@ mod tests {
             style.first_line_style.as_ref().unwrap().width.value(),
             288.0
         );
+    }
+
+    #[test]
+    fn animations_on_equal_bases_keep_their_own_effects_and_underlying_values() {
+        use div_style::{AnimationOptions, FillMode, Keyframes, PropertyKeyframes};
+        let mut engine = font_unit_engine();
+        let mut start = |end| {
+            let node = engine.create_native_element(ElementTag::Div).unwrap();
+            engine.append_child(engine.root(), node).unwrap();
+            engine
+                .set_property(node, StyleProperty::Width, LengthValue::px(40.).into())
+                .unwrap();
+            let animation = engine
+                .animate(
+                    node,
+                    PropertyKeyframes::typed(
+                        StyleProperty::Width,
+                        Keyframes::from_values(LengthValue::px(10.), LengthValue::px(end)),
+                    )
+                    .unwrap(),
+                    AnimationOptions {
+                        duration_ms: 100.,
+                        fill: FillMode::Both,
+                        ..Default::default()
+                    },
+                    AnimationTimeline::Document,
+                )
+                .unwrap();
+            (node, animation)
+        };
+        let (a, first) = start(20.);
+        let (b, second) = start(60.);
+        engine.set_animation_time(50.).unwrap();
+        assert_eq!(engine.computed_style(a).unwrap().width.value(), 15.);
+        assert_eq!(engine.computed_style(b).unwrap().width.value(), 35.);
+        engine
+            .set_property(a, StyleProperty::Width, LengthValue::px(80.).into())
+            .unwrap();
+        engine.set_animation_time(75.).unwrap();
+        engine.cancel_animation(first).unwrap();
+        assert_eq!(engine.computed_style(a).unwrap().width.value(), 80.);
+        assert_eq!(engine.computed_style(b).unwrap().width.value(), 47.5);
+        engine.cancel_animation(second).unwrap();
+        assert_eq!(engine.computed_style(b).unwrap().width.value(), 40.);
     }
 
     #[test]

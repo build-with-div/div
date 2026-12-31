@@ -69,8 +69,16 @@ impl Engine {
 
     /// Release the nodes that only the replaced layout named.
     pub(crate) fn release_nodes_of_replaced_layout(&mut self) {
-        for node in std::mem::take(&mut self.removed_nodes.awaiting_layout) {
-            self.release_node(node);
+        let removed = std::mem::take(&mut self.removed_nodes.awaiting_layout);
+        if removed.is_empty() {
+            return;
+        }
+        for &node in &removed {
+            self.generated.forget(node);
+        }
+        self.document.release_nodes_after_layout(&removed);
+        if removed.len() >= self.node_slots.len().max(64) {
+            self.rule_set.discard_previous_styles();
         }
     }
 
