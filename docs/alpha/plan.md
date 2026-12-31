@@ -172,10 +172,10 @@ branch and one PR at a time, with no worktrees. Max parallelism needs:
 The website lives in its own repo; docs content stays in this repo. The policy
 change needs your approval.
 
-**D3. Alpha platforms. Decided.** Windows and Linux at alpha.1, macOS in
-alpha.2. Web developers are heavily on macOS, so macOS must not trail far
-behind. Open: macOS needs Mac hardware or hosted macOS runners, plus a macOS
-Chrome-for-Testing oracle. B4 starts once that is chosen.
+**D3. Alpha platforms. Decided.** Alpha.1 targets Windows and Linux on x64
+and ARM64 and macOS on Apple Silicon. Each needs a tested native CLI and
+Skia download. [RFC 0027](rfcs/0027-registry-distribution.md) describes
+the distribution checks. See [status](../status.md) for measured support.
 
 **D4. Alpha quality bar. Decided.** Alpha releases require the census
 and coverage suites to show **no regressions**, not 100% exactness. The v0.2
@@ -185,7 +185,8 @@ publishes honest conformance numbers per CSS area.
 
 **D5. Name. Decided: Div.** Since 11 November 2026 the product is Div:
 the GitHub organization is build-with-div, the site is div.build and the
-crates are `div-*` and `divui`. The crates.io names are not checked yet.
+crates are `div-*` and `divui`. The registry name `div` is already taken.
+Applications import `div` from `divui`. The command from `div-cli` is `div`.
 On 9 November this was deferred, with these starting ideas, none checked:
 *Glaze*, *Lacquer*, *Tessera*, *Cast* and *Kiln* (avoiding Facet, Patina,
 Parity, Mica, Ember and Loom, already taken in Rust or UI).
@@ -223,7 +224,7 @@ repository that Div was imported from, without a link. Test names without a path
 | App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done. Since then also context menus, icons, window size and state, opening URLs and app folders, notifications, a tray icon, WebSockets and formatted text on the clipboard. The system's own file dialog has no automatic test | open-ui#96, open-ui#98, open-ui#99, open-ui#100, open-ui#101, open-ui#103, open-ui#105; `app_services.rs`, `http.rs`, `tasks.rs`, `window_events_oracle.rs`, the tests in `crates/div-platform/tests` |
 | Docs: getting started, a tutorial, "coming from the web" and the API reference | docs | Partly: the first three, ten guides and the element pages are written, in `site/`. The Rust API has its documentation comments; no hosted API reference is published | `guides.rs`, `site_pages.rs` and `element_pages.rs` compile the code the pages show; records of the [guides](../progress/2026-12-25-app-developer-guides.md), [pages](../progress/2026-12-25-docs-pages-true.md) and [API](../progress/2026-12-25-rust-api-documentation.md) |
 | A CSS support matrix generated from the census and coverage evidence | docs, from the fidelity data | Partly: generated, from the measurement of 10 December. **Waiting** for the final numbers | `tools/site/support_matrix.py` and its test, [`support.json`](../../site/src/data/support.json) |
-| Installing with `cargo install` | release (F) | Partly: from Git, at the release's tag (`cargo install --locked --git … --tag …`). The crates are not published, and their crates.io names are not checked | the `install-flow` workflow follows the guide on machines without Div: on 28 December 2026 it passed on Windows and Linux; the `cli-template` CI job builds a generated app |
+| Installing the CLI and framework | release (F) | Pending native CLI downloads and registry publication. The 16 proposed names had no index entries on 31 December 2026. Recheck before publishing. | The current `install-flow` workflow tests a Git revision on Windows and Linux. [RFC 0027](rfcs/0027-registry-distribution.md) specifies the release checks. |
 
 #### 2. Web platform foundations
 
@@ -370,9 +371,8 @@ This repository also has apps of its own in `examples/rust`: `editor`,
 `markdown`, `chart-dashboard`, `canvas-board`, `canvas-game`, `motion` and
 others. Each has headless tests; none is compared with an npm original.
 
-Moved to alpha.2 or later: live reload of styles and markup, installers and
-macOS. The window code for macOS is written and compiles, but has never run on
-a Mac. For installers there is a guide with packaging tools that others make.
+Live reload of markup and app installers can follow alpha.1.
+For installers there is a guide with packaging tools that others make.
 Dropdown-menu, tooltip, select, toast, scroll-area and notifications were on
 this list too; they are in alpha.1
 ([components track](../progress/tracks/components.md)).
