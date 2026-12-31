@@ -33,8 +33,9 @@ The package is named `divui`, and code imports it as `div`.
 Expected: Div's repository names patched crates for apps, and the `div` command
 uses none of them.
 
-**`unsupported option '-msse3'`.** Div builds only for 64-bit x86 processors so
-far, not for ARM.
+**`unsupported option '-msse3'`.** The project was made with Div's options for
+x64, and this PC has an ARM64 processor. Run `div skia` in the app's folder: it
+chooses the options for this PC.
 
 **`Downloading of binaries was forced but failed`.** Cargo was to install the
 finished Skia, and it is not on this PC, or the app now needs another one. Cargo
