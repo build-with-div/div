@@ -97,7 +97,17 @@ fn svg_text_positions_and_paints_styled_spans_and_text_on_a_path() {
     );
     assert_eq!(rgb(25, 14), [255, 255, 255]);
     assert_eq!(rgb(15, 33), [255, 0, 0]);
-    assert_eq!(rgb(15, 24), [255, 255, 255]);
+    // The red em has the same partial top row as the blue em on CoreText.
+    // Keep the row above that edge completely white on every host.
+    assert_eq!(rgb(15, 23), [255, 255, 255]);
+    assert_eq!(
+        rgb(15, 24),
+        if cfg!(target_os = "macos") {
+            [255, 208, 208]
+        } else {
+            [255, 255, 255]
+        }
+    );
     assert_eq!(rgb(45, 51), [0, 255, 0]);
     assert_eq!(rgb(55, 51), [0, 255, 0]);
     assert_eq!(rgb(35, 51), [255, 255, 255]);
