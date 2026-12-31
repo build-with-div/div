@@ -28,11 +28,15 @@ result with `DIV_RENDERER=processor`. With `DIV_RENDERER=vulkan`, all
 eleven presented on the NVIDIA GPU and loaded both libraries. These
 checks could not observe a banner on the user's desktop.
 
-With the pending ARM64 changes and this guide on Ubuntu ARM64 under WSL,
+With [the ARM64 changes](https://github.com/build-with-div/div/pull/247)
+merged and this guide on Ubuntu ARM64 under WSL,
 `python3 -m unittest tools.framework.test_check_install_flow` passed 11
 tests and `cargo test --locked -p div-cli` passed 111 on Rust 1.94.1.
-These checks cover the generated documentation and its examples. The
-shared build and install checks are described in [CI](../../CI.md#arm64).
+On Rust 1.101, I installed the CLI with the `--branch main` command in
+`services/cli.mdx`, using a private install directory. With a local
+ARM64 Skia archive, `div doctor` found the build tools and `div new my-app`
+pinned the app to `4234f72c` in both the manifest and lockfile.
+See [CI](../../CI.md#arm64) for the shared build and install checks.
 
 ## 30 December 2026 — Native desktop UI and demo apps
 
