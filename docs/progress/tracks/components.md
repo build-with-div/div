@@ -14,6 +14,14 @@ commit hashes and PR numbers refer to that repository; there, the track was
 a separate `components/` workspace and the public crate was `openui` (now
 `divui`).
 
+## 31 December 2026 — Rust 1.87 and the style preset
+
+Rust 1.87 rejected the base sheet references in the constant in
+`crates/div-components/src/preset.rs` with E0080. A compiler probe
+preserves the constant where supported and uses a static of the same
+Copy type elsewhere. Both use the same two lazy sheets in the same order.
+See the [compiler checks](../2026-12-31-preset-compatibility.md).
+
 ## Results
 
 | Component | Fixtures | Exact at @1 / @2 / @1.25 / @1.5 | Evidence | Measured at (Div commit) |

@@ -23,4 +23,19 @@ static BASE: [&LazyLock<StyleSheet>; 2] = [&theme_sheet::SHEET, &base_sheet::SHE
 ///     .style_preset(div_components::PRESET)
 ///     .window(WindowSpec::new("main"), || view! { <p class="dark">"Hello"</p> });
 /// ```
+#[cfg(div_const_preset)]
 pub const PRESET: StylePreset = StylePreset::BROWSER.with_base(&BASE);
+
+/// The same browser style, theme and reset on compilers that reject
+/// references to lazy sheets in constants. StylePreset is Copy.
+#[cfg(not(div_const_preset))]
+pub static PRESET: StylePreset = StylePreset::BROWSER.with_base(&BASE);
+
+#[test]
+fn preset_keeps_the_theme_and_reset_in_order() {
+    let preset = PRESET;
+    assert_eq!(preset.user_agent, StylePreset::BROWSER.user_agent);
+    assert_eq!(preset.base.len(), 2);
+    assert!(std::ptr::eq(preset.base[0], &theme_sheet::SHEET));
+    assert!(std::ptr::eq(preset.base[1], &base_sheet::SHEET));
+}

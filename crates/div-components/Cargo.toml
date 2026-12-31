@@ -11,6 +11,9 @@ publish = false
 [dependencies]
 divui.workspace = true
 
+[build-dependencies]
+autocfg = "=1.5.0"
+
 [dev-dependencies]
 divui = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
