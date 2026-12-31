@@ -106,6 +106,20 @@ The CLI ships as Rust source on crates.io. No CLI executable archive,
 signing certificate or notarization step is part of this alpha.
 The separate CLI candidate workflow is for internal testing only.
 
+## GitHub Actions dry run
+
+Use the **crates.io** workflow (`.github/workflows/crates-io.yml`) on
+`main` with its default **dry-run** operation. The same preparation
+runs on pull requests that change the workflow or its release script.
+It has read-only repository access and no registry secret. It stages a
+clean export, resolves and checks the dependencies, then runs
+`cargo publish --workspace --registry crates-io --locked --dry-run`
+with compilation enabled. Inspect the summary and the `registry-review`
+artifact. It contains the lock, all 16 source archives and a receipt
+binding their digests to the exact checkout commit. Review a new dry run
+after any change. A pull request receipt does not identify the final
+commit on main. An index lookup does not reserve a name.
+
 ## Publication checkpoint
 
 Confirm crates.io account access, email verification, package ownership and
@@ -115,6 +129,32 @@ Wait for the registry index to expose each dependency before the next
 publish. Keep the CLI last. Run the same app checks with an empty Cargo home,
 the public registry and the actual download addresses. Verify the guide on
 every host before announcing availability.
+
+For the first alpha, use a GitHub environment named `crates-io` restricted
+to main with a required reviewer. Put a short-lived token authorized for
+new crate publication in that environment as `CARGO_REGISTRY_TOKEN` only
+when ready. Do not copy a developer's local credentials into the checkout.
+[Trusted Publishing](https://crates.io/docs/trusted-publishing) is available
+after the initial releases. Configure it on each crate before replacing
+the first-release authentication for later versions.
+
+Only an authorized manual run on main with the **publish** operation
+and the approved SHA-256 of `receipt.json` can reach the environment.
+That run first repeats the full dry run and requires an identical receipt.
+A fresh job checks the embedded Skia lock, site manifest and public
+archive bytes before any registry write. It repeats the package dry run
+one crate at a time and compares each archive to the approved checksum.
+The upload step skips recompilation to keep build scripts away from the
+token. It checks each published index checksum before proceeding.
+
+The [first-publication limit](https://crates.io/docs/rate-limits) permits
+an initial burst of five new crates, then one per ten minutes. The job
+allows 610 seconds between additional names. Budget at least two hours
+plus preparation and reviews. If the job stops, inspect the error and
+check the registry before resuming with the same approved inputs.
+A matching, non-yanked version is skipped. A different checksum, an
+unexpected owner history or a missing index update stops publication.
+Crate uploads are permanent and the sequence is not atomic.
 
 An existing app must currently run `div skia --init` to set the native build
 profile. Bare Cargo without that profile can leave HarfBuzz unresolved.

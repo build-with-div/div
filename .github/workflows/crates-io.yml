@@ -1,0 +1,103 @@
+name: crates.io
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/crates-io.yml
+      - tools/release/crates_io.py
+      - tools/release/test_crates_io.py
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: A dry run does not use any registry credentials
+        type: choice
+        options: [dry-run, publish]
+        default: dry-run
+        required: true
+      receipt:
+        description: For publication only, SHA-256 of an approved receipt from this exact main commit
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      receipt: ${{ steps.dry.outputs.receipt }}
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "3"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CC: clang
+      CXX: clang++
+      CLANGCC: clang
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      FORCE_SKIA_BUILD: "1"
+      SKIA_NINJA_COMMAND: ninja
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxkbcommon-dev ninja-build pkg-config
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+      - name: Check the publication safeguards
+        run: python -m unittest tools.release.test_crates_io tools.release.test_verify_crates tools.release.test_registry_native
+      - name: Compile and verify all 16 packages without uploading
+        id: dry
+        run: |
+          export SKIA_GN_ARGS="$(python -c 'from tools.release.skia_archives import gn_args; print(gn_args("x86_64-unknown-linux-gnu"))')"
+          python tools/release/crates_io.py prepare --work "$RUNNER_TEMP/div-dry" --review "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry-review
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: prepare
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'build-with-div/div' &&
+      github.ref == 'refs/heads/main' && inputs.operation == 'publish' && inputs.receipt != '' &&
+      inputs.receipt == needs.prepare.outputs.receipt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment: crates-io
+    concurrency:
+      group: alpha-crates-io-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: registry-review
+          path: ${{ runner.temp }}/review
+      - name: Use the same Rust toolchain as the approved dry run
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+      - name: Publish the approved packages in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          APPROVED_RECEIPT: ${{ inputs.receipt }}
+        run: python tools/release/crates_io.py publish --work "$RUNNER_TEMP/div-publish" --review "$RUNNER_TEMP/review"

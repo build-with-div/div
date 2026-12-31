@@ -156,6 +156,16 @@ That check stopped before compiling the apps. The five-host rehearsal now
 uses Cargo to install the CLI on producers and consumers and records
 its version in the reports. Only the Skia archives go into the site manifest.
 
+## Publication rehearsal
+
+The crates.io workflow compiles the staged workspace in a dry run without
+credentials and retains the source archives, resolved lock and a receipt
+for review. The separate first-publication job needs a manual main run,
+the exact approved receipt and an environment secret. Six local
+`python -m unittest tools.release.test_crates_io` tests exercise its
+guards, order, pacing and failure behavior with simulated registry
+responses. No test sends a registry write.
+
 ## Sources
 
 Original release tooling, tests and packaging changes. The registry rehearsal
