@@ -17,7 +17,7 @@ On Windows ARM64 with Node 26.15.1, from `site/`, `npm ci --no-audit --no-fund`,
 `npm test` (28 tests), `npm run check-reference` and
 `node scripts/check-guide-examples.mjs` (42 examples) passed.
 `npm run build -- --outDir ../out/site` built 78 pages. A local check of
-the six edited pages resolved all 1,218 internal links including the new
+the six edited pages resolved all 1,216 internal links including the new
 ARM64 section. `npm run check-assets` and `npm run build:cover` passed.
 
 I ran the guide's PowerShell command with 7.7 on Windows 11 ARM64 and
