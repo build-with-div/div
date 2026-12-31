@@ -89,6 +89,11 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - `WindowOptions` has the new field `icon`. Code that builds it with a struct
   literal must set it.
 - `Document::from_shared_engine` returns a `Result`.
+- `div-layout` now stores uncommon `Fragment` fields separately. Replace
+  struct literals with `Fragment::new_box` or `Fragment::new_text`, then
+  assign overrides. Read moved fields through the fragment instead of
+  destructuring them. The [migration example](docs/progress/2026-12-31-retained-geometry.md#migrating-low-level-rust-code)
+  also covers moving values out and borrowing children.
 - `Frame::pixels` and `SoftwareFrame::pixels` are a `PixelBuffer` instead of a
   `Vec<u8>`. It reads like a slice.
 - `PositionArea` holds any `position-area`. It is no longer an enum of nine
