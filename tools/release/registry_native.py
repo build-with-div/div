@@ -53,7 +53,41 @@ def check_vulkan(text: str) -> None:
         raise ValueError("expected the registry Vulkan notices")
 
 
-def notices(build: Path, skia: Path, target: str, features: list[str]) -> str:
+def archive_vulkan(meta: dict) -> bool:
+    # Cargo metadata unifies optional dependencies across desktop targets.
+    # Only the native key says which of those features went into this Skia.
+    host = meta["target"]
+    system, _ = TARGETS[host]
+    suffix = "jpegd-jpege-pdf" if system == "macos" else native.SUFFIXES[system]
+    if meta["key"] != f"{REVISION[:20]}-{host}-{suffix}":
+        raise ValueError(f"unexpected native key on {host}: {meta['key']}")
+    return "vulkan" in suffix.split("-")
+
+
+def compiled_features(messages: bytes, meta: dict) -> list[str]:
+    # Inspect the compiler artifacts for the app, including cached crates.
+    artifacts = {}
+    for line in messages.splitlines():
+        item = json.loads(line)
+        if item["reason"] == "compiler-artifact":
+            name = item["target"]["name"]
+            if name in ("ash", "skia_bindings"):
+                artifacts[name] = sorted(item["features"])
+    features = artifacts.get("skia_bindings")
+    vulkan = archive_vulkan(meta)
+    if features is None or ("vulkan" in features) != vulkan or ("ash" in artifacts) != vulkan:
+        raise ValueError(f"compiled app disagrees with {meta['key']}: {artifacts}")
+    return features
+
+
+def check_backend_notice(text: str, meta: dict) -> None:
+    if archive_vulkan(meta):
+        check_vulkan(text)
+    elif "Vulkan headers distributed with Skia, VK_HEADER_VERSION" in text:
+        raise ValueError("unexpected Vulkan notice for a non-Vulkan build")
+
+
+def notices(build: Path, skia: Path, target: str, vulkan: bool) -> str:
     components = demo_notices.skia_components(build, ROOT)
     for item in components:
         texts = []
@@ -65,7 +99,7 @@ def notices(build: Path, skia: Path, target: str, features: list[str]) -> str:
             if actual != (LICENSES / copy).read_text(encoding="utf-8"):
                 raise ValueError(f"review changed native notice {name}")
             texts.append((name, actual))
-        if item.name == "Skia" and "vulkan" in features:
+        if item.name == "Skia" and vulkan:
             for path in ("include/third_party/vulkan/LICENSE",
                          "third_party/externals/vulkanmemoryallocator/LICENSE.txt"):
                 body = (skia / path).read_text(encoding="utf-8").strip()
@@ -147,7 +181,7 @@ def build(work: Path, div: Path, env: dict, target: str, out: Path) -> None:
         "features": features, "compiler": skia_prebuilt.compiler_identity(), **runtime,
         "div": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
     }
-    native.pack(output, "", meta, out, notice_text=notices(output, folder / "skia", target, features))
+    native.pack(output, "", meta, out, notice_text=notices(output, folder / "skia", target, archive_vulkan(meta)))
 
 
 def lock_data(archives: list[tuple[Path, dict]], base: str, targets: set[str]) -> dict:
@@ -160,9 +194,8 @@ def lock_data(archives: list[tuple[Path, dict]], base: str, targets: set[str]) -
             raise ValueError("wrong registry source")
         if meta["gn_args"] != native.gn_args(meta["target"]) or "textlayout" in meta["features"]:
             raise ValueError("wrong native profile")
-        if "vulkan" in meta["features"]:
-            with tarfile.open(archive, "r:gz") as tar:
-                check_vulkan(tar.extractfile(f"{native.FOLDER}/{native.NOTICES}").read().decode())
+        with tarfile.open(archive, "r:gz") as tar:
+            check_backend_notice(tar.extractfile(f"{native.FOLDER}/{native.NOTICES}").read().decode(), meta)
         entries.append(native.entry_of(archive, meta, base.rstrip("/") + "/" + archive.name))
     return {"rust_skia": REVISION, "skia_bindings": crates.SKIA,
             "archives": sorted(entries, key=lambda a: a["target"])}
@@ -204,6 +237,10 @@ def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Pat
             config = tomllib.loads((app / ".cargo/config.toml").read_text(encoding="utf-8"))["env"]
             if "FORCE_SKIA_BINARIES_DOWNLOAD" in config or "SKIA_BINARIES_URL" not in config:
                 raise ValueError(f"{template} did not select the registry archive")
+            messages = subprocess.check_output(
+                ["cargo", "build", "--locked", "--offline", "--message-format=json-render-diagnostics"],
+                env=env, cwd=app)
+            compiled = compiled_features(messages, meta)
             first = app / "debug.png"
             subprocess.run(["cargo", "run", "--locked", "--offline"], env=dict(env, DIV_RENDER_PNG=str(first)),
                            cwd=app, check=True)
@@ -212,15 +249,15 @@ def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Pat
             text = (dist / native.NOTICES).read_text(encoding="utf-8")
             if not all(s in text for s in ("rust-skia Contributors", "1995-2026", "HarfBuzz")):
                 raise ValueError("missing registry notices in the packaged app")
-            if "vulkan" in features:
-                check_vulkan(text)
+            check_backend_notice(text, meta)
             second = app / "release.png"
             subprocess.run([str(dist / (app.name + native.EXE))], cwd=dist,
                            env=dict(env, DIV_RENDER_PNG=str(second)), check=True, timeout=90)
             image = first.read_bytes()
             if second.read_bytes() != image:
                 raise ValueError(f"release frame differs for {template}")
-            frames[template] = dict(check_picture(image), sha256=hashlib.sha256(image).hexdigest())
+            frames[template] = dict(check_picture(image), sha256=hashlib.sha256(image).hexdigest(),
+                                    compiled_features=compiled)
         runs = skia_prebuilt.skia_runs_since(target_dir, 0)
         if not requests or len(runs) < 2:
             raise ValueError("missing native download or debug/release installation")

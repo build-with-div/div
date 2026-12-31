@@ -1,7 +1,9 @@
 """Fail-closed checks for the alpha registry rehearsal."""
 import hashlib
+import io
 import json
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,17 +22,49 @@ class RegistryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mirror.record(data, version, digest)
 
+    @staticmethod
+    def archive(root, host):
+        system, _ = reg.TARGETS[host]
+        runtime = {"windows": "msvc", "linux": "glibc", "macos": "macos"}[system]
+        suffix = "jpegd-jpege-pdf" if system == "macos" else reg.native.SUFFIXES[system]
+        meta = {"target": host, "rust_skia": reg.REVISION, "skia_bindings": reg.crates.SKIA,
+                "crate_sha256": reg.crates.BINDINGS_SHA256, "features": ["pdf", "vulkan"],
+                "gn_args": reg.native.gn_args(host), "key": f"{reg.REVISION[:20]}-{host}-{suffix}",
+                "compiler": "clang", "div": "a" * 40, runtime: "1.0"}
+        path = root / reg.native.archive_name(meta)
+        body = b"Skia" if system == "macos" else reg.vulkan_notice().encode()
+        with tarfile.open(path, "w:gz") as tar:
+            entry = tarfile.TarInfo(f"{reg.native.FOLDER}/{reg.native.NOTICES}")
+            entry.size = len(body)
+            tar.addfile(entry, io.BytesIO(body))
+        return path, meta
+
+    def test_compiled_features_and_notices_must_agree_with_native_key(self):
+        def message(name, features):
+            return json.dumps({"reason": "compiler-artifact", "target": {"name": name},
+                               "features": features, "fresh": True}).encode() + b"\n"
+
+        mac = message("skia_bindings", ["pdf"])
+        other = message("skia_bindings", ["pdf", "vulkan"]) + message("ash", [])
+        with tempfile.TemporaryDirectory() as d:
+            for host, (system, _) in reg.TARGETS.items():
+                _, meta = self.archive(Path(d), host)
+                apple = system == "macos"
+                self.assertEqual("vulkan" in reg.compiled_features(mac if apple else other, meta), not apple)
+                for bad in [b"", other if apple else mac, mac + message("ash", []),
+                            message("skia_bindings", ["vulkan"])]:
+                    with self.assertRaisesRegex(ValueError, "compiled app"):
+                        reg.compiled_features(bad, meta)
+                with self.assertRaisesRegex(ValueError, "Vulkan"):
+                    reg.check_backend_notice(reg.vulkan_notice() if apple else "Skia", meta)
+                with self.assertRaisesRegex(ValueError, "native key"):
+                    reg.archive_vulkan(dict(meta, key=meta["key"] + "-other"))
+
     def test_lock_requires_a_matching_archive_for_every_target(self):
         with tempfile.TemporaryDirectory() as d:
             runs = []
-            for host, (system, _) in reg.TARGETS.items():
-                runtime = {"windows": "msvc", "linux": "glibc", "macos": "macos"}[system]
-                meta = {"target": host, "rust_skia": reg.REVISION, "skia_bindings": reg.crates.SKIA,
-                        "crate_sha256": reg.crates.BINDINGS_SHA256, "features": ["pdf"],
-                        "gn_args": reg.native.gn_args(host), "key": f"{reg.REVISION[:20]}-{host}-pdf",
-                        "compiler": "clang", runtime: "1.0"}
-                path = Path(d) / reg.native.archive_name(meta)
-                path.write_bytes(b"test")
+            for host in reg.TARGETS:
+                path, meta = self.archive(Path(d), host)
                 runs.append((path, meta))
             base = "https://div.build/downloads"
             targets = set(reg.TARGETS)
@@ -50,14 +84,8 @@ class RegistryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             rows = []
-            for host, (system, _) in reg.TARGETS.items():
-                runtime = {"windows": "msvc", "linux": "glibc", "macos": "macos"}[system]
-                meta = {"target": host, "rust_skia": reg.REVISION, "skia_bindings": reg.crates.SKIA,
-                        "crate_sha256": reg.crates.BINDINGS_SHA256, "features": ["pdf"],
-                        "gn_args": reg.native.gn_args(host), "key": f"{reg.REVISION[:20]}-{host}-pdf",
-                        "compiler": "clang", "div": "a" * 40, runtime: "1.0"}
-                path = root / reg.native.archive_name(meta)
-                path.write_bytes(host.encode())
+            for host in reg.TARGETS:
+                path, meta = self.archive(root, host)
                 rows.append((path, meta))
                 report = dict(target=host, commit=meta["div"], downloads=1, installs=2,
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest(),

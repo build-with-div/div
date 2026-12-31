@@ -108,6 +108,20 @@ ARM64 publication dry run produced identical SHA-256 digests for all
 correction and its minimum compiler checks are tracked separately in #260.
 No crate, tag or website was published by this work.
 
+In the [third rehearsal](https://github.com/build-with-div/div/actions/runs/52997203764)
+at `2ed7f2d4`, all three templates passed on Linux and Windows on x64 and
+ARM64. The Mac compiled the minimal app and stopped in the notice check.
+The resolved metadata lists Vulkan even on macOS, but the native key ends
+in `jpegd-jpege-pdf` and Cargo did not compile ash. The platform dependency
+on the Vulkan compositor in `crates/div-platform/Cargo.toml` applies only
+on Linux and Windows. The release verifier now checks the exact archive
+key, the compiled skia-bindings features and the presence of ash. It
+requires the corresponding notices in both the archive and packaged app.
+The resolved features still participate in the CLI's archive selection.
+The combined verify_crates, test_registry_native and test_skia_archives
+suites passed 26 tests on Windows ARM64. The earlier four consumer
+results do not qualify this revision.
+
 ## Registry export on the merged workspace
 
 The [first queue run](https://github.com/build-with-div/div/actions/runs/53017213631/job/164161277702)

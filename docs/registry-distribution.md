@@ -65,6 +65,10 @@ On Windows ARM64 the minimal template runs with LLVM off PATH. The other
 two receive Clang for the networking dependency ring. Ninja stays disabled
 and the installed Skia files must still match the archive. The archive
 and the packaged app must both carry the Vulkan 347 notices when enabled.
+The native archive key and compiler artifacts for skia-bindings and ash
+must agree. Cargo metadata alone can report Vulkan on macOS even though
+the compiled app and archive omit it. Each frame report includes the
+features from the binding's compiler artifact.
 
 Download the artifacts and generate a **candidate** lock for review.
 
