@@ -62,9 +62,15 @@ This one is `markdown`, an editor with the finished page beside the text.
 
 ## Start an app
 
-Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
-command, built from this repository, makes a project with the right
-dependencies.
+The first alpha is in preparation. The release will offer a prebuilt
+`div` command and the `divui` package on crates.io. The equivalent CLI
+source install will be available after publication.
+
+```bash
+cargo install --locked --version =0.1.0-alpha.1 div-cli
+```
+
+To try the current checkout, run the commands below from the repository root.
 
 You need a PC with an x64 or ARM64 processor, about 8 GB of free disk space, Rust
 1.87 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
@@ -73,21 +79,17 @@ some packages.
 install them on each system.
 
 ```bash
-cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
+cargo install --locked --path crates/div-cli
 div doctor      # names what is missing and how to get it
 div new my-app
 cd my-app
 div dev         # opens the app; shows a saved CSS file, builds again for a Rust file
 ```
 
-The app keeps the version of Div that your `div` command has, whatever changes
-here later. Installing downloads about 850 MB (2 GB on disk), mostly the sources
-of the Skia graphics library, and warns about patches `not used in the crate
-graph`; that is expected. `div` then downloads a finished Skia if one fits your
-system. If none does, `div doctor` says why, and the first `div dev` compiles Skia:
-that takes Python 3, Ninja, clang and 15 GB of disk space, and for the smallest
-template it took 8 to 16 minutes on CI machines. In your code the package `divui`
-is called `div`: `use div::prelude::*`.
+The checkout CLI uses the corresponding development commit. For local
+changes, use `div new my-app --path ../my-app --framework-path .`.
+A first build may need to compile Skia. Run `div doctor` to check your
+system before building. In Rust the package `divui` is called `div`.
 
 No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
 draws the app into a picture after up to three seconds of simulated animation.

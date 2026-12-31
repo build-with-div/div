@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Follow the install section of the getting-started guide and time it.
+"""Exercise a development commit using the getting-started guide's app steps.
 
-The commands come from `site/src/content/docs/docs/getting-started.md`, so a
-guide that no longer works fails here:
+The separate registry rehearsal runs the prebuilt CLI against packaged crates.
+This check can also test unpublished checkout changes.
 
-1. the guide's `cargo install --locked --git ... div-cli`, at one commit and
-   into a folder of its own (the commit replaces the release tag that the
-   guide names);
+1. install the development CLI at the selected commit into a fresh folder
 2. `div doctor`, which has to find everything a build needs;
 3. the guide's `div new my-app`, whose Cargo.toml has to name that commit, and
    whose Skia has to be the finished one where `skia-archives.lock` has one;
@@ -110,14 +108,13 @@ def uses_finished_skia(config: str) -> bool:
 
 
 def install_command(guide: str, commit: str, root: Path) -> list[str]:
-    """The guide's install command, at `commit` instead of its release tag and into `root`."""
+    """Check the release syntax before selecting the CI revision for this development run."""
     words = the_command(guide, "cargo", "install")
-    if "--tag" in words[:-2]:
-        at = words.index("--tag")
-        words = words[:at] + words[at + 2 :]
-    if words[-1] != "div-cli" or "--git" not in words or "--locked" not in words:
+    if (len(words) != 6 or words[:4] != ["cargo", "install", "--locked", "--version"]
+            or not re.fullmatch(r"=\d+\.\d+\.\d+-alpha\.\d+", words[4]) or words[5] != "div-cli"):
         raise SystemExit(f"the guide installs with an unexpected command: {' '.join(words)}")
-    return [*words[:-1], "--rev", commit, "--root", str(root), words[-1]]
+    return ["cargo", "install", "--locked", "--git", "https://github.com/build-with-div/div",
+            "--rev", commit, "--root", str(root), "div-cli"]
 
 
 def pinned_commits(manifest: str) -> set[str]:

@@ -1,0 +1,98 @@
+---
+import SitePage from '../layouts/SitePage.astro';
+import Icon from '../components/Icon.astro';
+import CopyCommand from '../components/CopyCommand.astro';
+import { base, version } from '../lib/site';
+import { downloads, targets } from '../lib/downloads.mjs';
+import manifest from '../data/downloads.json';
+import '../styles/blueprint.css';
+
+const files = downloads(manifest);
+const directory = `${base}downloads/${version}/`;
+const hosts = targets.map(([target, system, cpu, format]) => ({
+  target, system, cpu, format, cli: files.find(f => f.target === target)?.cli
+}));
+---
+
+<SitePage title="Download the Div CLI" description="Native Div CLI downloads for Windows, Linux and macOS." path="downloads/">
+  <header class="band">
+    <div class="container">
+      <p class="version">Div {version}</p>
+      <h1>Download the CLI</h1>
+      <p>Use the prebuilt <code>div</code> command to create, run and package desktop apps.
+        You’ll need Rust and a linker to build your app.</p>
+    </div>
+  </header>
+  <div class="container contents" data-pagefind-body>
+    <section>
+      <h2>Choose your platform</h2>
+      {files.length === 0 ? (
+        <p class="pending">The first alpha is in testing. Downloads will appear here when all five builds are ready.</p>
+      ) : (
+        <p>Match the host listed by <code>rustc -vV</code>. On Windows on ARM, choose the native ARM64 toolchain.</p>
+      )}
+      <ul>
+        {hosts.map(({ target, system, cpu, format, cli }) => (
+          <li>
+            <div class="system"><strong>{system}</strong><span>{cpu}</span></div>
+            <code>{target}</code>
+            {cli ? (
+              <div class="links">
+                <a class="file" href={directory + cli.name} download>
+                  <Icon name="download" size={16} /> {format.toUpperCase()} · {(cli.bytes / 1e6).toFixed(1)} MB
+                  <span class="sr">{system} {cpu}</span>
+                </a>
+                <a href={directory + cli.name + '.sha256'} aria-label={`SHA-256 for ${system} ${cpu}`}>SHA-256</a>
+              </div>
+            ) : <span class="status">In testing</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section>
+      <h2>Verify and install</h2>
+      <p>Compare your archive’s SHA-256 with the digest beside its download.
+        Replace <code>FILE</code> with the name of your archive.</p>
+      <dl>
+        <dt>Windows PowerShell</dt><dd><code>Get-FileHash -Algorithm SHA256 FILE</code></dd>
+        <dt>Linux</dt><dd><code>sha256sum FILE</code></dd>
+        <dt>macOS</dt><dd><code>shasum -a 256 FILE</code></dd>
+      </dl>
+      <p>If the digests differ, stop and discard the archive. If they match, extract
+        the archive and add the directory containing <code>div</code> to your
+        <code>PATH</code>. On macOS, run <code>chmod +x div</code> in that
+        directory if the executable bit is missing.</p>
+      <p>Open a new terminal and check your setup.</p>
+      <CopyCommand command="div doctor" />
+      <p><a href={`${base}docs/getting-started/`}>Create your first app →</a></p>
+    </section>
+  </div>
+</SitePage>
+
+<style>
+  .band { background: var(--ft-band); color: white; padding-block: clamp(32px, 4.5vw, 64px); }
+  h1, h2 { margin: 0; line-height: 1.08; letter-spacing: -.025em; }
+  h1 { font-size: clamp(40px, 5.5vw, 70px); }
+  h2 { font-size: clamp(28px, 3.4vw, 40px); }
+  p { max-width: 65ch; margin: 16px 0 0; line-height: 1.55; }
+  .version { margin: 0 0 12px; font-weight: 600; }
+  .contents { padding-block: clamp(32px, 4.5vw, 60px); }
+  section + section { margin-top: 52px; }
+  ul { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--ou-border-strong); }
+  li { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: center;
+    gap: 12px; padding-block: 20px; border-bottom: 1px solid var(--ou-border-strong); }
+  .system, .links { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .system span, .status, li code { color: var(--ou-muted); }
+  .links, .status { justify-self: end; }
+  .file { display: inline-flex; align-items: center; gap: 8px; }
+  .links, code { font-size: .9rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin-block: 24px; }
+  dd { margin: 0; }
+  code { overflow-wrap: anywhere; }
+  .sr { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 800px) {
+    li, dl { grid-template-columns: 1fr; gap: 7px; }
+    dd { margin-bottom: 12px; }
+    .links, .status { justify-self: start; }
+  }
+</style>

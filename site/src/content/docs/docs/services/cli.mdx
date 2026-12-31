@@ -5,11 +5,12 @@ description: The div command creates, runs, rebuilds and packages Div apps.
 
 import { Aside } from '@astrojs/starlight/components';
 
-Install the `div` command from the repository. To install a tagged version,
-use its release tag in this command.
+[Download the native CLI](/downloads/) to use `div` without compiling it.
+See [Getting started](/docs/getting-started/) for platform requirements.
+To build the same version from crates.io after publication, run
 
 ```bash
-cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
+cargo install --locked --version =0.1.0-alpha.1 div-cli
 ```
 
 ## ARM64
@@ -22,27 +23,22 @@ under emulation, which builds an x64 app.
 | --- | --- |
 | Windows 11 on ARM | `aarch64-pc-windows-msvc` |
 | Linux ARM64 with glibc | `aarch64-unknown-linux-gnu` |
+| macOS on Apple Silicon | `aarch64-apple-darwin` |
 
-For development builds on ARM64 or x64, install from `main`.
-
-```bash
-cargo install --locked --git https://github.com/build-with-div/div --branch main div-cli
-div doctor
-```
-
-`div new` pins the app to the commit you installed. To work on a local copy
-of Div, run `cargo install --locked --path crates/div-cli` in the checkout
-and create the app beside it with
-`div new my-app --path ../my-app --framework-path .`.
+Contributors can run `cargo install --locked --path crates/div-cli` in a Div
+checkout, then `div new my-app --path ../my-app --framework-path .` to use
+their local framework.
 
 ## div doctor
 
-Checks what a first build needs: Windows or Linux on an x64 or ARM64 processor,
-Rust 1.87 or later and Git; on Linux a C++ compiler and the development packages
-the link needs; on Windows the Visual Studio C++ tools. It says whether a
-finished Skia fits this system. If not, it also checks what compiling Skia
-needs: Python, Ninja, clang and libclang, and on Windows whether clang compiles
-Visual Studio's standard library and whether the folder's path is short enough.
+Checks the Rust toolchain, Git and platform build tools. On Linux you need
+a C++ compiler and development libraries. Windows uses Visual Studio's C++
+tools. macOS uses the Xcode command line tools.
+
+The command reports whether a finished Skia fits your system. For a source
+build it also checks Python, Ninja, clang and libclang. On Windows it checks
+whether clang compiles Visual Studio's standard library and whether the
+folder's path is short enough.
 
 It warns about libraries that a window needs and Linux lacks, short Git paths,
 little disk space, and an app that does not reserve a larger main-thread stack
@@ -66,15 +62,14 @@ exist. The package in it, and so the program, gets `_` for each `-`:
 | `--template minimal` | One window with a counter. |
 | `--template shadcn` | shadcn/ui components, a light and dark switch, a task list and UI tests. |
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
-| `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
+| `--framework-path <dir>` | Use a local Div checkout. |
 
 `div new` refuses a name under which the app would not compile, such as
 `match`, `std` or `build`.
 
-The app depends on Div from GitHub at the commit your `div` command was built
-from (`div --version` prints it), so it keeps building when Div changes. It
-gets the framework's `Cargo.lock` and a `.cargo/config.toml` that says where
-Skia comes from; see [`div skia`](#div-skia).
+The release CLI pins framework packages from crates.io at the same version
+as the CLI. It creates a new `Cargo.lock` and configures the native build in
+`.cargo/config.toml`. See [`div skia`](#div-skia).
 
 The app is a Cargo workspace of its own, so it can also be inside another
 Cargo project. If that project is a workspace whose `members` match the app's
@@ -87,10 +82,9 @@ div skia
 ```
 
 Gets the app's Skia ready, as `div new`, `div dev` and `div build` do too.
-Where a finished Skia fits the app and the system, it is downloaded once, about
-12 MB, to the folder `div-skia` in Cargo's home folder. It is used only if its
-SHA-256 is the one that your `div` command knows. The request is an ordinary
-download from Div's releases on GitHub and says nothing about you or the app.
+If your app has no Cargo configuration yet, use `div skia --init`.
+The release CLI downloads a compatible Skia from div.build into `div-skia`
+in Cargo's home folder and verifies its SHA-256 digest before use.
 Where none fits, or the download fails, `.cargo/config.toml` is set to compile
 Skia from source, and one line says why.
 

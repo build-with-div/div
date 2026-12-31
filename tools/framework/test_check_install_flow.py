@@ -53,7 +53,7 @@ class GuideTest(unittest.TestCase):
     def test_the_guide_installs_the_release_of_this_version(self) -> None:
         words = flow.the_command(self.guide, "cargo", "install")
         version = tomllib.loads((flow.REPO / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
-        self.assertEqual(words[words.index("--tag") + 1], f"v{version}")
+        self.assertEqual(words, ["cargo", "install", "--locked", "--version", f"={version}", "div-cli"])
         for name in ("README.md", "site/src/content/docs/docs/services/cli.mdx"):
             self.assertIn(" ".join(words) + "\n", (flow.REPO / name).read_text(encoding="utf-8"), name)
         project = (flow.REPO / "site/src/lib/project.mjs").read_text(encoding="utf-8")

@@ -3,27 +3,19 @@ title: Getting started
 description: Install the divui CLI, create an app, run it, change it and build it.
 ---
 
-This guide takes you from nothing to a running app and a release build in
-six steps. It works on Windows and Linux. To see what Div can do before you
-install anything, download the demo programs of
-[the release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1).
-
-The command is `div`. The Rust package is still named `divui`; your code
-imports it as `div`.
+Use the [Div CLI](/downloads/) to create, run and package a desktop app.
+The CLI is a prebuilt executable called `div`. Cargo downloads the
+`divui` framework from crates.io. Rust code imports it as `div`.
 
 ## Before you start
 
-You need Windows or Linux on x64 or ARM64. Before step 1, install
-[Rust](https://rustup.rs) 1.87 or later, Git and C++ build tools, and allow
-about 8 GB of disk space. `div doctor` checks the tools after step 1.
-Installing, creating an app and its first build need the internet, for GitHub
-and crates.io.
+The alpha targets Windows and Linux on x64 and ARM64, and macOS on Apple
+Silicon. Install [Rust](https://rustup.rs) 1.87 or later and the tools for
+your platform. Allow about 8 GB of disk space for building an app.
 
-Div draws with the Skia graphics library, which is written in C++. Where a
-finished Skia fits your system, `div` downloads that. Where none does, your
-first build compiles Skia, which takes longer and needs more tools: see
-[Compiling Skia yourself](#compiling-skia-yourself). `div doctor` says which of
-the two you get, and why.
+The CLI checks the SHA-256 digest of the Skia archive it downloads from
+div.build. If no compatible archive is available, the CLI explains why and
+prepares a [source build](#compiling-skia-yourself).
 
 ### Windows
 
@@ -38,11 +30,11 @@ the Visual Studio Installer, and run
 `rustup default stable-aarch64-pc-windows-msvc`: Rust for x64 runs there too,
 and would build an x64 app.
 
-Let Git use long paths, because fetching Skia can exceed Windows' limit:
+### macOS
 
-```sh
-git config --global core.longpaths true
-```
+Use the Apple Silicon CLI with the native Rust toolchain. Install the Xcode
+command line tools with `xcode-select --install`. Check that `rustc -vV`
+reports `host: aarch64-apple-darwin`.
 
 ### Linux
 
@@ -67,26 +59,24 @@ XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
+[Download the CLI](/downloads/) for the host shown by `rustc -vV`.
+Verify the archive's SHA-256 digest, extract it, and add the folder containing
+`div` (or `div.exe` on Windows) to your `PATH`. Open a new terminal and run
+
 ```sh
-cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
+div --version
 div doctor
 ```
 
-Installing the CLI takes a few minutes and downloads about 850 MB, which
-become 2 GB on disk. Most of that is the Skia source your first app uses.
-Cargo can warn that several patches were `not used in the crate graph`.
-That is expected because only apps use those patches.
+The first command prints the installed version. The second lists any missing
+build tools. Rust and a linker are required to build your app.
 
-To try the latest changes on either architecture, follow the
-[development build instructions](/docs/services/cli/#arm64).
-Use `--branch main` in place of `--tag v0.1.0-alpha.1`. Check the host
-in `cargo -vV` before installing. New apps use the commit that built
-the CLI.
+If you prefer to compile the CLI, the equivalent crates.io command after
+publication is
 
-`div doctor` lists what a first build needs and how to get what is missing.
-A warning does not stop a build. It changes nothing on your system. If the
-terminal does not find `div`, open a new one: Cargo puts it in `.cargo/bin` in
-your home folder, which rustup adds to `PATH`.
+```sh
+cargo install --locked --version =0.1.0-alpha.1 div-cli
+```
 
 ## 2. Create an app
 
@@ -124,11 +114,24 @@ my-app/
 The package and its program are called `my_app`: `div new` writes `_` for each
 `-`, because names in Rust code cannot contain a `-`.
 
-`Cargo.toml` names the commit of Div that your `div` command was built from,
-so the project keeps building when Div changes. To move to a newer Div,
-repeat [step 1](#1-install-the-cli) with the new tag or the latest `main`,
-make another project and copy the `[dependencies]` and `[patch.crates-io]` tables of its
-`Cargo.toml` into yours. They have to come from the same commit.
+The generated manifest pins the Div packages to the same alpha version.
+Keep `Cargo.lock` with the project. When upgrading, install the matching CLI
+and update all the Div packages together.
+
+### Adding Div to an existing app
+
+Add the framework to your app's manifest.
+
+```toml
+[dependencies]
+divui = { version = "=0.1.0-alpha.1", features = ["desktop"] }
+```
+
+Run `div skia --init` from the project folder before your first build.
+This creates the native settings needed by the text renderer. If you already
+have a Cargo configuration, the command leaves it untouched. Compare it with
+the file in a new minimal app and merge the settings you need. On Windows,
+also copy the generated `build.rs` stack settings into your build script.
 
 ## 3. Run it
 
