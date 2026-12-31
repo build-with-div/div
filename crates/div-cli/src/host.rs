@@ -44,7 +44,9 @@ fn system_result(os: &str, arch: &str) -> CheckResult {
         ("macos", _) => Err(format!(
             "on macOS Div is written for Apple silicon only; this Rust compiles for {arch}"
         )),
-        _ => Err(format!("Div runs on Windows and Linux, not on {os}")),
+        _ => Err(format!(
+            "Div runs on Windows, Linux and macOS. This system is {os}"
+        )),
     }
 }
 
@@ -368,7 +370,7 @@ mod tests {
             ("linux", "arm", "compiles for arm"),
             ("windows", "arm", "compiles for arm"),
             ("windows", "x86", "compiles for x86"),
-            ("freebsd", "x86_64", "not on freebsd"),
+            ("freebsd", "x86_64", "This system is freebsd"),
         ] {
             let error = system_result(os, arch).unwrap_err();
             assert!(error.contains(reason), "{error}");

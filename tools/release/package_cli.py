@@ -82,10 +82,11 @@ def make_candidate(output: Path, target: str, work: Path) -> Path:
                    cwd=ROOT, check=True)
     package = build / "package" / f"div-cli-{version}"
     crate = package.parent / f"{package.name}.crate"
-    # Cargo has extracted and verified the crate. Keep it outside the parent
-    # workspace's member list when we invoke Cargo on the package itself.
-    (build / "package" / "Cargo.toml").write_text(
-        f'[workspace]\nmembers = []\nexclude = ["{package.name}"]\n', encoding="utf-8")
+    # A workspace boundary keeps Cargo from walking back into Div's workspace.
+    # Use only the lock Cargo generated for the extracted package.
+    (package.parent / "Cargo.toml").write_text(
+        f'[workspace]\nresolver = "2"\nmembers = ["{package.name}"]\n', encoding="utf-8")
+    (package.parent / "Cargo.lock").write_bytes((package / "Cargo.lock").read_bytes())
     manifest = tomllib.loads((package / "Cargo.toml").read_text(encoding="utf-8"))
     if manifest["package"]["version"] != version:
         raise ValueError("workspace version differs from the CLI package")

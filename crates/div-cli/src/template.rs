@@ -147,7 +147,11 @@ pub const WORKSPACE_LOCKFILE: &str = include_str!("../../../Cargo.lock");
 pub const FRAMEWORK_GIT: &str = "https://github.com/build-with-div/div";
 /// The commit this CLI was built from (`build.rs`). New apps are pinned to
 /// it, so that they keep building with the framework they were written for.
-pub const FRAMEWORK_COMMIT: Option<&str> = option_env!("DIV_CLI_COMMIT");
+pub const FRAMEWORK_COMMIT: Option<&str> = if cfg!(div_checkout) {
+    option_env!("DIV_CLI_COMMIT")
+} else {
+    None
+};
 /// The release tag of this CLI's version. New apps use it when the CLI's build
 /// knew no commit, so that they don't follow a branch that moves.
 pub const FRAMEWORK_TAG: &str = concat!("v", env!("CARGO_PKG_VERSION"));

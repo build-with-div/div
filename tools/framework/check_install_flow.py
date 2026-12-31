@@ -101,7 +101,9 @@ def finished_skia(lock: str, system: str, arch: str | None = None) -> bool:
 
 def uses_finished_skia(config: str) -> bool:
     """What an app's .cargo/config.toml says about its Skia."""
-    source, finished = "FORCE_SKIA_BUILD = '1'" in config, "FORCE_SKIA_BINARIES_DOWNLOAD = '1'" in config
+    source = "FORCE_SKIA_BUILD = '1'" in config
+    finished = ("FORCE_SKIA_BINARIES_DOWNLOAD = '1'" in config
+                or "SKIA_BINARIES_URL = 'file://../../../../div-skia/" in config)
     if source == finished:
         raise SystemExit("the app's .cargo/config.toml names no single way to its Skia")
     return finished

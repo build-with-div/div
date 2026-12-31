@@ -51,6 +51,7 @@ pub struct Archive {
     /// that its code calls.
     glibc: Option<Version>,
     msvc: Option<Version>,
+    macos: Option<Version>,
 }
 
 /// What an app takes from rust-skia.
@@ -183,6 +184,7 @@ fn parse(text: &str, replaced: bool) -> Result<Lock, String> {
                 options: word(entry, "gn_args_sha256")?,
                 glibc: version("glibc")?,
                 msvc: version("msvc")?,
+                macos: version("macos")?,
             })
         })
         .collect::<Result<_, String>>()?;
@@ -221,7 +223,16 @@ impl Archive {
     /// Whether an app with this archive links here. `None` is a version that
     /// could not be read.
     pub fn fits(&self, glibc: Option<Version>, msvc: Option<Version>) -> Result<(), String> {
+        let macos = self.macos.and_then(|_| {
+            let out = std::process::Command::new("/usr/bin/sw_vers")
+                .arg("-productVersion")
+                .output()
+                .ok()?;
+            out.status.success().then_some(())?;
+            version(std::str::from_utf8(&out.stdout).ok()?)
+        });
         for (needs, here, name) in [
+            (self.macos, macos, "macOS"),
             (self.glibc, glibc, "glibc"),
             (self.msvc, msvc, "the MSVC toolset"),
         ] {

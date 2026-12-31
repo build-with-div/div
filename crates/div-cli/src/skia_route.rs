@@ -311,6 +311,9 @@ fn names_other_target(settings: &str, target: &str) -> bool {
 }
 
 fn fits(archive: &Archive) -> Result<(), String> {
+    if !archive.has_options(skia::gn_args_on(std::env::consts::OS, host::architecture())) {
+        return Err("the archive's Skia options differ from this CLI's native profile".into());
+    }
     // Options from the environment win over the project's, so they are wanted.
     if std::env::var("SKIA_GN_ARGS").is_ok_and(|options| !archive.has_options(&options)) {
         return Err("the environment sets SKIA_GN_ARGS to other options".into());

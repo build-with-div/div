@@ -135,8 +135,12 @@ fn archive_config(os: &str, arch: &str, address: &str) -> String {
          # Variables already set in the environment take precedence.\n\
          [env]\n",
     );
+    // Git checkouts need the forced route. With registry bindings that
+    // switch asks Git for a revision and skips the packaged binary key.
+    if !address.starts_with("file://../../../../div-skia/") {
+        config.push_str("FORCE_SKIA_BINARIES_DOWNLOAD = '1'\n");
+    }
     for (name, value) in [
-        ("FORCE_SKIA_BINARIES_DOWNLOAD", "1"),
         ("SKIA_BINARIES_URL", address),
         ("RUST_MIN_STACK", "4194304"),
         ("SKIA_GN_ARGS", gn_args_on(os, arch)),
@@ -439,11 +443,23 @@ mod tests {
     }
 
     #[test]
+    fn registry_archives_use_the_packaged_key_instead_of_asking_git() {
+        let address = "file://../../../../div-skia/0123/skia-binaries-{key}.tar.gz";
+        for os in SYSTEMS {
+            let config = finished_config(os, address);
+            assert!(config.contains(address));
+            assert!(!config.contains("FORCE_SKIA_"));
+            assert!(is_generated(&config));
+        }
+    }
+
+    #[test]
     fn a_file_for_a_finished_skia_names_it_and_no_compiler() {
         let address = "file://../../../../../div-skia/0123/skia-binaries-{key}.tar.gz";
         for os in SYSTEMS {
             let config = finished_config(os, address);
             assert!(config.contains(&format!("SKIA_BINARIES_URL = '{address}'\n")));
+            assert!(config.contains("FORCE_SKIA_BINARIES_DOWNLOAD = '1'"));
             assert!(!config.contains("FORCE_SKIA_BUILD") && !config.contains("CC = "));
             assert!(has_harfbuzz(&config));
             assert!(is_generated(&config) && is_generated(&cargo_config(os)));
