@@ -22,16 +22,28 @@ class CrateTests(unittest.TestCase):
 
     def test_release_keeps_shared_settings_and_drops_all_overrides(self):
         text = (crates.ROOT / "Cargo.toml").read_text(encoding="utf-8")
-        original = tomllib.loads(text)["workspace"]
+        original = tomllib.loads(text)
         staged = tomllib.loads(crates.registry_manifest(text))
-        self.assertEqual(set(staged), {"workspace"})
+        self.assertEqual(set(staged), set(original) - {"patch"})
+        self.assertEqual(staged.get("profile"), original.get("profile"))
         workspace = staged["workspace"]
-        self.assertEqual(workspace["package"], original["package"])
+        self.assertEqual(workspace["package"], original["workspace"]["package"])
         self.assertEqual(workspace["dependencies"]["skia-safe"], "=" + crates.SKIA)
         self.assertEqual(workspace["members"], ["crates/" + name for name in crates.ORDER])
         self.assertIn("tests/fidelity/pixel-compare", crates.registry_manifest(text, comparison=True))
         with self.assertRaises(ValueError):
             crates.registry_manifest(text + "\n[profile.release]\nlto = true\n")
+
+    def test_profiles_survive_both_exports_but_unknown_tables_do_not(self):
+        text = (crates.ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        marker = "[patch.crates-io]"
+        extra = '[profile.release.package.divui]\nopt-level = 2\n'
+        for comparison in (False, True):
+            source = text.replace(marker, extra + marker)
+            result = crates.registry_manifest(source, comparison=comparison)
+            self.assertEqual(tomllib.loads(result)["profile"], tomllib.loads(source)["profile"])
+            with self.assertRaisesRegex(ValueError, "unexpected changes"):
+                crates.registry_manifest(text.replace(marker, "[unknown]\n" + marker), comparison=comparison)
 
     def test_unqualified_native_dependency_is_rejected(self):
         m = self.manifest(dependencies={"skia-safe": {"version": "0.94"}})

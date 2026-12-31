@@ -140,7 +140,8 @@ def registry_manifest(text: str, *, comparison: bool = False) -> str:
     members = ["crates/" + name for name in ORDER]
     if comparison:
         members.append("tests/fidelity/pixel-compare")
-    workspace = tomllib.loads(text)["workspace"]
+    manifest = tomllib.loads(text)
+    workspace = manifest["workspace"]
     if not set(members) <= set(workspace["members"]):
         raise ValueError("release members differ from the workspace")
     # Refuse to silently drop a new workspace setting when editing the two
@@ -154,7 +155,10 @@ def registry_manifest(text: str, *, comparison: bool = False) -> str:
     updated = updated.replace(f'skia-safe = "{version}"', f'skia-safe = "={SKIA}"')
     workspace["members"] = members
     workspace["dependencies"]["skia-safe"] = "=" + SKIA
-    if tomllib.loads(updated) != {"workspace": workspace}:
+    expected = {"workspace": workspace}
+    if "profile" in manifest:
+        expected["profile"] = manifest["profile"]
+    if tomllib.loads(updated) != expected:
         raise ValueError("unexpected changes in the registry workspace")
     return updated.rstrip() + "\n"
 

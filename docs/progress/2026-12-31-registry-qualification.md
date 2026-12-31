@@ -108,6 +108,27 @@ ARM64 publication dry run produced identical SHA-256 digests for all
 correction and its minimum compiler checks are tracked separately in #260.
 No crate, tag or website was published by this work.
 
+## Registry export on the merged workspace
+
+The [first queue run](https://github.com/build-with-div/div/actions/runs/53017213631/job/164161277702)
+failed before the dependency audit. The exporter expected only a workspace
+after removing the patches. Main had added a development profile in #257.
+On a rebase onto `8ad8f4fa`, the verify_crates tests reproduced the error.
+The exporter now preserves every original profile and checks its parsed
+value for equality, in the release and comparison workspaces. It still
+rejects unexpected root tables and any table after the patches.
+
+On Windows ARM64, `python -m unittest tools.release.test_verify_crates
+tools.release.test_registry_native` passed 13 tests. The export retained
+`debug = "line-tables-only"`. Cargo metadata with all features resolved
+the same lock as the earlier dry run. All 340 dependency declarations
+passed the policy check. A new `cargo publish --dry-run --workspace
+--locked --no-verify` aborted all 16 uploads. The validator accepted all
+16 resulting archives. This checks metadata and content without compiling.
+The template change in #257 also selects line
+tables for dependency debug information. Hosted runs on earlier commits
+measure their own template revision.
+
 ## Sources
 
 Original release tooling, tests and packaging changes. The registry rehearsal
