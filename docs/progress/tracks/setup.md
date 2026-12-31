@@ -1,5 +1,12 @@
 # Setup track progress
 
+## Registry distribution, 31 December 2026
+
+[RFC 0027](../../alpha/rfcs/0027-registry-distribution.md) and decisions D3
+and D5 in the alpha plan set the release targets and names. On Windows,
+`git diff --check` passed. Registry publication and the five native downloads
+remain unverified.
+
 ## Native ARM64 packaging, 30 December 2026
 
 The [packaging checks](../2026-12-30-arm64-packaging.md) now build and
