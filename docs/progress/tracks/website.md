@@ -39,6 +39,22 @@ ARM64 Skia archive, `div doctor` found the build tools and `div new my-app`
 pinned the app to `4234f72c` in both the manifest and lockfile.
 See [CI](../../CI.md#arm64) for the shared build and install checks.
 
+The [Windows queue job](https://github.com/build-with-div/div/actions/runs/52921639916/job/163842921310)
+found that the troubleshooting sample was missing from the compiled
+examples. At `b4456bdc` the same check on Linux ARM64 passed four tests
+and failed `every_rust_sample_of_a_page_is_compiled`. At `483d9e53`
+`site/showcase/src/snippets/fragments.rs` compiled the sample with
+`App::new` and `App::builder`. All five tests passed on Linux ARM64.
+
+```sh
+cargo test --locked -p divui --features async,http,testing,dialog,menu,notification,tray --test site_pages
+```
+
+[Demos](../../demos.md#how-to-start-one) lists the ARM64 archive names
+beside the launch instructions. It links to the overlay settings and
+the development prerequisites. The old link to `README.md#build-on-arm64`
+lost its target in the release update.
+
 ## 30 December 2026 — Native desktop UI and demo apps
 
 The [landing page](../../../site/src/pages/index.astro) introduces Div as a
