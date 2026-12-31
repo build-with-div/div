@@ -6,4 +6,4 @@ export const name = 'Div';
 export const siteUrl = 'https://div.build';
 export const repo = 'https://github.com/build-with-div/div';
 export const version = '0.1.0-alpha.1';
-export const install = `cargo install --locked --git ${repo} --tag v${version} div-cli`;
+export const install = `cargo install --locked --version =${version} div-cli`;

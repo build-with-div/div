@@ -1,5 +1,12 @@
 # Website track progress
 
+## 31 December 2026 — Native CLI downloads
+
+The [release page and checks](../2026-12-31-registry-downloads.md) prepare
+five CLI packages and their Skia archives on div.build. The guide uses
+registry dependencies. The site still publishes the cover. No alpha
+artifacts or hashes are approved yet.
+
 ## 31 December 2026 — Windows and Linux ARM64
 
 The [ARM64 guide checks](../2026-12-31-arm64-guide.md) cover native

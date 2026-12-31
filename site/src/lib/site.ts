@@ -5,6 +5,7 @@ export const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 export const nav = [
   { label: 'Docs', href: `${base}docs/` },
+  { label: 'Downloads', href: `${base}downloads/` },
   { label: 'Demos', href: `${base}demos/` },
   { label: 'Features', href: `${base}features/` },
   { label: 'Elements', href: `${base}elements/` },

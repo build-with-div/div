@@ -16,7 +16,7 @@ import exampleSource from '../../showcase/src/example.rs?raw';
 import { app, example, features, tiles } from '../data/home.mjs';
 import { areas, count, total } from '../lib/feature-list';
 import { states } from '../lib/features.mjs';
-import { base, repo, version, install } from '../lib/site';
+import { base, version } from '../lib/site';
 
 const lead = 'HTML and CSS have never been so';
 const emphasis = 'native.';
@@ -32,7 +32,7 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
 <SitePage title={title} description={description}>
   <section class="hm-band hm-hero">
     <div class="container">
-      <a class="hm-status" href={`${base}docs/roadmap/`}><i class="b" aria-hidden="true"></i>First alpha: {version} · Windows and Linux</a>
+      <a class="hm-status" href={`${base}docs/roadmap/`}><i class="b" aria-hidden="true"></i>Alpha {version} · Windows, Linux and macOS</a>
       <div class="hm-top">
         <h1>{lead} <span class="hm-highlight">{emphasis}</span></h1>
         <div>
@@ -44,11 +44,11 @@ const signs = areas.flatMap((area) => area.items.map((item) => sign[item.state])
           </p>
           <div class="hm-actions">
             <a class="hm-button full" href={`${base}docs/getting-started/`}>Get started</a>
-            <a class="hm-button" href={repo}>View on GitHub</a>
+            <a class="hm-button" href={`${base}downloads/`}>Download the CLI</a>
           </div>
         </div>
       </div>
-      <CopyCommand command={install} />
+      <CopyCommand command="div new my-app" />
       <figure class="hm-app">
         <Drawing
           name="app"

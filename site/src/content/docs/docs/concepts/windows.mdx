@@ -71,12 +71,11 @@ In a project made by `div new`, add features to the list that is there:
 
 ```toml
 [dependencies]
-divui = { git = "https://github.com/build-with-div/div", rev = "…", features = ["desktop", "menu"] }
+divui = { version = "=0.1.0-alpha.1", features = ["desktop", "menu"] }
 ```
 
-Keep the `rev` that `div new` wrote. Div's packages have to come from one
-commit, and the project's `[patch.crates-io]` table belongs to it: a line with
-only the `divui` dependency, in a project of your own, is not enough.
+Use the same exact version for every Div dependency. When adding Div to an
+existing app, [initialize its native settings](/docs/getting-started/#adding-div-to-an-existing-app).
 
 <Aside type="note">
 `windows` and `linux` are also features, but on their own they do not
