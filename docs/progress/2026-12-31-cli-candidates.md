@@ -38,6 +38,11 @@ Use an empty output directory for another run. Candidates are unsigned.
   config forced a binary download. With that setting removed, the binding
   build script reported that it installed the local archive from the
   registry cache. Git checkout configurations keep their original setting.
+  A second offline build of the same minimal app with the local native
+  archive produced a byte-identical PNG (`cmp`, Linux ARM64).
+- A clean Linux ARM64 CI runner lacked an optional dependency when the
+  notice audit ran offline. The packager now runs `cargo fetch --locked`
+  inside the extracted CLI workspace before the offline build and audit.
 
 ## Still required before release
 

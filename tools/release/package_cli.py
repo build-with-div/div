@@ -94,6 +94,9 @@ def make_candidate(output: Path, target: str, work: Path) -> Path:
     for dep in lock["package"]:
         if dep["name"] != "div-cli" and not dep.get("source", "").startswith("registry+"):
             raise ValueError(f"unexpected source for {dep['name']}")
+    # Verification compiles the host graph only. The offline notice audit
+    # also reads optional and other-platform packages via cargo metadata.
+    subprocess.run(["cargo", "fetch", "--locked"], cwd=package, check=True)
     subprocess.run(["cargo", "build", "--release", "--locked", "--offline", "--target-dir", build,
                     "--target", target], cwd=package, check=True)
     system, _ = TARGETS[target]
