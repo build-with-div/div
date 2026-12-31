@@ -26,6 +26,7 @@ on:
       - crates/divui/tests/everyday_css_paint.rs
       - crates/divui/tests/panel_raster.rs
       - crates/divui/tests/popup_windows.rs
+      - crates/divui/tests/text_paint_change.rs
       - crates/divui/tests/support/paint_cpu.rs
       - crates/divui/tests/support/recorded_fonts.rs
       - crates/divui/tests/x11_focus.rs

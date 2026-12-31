@@ -4,6 +4,14 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Windows text comparison, 31 December 2026
+
+The [first-line comparison](../2026-12-30-arm64.md#comparing-text-paint-on-windows-and-linux)
+now uses the same system font instances in each pair of independent pages.
+The test also checks the frame after removing the style in all 330 cases.
+The Windows x64 difference between independent font resolutions remains
+unexplained.
+
 ## Windows and Linux ARM64, 30 December 2026
 
 The [native ARM64 checks](../2026-12-30-arm64.md) cover the CLI, generated
