@@ -15,6 +15,12 @@ sheets in a constant on those older compilers.
 
 ## Checks
 
+On this branch at `221b0de4`, Rust 1.87.0 also passed all 273 unit
+tests with the checkout's locked Skia archive on Linux ARM64. The first
+CI run flagged the generated hash of the workspace lock. Regenerating
+with `python tools/release/generate_v02_contract.py` changed that hash
+alone. The check with `--check` then reported zero drift.
+
 On the working branch, `cargo fmt -p div-components -- --check`,
 `git diff --check` and `cargo metadata --locked --all-features --offline
 --format-version 1` passed.
