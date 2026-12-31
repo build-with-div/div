@@ -4,6 +4,16 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Development build size, 31 December 2026
+
+The workspace keeps line tables in development and test builds.
+Generated apps use this setting for dependencies and keep full debug
+information in the app. On Windows ARM64 the component gallery and
+focused tests needed 5.54 GB, down from 13.66 GB.
+A generated default app and its tests needed 4.54 GB, down from
+10.21 GB. The [measurements and commands](../2026-12-31-lean-builds.md)
+include the debugging overrides, profiles and checked snapshots.
+
 ## Standalone CLI candidates, 31 December 2026
 
 [Packaging and verification](../2026-12-31-cli-candidates.md) covers

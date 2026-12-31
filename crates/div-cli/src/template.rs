@@ -441,6 +441,36 @@ mod tests {
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"divui\"\n"));
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"skia-bindings\"\n"));
     }
+
+    #[test]
+    fn development_line_tables_apply_only_to_dependencies() {
+        const PACKAGES: &str = "[profile.dev.package.\"*\"]";
+        for template in TEMPLATES {
+            let manifest = template
+                .files
+                .iter()
+                .find(|file| file.path == "Cargo.toml")
+                .unwrap();
+            let mut section = "";
+            let mut settings = Vec::new();
+            for line in manifest.text.lines().map(str::trim) {
+                if line.starts_with('[') {
+                    section = line;
+                } else if matches!(section, "[profile.dev]" | "[profile.test]" | PACKAGES)
+                    && line.starts_with("debug =")
+                {
+                    settings.push((section, line));
+                }
+            }
+            assert_eq!(
+                settings,
+                [(PACKAGES, "debug = \"line-tables-only\"")],
+                "{}",
+                template.name
+            );
+        }
+    }
+
     /// Cargo shares a crate between an app and its build scripts while both ask
     /// for the same features, and leaves debug information out of it otherwise.
     /// `testing` changes the features of one, so `cargo test` after `div dev`

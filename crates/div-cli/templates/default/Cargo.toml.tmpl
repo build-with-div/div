@@ -59,10 +59,12 @@ name = "{{name}}"
 #     "libxrandr2", "libxrender1",
 # ]
 
-# Fast incremental builds: the app stays unoptimized while the framework it
-# depends on runs optimized.
+# Keep full debugging in the app. Optimize dependencies and keep file
+# and line numbers in their backtraces. Set debug = 2 here to inspect
+# dependency variables in a debugger.
 [profile.dev.package."*"]
 opt-level = 2
+debug = "line-tables-only"
 
 # `div dev` and `cargo test` turn on different features, and without this line
 # Cargo would compile Skia once for each of them.
