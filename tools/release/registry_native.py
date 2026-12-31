@@ -47,7 +47,9 @@ def vulkan_notice() -> str:
 
 
 def check_vulkan(text: str) -> None:
-    if vulkan_notice() not in text or "VK_HEADER_VERSION 313" in text:
+    # Div's own NOTICE and compositor ledger name both revisions. Only the
+    # native text must be specific to the version compiled into this Skia.
+    if vulkan_notice() not in text or "Vulkan headers distributed with Skia, VK_HEADER_VERSION 313" in text:
         raise ValueError("expected the registry Vulkan notices")
 
 

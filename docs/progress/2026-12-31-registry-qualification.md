@@ -94,6 +94,18 @@ default app. The revised rehearsal exposes Clang for the two larger
 templates on that host. Every template still has to install the archive
 in both profiles without invoking Ninja. The complete five-host run,
 Mac desktop verification and final public distribution remain separate gates.
+The [second run](https://github.com/build-with-div/div/actions/runs/52990215820)
+at `e5a319ec` built all five archives. Local inspection verified their
+payloads and Vulkan 347 attribution. The ARM64 Linux app check then
+mistook an entry for M0027 in the project ledger for a bundled checkout
+notice. The verifier now rejects the actual old header attribution and
+requires the full new notice. The regression test includes Div's real
+NOTICE and compositor ledger.
+
+At this revision the locked Linux ARM64 package build and Windows
+ARM64 publication dry run produced identical SHA-256 digests for all
+16 archives and identical workspace locks. The isolated component preset
+correction and its minimum compiler checks are tracked separately in #260.
 No crate, tag or website was published by this work.
 
 ## Sources

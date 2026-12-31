@@ -80,7 +80,13 @@ class RegistryTests(unittest.TestCase):
         checkout = (reg.LICENSES / "LICENSE-vulkan").read_text(encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "registry Vulkan"):
             reg.check_vulkan(checkout)
-        reg.check_vulkan("Third-party notices\n" + reg.vulkan_notice() + "\n")
+        ledger = (reg.ROOT / "NOTICE").read_text(encoding="utf-8")
+        compositor = (reg.ROOT / "crates/div-compositor/THIRD_PARTY.md").read_text(encoding="utf-8")
+        self.assertIn("VK_HEADER_VERSION 313", ledger)
+        self.assertIn("VK_HEADER_VERSION 313", compositor)
+        with self.assertRaisesRegex(ValueError, "registry Vulkan"):
+            reg.check_vulkan(ledger + compositor)
+        reg.check_vulkan(ledger + compositor + reg.vulkan_notice() + "\n")
         with self.assertRaisesRegex(ValueError, "registry Vulkan"):
             reg.check_vulkan(checkout + reg.vulkan_notice())
 
