@@ -218,7 +218,7 @@ fn without_harfbuzz(configs: &[(PathBuf, String)], environment: Option<&str>) ->
             }
             None => {
                 return Some(format!(
-                    "copy .cargo/config.toml from a project of `div new`, or set SKIA_GN_ARGS to `{HARFBUZZ_ARGS}`"
+                    "run `div skia --init` if the app has no Cargo config, or set SKIA_GN_ARGS to `{HARFBUZZ_ARGS}`"
                 ));
             }
         },
@@ -414,7 +414,7 @@ mod tests {
         ] {
             assert_eq!(
                 check(texts, None).unwrap_err(),
-                "copy .cargo/config.toml from a project of `div new`, or set SKIA_GN_ARGS to \
+                "run `div skia --init` if the app has no Cargo config, or set SKIA_GN_ARGS to \
                  `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false`: \
                  without it the app does not link"
             );

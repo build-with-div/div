@@ -83,6 +83,7 @@ download and check the finished one that fits this system, or set the app's
 .cargo/config.toml to compile Skia from source, and say why. Run it once after
 you cloned a project, if you then use plain `cargo` commands.
 
+  --init                   Create missing Skia settings for an existing Div app
   --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)";
 
 pub const DOCTOR_USAGE: &str = "\
@@ -133,6 +134,7 @@ pub struct BuildOptions {
 
 #[derive(Debug, PartialEq, Default)]
 pub struct SkiaOptions {
+    pub init: bool,
     pub manifest_path: Option<PathBuf>,
 }
 
@@ -257,6 +259,7 @@ fn parse_skia(mut args: impl Iterator<Item = OsString>) -> Result<Command, Strin
             "--manifest-path" => {
                 options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
             }
+            "--init" => options.init = true,
             "-h" | "--help" => return Ok(Command::Usage(SKIA_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for skia")),
         }
@@ -284,6 +287,21 @@ mod tests {
 
     fn parse_str(args: &[&str]) -> Result<Command, String> {
         parse(args.iter().map(OsString::from))
+    }
+
+    #[test]
+    fn creating_an_existing_apps_config_is_explicit() {
+        assert_eq!(
+            parse_str(&["skia"]),
+            Ok(Command::Skia(SkiaOptions::default()))
+        );
+        assert_eq!(
+            parse_str(&["skia", "--manifest-path", "app/Cargo.toml", "--init"]),
+            Ok(Command::Skia(SkiaOptions {
+                init: true,
+                manifest_path: Some("app/Cargo.toml".into()),
+            }))
+        );
     }
 
     #[test]

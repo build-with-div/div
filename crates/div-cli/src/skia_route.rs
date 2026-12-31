@@ -391,13 +391,52 @@ pub fn report(route: &Route) {
     }
 }
 
+/// An app that added Div to an existing manifest has no generated file.
+/// Only the explicit initialization command may create it. Cargo also
+/// recognizes the extensionless config, which takes precedence.
+fn initialize(folder: &Path, metadata: &Value, used: &Used) -> Result<(), String> {
+    use std::io::Write;
+
+    if used.kind != Skia::WithoutIcu
+        || !metadata["packages"]
+            .as_array()
+            .is_some_and(|packages| packages.iter().any(|p| p["name"] == "divui"))
+    {
+        return Err("expected a Div app using Skia without ICU".into());
+    }
+    let dir = folder.join(".cargo");
+    let legacy = dir.join("config");
+    if legacy
+        .try_exists()
+        .map_err(|e| format!("cannot check {}: {e}", legacy.display()))?
+    {
+        return Err(format!(
+            "{} already exists, keep your settings there",
+            legacy.display()
+        ));
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let path = dir.join("config.toml");
+    std::fs::File::create_new(&path)
+        .and_then(|mut file| file.write_all(skia::cargo_config(std::env::consts::OS).as_bytes()))
+        .map_err(|e| format!("cannot create {}: {e}", path.display()))?;
+    println!("Created {}", path.display());
+    Ok(())
+}
+
 /// `div skia`: what `div dev` and `div build` do about Skia before they
 /// build, for the use of plain `cargo` commands after it.
-pub fn run(manifest: Option<&Path>) -> Result<(), String> {
-    let app = cargo::app(manifest)?;
-    let route = prepare(&Plan::new(&app, true), || {
-        used_by(&app.manifest_path, false)
-    })?;
+pub fn run(options: &crate::args::SkiaOptions) -> Result<(), String> {
+    let app = cargo::app(options.manifest_path.as_deref())?;
+    let plan = Plan::new(&app, true);
+    let route = if options.init {
+        let metadata = cargo::metadata(&app.manifest_path, &[])?;
+        let used = used_in(&metadata);
+        initialize(plan.app, &metadata, &used)?;
+        prepare(&plan, || Ok(used.clone()))?
+    } else {
+        prepare(&plan, || used_by(&app.manifest_path, false))?
+    };
     match &route {
         Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
         Route::Source(_) => report(&route),
@@ -442,6 +481,36 @@ mod tests {
             ] },
             "target_directory": "/srv/app/target",
         })
+    }
+
+    #[test]
+    fn initialization_requires_div_and_preserves_both_cargo_file_names() {
+        let app = std::env::temp_dir().join(format!("div-cli-init-{}", std::process::id()));
+        std::fs::create_dir(&app).unwrap();
+        let dir = app.join(".cargo");
+        let current = dir.join("config.toml");
+        let legacy = dir.join("config");
+        let mut data = metadata(&["pdf"]);
+        let init = |m: &Value| initialize(&app, m, &used_in(m));
+        assert!(init(&data).is_err());
+        assert!(!current.exists());
+        data["packages"][1]["name"] = "divui".into();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&legacy, "keep").unwrap();
+        assert!(init(&data).is_err());
+        assert!(!current.exists());
+        assert_eq!(std::fs::read_to_string(&legacy).unwrap(), "keep");
+        std::fs::remove_file(legacy).unwrap();
+        init(&data).unwrap();
+        assert!(skia::is_generated(
+            &std::fs::read_to_string(&current).unwrap()
+        ));
+        std::fs::write(&current, "keep").unwrap();
+        assert!(init(&data).is_err());
+        assert_eq!(std::fs::read_to_string(&current).unwrap(), "keep");
+        std::fs::remove_file(current).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+        std::fs::remove_dir(app).unwrap();
     }
 
     #[test]
