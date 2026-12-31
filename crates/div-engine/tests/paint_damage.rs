@@ -372,6 +372,16 @@ fn native_controls_do_not_widen_the_damage() {
             let node = engine.create_native_element(ElementTag::TextArea).unwrap();
             engine.append_child(root, node).unwrap();
         });
+        assert_only_the_box("select", scale, |engine, root| {
+            let node = engine.create_native_element(ElementTag::Select).unwrap();
+            engine
+                .set_renderer_style(node, RendererStyleValue::Width(Length::px(120.0)))
+                .unwrap();
+            engine
+                .set_renderer_style(node, RendererStyleValue::Height(Length::px(32.0)))
+                .unwrap();
+            engine.append_child(root, node).unwrap();
+        });
         assert_only_the_box("date", scale, |engine, root| {
             let node = engine.create_native_element(ElementTag::Input).unwrap();
             engine.set_attribute(node, "type", "date").unwrap();

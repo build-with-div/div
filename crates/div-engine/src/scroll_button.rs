@@ -1018,6 +1018,9 @@ impl Engine {
     /// Public element identity for events and activeElement. Raw identities
     /// remain retained for hit testing, focus, capture and default activation.
     pub fn public_event_target(&self, raw: NodeHandle) -> NodeHandle {
+        if self.scroll_buttons.bindings.is_empty() {
+            return raw;
+        }
         let mut node = raw;
         while let Ok(id) = self.resolve(node) {
             if let Some(binding) = self.scroll_buttons.bindings.get(&node) {
@@ -1511,11 +1514,7 @@ impl Engine {
             .collect();
         let mut origins = HashSet::new();
         // The nodes are quicker to go over than the boxes.
-        if !pending_nodes.is_empty()
-            || self
-                .document
-                .has_style(|style| style.scroll_snap_axis != ScrollSnapAxis::None)
-        {
+        if !pending_nodes.is_empty() || self.document.uses_style(div_dom::StyleQuery::ScrollSnap) {
             collect(root, &self.document, &pending_nodes, &mut origins);
         }
         let mut ordered: Vec<_> = origins.into_iter().collect();

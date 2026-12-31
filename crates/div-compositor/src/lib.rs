@@ -612,7 +612,22 @@ impl SoftwareCompositor {
                 previous_scene.viewport == scene.viewport
                     && previous_scene.raster_configuration == scene.raster_configuration
             })
-            .map(|changed| frame_rects(scene.viewport, &changed));
+            .map(|changed| {
+                // The presenter still has the previous frame. A large
+                // scroll can copy nearly the whole surface in memory,
+                // even if only the text and row separators differ.
+                if let Some((clip, _)) = shift {
+                    let area = clip.width() as u64 * clip.height() as u64;
+                    if area >= 128 * 1024 {
+                        let rects = scene.physical_damage_since(&previous_scene);
+                        if let Some(small) = scroll_damage(rects, clip.width() as u32 / 4, area / 2)
+                        {
+                            return small;
+                        }
+                    }
+                }
+                frame_rects(scene.viewport, &changed)
+            });
         Ok((CachedFrame::new(scene, raster), damage))
     }
 
@@ -698,23 +713,133 @@ impl SoftwareCompositor {
     }
 }
 
+// The ordinary scene comparison covers the old and new bounds of
+// every change, including shifts. Combine nearby rects only by enclosing
+// them. Bound the number of native copies and use the tile report when
+// a smaller update cannot be established cheaply.
+fn scroll_damage(
+    mut rects: Vec<PhysicalSceneRect>,
+    column_width: u32,
+    budget: u64,
+) -> Option<Vec<PhysicalSceneRect>> {
+    const LIMIT: usize = 64;
+    if rects.is_empty() || rects.len() > 4 * LIMIT {
+        return None;
+    }
+    let area = |r: PhysicalSceneRect| u64::from(r.width) * u64::from(r.height);
+    // All inputs are already clipped to the same physical viewport.
+    let mut kept = 0;
+    for i in 0..rects.len() {
+        let next = rects[i];
+        let mut merged = false;
+        for r in &mut rects[..kept] {
+            let x = r.x.min(next.x);
+            let y = r.y.min(next.y);
+            let bounds = PhysicalSceneRect {
+                x,
+                y,
+                width: (r.x + r.width).max(next.x + next.width) - x,
+                height: (r.y + r.height).max(next.y + next.height) - y,
+            };
+            // Allow a larger gap in a narrow column (e.g. a list of
+            // labels). Keep thin full-width separators independent.
+            let small = area(*r).min(area(next));
+            let gap = if r.x == next.x && bounds.width <= column_width {
+                small.saturating_mul(2)
+            } else {
+                small / 2
+            };
+            if area(bounds) <= area(*r).saturating_add(area(next)).saturating_add(gap) {
+                *r = bounds;
+                merged = true;
+                break;
+            }
+        }
+        if !merged {
+            if kept == LIMIT {
+                return None;
+            }
+            rects[kept] = next;
+            kept += 1;
+        }
+    }
+    rects.truncate(kept);
+    rects
+        .iter()
+        .try_fold(budget, |left, &r| left.checked_sub(area(r)))?;
+    Some(rects)
+}
+
 /// Clip the changed rects to the frame.
 fn frame_rects(viewport: ViewportMetrics, changed: &[skia_safe::IRect]) -> Vec<PhysicalSceneRect> {
     let bounds = skia_safe::IRect::from_wh(
         viewport.physical_width() as i32,
         viewport.physical_height() as i32,
     );
-    changed
-        .iter()
-        .filter_map(|rect| skia_safe::IRect::intersect(rect, &bounds))
-        .filter(|rect| !rect.is_empty())
-        .map(|rect| PhysicalSceneRect {
-            x: rect.left as u32,
-            y: rect.top as u32,
-            width: rect.width() as u32,
-            height: rect.height() as u32,
-        })
-        .collect()
+    let mut copies = Vec::new();
+    for rect in changed {
+        let Some(visible) = skia_safe::IRect::intersect(rect, &bounds) else {
+            continue;
+        };
+        if !visible.is_empty() {
+            append_copy(
+                &mut copies,
+                PhysicalSceneRect {
+                    x: visible.left as u32,
+                    y: visible.top as u32,
+                    width: visible.width() as u32,
+                    height: visible.height() as u32,
+                },
+            );
+        }
+    }
+    copies
+}
+
+// A tile and the overlay above it can both report the same pixels.
+// Fold contained rectangles and adjacent pieces of a row or column.
+// Inspect a bounded suffix so even many isolated tiles take linear time.
+fn append_copy(copies: &mut Vec<PhysicalSceneRect>, mut next: PhysicalSceneRect) {
+    let mut i = copies.len().saturating_sub(4);
+    while i < copies.len() {
+        if let Some(joined) = rectangular_union(copies[i], next) {
+            copies.swap_remove(i);
+            next = joined;
+        } else {
+            i += 1;
+        }
+    }
+    copies.push(next);
+}
+
+// Both inputs are nonempty and clipped to the same physical viewport.
+// Never fill the missing corner of an L or the gap between two strips.
+fn rectangular_union(a: PhysicalSceneRect, b: PhysicalSceneRect) -> Option<PhysicalSceneRect> {
+    let (ar, ab) = (a.x + a.width, a.y + a.height);
+    let (br, bb) = (b.x + b.width, b.y + b.height);
+    if a.x <= b.x && a.y <= b.y && ar >= br && ab >= bb {
+        return Some(a);
+    }
+    if b.x <= a.x && b.y <= a.y && br >= ar && bb >= ab {
+        return Some(b);
+    }
+    if a.x == b.x && ar == br && a.y <= bb && b.y <= ab {
+        let y = a.y.min(b.y);
+        return Some(PhysicalSceneRect {
+            y,
+            height: ab.max(bb) - y,
+            ..a
+        });
+    }
+    if a.y == b.y && ab == bb && a.x <= br && b.x <= ar {
+        let x = a.x.min(b.x);
+        return Some(PhysicalSceneRect {
+            x,
+            width: ar.max(br) - x,
+            ..a
+        });
+    }
+    None
 }
 
 // The two layer diagnostics read their own independent Skia surfaces.
@@ -828,6 +953,124 @@ mod tests {
         document.set_raster_context(configuration, viewport.device_scale_factor());
         let (fragment, picture) = div_paint::record_document(&document, viewport).unwrap();
         SceneSnapshot::new(SceneGeneration(1), picture, Arc::new(fragment), Vec::new())
+    }
+
+    #[test]
+    fn joined_copies_cover_only_the_requested_pixels() {
+        let mut rectangles = Vec::new();
+        for y in 0..4 {
+            for x in 0..4 {
+                for height in 1..=4 - y {
+                    for width in 1..=4 - x {
+                        rectangles.push(PhysicalSceneRect {
+                            x,
+                            y,
+                            width,
+                            height,
+                        });
+                    }
+                }
+            }
+        }
+        let mask = |r: PhysicalSceneRect| {
+            let mut pixels = 0u32;
+            for y in r.y..r.y + r.height {
+                for x in r.x..r.x + r.width {
+                    pixels |= 1 << (4 * y + x);
+                }
+            }
+            pixels
+        };
+        for &a in &rectangles {
+            for &b in &rectangles {
+                let pixels = mask(a) | mask(b);
+                let x = a.x.min(b.x);
+                let y = a.y.min(b.y);
+                let width = (a.x + a.width).max(b.x + b.width) - x;
+                let height = (a.y + a.height).max(b.y + b.height) - y;
+                let expected =
+                    (pixels.count_ones() == width * height).then_some(PhysicalSceneRect {
+                        x,
+                        y,
+                        width,
+                        height,
+                    });
+                assert_eq!(rectangular_union(a, b), expected, "{a:?}, {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_scroller_and_repeated_scrollbar_reports_need_one_copy() {
+        use skia_safe::IRect;
+        let viewport = ViewportMetrics::from_logical_size(1280., 900., 1.).unwrap();
+        let bar = IRect::from_xywh(1265, 0, 15, 900);
+        let changes = [
+            bar,
+            bar,
+            bar,
+            IRect::from_xywh(1271, 763, 9, 137),
+            IRect::from_xywh(1265, 0, 6, 255),
+            IRect::from_xywh(1271, 0, 9, 255),
+            IRect::from_xywh(1265, 763, 6, 137),
+            IRect::from_xywh(0, 0, 1265, 900),
+        ];
+        assert_eq!(
+            frame_rects(viewport, &changes),
+            [PhysicalSceneRect {
+                x: 0,
+                y: 0,
+                width: 1280,
+                height: 900
+            }]
+        );
+        assert!(frame_rects(viewport, &[IRect::from_xywh(1280, 2, 15, 900)]).is_empty());
+        assert_eq!(
+            frame_rects(
+                viewport,
+                &[IRect::from_xywh(-1, 0, 2, 4), IRect::from_xywh(3, 0, 1, 4)]
+            )
+            .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn small_scroll_damage_keeps_both_positions_and_rejects_dense_frames() {
+        let rect = |x, y, width, height| PhysicalSceneRect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let input = vec![
+            rect(0, 0, 32, 12),
+            rect(0, 10, 32, 14),
+            rect(10, 85, 900, 1),
+            rect(10, 95, 900, 1),
+        ];
+        assert_eq!(
+            scroll_damage(input.clone(), 250, 3000),
+            Some(vec![
+                rect(0, 0, 32, 24),
+                rect(10, 85, 900, 1),
+                rect(10, 95, 900, 1)
+            ])
+        );
+        assert_eq!(scroll_damage(input, 250, 2567), None);
+        assert_eq!(
+            scroll_damage((0..65).map(|i| rect(0, i * 3, 1, 1)).collect(), 1, 1000),
+            Some(vec![rect(0, 0, 1, 193)])
+        );
+        assert_eq!(
+            scroll_damage((0..65).map(|i| rect(0, i * 4, 1, 1)).collect(), 1, 1000),
+            None
+        );
+        assert_eq!(scroll_damage(vec![rect(0, 0, 1, 1); 257], 1, 1000), None);
+        assert_eq!(
+            scroll_damage(vec![rect(0, 0, u32::MAX, u32::MAX); 3], 1, 1000),
+            None
+        );
     }
 
     #[test]

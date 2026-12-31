@@ -119,14 +119,20 @@ impl FrameRaster {
         let shift = shift.and_then(|(clip, delta)| {
             IRect::intersect(&clip, &IRect::from_wh(width, height)).map(|r| (r, delta))
         });
-        let (damage, shifted) = move_content(damage, shift, |kept, dx, dy| {
+        let (damage, _) = move_content(damage, shift, |kept, dx, dy| {
             scroll(pixels, stride, kept, dx, dy)
         });
         let drawn = with_surface(recording, pixels, ColorType::RGBA8888, |surface| {
             replay_damage(recording, surface, &damage)
         })?;
         let closed = self.compose(recording)?;
-        report_update(recording, drawn, shifted, damage, closed)
+        report_update(
+            recording,
+            drawn,
+            shift.map(|(clip, _)| clip),
+            damage,
+            closed,
+        )
     }
 
     fn compose(&mut self, recording: &RecordedPicture) -> Result<bool, String> {

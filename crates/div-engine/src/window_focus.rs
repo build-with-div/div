@@ -123,7 +123,22 @@ impl Engine {
         };
         let entered =
             self.window_focus.focused || self.window_focus.entered_away.contains(&element);
-        Ok(entered && self.path_to_root(focused)?.contains(&element))
+        if !entered {
+            return Ok(false);
+        }
+        // Matching a selector only needs membership. Keep the public
+        // target used by event paths, including for a scroll button.
+        let mut current = self.public_event_target(focused);
+        loop {
+            let parent = self.parent(current)?;
+            if current == element {
+                return Ok(true);
+            }
+            let Some(parent) = parent else {
+                return Ok(false);
+            };
+            current = parent;
+        }
     }
 
     /// What the focus leaves behind if it moves now.
@@ -238,6 +253,26 @@ mod tests {
             assert_eq!(within(&engine), [false, false, true]);
             engine.set_window_focus(true);
             assert_eq!(within(&engine), [true, false, true]);
+        }
+    }
+
+    #[test]
+    fn focus_within_follows_the_event_path_when_a_subtree_moves() {
+        let (mut engine, group, [first, second]) = away();
+        engine.set_window_focus(true);
+        let branch = engine.create_native_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), branch).unwrap();
+        for destination in [branch, engine.root(), branch] {
+            engine.detach(group).unwrap();
+            engine.append_child(destination, group).unwrap();
+            engine.focus(first).unwrap();
+            let path = engine.path_to_root(first).unwrap();
+            for node in [engine.root(), branch, group, first, second] {
+                assert_eq!(
+                    engine.matches_focus_within(node).unwrap(),
+                    path.contains(&node)
+                );
+            }
         }
     }
 

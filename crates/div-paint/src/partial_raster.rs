@@ -131,7 +131,7 @@ impl RetainedRaster {
             *self = Self::new(recording)?;
             return Ok(RasterUpdate::full());
         }
-        let (damage, shifted) = move_content(damage, shift, |kept, dx, dy| {
+        let (damage, _) = move_content(damage, shift, |kept, dx, dy| {
             let image = self.content.image_snapshot();
             let canvas = self.content.canvas();
             canvas.save();
@@ -143,7 +143,13 @@ impl RetainedRaster {
         });
         let drawn = replay_damage(recording, &mut self.content, &damage)?;
         let closed = self.compose(recording)?;
-        report_update(recording, drawn, shifted, damage, closed)
+        report_update(
+            recording,
+            drawn,
+            shift.map(|(clip, _)| clip),
+            damage,
+            closed,
+        )
     }
 
     /// The frame's pixels.
@@ -199,7 +205,11 @@ fn move_content(
             copy(kept, dx, dy);
             shifted = Some(kept);
         }
-        damage.extend(subtract(clip, shifted));
+        if let Some(kept) = shifted {
+            damage.extend(subtract(clip, kept));
+        } else {
+            damage.push(clip);
+        }
     }
     (damage, shifted)
 }
@@ -281,7 +291,7 @@ fn replay_damage(
 fn report_update(
     recording: &RecordedPicture,
     drawn: Vec<IRect>,
-    shifted: Option<IRect>,
+    scroll_clip: Option<IRect>,
     damage: Vec<IRect>,
     closed: bool,
 ) -> Result<RasterUpdate, String> {
@@ -293,7 +303,6 @@ fn report_update(
     let tiles = drawn.len();
 
     let mut changed = drawn;
-    changed.extend(shifted);
     // Overlay changes can reach outside the repainted tiles. The damage
     // covers those pixels too, even when the content did not move.
     if recording.viewport_overlay.is_some() {
@@ -303,6 +312,11 @@ fn report_update(
         let (width, height, _) = raster_size(recording)?;
         changed.push(IRect::from_xywh(0, height - 1, width, 1));
     }
+    // The copied area and the exposed strips together can change the
+    // entire clip, even when only a few tiles were replayed.
+    if let Some(clip) = scroll_clip {
+        cover_shift(&mut changed, clip);
+    }
     Ok(RasterUpdate {
         tiles: Some(tiles),
         pixels: Some(pixels),
@@ -310,11 +324,26 @@ fn report_update(
     })
 }
 
-/// `rect` without `hole` (which lies inside it), as up to four rects.
-fn subtract(rect: IRect, hole: Option<IRect>) -> Vec<IRect> {
-    let Some(hole) = hole else {
-        return vec![rect];
-    };
+// The presenter transfers the entire scroll clip. Keep only the
+// parts of replayed tiles and overlays outside that clip. Every
+// piece added at the end is disjoint from the clip.
+fn cover_shift(changed: &mut Vec<IRect>, clip: IRect) {
+    let mut i = 0;
+    while i < changed.len() {
+        let Some(inside) = IRect::intersect(&changed[i], &clip) else {
+            i += 1;
+            continue;
+        };
+        let tile = changed.swap_remove(i);
+        if tile != inside {
+            changed.extend(subtract(tile, inside));
+        }
+    }
+    changed.push(clip);
+}
+
+/// The up to four parts of the rectangle outside a hole it contains.
+fn subtract(rect: IRect, hole: IRect) -> impl Iterator<Item = IRect> {
     [
         IRect::from_ltrb(rect.left, rect.top, rect.right, hole.top),
         IRect::from_ltrb(rect.left, hole.bottom, rect.right, rect.bottom),
@@ -323,9 +352,45 @@ fn subtract(rect: IRect, hole: Option<IRect>) -> Vec<IRect> {
     ]
     .into_iter()
     .filter(|part| !part.is_empty())
-    .collect()
 }
 
 fn overlaps(a: &IRect, b: &IRect) -> bool {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+#[test]
+fn presentation_covers_the_whole_scroll_clip_once_and_keeps_crossing_tiles() {
+    let clip = IRect::from_xywh(10, 20, 100, 50);
+    let left = IRect::from_xywh(9, 22, 2, 2);
+    let side = IRect::from_xywh(134, 0, 30, 110);
+    let mut copied = None;
+    let (damage, kept) = move_content(&[left, side], Some((clip, (0, -5))), |rect, _, _| {
+        copied = Some(rect)
+    });
+    assert_eq!(copied, Some(IRect::from_xywh(10, 20, 100, 45)));
+    assert_eq!(kept, copied);
+    assert_eq!(damage, [left, side, IRect::from_xywh(10, 65, 100, 5)]);
+    let mut reported = damage;
+    reported.push(IRect::from_xywh(30, 40, 2, 3));
+    cover_shift(&mut reported, clip);
+    assert_eq!(reported.len(), 3);
+    assert!(reported.contains(&IRect::from_xywh(9, 22, 1, 2)));
+    assert!(reported.contains(&side));
+    assert!(reported.contains(&clip));
+}
+
+#[test]
+fn a_scroll_clip_inside_a_replayed_tile_is_reported_only_once() {
+    let tile = IRect::from_xywh(2, 1, 12, 9);
+    let clip = IRect::from_xywh(5, 3, 8, 6);
+    let mut damage = vec![tile, clip];
+    cover_shift(&mut damage, clip);
+    assert_eq!(damage.len(), 5);
+    for y in 0..12 {
+        for x in 0..16 {
+            let pixel = IRect::from_xywh(x, y, 1, 1);
+            let times = damage.iter().filter(|rect| overlaps(rect, &pixel)).count();
+            assert_eq!(times, usize::from(overlaps(&tile, &pixel)));
+        }
+    }
 }

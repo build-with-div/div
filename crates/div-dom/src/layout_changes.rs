@@ -6,10 +6,11 @@
 //! and changed back, is no change. The record is made at the arena itself:
 //! no caller has to report what it did.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ops::{Index, IndexMut};
 
 use crate::list_ordinals::ItemNumbers;
+use crate::StyleQuery;
 use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
 use div_style::{ComputedStyle, Display, FieldSizing, LineClamp, ListStylePosition, ListStyleType};
 
@@ -40,6 +41,13 @@ pub enum LayoutChange {
 // empty space as live data. Each id still indexes the same node.
 const PAGE: usize = 1024;
 
+// A repaint asks the same questions on consecutive frames. A write
+// invalidates just one block, even when the value that changed was
+// unrelated to style, e.g. a scroll offset.
+const BLOCK: usize = 128;
+const _: () = assert!(PAGE.is_multiple_of(BLOCK));
+type Answers = [OnceCell<bool>; StyleQuery::ScrollSnap as usize + 1];
+
 /// The document's nodes, and the copies of those touched since the last
 /// layout while changes are tracked.
 pub(crate) struct NodeArena {
@@ -47,6 +55,7 @@ pub(crate) struct NodeArena {
     // can share the last blank record until one of them is written.
     pages: Vec<Box<[NodeData]>>,
     tail: Vec<NodeData>,
+    answers: Vec<Answers>,
     journal: Option<Journal>,
     /// The list items counted since a node was last touched.
     numbers: RefCell<ItemNumbers>,
@@ -58,6 +67,7 @@ impl Clone for NodeArena {
         Self {
             pages: self.pages.clone(),
             tail: self.tail.clone(),
+            answers: self.answers.clone(),
             ..Self::new()
         }
     }
@@ -80,6 +90,7 @@ impl NodeArena {
         Self {
             pages: Vec::new(),
             tail: Vec::new(),
+            answers: Vec::new(),
             journal: None,
             numbers: RefCell::default(),
         }
@@ -100,6 +111,16 @@ impl NodeArena {
             .chain(&self.tail)
     }
 
+    pub(crate) fn uses_style(&self, query: StyleQuery) -> bool {
+        self.answers.iter().enumerate().any(|(i, answers)| {
+            *answers[query as usize].get_or_init(|| {
+                let start = i * BLOCK;
+                let end = (start + BLOCK).min(self.len());
+                (start..end).any(|j| query.matches(&self[j].style))
+            })
+        })
+    }
+
     pub(crate) fn numbers(&self) -> &RefCell<ItemNumbers> {
         &self.numbers
     }
@@ -115,6 +136,11 @@ impl NodeArena {
         if self.tail.len() == PAGE {
             let full = std::mem::replace(&mut self.tail, Vec::with_capacity(PAGE));
             self.pages.push(full.into_boxed_slice());
+        }
+        if next.is_multiple_of(BLOCK) {
+            self.answers.push(Answers::default());
+        } else {
+            self.answers[next / BLOCK] = Answers::default();
         }
         self.tail.push(data);
     }
@@ -217,6 +243,7 @@ impl IndexMut<usize> for NodeArena {
     #[inline]
     fn index_mut(&mut self, index: usize) -> &mut NodeData {
         self.numbers.get_mut().forget();
+        self.answers[index / BLOCK] = Answers::default();
         let count = self.pages.len();
         let node = if let Some(page) = self.pages.get_mut(index / PAGE) {
             let slot = index % PAGE;
@@ -1244,5 +1271,93 @@ mod tests {
         doc.install_resolved_style(node, ComputedStyle::initial());
         doc.set_raster_context(doc.raster_configuration(), 2.0);
         assert_eq!(doc.take_layout_changes(), None);
+    }
+}
+
+#[cfg(test)]
+mod style_queries {
+    use super::*;
+    use crate::ElementTag;
+
+    fn check(doc: &Document) {
+        for query in [
+            StyleQuery::NativeText,
+            StyleQuery::LcdText,
+            StyleQuery::SavesLayer,
+            StyleQuery::PromotedTransform,
+            StyleQuery::ScrollSnap,
+        ] {
+            assert_eq!(
+                doc.uses_style(query),
+                doc.has_style(|style| query.matches(style))
+            );
+        }
+    }
+
+    #[test]
+    fn queries_follow_used_styles_clones_and_node_reuse() {
+        let mut doc = Document::new();
+        let nodes: Vec<_> = (0..PAGE * 2)
+            .map(|_| doc.create_node(ElementTag::Div))
+            .collect();
+        check(&doc);
+        let last = nodes[PAGE * 2 - 1];
+        // Features on detached nodes count too.
+        let old = doc.override_used_style(last, |style| {
+            style.will_change_transform = true;
+            style.transform.b = 0.5;
+            style.filter_blur = 2.0;
+            style.scroll_snap_axis = div_style::ScrollSnapAxis::Y;
+            style.native_control_text = true;
+        });
+        assert!(doc.uses_native_control_text());
+        assert!(doc.uses_style(StyleQuery::PromotedTransform));
+        assert!(doc.uses_style(StyleQuery::SavesLayer));
+        assert!(doc.uses_style(StyleQuery::ScrollSnap));
+        check(&doc);
+        let copy = doc.clone();
+        doc.restore_used_style(last, old);
+        check(&doc);
+        check(&copy);
+        assert!(!doc.uses_native_control_text());
+        assert!(copy.uses_native_control_text());
+
+        // Shorten one complete page and part of the page with the root.
+        for &id in &nodes {
+            doc.update_resolved_style(id, |style| style.native_control_text = true);
+        }
+        check(&doc);
+        doc.release_nodes_after_layout(&nodes);
+        check(&doc);
+        assert!(!doc.uses_native_control_text());
+        for i in 0..nodes.len() + BLOCK {
+            let id = doc.create_node(ElementTag::Div);
+            if i.is_multiple_of(BLOCK) || i + 1 == nodes.len() {
+                doc.update_resolved_style(id, |style| style.native_control_text = true);
+                check(&doc);
+                doc.update_resolved_style(id, |style| style.native_control_text = false);
+                check(&doc);
+            }
+        }
+        check(&doc);
+        check(&copy);
+    }
+
+    #[test]
+    fn lcd_includes_first_line_and_new_nodes_in_a_partly_filled_block() {
+        let mut doc = Document::new();
+        check(&doc);
+        let id = doc.create_node(ElementTag::Div);
+        let mut line = ComputedStyle::default();
+        line.update_derived(|fields| {
+            fields.font_family = div_style::FontFamilyList::single("Test LCD Face")
+        });
+        assert!(!doc.uses_lcd_author_text());
+        doc.update_resolved_style(id, |style| style.first_line_style = Some(Box::new(line)));
+        assert!(doc.uses_lcd_author_text());
+        check(&doc);
+        doc.update_resolved_style(id, |style| style.first_line_style = None);
+        assert!(!doc.uses_lcd_author_text());
+        check(&doc);
     }
 }

@@ -92,9 +92,7 @@ mod select_control;
 mod textarea_resize;
 use textarea_resize::native_textarea_can_resize;
 
-use crate::paint_order::{
-    has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index, source_children,
-};
+use crate::paint_order::{has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index};
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -7631,6 +7629,28 @@ fn assign_stacking_source_order<'a>(
     if negative.len() <= 1 && non_negative.len() <= 1 {
         return true;
     }
+    // Only relative order matters. An equal source rank keeps the
+    // continuation order stable. Detached fragments still need the
+    // retained walk below, for the whole group.
+    let assigned = crate::paint_order::with_order(doc, |ranks| {
+        let rank = |entry: &StackingEntry<'a>| {
+            ranks.rank(stacking_entry_fragment(entry, children).node_id)
+        };
+        if negative
+            .iter()
+            .chain(non_negative.iter())
+            .any(|(_, _, entry)| rank(entry).is_none())
+        {
+            return false;
+        }
+        for (_, order, entry) in negative.iter_mut().chain(non_negative.iter_mut()) {
+            *order = rank(entry).expect("checked source rank");
+        }
+        true
+    });
+    if assigned {
+        return true;
+    }
     let wanted: HashSet<_> = negative
         .iter()
         .chain(non_negative.iter())
@@ -7640,30 +7660,16 @@ fn assign_stacking_source_order<'a>(
         return false;
     }
     let mut ranks = HashMap::new();
-    let mut pending = vec![doc.root()];
-    while let Some(node) = pending.pop() {
-        if wanted.contains(&node) {
+    let mut pending: Vec<_> = children.iter().rev().collect();
+    while let Some(fragment) = pending.pop() {
+        if wanted.contains(&fragment.node_id) {
             let next = ranks.len();
-            ranks.entry(node).or_insert(next);
+            ranks.entry(fragment.node_id).or_insert(next);
             if ranks.len() == wanted.len() {
                 break;
             }
         }
-        pending.extend(source_children(doc, node).into_iter().rev());
-    }
-    if ranks.len() != wanted.len() {
-        ranks.clear();
-        let mut pending: Vec<_> = children.iter().rev().collect();
-        while let Some(fragment) = pending.pop() {
-            if wanted.contains(&fragment.node_id) {
-                let next = ranks.len();
-                ranks.entry(fragment.node_id).or_insert(next);
-                if ranks.len() == wanted.len() {
-                    break;
-                }
-            }
-            pending.extend(fragment.children.iter().rev());
-        }
+        pending.extend(fragment.children.iter().rev());
     }
     if ranks.len() != wanted.len() {
         return false;
@@ -11507,17 +11513,14 @@ pub(crate) fn layer_lcd_text_contents(
 /// Whether the box is painted into a layer of its own and that into the one
 /// around it.
 fn saves_layer(style: &ComputedStyle) -> bool {
-    style.has_compositing_effect()
-        || style.filter_blur > 0.0
-        || style.filter_grayscale > 0.0
-        || style.has_mask()
+    div_dom::StyleQuery::SavesLayer.matches(style)
 }
 
 /// [`layer_lcd_text_contents`] of the page. Most pages have no box that
 /// [`saves_layer`]. Their nodes tell so at once, and the scan ends at the
 /// first text.
 pub(crate) fn page_lcd_text_contents(page: &Fragment, doc: &Document) -> LayerLcdTextContents {
-    let saves = doc.has_style(saves_layer);
+    let saves = doc.uses_style(div_dom::StyleQuery::SavesLayer);
     let mut contents = LayerLcdTextContents {
         has_save_layer: !saves,
         ..Default::default()
@@ -13205,6 +13208,9 @@ fn paint_with_overflow_clip(
                 },
             );
             canvas.translate(translation);
+        }
+        if has_scroll_range && !omit_structural_scope && doc.device_scale_factor() == 1.0 {
+            crate::damage::scrolled_items(canvas.raw_tracking_target(), clip_rect, translation);
         }
         let _scrolled = ScrolledContents::enter(translation);
         paint_children_with_stacking_order(
