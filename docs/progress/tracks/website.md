@@ -1,6 +1,6 @@
 # Website track progress
 
-## Windows and Linux ARM64, 30 December 2026
+## 31 December 2026 — Windows and Linux ARM64
 
 The getting started, CLI and packaging pages under `site/src/content/docs/docs`
 now distinguish native ARM64 development builds from the x64 alpha tag.
@@ -13,10 +13,10 @@ platforms and link to the build instructions for the C and C++ SDK. The
 public cover and the first alpha downloads are unchanged.
 
 On Windows ARM64 with Node 26.15.1, from `site/`, `npm ci --no-audit --no-fund`,
-`npm test` (26 tests), `npm run check-reference` and
+`npm test` (28 tests), `npm run check-reference` and
 `node scripts/check-guide-examples.mjs` (42 examples) passed.
-`npm run build -- --outDir ../out/site` built 77 pages. A local check of
-the six edited pages resolved all 1,200 internal links including the new
+`npm run build -- --outDir ../out/site` built 78 pages. A local check of
+the six edited pages resolved all 1,218 internal links including the new
 ARM64 section. `npm run check-assets` and `npm run build:cover` passed.
 
 I ran the guide's PowerShell command with 7.7 on Windows 11 ARM64 and

@@ -74,9 +74,9 @@ XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
-**On ARM64** install the [CLI from the development branch](/docs/services/cli/#arm64).
-Use `--branch main` in place of `--tag v0.1.0-alpha.1` in the command below.
-New apps use the exact commit that built the CLI.
+**On ARM64** copy the [ARM64 install command](/docs/services/cli/#arm64).
+Use `--branch main` in place of `--tag v0.1.0-alpha.1`. New apps use the
+exact commit that built the CLI.
 
 **On x64** install the release from its tag.
 
@@ -84,16 +84,16 @@ New apps use the exact commit that built the CLI.
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
 ```
 
+Installing the CLI takes a few minutes and downloads about 850 MB, which
+become 2 GB on disk. Most of that is the Skia source your first app uses.
+Cargo can warn that several patches were `not used in the crate graph`.
+That is expected because only apps use those patches.
+
 Then check the tools on your machine.
 
 ```sh
 div doctor
 ```
-
-This takes a few minutes and downloads about 850 MB, which become 2 GB on disk.
-Nearly all of it is the sources of Skia, which your first app uses too. Cargo
-warns that several patches were `not used in the crate graph`. That is expected:
-they are for apps, not for the command.
 
 `div doctor` lists what a first build needs and how to get what is missing.
 A warning does not stop a build. It changes nothing on your system. If the
@@ -138,8 +138,8 @@ The package and its program are called `my_app`: `div new` writes `_` for each
 
 `Cargo.toml` names the commit of Div that your `div` command was built from,
 so the project keeps building when Div changes. To move to a newer Div,
-install the CLI again with the tag of the newer release, make another project
-with it and copy the `[dependencies]` and `[patch.crates-io]` tables of its
+repeat [step 1](#1-install-the-cli) with the new tag or the latest `main`,
+make another project and copy the `[dependencies]` and `[patch.crates-io]` tables of its
 `Cargo.toml` into yours. They have to come from the same commit.
 
 ## 3. Run it

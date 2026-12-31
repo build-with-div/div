@@ -101,8 +101,11 @@ screen.
 **An NVIDIA banner appears in a desktop app.** A graphics overlay can
 react when Div starts Vulkan, even in a dashboard or editor.
 With [automatic drawing](/docs/rendering/#window-drawing), that can happen
-after a costly repaint. The [package category](/docs/guides/ship-your-app/)
-describes the app to the packager. It does not control graphics overlays.
+after a costly repaint. The banner alone does not mean the app is a game.
+You can set `category = "Productivity"` in
+[`[package.metadata.packager]`](/docs/guides/ship-your-app/#2-add-the-settings-for-the-installers)
+to describe your app to the packager. This setting does not control
+graphics overlays.
 
 To try processor drawing for just one launch, run this in the extracted
 demo folder with PowerShell 7.4 or newer. Substitute your program's name.
@@ -112,7 +115,8 @@ Start-Process -FilePath .\chart-dashboard.exe -Environment @{ DIV_RENDERER = 'pr
 ```
 
 Open the program normally to use its usual settings again. To keep GPU
-acceleration, check the overlay's notification settings.
+acceleration, open the NVIDIA overlay (Alt+Z by default) and look under
+Settings → Notifications. Changes there can affect other apps, too.
 
 In a Div app, use `.backend(div::BackendPreference::Software)` on
 `App::new(...)` to choose processor drawing for its windows. You can
