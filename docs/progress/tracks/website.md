@@ -55,6 +55,13 @@ beside the launch instructions. It links to the overlay settings and
 the development prerequisites. The old link to `README.md#build-on-arm64`
 lost its target in the release update.
 
+The Systems entries in `site/src/data/features.mjs` now give the scope of
+the [native ARM64 checks](https://github.com/build-with-div/div/actions/runs/52911418797)
+and the [eleven demo windows tested under XWayland](../2026-12-30-arm64.md).
+The page still lists Wayland windows without XWayland as unavailable.
+In `site/`, `node --test scripts/features.test.mjs scripts/home.test.mjs`
+passed all 13 tests.
+
 ## 30 December 2026 — Native desktop UI and demo apps
 
 The [landing page](../../../site/src/pages/index.astro) introduces Div as a

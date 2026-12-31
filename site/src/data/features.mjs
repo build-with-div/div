@@ -881,7 +881,7 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows open and draw on a Mac, and nearly all tests pass; nobody has used the apps there by hand yet'], ['Windows and Linux on ARM64', 'Builds from source, and nearly all tests pass; no ready-made downloads yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Windows and Linux on ARM64', 'The demos and new apps run natively. The rendering tests still use Chrome pictures from x64.'], ['Linux on a Wayland desktop', 'XWayland is required. All eleven demos opened and closed through XWayland on Linux ARM64.']], building: [['macOS', 'Windows open and draw on a Mac, and nearly all tests pass; nobody has used the apps there by hand yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'C and C++ examples run on Windows and Linux, including ARM64. The SDK is available to build from source.']] },
     ],
