@@ -72,10 +72,16 @@ cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-
 div doctor
 ```
 
-This takes a few minutes and downloads about 850 MB, which become 2 GB on disk.
-Nearly all of it is the sources of Skia, which your first app uses too. Cargo
-warns that several patches were `not used in the crate graph`. That is expected:
-they are for apps, not for the command.
+Installing the CLI takes a few minutes and downloads about 850 MB, which
+become 2 GB on disk. Most of that is the Skia source your first app uses.
+Cargo can warn that several patches were `not used in the crate graph`.
+That is expected because only apps use those patches.
+
+To try the latest changes on either architecture, follow the
+[development build instructions](/docs/services/cli/#arm64).
+Use `--branch main` in place of `--tag v0.1.0-alpha.1`. Check the host
+in `cargo -vV` before installing. New apps use the commit that built
+the CLI.
 
 `div doctor` lists what a first build needs and how to get what is missing.
 A warning does not stop a build. It changes nothing on your system. If the
@@ -120,8 +126,8 @@ The package and its program are called `my_app`: `div new` writes `_` for each
 
 `Cargo.toml` names the commit of Div that your `div` command was built from,
 so the project keeps building when Div changes. To move to a newer Div,
-install the CLI again with the tag of the newer release, make another project
-with it and copy the `[dependencies]` and `[patch.crates-io]` tables of its
+repeat [step 1](#1-install-the-cli) with the new tag or the latest `main`,
+make another project and copy the `[dependencies]` and `[patch.crates-io]` tables of its
 `Cargo.toml` into yours. They have to come from the same commit.
 
 ## 3. Run it
@@ -259,8 +265,8 @@ takes about as long as the first `div dev`.
 
 You get a release binary with your `assets/` beside it in
 `dist/my_app-<version>-<os>-<arch>/`, for example
-`dist/my_app-0.1.0-windows-x86_64/`. It is one native executable: no
-browser runtime and no bundled webview. `THIRD-PARTY-NOTICES.txt` beside it
+`dist/my_app-0.1.0-windows-x86_64/` or `dist/my_app-0.1.0-linux-aarch64/`.
+The folder contains one native executable. `THIRD-PARTY-NOTICES.txt` beside it
 holds the licences of the code in it; ship it with the app.
 
 A PC that runs the app needs a little more: on Windows Microsoft's Visual C++

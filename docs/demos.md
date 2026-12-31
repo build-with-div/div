@@ -14,11 +14,17 @@ what else that needs. The programs are not signed, so Windows may warn before
 it starts one. Delete the folder to remove them. The notes and settings
 programs also keep a folder in your own data folder; the README names it.
 
-Every demo can also be built from source, including on
-[Windows 11 and Linux ARM64](../README.md#build-on-arm64). You need a copy
-of this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
-one command, in the repository's folder, builds a demo and starts it. Name the
-demo and your system's window feature:
+For Windows 11 on ARM, choose the archive ending in `windows-aarch64.zip`.
+For Linux ARM64, choose the one ending in `linux-aarch64.tar.gz`. The Linux
+demos use X11, so a Wayland desktop needs XWayland.
+
+If a graphics overlay appears on Windows, you can
+[run a demo on the processor for one launch](../site/src/content/docs/docs/troubleshooting.mdx#a-graphics-overlay-on-windows)
+or change the overlay's notifications and keep GPU acceleration.
+
+To build any demo from source, get a copy of this repository and the
+[development tools](DEVELOPMENT.md#prerequisites). From the repository's
+folder, run the command for your system.
 
 ```
 cargo run --locked --release --package components-gallery --features windows
@@ -194,10 +200,9 @@ These are short programs to read, with the browser's plain look.
 ## The demos as programs
 
 The [Demo package workflow](CI.md#demo-package) builds all eleven programs
-on x64 and ARM64 Windows and Linux. Pick the archive ending in
-`windows-aarch64.zip` or `linux-aarch64.tar.gz` for ARM64. Each archive includes
-a README and the licence texts. A workflow run creates artifacts, and a
-release has its own list of downloads.
+on x64 and ARM64 Windows and Linux. Each archive includes a README and
+the licence texts. A workflow run creates artifacts, and a release has
+its own list of downloads.
 
 ## Your own app
 

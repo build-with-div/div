@@ -64,6 +64,16 @@ A project that `div new` did not make needs that file too, because the settings
 also decide how things are drawn. Copy it from one that `div new` made, with the
 `[patch.crates-io]` table of its `Cargo.toml`.
 
+**`libclang.dll` has the wrong architecture on Windows.** Windows on ARM
+can run an x64 compiler, but a native ARM64 Rust build script needs an
+ARM64 DLL. Install ARM64 LLVM, point `LIBCLANG_PATH` to its `bin` folder
+and run `div doctor` again.
+
+**An ARM64 project still uses x64 settings after `div skia`.** Check
+the [Cargo host](/docs/services/cli/#arm64). If you edited
+`.cargo/config.toml`, Div leaves it alone. Compare `SKIA_GN_ARGS` with
+a fresh project on the same machine and remove the x64 flag `-msse3`.
+
 **Linking fails with `undefined symbol: hb_...` or `unresolved external symbol
 hb_...`.** Skia was compiled without HarfBuzz, because the app has no
 `.cargo/config.toml` or an older one. Put
@@ -87,6 +97,44 @@ or in a container.** There is no screen to open a window on. Set
 `DIV_RENDER_PNG` to a file name to save a picture after startup animations. See
 [Without a screen](/docs/getting-started/#without-a-screen). Tests never need a
 screen.
+
+## A graphics overlay on Windows
+
+**An NVIDIA banner appears in a desktop app.** A graphics overlay can
+react when Div starts Vulkan, even in a dashboard or editor.
+With [automatic drawing](/docs/rendering/#window-drawing), that can happen
+after a costly repaint. The banner alone does not mean the app is a game.
+You can set `category = "Productivity"` in
+[`[package.metadata.packager]`](/docs/guides/ship-your-app/#2-add-the-settings-for-the-installers)
+to describe your app to the packager. This setting does not control
+graphics overlays.
+
+To try processor drawing for just one launch, run this in the extracted
+demo folder with PowerShell 7.4 or newer. Substitute your program's name.
+
+```powershell
+Start-Process -FilePath .\chart-dashboard.exe -Environment @{ DIV_RENDERER = 'processor' }
+```
+
+Open the program normally to use its usual settings again. To keep GPU
+acceleration, open the NVIDIA overlay (Alt+Z by default) and look under
+Settings → Notifications. Changes there can affect other apps, too.
+
+To give your own users a choice, read a preference at startup. For
+example, put this near the start of `main` to accept a `--processor` flag.
+
+```rust
+let drawing = if std::env::args_os().skip(1).any(|arg| arg == "--processor") {
+    div::BackendPreference::Software
+} else {
+    div::BackendPreference::Auto
+};
+```
+
+Add `.backend(drawing)` after `App::new(...)` or `App::builder()`.
+To always request processor drawing from the app, use
+`.backend(div::BackendPreference::Software)`. A recognized `DIV_RENDERER`
+value takes precedence over either choice.
 
 ## The view
 

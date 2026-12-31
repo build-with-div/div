@@ -402,6 +402,19 @@ mod clipboard_events {
     }
 }
 
+// docs/troubleshooting.mdx
+fn drawing_choice() -> (AppSpec, div::AppBuilder) {
+    let drawing = if std::env::args_os().skip(1).any(|arg| arg == "--processor") {
+        div::BackendPreference::Software
+    } else {
+        div::BackendPreference::Auto
+    };
+    (
+        App::new("dev.example.notes").backend(drawing),
+        App::builder().backend(drawing),
+    )
+}
+
 // elements/form.mdx
 fn form_output(percent: Signal<String>) -> ViewNode {
     view! {

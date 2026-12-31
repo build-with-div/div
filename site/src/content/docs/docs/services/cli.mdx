@@ -5,12 +5,35 @@ description: The div command creates, runs, rebuilds and packages Div apps.
 
 import { Aside } from '@astrojs/starlight/components';
 
-The `div` command line tool is installed from the repository (it is not
-on crates.io yet):
+Install the `div` command from the repository. To install a tagged version,
+use its release tag in this command.
 
 ```bash
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
 ```
+
+## ARM64
+
+Install the [native build tools](/docs/getting-started/#before-you-start).
+Check the `host` line of `cargo -vV`. Windows 11 on ARM can run x64 Cargo
+under emulation, which builds an x64 app.
+
+| System | Native Cargo host |
+| --- | --- |
+| Windows 11 on ARM | `aarch64-pc-windows-msvc` |
+| Linux ARM64 with glibc | `aarch64-unknown-linux-gnu` |
+
+For development builds on ARM64 or x64, install from `main`.
+
+```bash
+cargo install --locked --git https://github.com/build-with-div/div --branch main div-cli
+div doctor
+```
+
+`div new` pins the app to the commit you installed. To work on a local copy
+of Div, run `cargo install --locked --path crates/div-cli` in the checkout
+and create the app beside it with
+`div new my-app --path ../my-app --framework-path .`.
 
 ## div doctor
 
@@ -72,8 +95,8 @@ Where none fits, or the download fails, `.cargo/config.toml` is set to compile
 Skia from source, and one line says why.
 
 Afterwards plain `cargo run`, `cargo build` and `cargo test` do the same as
-`div`. So run `div skia` once after you have cloned a project, moved it to the
-other system or changed its Skia features, if you do not use `div dev`: Cargo
+`div`. Run `div skia` once after cloning the project, moving between x64
+and ARM64, changing operating systems or changing Skia features. Cargo
 alone neither downloads the finished Skia nor falls back to the source. In
 continuous integration, install the `div` command and run `div skia` before
 `cargo test`.

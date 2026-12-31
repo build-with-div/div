@@ -1,5 +1,12 @@
 # Website track progress
 
+## 31 December 2026 — Windows and Linux ARM64
+
+The [ARM64 guide checks](../2026-12-31-arm64-guide.md) cover native
+Cargo selection, installation, demo archives and XWayland. The Windows
+troubleshooting example gives users a processor option for one launch.
+Both app builders now compile with that example in the website tests.
+
 ## 30 December 2026 — Native desktop UI and demo apps
 
 The [landing page](../../../site/src/pages/index.astro) introduces Div as a

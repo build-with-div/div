@@ -38,6 +38,11 @@ This is the first alpha, made to be tried and to hear what you think.
 - **API:** it will still change between alphas, so a product that ships this month
   should wait for a later version.
 
+The [ARM64 checks](https://github.com/build-with-div/div/blob/main/docs/CI.md#arm64)
+include Windows 11 on ARM and Linux ARM64 with glibc. Linux uses X11.
+On a Wayland desktop it needs XWayland. All eleven demos opened and
+closed through XWayland on Linux ARM64.
+
 ## How it differs from other Rust UI frameworks
 
 What each project says about itself, looked up on 29 December 2026 in the pages
@@ -155,8 +160,12 @@ repository.
 
 ### Can I use it from C or C++?
 
-There is a [C interface](https://github.com/build-with-div/div/blob/main/crates/div-ffi/README.md)
-with examples, which you build from the repository.
+Yes. The [C interface](https://github.com/build-with-div/div/blob/main/crates/div-ffi/README.md)
+has examples in both languages. The native ARM64 tests open windows and
+check input on Windows and Linux. On Linux they also check focus under
+an X11 window manager. You can
+[build the SDK](https://github.com/build-with-div/div/blob/main/docs/v02/packaging.md)
+from the repository.
 
 ### Can I help? How do I report a fault?
 
