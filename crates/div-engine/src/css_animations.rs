@@ -1310,15 +1310,16 @@ impl Engine {
     }
 
     fn store_css_effect(&mut self, instance: AnimationInstance) -> AnimationId {
-        self.slots[instance.target.index as usize]
+        let properties = self.slots[instance.target.index as usize]
             .animation_properties
-            .extend(
-                instance
-                    .keyframes
-                    .effect_properties()
-                    .iter()
-                    .map(|property| *property as u16),
-            );
+            .get_or_insert_default();
+        std::sync::Arc::make_mut(properties).extend(
+            instance
+                .keyframes
+                .effect_properties()
+                .iter()
+                .map(|property| *property as u16),
+        );
         let id = AnimationId(self.next_animation_id);
         self.next_animation_id = self.next_animation_id.wrapping_add(1).max(1);
         self.animations.insert(id, instance);

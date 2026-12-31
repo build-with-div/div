@@ -984,7 +984,7 @@ impl Engine {
         let attribute = self.style_attribute_without(target, &[property], &[]);
         let previous = (candidate.is_some() || attribute.is_some()).then(|| {
             let candidate =
-                candidate.unwrap_or_else(|| self.slots[target.index as usize].authored.clone());
+                candidate.unwrap_or_else(|| self.slots[target.index as usize].authored.editable());
             self.replace_inline_block(target, candidate, attribute)
         });
         match self.start_animation(
@@ -1068,14 +1068,15 @@ impl Engine {
             let base = self.unanimated_style(node, target.index)?;
             self.slots[target.index as usize].animation_base_style = Some(base);
         }
-        self.slots[target.index as usize]
+        let properties = self.slots[target.index as usize]
             .animation_properties
-            .extend(
-                keyframes
-                    .effect_properties()
-                    .iter()
-                    .map(|property| *property as u16),
-            );
+            .get_or_insert_default();
+        std::sync::Arc::make_mut(properties).extend(
+            keyframes
+                .effect_properties()
+                .iter()
+                .map(|property| *property as u16),
+        );
         let id = AnimationId(self.next_animation_id);
         self.next_animation_id = self.next_animation_id.wrapping_add(1).max(1);
         self.animations.insert(
@@ -2483,6 +2484,7 @@ impl Engine {
                                 viewport,
                                 metrics,
                             )
+                            .into_owned()
                         },
                     )
                     .expect("owned typed animation component");

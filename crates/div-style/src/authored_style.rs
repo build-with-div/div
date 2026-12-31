@@ -8,7 +8,7 @@ use crate::{
     StyleProperty, StyleValue,
 };
 use std::collections::TryReserveError;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock, Weak};
 
 include!("generated_authored_fields.rs");
 
@@ -32,6 +32,24 @@ impl CanonicalStyleFields {
     pub fn contains(self, field: CanonicalStyleField) -> bool {
         let index = field as usize;
         self.0[index / 64] & (1 << (index % 64)) != 0
+    }
+
+    // The set can only contain generated fields. Walk their bits in
+    // canonical order without testing every other field of the style.
+    fn iter(self) -> impl Iterator<Item = CanonicalStyleField> {
+        self.0
+            .into_iter()
+            .enumerate()
+            .flat_map(|(index, mut bits)| {
+                std::iter::from_fn(move || {
+                    if bits == 0 {
+                        return None;
+                    }
+                    let bit = bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    Some(CANONICAL_STYLE_FIELDS[index * 64 + bit])
+                })
+            })
     }
 
     pub fn is_empty(self) -> bool {
@@ -86,9 +104,8 @@ impl CanonicalStyleFields {
         if self.intersects(other) {
             return true;
         }
-        CANONICAL_STYLE_FIELDS.iter().copied().any(|field| {
-            self.contains(field) && field.dependent_mutation_groups().intersects(other)
-        })
+        self.iter()
+            .any(|field| field.dependent_mutation_groups().intersects(other))
     }
 }
 
@@ -97,7 +114,7 @@ impl CanonicalStyleFields {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AuthoredStyleContribution {
     property: StyleProperty,
-    value: StyleValue,
+    value: Arc<StyleValue>,
     fields: CanonicalStyleFields,
 }
 
@@ -119,7 +136,7 @@ impl AuthoredStyleContribution {
     pub fn with_value(&self, value: StyleValue) -> Self {
         Self {
             property: self.property,
-            value,
+            value: Arc::new(value),
             fields: self.fields,
         }
     }
@@ -128,7 +145,7 @@ impl AuthoredStyleContribution {
     pub(crate) fn new(property: StyleProperty, value: StyleValue) -> Self {
         Self {
             property,
-            value,
+            value: Arc::new(value),
             fields: CanonicalStyleFields::for_property(property),
         }
     }
@@ -164,13 +181,10 @@ impl AuthoredStyleContribution {
         }
         let initial = ComputedStyle::initial();
         let inherited = CanonicalStyleFields::inherited();
-        for field in CANONICAL_STYLE_FIELDS {
-            if !self.fields.contains(*field) {
-                continue;
-            }
+        for field in self.fields.iter() {
             let source = match keyword {
                 CssWideKeyword::Inherit => parent,
-                CssWideKeyword::Unset if inherited.contains(*field) => parent,
+                CssWideKeyword::Unset if inherited.contains(field) => parent,
                 _ => &initial,
             };
             field.copy_from(style, source);
@@ -190,6 +204,89 @@ impl AuthoredStyleContribution {
     /// Errors leave the supplied style unchanged. The caller retains the raw
     /// `value()` for the next recomposition and publishes effects afterwards.
     pub fn project_resolved(
+        &self,
+        style: &mut ComputedStyle,
+        resolved: &StyleValue,
+        viewport: (f32, f32),
+    ) -> Result<(), PropertyTypeError> {
+        if self.can_apply_directly(resolved) {
+            apply_to_computed(style, self.property, resolved, viewport)?;
+            style.resolve_current_color_dependencies();
+            return Ok(());
+        }
+        self.project_fields(style, resolved, viewport)
+    }
+
+    // These assignments are infallible for the listed input types and
+    // write only the fields they own. Avoid detaching the entire computed
+    // style just to copy one or two fields back. A partial shorthand, a
+    // conversion that could fail, or a property with other side effects
+    // still needs a temporary style.
+    fn can_apply_directly(&self, resolved: &StyleValue) -> bool {
+        use StyleProperty as P;
+        use StyleValue as V;
+        let property = self.property;
+        let simple = match resolved {
+            V::Length(_) => matches!(
+                property,
+                P::Width
+                    | P::Height
+                    | P::MinWidth
+                    | P::MinHeight
+                    | P::MaxWidth
+                    | P::MaxHeight
+                    | P::MarginTop
+                    | P::MarginRight
+                    | P::MarginBottom
+                    | P::MarginLeft
+                    | P::PaddingTop
+                    | P::PaddingRight
+                    | P::PaddingBottom
+                    | P::PaddingLeft
+                    | P::FontSize
+                    | P::FlexBasis
+                    | P::RowGap
+                    | P::ColumnGap
+            ),
+            V::Edges(_) => matches!(property, P::Margin | P::Padding),
+            V::Gap(_) => property == P::Gap,
+            V::Color(_) => matches!(property, P::Color | P::BackgroundColor),
+            V::Number(_) => matches!(property, P::Opacity | P::FlexGrow | P::FlexShrink),
+            V::Integer(_) => matches!(
+                property,
+                P::BorderTopWidth | P::BorderRightWidth | P::BorderBottomWidth | P::BorderLeftWidth
+            ),
+            V::Renderer(v) if v.property() == property => matches!(
+                property,
+                P::Width
+                    | P::Height
+                    | P::MinWidth
+                    | P::MinHeight
+                    | P::MaxWidth
+                    | P::MaxHeight
+                    | P::BorderTopStyle
+                    | P::BorderRightStyle
+                    | P::BorderBottomStyle
+                    | P::BorderLeftStyle
+                    | P::BorderTopWidth
+                    | P::BorderRightWidth
+                    | P::BorderBottomWidth
+                    | P::BorderLeftWidth
+                    | P::BoxSizing
+                    | P::Color
+                    | P::BackgroundColor
+                    | P::FlexDirection
+                    | P::FlexGrow
+                    | P::FlexShrink
+                    | P::AlignItems
+                    | P::JustifyContent
+            ),
+            _ => false,
+        };
+        simple && self.fields == CanonicalStyleFields::for_property(property)
+    }
+
+    fn project_fields(
         &self,
         style: &mut ComputedStyle,
         resolved: &StyleValue,
@@ -223,12 +320,11 @@ impl AuthoredStyleContribution {
                 style.copy_border_radius_corner_from(&candidate, corner);
             }
         }
-        for field in CANONICAL_STYLE_FIELDS {
-            if self.fields.contains(*field)
-                && !corners
-                    .iter()
-                    .zip(paired)
-                    .any(|(axes, whole)| whole && axes.contains(field))
+        for field in self.fields.iter() {
+            if !corners
+                .iter()
+                .zip(paired)
+                .any(|(axes, whole)| whole && axes.contains(&field))
             {
                 field.copy_from(style, &candidate);
             }
@@ -253,6 +349,47 @@ impl AuthoredStyleContribution {
         // Own color is published before dependent ordinary colors, as in the
         // existing Engine cascade. This does not resolve text-fill keywords.
         style.resolve_current_color_dependencies();
+        Ok(())
+    }
+}
+
+/// A document's last live value for each property, for sharing between
+/// unlike blocks. Expanding a shorthand can set many longhands to their
+/// defaults even when its explicit value differs on every row.
+#[derive(Default)]
+#[doc(hidden)]
+pub struct SharedDeclarationValues(Vec<Weak<StyleValue>>);
+
+impl SharedDeclarationValues {
+    fn value(&mut self, property: StyleProperty, value: StyleValue) -> Arc<StyleValue> {
+        // One weak reference per stable u16 property id. Each declaration
+        // keeps its own position in the cascade and longhand ownership.
+        let index = property as usize;
+        if self.0.len() <= index {
+            self.0.resize_with(index + 1, Weak::new);
+        }
+        let last = &mut self.0[index];
+        if let Some(previous) = last.upgrade() {
+            if *previous == value {
+                return previous;
+            }
+        }
+        let kept = Arc::new(value);
+        *last = Arc::downgrade(&kept);
+        kept
+    }
+
+    /// Add an already validated property while parsing a style attribute.
+    pub fn try_add(
+        &mut self,
+        block: &mut AuthoredStyleDeclarations,
+        property: StyleProperty,
+        value: StyleValue,
+    ) -> Result<(), TryReserveError> {
+        let fields = CanonicalStyleFields::for_property(property);
+        if !block.already_set(property, &value, fields) {
+            block.try_store(property, self.value(property, value), fields)?;
+        }
         Ok(())
     }
 }
@@ -299,6 +436,13 @@ impl AuthoredStyleDeclarations {
         self.kept.as_mut().map(std::sync::Arc::make_mut)
     }
 
+    /// Release spare capacity before keeping an immutable declaration block.
+    #[doc(hidden)]
+    pub fn shrink_to_fit(&mut self) {
+        self.contributions.shrink_to_fit();
+        self.custom.shrink_to_fit();
+    }
+
     pub fn contributions(&self) -> &[AuthoredStyleContribution] {
         &self.contributions
     }
@@ -316,7 +460,7 @@ impl AuthoredStyleDeclarations {
     pub fn has_revert(&self) -> bool {
         self.contributions.iter().any(|contribution| {
             matches!(
-                contribution.value,
+                contribution.value(),
                 StyleValue::Wide(CssWideKeyword::Revert | CssWideKeyword::RevertLayer)
             )
         }) || self.custom.iter().any(|declaration| {
@@ -370,7 +514,7 @@ impl AuthoredStyleDeclarations {
         for contribution in &earlier.contributions {
             let fields = contribution.fields.intersection(mask);
             if !fields.is_empty() {
-                self.try_set_masked(contribution.property, contribution.value.clone(), fields)?;
+                self.try_store(contribution.property, contribution.value.clone(), fields)?;
             }
         }
         Ok(())
@@ -406,6 +550,15 @@ impl AuthoredStyleDeclarations {
         value: StyleValue,
         fields: CanonicalStyleFields,
     ) -> Result<(), TryReserveError> {
+        self.try_store(property, Arc::new(value), fields)
+    }
+
+    fn try_store(
+        &mut self,
+        property: StyleProperty,
+        value: Arc<StyleValue>,
+        fields: CanonicalStyleFields,
+    ) -> Result<(), TryReserveError> {
         self.contributions.try_reserve(1)?;
         for contribution in &mut self.contributions {
             contribution.fields.subtract(fields);
@@ -420,6 +573,44 @@ impl AuthoredStyleDeclarations {
         Ok(())
     }
 
+    fn already_set(
+        &self,
+        property: StyleProperty,
+        value: &StyleValue,
+        fields: CanonicalStyleFields,
+    ) -> bool {
+        if let Some(index) = self.contributions.iter().position(|contribution| {
+            contribution.property == property
+                && contribution.value() == value
+                && contribution.fields == fields
+        }) {
+            if !self.contributions[index + 1..].iter().any(|contribution| {
+                contribution.fields.can_override(fields)
+                        // Which physical property it sets is not known yet.
+                        || contribution.property.typed_as() != contribution.property
+            }) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Set the whole property as in `try_set_validated` while keeping
+    /// its already immutable value. The receiver computes field ownership
+    /// against its own declarations.
+    #[doc(hidden)]
+    pub fn try_apply_validated(
+        &mut self,
+        declaration: &AuthoredStyleContribution,
+    ) -> Result<(), TryReserveError> {
+        let property = declaration.property();
+        let fields = CanonicalStyleFields::for_property(property);
+        if !self.already_set(property, declaration.value(), fields) {
+            self.try_store(property, declaration.value.clone(), fields)?;
+        }
+        Ok(())
+    }
+
     /// Commit an owned input that the Engine has already type-validated.
     /// Reserve before changing ownership. A missing allocation leaves every
     /// older declaration intact; source values keep their original units.
@@ -429,31 +620,51 @@ impl AuthoredStyleDeclarations {
         value: StyleValue,
     ) -> Result<bool, TryReserveError> {
         let fields = CanonicalStyleFields::for_property(property);
-        if let Some(index) = self.contributions.iter().position(|contribution| {
-            contribution.property == property
-                && contribution.value == value
-                && contribution.fields == fields
-        }) {
-            if !self.contributions[index + 1..].iter().any(|contribution| {
-                contribution.fields.can_override(fields)
-                        // Which physical property it sets is not known yet.
-                        || contribution.property.typed_as() != contribution.property
-            }) {
-                return Ok(false);
+        if self.already_set(property, &value, fields) {
+            return Ok(false);
+        }
+        self.try_set_masked(property, value, fields)?;
+        Ok(true)
+    }
+
+    /// An unpublished copy with a validated change, or none for a no-op.
+    /// The engine keeps the old block for rollback, so reserve once
+    /// for the surviving contributions and their new sibling.
+    #[doc(hidden)]
+    pub fn try_with_validated(
+        &self,
+        values: &mut SharedDeclarationValues,
+        property: StyleProperty,
+        value: StyleValue,
+    ) -> Result<Option<Self>, TryReserveError> {
+        let fields = CanonicalStyleFields::for_property(property);
+        if self.already_set(property, &value, fields) {
+            return Ok(None);
+        }
+        // A shorthand can replace many longhands. Avoid retaining their space.
+        let retained = self
+            .contributions
+            .iter()
+            .filter(|entry| entry.fields.intersection(fields) != entry.fields)
+            .count();
+        let mut contributions = Vec::new();
+        contributions.try_reserve_exact(retained + 1)?;
+        for earlier in &self.contributions {
+            if let Some(remaining) = earlier.without(fields) {
+                contributions.push(remaining);
             }
         }
-        self.contributions.try_reserve(1)?;
-        for contribution in &mut self.contributions {
-            contribution.fields.subtract(fields);
-        }
-        self.contributions
-            .retain(|contribution| !contribution.fields.is_empty());
-        self.contributions.push(AuthoredStyleContribution {
+        contributions.push(AuthoredStyleContribution {
             property,
-            value,
+            value: values.value(property, value),
             fields,
         });
-        Ok(true)
+        Ok(Some(Self {
+            contributions,
+            custom: self.custom.clone(),
+            user_agent: self.user_agent.clone(),
+            kept: self.kept.clone(),
+        }))
     }
 
     /// Remove the requested canonical set from every older declaration.

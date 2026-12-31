@@ -4,6 +4,18 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Retained style inputs, 31 December 2026
+
+Inline declarations, parsed attributes and the bases of effects can now
+share immutable values. A node allocates pseudo and animation data when
+it uses them. On Windows ARM64, changing width on 4,096 rows with the
+same typed declarations used 39.5% less live Rust memory.
+In the component gallery, private working memory at mount fell from
+92.81 to 57.43 MB. Peak live Rust allocation over all 753 frames
+fell from 105.68 to 61.57 MB.
+See [the measurements, comparisons and commands](../2026-12-31-style-inputs.md)
+for distinct widths, scrolling, the component gallery and the correctness checks.
+
 ## Native document setup and node storage, 31 December 2026
 
 The document remembers which HTML child is first and keeps large

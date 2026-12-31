@@ -75,7 +75,7 @@ impl Engine {
         let cascaded = self
             .cascaded_declarations(index)
             .map(|cascaded| cascaded.declarations.into_owned())
-            .unwrap_or_else(|_| slot.authored.clone());
+            .unwrap_or_else(|_| slot.authored.editable());
         for contribution in cascaded.contributions() {
             // A value with `var()` or a CSS-wide keyword is typed only by the
             // full cascade, which this scrollbar probe does not run.

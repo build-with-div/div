@@ -380,7 +380,10 @@ impl Engine {
             let changed_properties = self.slots[update.index as usize]
                 .animation_properties
                 .clone();
-            for id in changed_properties {
+            for &id in changed_properties
+                .iter()
+                .flat_map(|properties| properties.iter())
+            {
                 let property = StyleProperty::from_u16(id).expect("animated property");
                 if div_style::value_from_computed(update.old_style(self), property)
                     != div_style::value_from_computed(&update.style, property)
@@ -402,7 +405,7 @@ impl Engine {
             if slot.animation_base_style.is_some() {
                 slot.animation_base_style = update.base.filter(|_| has_effect_owner);
                 if !has_effect_owner {
-                    slot.animation_properties.clear();
+                    slot.animation_properties = None;
                 }
             }
             self.document
@@ -629,7 +632,7 @@ impl Engine {
     /// Validate before reserving/committing ownership. The returned candidate
     /// is unpublished; an error leaves the Slot and document untouched.
     pub(crate) fn staged_authored_property(
-        &self,
+        &mut self,
         handle: crate::NodeHandle,
         property: StyleProperty,
         value: StyleValue,
@@ -638,14 +641,10 @@ impl Engine {
         if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
             return Err(EngineError::PropertyType { property });
         }
-        let mut candidate = self.slots[handle.index as usize].authored.clone();
-        if !candidate
-            .try_set_validated(property, value)
-            .map_err(|_| EngineError::AllocationFailure)?
-        {
-            return Ok(None);
-        }
-        Ok(Some(candidate))
+        self.slots[handle.index as usize]
+            .authored
+            .try_with_validated(self.rule_set.inline_values(), property, value)
+            .map_err(|_| EngineError::AllocationFailure)
     }
 }
 

@@ -985,11 +985,17 @@ impl Document {
     /// allocation.
     pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
         if self.styles.is_full() {
-            let nodes = self.nodes.iter();
-            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_ref()]);
-            self.styles.keep_only(used.flatten());
+            self.keep_live_styles();
         }
         self.styles.share(style)
+    }
+
+    fn keep_live_styles(&mut self) {
+        let used = self
+            .nodes
+            .iter()
+            .flat_map(|node| [Some(&node.style), node.computed.as_ref()]);
+        self.styles.keep_only(used.flatten());
     }
 
     /// A style of this document that equals `style`, if there is one.
@@ -1245,6 +1251,34 @@ impl Document {
     /// released: the root, an attached node, a node with children and an
     /// entry that is already free are refused. Takes constant time.
     pub fn release_detached_node(&mut self, node: NodeId) -> bool {
+        self.release_leaf(node, false)
+    }
+
+    /// Return removed leaves once layout has stopped referring to them.
+    /// Prune obsolete styles once per batch, even if the page stays idle.
+    #[doc(hidden)]
+    pub fn release_nodes_after_layout(&mut self, nodes: &[NodeId]) {
+        for &node in nodes {
+            let released = self.release_leaf(node, true);
+            debug_assert!(released, "a removed node is detached and has no children");
+        }
+        let live = self.nodes.len() - self.free_nodes.len();
+        if self.styles.outgrew(live) {
+            if live == 1 {
+                // A replaced page often leaves just the root.
+                let root = &self.nodes[self.root.index()];
+                self.styles.keep_only(
+                    [Some(&root.style), root.computed.as_ref()]
+                        .into_iter()
+                        .flatten(),
+                );
+            } else {
+                self.keep_live_styles();
+            }
+        }
+    }
+
+    fn release_leaf(&mut self, node: NodeId, after_layout: bool) -> bool {
         if node == self.root || node.index() >= self.nodes.len() {
             return false;
         }
@@ -1257,6 +1291,9 @@ impl Document {
         }
         if self.legacy_canvas_body == Some(node) {
             self.legacy_canvas_body = None;
+        }
+        if after_layout {
+            self.nodes.retire(node.index());
         }
         self.released[node.index()] = true;
         self.install_copied_node(node, NodeData::new(ElementTag::Div));

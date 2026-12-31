@@ -1534,8 +1534,13 @@ impl ComputedStyle {
         raster_configuration: RasterConfiguration,
         device_scale_factor: f64,
     ) {
-        self.fields.raster_configuration = raster_configuration;
-        self.fields.device_scale_factor = device_scale_factor;
+        // Leave a shared style shared if the surface is unchanged.
+        if self.fields.raster_configuration != raster_configuration
+            || self.fields.device_scale_factor.to_bits() != device_scale_factor.to_bits()
+        {
+            self.fields.raster_configuration = raster_configuration;
+            self.fields.device_scale_factor = device_scale_factor;
+        }
     }
 
     /// Bring values that were computed from `color` up to date with it.
