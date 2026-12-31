@@ -4,6 +4,16 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Shared layout during visual changes, 31 December 2026
+
+The retained overflow pass compares transforms and scroll ranges before
+copying shared children. On Windows ARM64, fading an element in 2,000
+component rows used 138.4 MB of private working set, down from 207.2 MB.
+The median frame took 4.46 ms, down from 23.99 ms. Scrolling alone was
+slightly slower in this sample. The [comparison and commands](../2026-12-31-shared-overflow.md)
+cover 9,022 passing tests, seven ignored cases, 10,240 differential
+updates and 28,224 unchanged software output pairs.
+
 ## Smaller retained software frames, 31 December 2026
 
 The software compositor keeps a single RGBA buffer, saves the strips
