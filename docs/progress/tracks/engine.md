@@ -4,6 +4,17 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Smaller retained software frames, 31 December 2026
+
+The software compositor keeps a single RGBA buffer, saves the strips
+beneath viewport controls and moves overlapping scroll rows in place.
+On Windows ARM64 the 4K scrolling probe's private working set fell from
+103.5 to 37.1 MB and median scroll drawing from 8.64 to 1.43 ms. All
+28,224 fixture and profile combinations matched the previous build in
+both RGBA and PNG. The [measurement record](../2026-12-31-software-frame.md)
+covers commands, the 876 focused tests, the 93 application pages and
+the limits of this comparison.
+
 ## ARM64 workspace tests, 30 December 2026
 
 The `pixel-compare` test for adjacent flex items in columns now returns
