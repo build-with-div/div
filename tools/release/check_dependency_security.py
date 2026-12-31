@@ -162,10 +162,10 @@ def source_identity(root: Path, commands: list[dict]) -> dict:
     return {"head": head, "tracked_diff_sha256": sha256(diff.encode()), "untracked": untracked}
 
 
-def read_locks(root: Path) -> tuple[list[dict], list[dict]]:
+def read_locks(root: Path, names: tuple[str, ...] = LOCKFILES) -> tuple[list[dict], list[dict]]:
     identities = []
     packages = {}
-    for name in LOCKFILES:
+    for name in names:
         path = root / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"reviewed lockfile is missing or not a regular file: {name}")
@@ -327,7 +327,8 @@ def classify_warnings(warnings: dict, today: dt.date) -> tuple[list[dict], list[
     return exempt, failing
 
 
-def audit(root: Path, binary: Path, output: Path) -> dict:
+def audit(root: Path, binary: Path, output: Path, *, candidate: str | None = None) -> dict:
+    names = LOCKFILES if candidate is None else (*LOCKFILES, candidate)
     output.mkdir(parents=True, exist_ok=False)
     receipt = {"schema_version": 1, "required_audit_version": AUDIT_VERSION, "required_installation_toolchain": AUDIT_TOOLCHAIN,
                "started_utc": dt.datetime.now(dt.timezone.utc).isoformat(), "locks": [], "commands": [],
@@ -339,7 +340,7 @@ def audit(root: Path, binary: Path, output: Path) -> dict:
     try:
         before_source = source_identity(root, receipt["commands"])
         receipt["source_before"] = before_source
-        before_locks, packages = read_locks(root)
+        before_locks, packages = read_locks(root, names)
         receipt["locks_before"] = before_locks
         binary = binary.resolve(strict=True)
         receipt["binary"] = {"path": str(binary), "sha256": sha256(binary.read_bytes())}
@@ -360,7 +361,7 @@ def audit(root: Path, binary: Path, output: Path) -> dict:
                                   "--url", ADVISORY_URL, "--json", "--deny", "warnings"], sandbox)
                 receipt["commands"].append(result)
                 row["command_index"] = len(receipt["commands"]) - 1
-                prefix = LOCK_PREFIXES[name]
+                prefix = "registry" if name == candidate else LOCK_PREFIXES[name]
                 (output / f"{prefix}.stdout").write_bytes(base64.b64decode(result["stdout_base64"]))
                 (output / f"{prefix}.stderr").write_bytes(base64.b64decode(result["stderr_base64"]))
                 try:
@@ -388,7 +389,7 @@ def audit(root: Path, binary: Path, output: Path) -> dict:
             receipt["registry_requested_versions"] = len(packages)
             receipt["registry_completed_versions"] = sum(len(row.get("versions", [])) for row in receipt["registry"] if row["complete"])
             receipt["execution_complete"] = True
-            receipt["advisory_complete"] = len(receipt["locks"]) == len(LOCKFILES) and all(row["complete"] for row in receipt["locks"])
+            receipt["advisory_complete"] = len(receipt["locks"]) == len(names) and all(row["complete"] for row in receipt["locks"])
             if receipt["advisory_complete"]:
                 reported = {row["id"] for lock in receipt["locks"] for row in lock.get("exempted_warnings", [])}
                 reported |= {row["id"] for lock in receipt["locks"] for row in lock.get("failing_warnings", [])}
@@ -405,7 +406,7 @@ def audit(root: Path, binary: Path, output: Path) -> dict:
     finally:
         try:
             receipt["source_after"] = source_identity(root, receipt["commands"])
-            receipt["locks_after"], _ = read_locks(root)
+            receipt["locks_after"], _ = read_locks(root, names)
             if before_source != receipt["source_after"] or before_locks != receipt["locks_after"]:
                 receipt["errors"].append("source or lockfile bytes/mtime changed during audit")
         except Exception as error:
@@ -424,13 +425,30 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cargo-audit", type=Path, default=os.environ.get("DIV_CARGO_AUDIT") or shutil.which("cargo-audit"))
     parser.add_argument("--output", type=Path, required=True, help="new evidence directory outside the source checkout")
+    parser.add_argument("--include-registry", action="store_true",
+                        help="also stage and audit the alpha release graph without workspace overrides")
     args = parser.parse_args()
     output = args.output.resolve()
     if output == ROOT or ROOT in output.parents:
         parser.error("audit evidence must be outside the source checkout")
     if args.cargo_audit is None:
         parser.error(f"install cargo-audit{AUDIT_VERSION} separately and pass --cargo-audit")
-    result = audit(ROOT, args.cargo_audit, output)
+    if args.include_registry:
+        if __package__ in (None, ""):
+            sys.path.insert(0, str(ROOT))
+        from tools.release import verify_crates
+        (ROOT / "out").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="registry-audit-", dir=ROOT / "out") as work:
+            source = Path(work) / "source"
+            verify_crates.stage(source)
+            subprocess.run(["cargo", "metadata", "--format-version", "1", "--all-features"],
+                           cwd=source, check=True, stdout=subprocess.DEVNULL)
+            verify_crates.check_dependencies(source)
+            lock = source / "Cargo.lock"
+            result = audit(ROOT, args.cargo_audit, output, candidate=lock.relative_to(ROOT).as_posix())
+            shutil.copyfile(lock, output / "registry.Cargo.lock")
+    else:
+        result = audit(ROOT, args.cargo_audit, output)
     print(json.dumps({"passed": result["passed"], "receipt": str(output / "receipt.json"), "errors": result["errors"] + result["finding_errors"]}))
     return 0 if result["passed"] else 1
 

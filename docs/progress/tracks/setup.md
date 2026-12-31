@@ -1,5 +1,14 @@
 # Setup track progress
 
+## Registry rehearsal, 31 December 2026
+
+Release tooling stages the package graph and installs the CLI from the
+registry sources. Separate producers and consumers verify the optional
+Skia archives for all five hosts. The [runbook](../../registry-distribution.md)
+describes the publication checkpoint. The [verification record](../2026-12-31-registry-qualification.md)
+separates the local comparison from the hosted jobs. No production pin
+or public download has changed.
+
 ## Registry distribution, 31 December 2026
 
 [RFC 0027](../../alpha/rfcs/0027-registry-distribution.md) and decisions D3

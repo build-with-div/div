@@ -53,7 +53,7 @@ jobs:
         run: |
           python3 -m unittest tools.release.test_dependency_security
           python3 tools/release/check_dependency_security.py \
-            --output "$RUNNER_TEMP/dependency-security/ci"
+            --include-registry --output "$RUNNER_TEMP/dependency-security/ci"
 
       # Runs whatever the advisory and yank audit above finds, so each
       # result is reported; either failure fails the job.

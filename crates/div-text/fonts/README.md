@@ -1,5 +1,8 @@
 # Vendored fonts (pixel-parity)
 
+The full set is available in the Div checkout. The crates.io package omits
+the large Noto Color Emoji comparison fixture. The checkout requires it.
+
 These fonts are registered only by `FontCollection::deterministic_test()`.
 Production documents use application-registered faces and installed system
 fonts; these fixtures never override production family resolution implicitly.

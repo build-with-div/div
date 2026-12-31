@@ -441,6 +441,9 @@ impl FontCollection {
     }
 
     /// Construct the explicit byte-pinned collection used by parity tests.
+    ///
+    /// Only a Div checkout includes the Noto Color Emoji comparison face.
+    /// The crates.io package leaves emoji to normal system fallback.
     pub fn deterministic_test() -> Arc<Self> {
         let collection = Self::system();
         for (family, weight, bytes) in TEST_FONTS {
@@ -1882,7 +1885,7 @@ const TEST_FONTS: &[(&str, f32, &[u8])] = &[
     ),
     // CoreText does not load CBDT/CBLC-only fonts. Emoji fallback tests
     // request Apple Color Emoji there.
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(all(div_emoji_fixture, not(target_os = "macos")))]
     (
         "Noto Color Emoji",
         400.0,
@@ -2589,7 +2592,7 @@ mod tests {
         let collection = FontCollection::deterministic_test();
         // The override is descriptor-owned. Use an outline face where
         // CoreText cannot read the bundled bitmap-only emoji font.
-        let family = if cfg!(target_os = "macos") {
+        let family = if cfg!(any(target_os = "macos", not(div_emoji_fixture))) {
             "DejaVu Sans"
         } else {
             "Noto Color Emoji"

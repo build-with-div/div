@@ -26,12 +26,16 @@ HarfBuzz, Vulkan and rendering requirements before changing the pin.
 Keep the comparison fonts byte-identical and available to every existing
 comparison suite. Production font selection stays unchanged.
 
-Provide the CLI and matching Skia downloads on Div infrastructure for
-Windows and Linux on x64 and ARM64, and macOS on Apple Silicon. Identify
-native archives by binding source, version, target, options and features.
-Verify their digest and runtime compatibility before use. A clean supported
-install must work without fetching from GitHub or compiling Skia. Keep an
-explicit source build for contributors. Test all five targets before release.
+Install the CLI from its published Rust source with
+`cargo install --locked --version =0.1.0-alpha.1 div-cli`. The alpha
+does not distribute CLI executables. Keep GitHub as a contributor path.
+
+Offer optional Skia downloads on Div infrastructure for Windows and Linux
+on x64 and ARM64, and macOS on Apple Silicon. Identify native archives by
+binding source, version, target, options and features. Verify their digest
+and runtime compatibility before use. A supported app using a compatible
+archive must build without fetching Div from GitHub or compiling Skia.
+Keep source builds available. Test all five targets before release.
 
 ## Affected tracks
 
@@ -44,7 +48,7 @@ notices and distribution. Website publishes tested commands and downloads.
 
 1. Stage and test the full registry graph before switching the defaults.
    Keep the Git workflow usable during staging. Preserve old download URLs.
-2. Build the five CLI packages and native archives. Test all three templates
+2. Install the CLI with Cargo and build the five native archives. Test all three templates
    outside the checkout, including a second machine with an empty cache.
 3. Verify the packages and notices, then publish in dependency order. Test
    public downloads and the exact guide commands before announcing alpha.1.

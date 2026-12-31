@@ -157,7 +157,7 @@ def check_options(commands: str, options: str, target: str) -> int:
         levels = [word for word in words if re.fullmatch(r"-O\w", word)]
         if target.startswith("aarch64-") and "-msse3" in words:
             raise ArchiveError(f"ARM64 Skia was compiled with -msse3: {command}")
-        if TARGETS[target] == "linux" and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
+        if TARGETS.get(target) == "linux" and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
             raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it: {command}")
     if not count:
         raise ArchiveError("Ninja names no compiler command of Skia")
@@ -166,7 +166,8 @@ def check_options(commands: str, options: str, target: str) -> int:
 
 def longest_header(deps: str) -> str:
     """Of the files in `ninja -t deps`, the one with the longest path in Skia's folder."""
-    paths = [line.strip().replace("\\", "/").partition("/skia-bindings/skia/")[2] for line in deps.splitlines() if line.startswith("    ")]
+    paths = [match[1] for line in deps.splitlines() if line.startswith("    ")
+             if (match := re.search(r"/skia-bindings(?:-\d+\.\d+\.\d+)?/skia/(.+)$", line.strip().replace("\\", "/")))]
     return max(paths, key=len, default="")
 
 
@@ -201,12 +202,26 @@ def notices(skia: Path, licence: str, target: str) -> str:
     return text.replace("These programs contain", "The libraries in this archive contain", 1)
 
 
-def pack(skia: Path, licence: str, about: dict, out: Path) -> Path:
+def archive_name(manifest: dict) -> str:
+    target, revision = manifest["target"], manifest["rust_skia"]
+    if "skia_bindings" in manifest:
+        # The registry build reports its own feature suffix. The clean
+        # consumer must independently request and install this exact key.
+        key = manifest["key"]
+        prefix = f"{revision[:20]}-{target}-"
+        if not key.startswith(prefix) or not re.fullmatch(r"[a-z0-9_-]+", key):
+            raise ArchiveError(f"unexpected registry archive key {key}")
+    else:
+        key = key_of(target, revision)
+    return f"skia-binaries-{key}.tar.gz"
+
+
+def pack(skia: Path, licence: str, about: dict, out: Path, *, notice_text: str | None = None) -> Path:
     """The archive and its manifest. The same files give the same archive."""
     files = {path.name: path.read_bytes() for path in compiled_files(skia)}
-    files[NOTICES] = notices(skia, licence, about["target"]).encode()
+    files[NOTICES] = (notice_text or notices(skia, licence, about["target"])).encode()
     out.mkdir(parents=True, exist_ok=True)
-    archive = out / f"skia-binaries-{key_of(about['target'], about['rust_skia'])}.tar.gz"
+    archive = out / archive_name(about)
     package_demos.write_archive(archive, FOLDER, files, set(), 0)
     manifest = {
         **about,
@@ -298,13 +313,14 @@ def read_run(folder: Path) -> list[tuple[Path, dict]]:
     for path in sorted(folder.rglob("skia-binaries-*.tar.gz.json")):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         archive = path.with_name(manifest["archive"])
-        if archive.name != f"skia-binaries-{key_of(manifest['target'], manifest['rust_skia'])}.tar.gz":
+        if archive.name != archive_name(manifest):
             raise ArchiveError(f"{archive.name} is not the name of the archive for {manifest['target']}")
         with tarfile.open(archive) as tar:
             inside = {}
             for member in tar:
                 folder_name, _, name = member.name.partition("/")
-                if not member.isfile() or folder_name != FOLDER or not name or "/" in name or "\\" in name:
+                if (not member.isfile() or folder_name != FOLDER or not name or "/" in name or "\\" in name
+                        or name in inside or name in {".", ".."}):
                     raise ArchiveError(f"{archive.name} has something else in it: {member.name}")
                 inside[name] = hashlib.sha256(tar.extractfile(member).read()).hexdigest()
         if inside != manifest["files"] or NOTICES not in inside:
@@ -314,7 +330,8 @@ def read_run(folder: Path) -> list[tuple[Path, dict]]:
 
 
 def entry_of(archive: Path, manifest: dict, address: str) -> dict:
-    library = "glibc" if TARGETS[manifest["target"]] == "linux" else "msvc"
+    library = {"linux": "glibc", "windows": "msvc", "macos": "macos"}[
+        "macos" if manifest["target"] == "aarch64-apple-darwin" else TARGETS[manifest["target"]]]
     return {
         "target": manifest["target"],
         "url": address,
@@ -373,8 +390,11 @@ def unlock(args: argparse.Namespace) -> None:
 
 def gn_args(target: str) -> str:
     """Div's options for Skia, as CI's jobs have them; the tests of div-cli hold the crate's to these."""
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    job = workflow[workflow.index("\n  windows-msvc:\n" if TARGETS[target] == "windows" else "\n  rust-parity:\n"):]
+    if target == "aarch64-apple-darwin":
+        job = (ROOT / ".github/workflows/macos.yml").read_text(encoding="utf-8")
+    else:
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        job = workflow[workflow.index("\n  windows-msvc:\n" if TARGETS[target] == "windows" else "\n  rust-parity:\n"):]
     lines = job[job.index("SKIA_GN_ARGS: >-\n"):].splitlines()[1:]
     folded = []
     for line in lines:

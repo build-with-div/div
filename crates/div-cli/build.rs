@@ -16,6 +16,12 @@ fn main() {
     {
         return;
     }
+    // The registry export keeps the workspace layout so Cargo can package
+    // every crate together. Its CLI must already use the packaged lock.
+    if Path::new("../../.div-registry-stage").is_file() {
+        println!("cargo:rerun-if-changed=../../.div-registry-stage");
+        return;
+    }
     println!("cargo:rustc-cfg=div_checkout");
     println!("cargo:rerun-if-env-changed=DIV_CLI_COMMIT");
     if std::env::var_os("DIV_CLI_COMMIT").is_some() {

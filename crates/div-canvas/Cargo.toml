@@ -16,7 +16,7 @@ div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
 div-svg = { version = "=0.1.0-alpha.1", path = "../div-svg" }
 # Text: font matching, shaping and glyph rasterization.
 div-text = { version = "=0.1.0-alpha.1", path = "../div-text" }
-skia-safe = "0.94"
+skia-safe.workspace = true
 # Exact double parsing: trace arguments and oracle values must round-trip.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 

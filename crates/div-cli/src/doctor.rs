@@ -87,6 +87,17 @@ fn checks() -> Vec<Check> {
     if compiled {
         checks.extend(skia_tools());
     }
+    if cfg!(all(windows, target_arch = "aarch64")) && !compiled {
+        // The minimal template works without LLVM. The default app uses ring.
+        checks.push(Check::warning(
+            "clang",
+            version_of(
+                "clang",
+                &["--version"],
+                "Windows ARM64 networking apps need clang for ring. Install ARM64 LLVM and add its bin folder to PATH",
+            ),
+        ));
+    }
     if cfg!(windows) {
         let studio = msvc();
         if compiled {

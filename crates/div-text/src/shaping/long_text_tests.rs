@@ -13,7 +13,10 @@ const SERIF: &[u8] = include_bytes!("../../fonts/DejaVuSerif.ttf");
 /// Has only some of the ideographs.
 const HAN: &[u8] = include_bytes!("../../fonts/DroidSansFallback-reduced.ttf");
 const NAGARI: &[u8] = include_bytes!("../../fonts/NotoSansDevanagari-Regular.ttf");
+#[cfg(div_emoji_fixture)]
 const PICTURES: &[u8] = include_bytes!("../../fonts/NotoColorEmoji.ttf");
+#[cfg(not(div_emoji_fixture))]
+const PICTURES: &[u8] = &[];
 
 /// A font whose list is the first `listed` of the faces "Latin", "Han",
 /// "Nagari" and "Pictures", and no other family.
@@ -36,7 +39,7 @@ fn listed_font_in(listed: usize, collection: Arc<FontCollection>) -> Font {
         ),
     ];
     // CoreText supports the installed emoji face, not Noto's CBDT-only data.
-    let embedded = if cfg!(target_os = "macos") {
+    let embedded = if cfg!(any(target_os = "macos", not(div_emoji_fixture))) {
         listed.min(3)
     } else {
         listed
@@ -208,6 +211,10 @@ fn families(shape: &ShapeResult) -> Vec<String> {
 /// drawn by the first face of the list that supports it, whatever is next to
 /// it.
 #[test]
+#[cfg_attr(
+    not(any(div_emoji_fixture, target_os = "macos")),
+    ignore = "requires the checkout's Noto Color Emoji fixture"
+)]
 fn neighbours_without_a_space_take_their_own_faces_from_the_list() {
     const D: &str = "DejaVu Sans";
     const H: &str = "Droid Sans Fallback";
@@ -293,6 +300,10 @@ fn installed_fonts_draw_neighbours_without_a_space() {
 
 /// A character that no font has leaves its neighbours alone.
 #[test]
+#[cfg_attr(
+    not(any(div_emoji_fixture, target_os = "macos")),
+    ignore = "requires the checkout's Noto Color Emoji fixture"
+)]
 fn an_unknown_character_is_the_only_missing_one() {
     // CoreText can supply a glyph even for private-use U+F0000. The
     // missing-glyph case needs a closed list, including the named emoji

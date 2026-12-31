@@ -19,6 +19,15 @@ class VulkanNotices(unittest.TestCase):
                      "Google Inc.", "LunarG", "Valve Corporation", "Apache License"):
             self.assertIn(text, body)
 
+    def test_registry_headers_have_their_own_attribution(self):
+        copies = vulkan_notices.generated(load_ledger(), ROOT)
+        for key, version, year in ((vulkan_notices.COPY, 313, 2025),
+                                   (vulkan_notices.REGISTRY_COPY, 347, 2026)):
+            body = copies[key]
+            self.assertIn(f"VK_HEADER_VERSION {version}", body)
+            self.assertIn(f"Copyright 2014-{year} The Khronos Group Inc.", body)
+            self.assertIn("Advanced Micro Devices", body)
+
     def test_ash_licence_is_the_one_in_the_ledger(self):
         ash = next(m for m in load_ledger().materials if m.name == "ash")
         self.assertIn("Copyright (c) 2016 ASH", (ROOT / ash.notice).read_text(encoding="utf-8"))
