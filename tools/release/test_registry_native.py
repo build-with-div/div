@@ -12,6 +12,22 @@ from tools.release import registry_downloads as downloads, registry_mirror as mi
 
 
 class RegistryTests(unittest.TestCase):
+    def test_install_builds_the_matching_cli_from_the_isolated_registry(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            home = work / "home"
+            env = {"CARGO_HOME": str(home)}
+            with patch.object(reg.subprocess, "run") as run, patch.object(
+                    reg.subprocess, "check_output", return_value="div " + reg.version() + "\n") as output:
+                cli = reg.install_cli(work, env)
+                self.assertEqual(cli, home / "bin" / ("div" + reg.native.EXE))
+                self.assertEqual(run.call_args.args[0], ["cargo", "install", "--locked", "--version",
+                                                         "=" + reg.version(), "div-cli"])
+                self.assertEqual(run.call_args.kwargs["env"]["CARGO_INSTALL_ROOT"], str(home))
+                output.return_value = "div 0.0.1\n"
+                with self.assertRaisesRegex(ValueError, "unexpected installed CLI"):
+                    reg.install_cli(work, env)
+
     def test_cargo_index(self):
         self.assertEqual([mirror.index_path(s).as_posix() for s in ("x", "xy", "abc", "divui")],
                          ["1/x", "2/xy", "3/a/abc", "di/vu/divui"])
@@ -87,21 +103,27 @@ class RegistryTests(unittest.TestCase):
             for host in reg.TARGETS:
                 path, meta = self.archive(root, host)
                 rows.append((path, meta))
-                report = dict(target=host, commit=meta["div"], downloads=1, installs=2,
+                report = dict(target=host, cli=reg.version(), commit=meta["div"], downloads=1, installs=2,
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                              frames={t: {"sha256": "a" * 64} for t in reg.native.TEMPLATES})
+                              frames={t: {"sha256": "a" * 64, "compiled_features":
+                                          ["vulkan"] if reg.archive_vulkan(meta) else []}
+                                      for t in reg.native.TEMPLATES})
                 check = root / f"{host}.json"
                 check.write_text(json.dumps(report), encoding="utf-8")
             with patch.object(reg.native, "read_run", return_value=rows):
-                downloads.assemble(root, root, None, root / "accepted")
+                downloads.assemble(root, root, root / "accepted")
+                manifest = json.loads((root / "accepted/downloads.json").read_bytes())
+                self.assertEqual(len(manifest), 5)
+                self.assertTrue(all(set(row) == {"target", "skia"} for row in manifest))
                 lock = json.loads((root / "accepted/skia-archives.lock").read_bytes())
                 self.assertEqual(len(lock["archives"]), 5)
                 self.assertTrue(all(a["url"].startswith("https://div.build/downloads/") for a in lock["archives"]))
-                for invalid in [dict(frames={}), dict(downloads=0), dict(installs=1),
+                for invalid in [dict(frames={}), dict(downloads=0), dict(installs=1), dict(cli="wrong"),
+                                dict(frames={t: {"sha256": "a" * 64} for t in reg.native.TEMPLATES}),
                                 dict(sha256="0" * 64), dict(commit="wrong")]:
                     check.write_text(json.dumps({**report, **invalid}), encoding="utf-8")
                     with self.assertRaises(ValueError):
-                        downloads.assemble(root, root, None, root / "invalid")
+                        downloads.assemble(root, root, root / "invalid")
                     self.assertFalse((root / "invalid").exists())
 
     def test_registry_rejects_checkout_vulkan_notices(self):

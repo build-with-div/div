@@ -143,6 +143,19 @@ The template change in #257 also selects line
 tables for dependency debug information. Hosted runs on earlier commits
 measure their own template revision.
 
+## Source installation of the CLI
+
+The alpha distribution decision in RFC 0027 now uses Cargo for the CLI
+and treats the Skia archive as an optional accelerator. In an empty Linux
+ARM64 Cargo home, with an offline local registry assembled from the
+16 packages at `56effee1`, `cargo install --locked --version =0.1.0-alpha.1 div-cli`
+installed `div 0.1.0-alpha.1` without building Skia. All three templates
+resolved the exact framework version. With no compatible archive in the
+packaged lock they set `FORCE_SKIA_BUILD` in the generated Cargo config.
+That check stopped before compiling the apps. The five-host rehearsal now
+uses Cargo to install the CLI on producers and consumers and records
+its version in the reports. Only the Skia archives go into the site manifest.
+
 ## Sources
 
 Original release tooling, tests and packaging changes. The registry rehearsal

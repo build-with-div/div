@@ -267,13 +267,30 @@ def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Pat
             for name, digest in meta["files"].items():
                 if skia_prebuilt.sha256_file(folder / name) != digest:
                     raise ValueError(f"installed file differs from archive: {name}")
-        report = dict(target=target, frames=frames, sha256=data["archives"][0]["sha256"],
+        report = dict(target=target, cli=version(), frames=frames, sha256=data["archives"][0]["sha256"],
                       commit=meta["div"], downloads=len(requests), installs=len(runs))
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{target}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     finally:
         server.shutdown()
         server.server_close()
+
+
+def version() -> str:
+    return tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+
+
+def install_cli(work: Path, env: dict) -> Path:
+    """Exercise the documented install against the isolated registry before creating an app."""
+    home = Path(env["CARGO_HOME"])
+    div = home / "bin" / ("div" + native.EXE)
+    install_env = dict(env, CARGO_TARGET_DIR=str(work / "c"), CARGO_INSTALL_ROOT=str(home))
+    subprocess.run(["cargo", "install", "--locked", "--version", "=" + version(), "div-cli"],
+                   cwd=work, env=install_env, check=True)
+    actual = subprocess.check_output([str(div), "--version"], env=env, cwd=work, text=True).strip()
+    if actual != "div " + version():
+        raise ValueError(f"unexpected installed CLI: {actual}")
+    return div
 
 
 def main() -> None:
@@ -288,12 +305,10 @@ def main() -> None:
     source = work / "src"
     crates.stage(source)
     crates.package(source, work / "p", verify=False)
-    # Exercise the extracted CLI release candidate, including its notices.
-    package_cli.make_candidate(work / "cli", target, work / "c")
-    div, = (work / "c/check").glob(f"*/div{native.EXE}")
     home = work / "home"
     registry_mirror.prepare(source, work / "p/package", home)
     env = native.project_env(CARGO_HOME=str(home))
+    div = install_cli(work, env)
     if args.action == "build":
         build(work, div, env, target, args.out.resolve())
     else:

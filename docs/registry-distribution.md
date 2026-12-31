@@ -50,14 +50,23 @@ empty Cargo home that uses this registry offline. The Cargo mirror assumes
 Cargo's sparse cache layout. A missing record or checksum mismatch fails
 the run. This exercise cannot establish public crates.io availability.
 
-The producer uses the packaged CLI to create a minimal app. The binding
+Both machines compile the CLI with the same command as a user.
+The local registry takes the place of crates.io in this rehearsal.
+
+```sh
+cargo install --locked --version =0.1.0-alpha.1 div-cli
+div --version
+```
+
+The CLI needs Rust and a linker. Compiling it does not build Skia.
+The producer uses the installed CLI to create a minimal app. The binding
 requests its own binary key, misses a local file and compiles from source.
 The packer checks compiler options, longest header path, linked libraries
 and notices. The immutable registry checksum identifies the binding package.
 The revision alone is insufficient. A registry dependency and a Git
 dependency must never share a native lock.
 
-The consumer uses the packaged CLI on a fresh runner. It downloads from a
+The consumer installs the CLI from the registry on a fresh runner. It downloads from a
 loopback server and checks the debug and release installations against the
 archive. All three templates must draw nonblank, byte-identical first frames
 in both profiles. Native fallback compilation fails this check.
@@ -78,21 +87,24 @@ gh run download <run> --pattern 'registry-results-*' --dir out/reports
 python tools/release/registry_downloads.py --artifacts out/archives --reports out/reports --out out/lock-review
 ```
 
-No lock is produced for a partial set. Review native notices and compiler
-requirements, the D4 comparison, the macOS desktop checks and signing
-arrangements before promoting any bytes. The CLI lock belongs in
-`crates/div-cli/skia-archives.lock`. Keep the checkout's root lock intact.
-Run the CLI candidates workflow at the commit containing the reviewed lock.
-Verify the final CLI downloads, including any signing and notarization. The
-build record must identify the final binary.
+No lock is produced for a partial set. The reports must identify the
+installed CLI version and the binding features for each template.
+Review native notices, compiler requirements, the D4 comparison and
+the macOS desktop checks before promoting the optional downloads.
 
-```sh
-python tools/release/registry_downloads.py --artifacts out/archives --reports out/reports --cli out/final-cli --out out/site-review
-```
+Review the generated files together. The native lock belongs in
+`crates/div-cli/skia-archives.lock` and the matching `downloads.json` in
+`site/src/data/`. Keep the checkout's root lock intact. Check both files
+against the reviewed outputs before packaging. Stage only the five Skia
+archives, verify their public URLs and digests, and test the packaged
+CLI with its embedded lock and no `DIV_SKIA_LOCK` override before publishing.
+If no compatible archive exists, the CLI prepares a source build.
+Explicitly requesting `skia = "source"` in `[package.metadata.div]`
+should select the same build profile.
 
-The resulting `downloads.json` is for the website's reviewed manifest. Keep
-the five CLI archives and five matching Skia archives together. Install from
-the public Div URLs and verify the hashes and native routes after deployment.
+The CLI ships as Rust source on crates.io. No CLI executable archive,
+signing certificate or notarization step is part of this alpha.
+The separate CLI candidate workflow is for internal testing only.
 
 ## Publication checkpoint
 
