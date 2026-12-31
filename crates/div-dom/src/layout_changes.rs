@@ -35,10 +35,18 @@ pub enum LayoutChange {
     Subtree,
 }
 
+// Store the arena in pages. A node occupies several hundred bytes.
+// Growing one flat array can copy megabytes and leave nearly as much
+// empty space as live data. Each id still indexes the same node.
+const PAGE: usize = 1024;
+
 /// The document's nodes, and the copies of those touched since the last
 /// layout while changes are tracked.
 pub(crate) struct NodeArena {
-    nodes: Vec<NodeData>,
+    // A page stays at the same address when another is appended.
+    // Only the final, possibly short, page needs a length.
+    pages: Vec<Box<[NodeData; PAGE]>>,
+    tail: Vec<NodeData>,
     journal: Option<Journal>,
     /// The list items counted since a node was last touched.
     numbers: RefCell<ItemNumbers>,
@@ -48,7 +56,14 @@ pub(crate) struct NodeArena {
 impl Clone for NodeArena {
     fn clone(&self) -> Self {
         Self {
-            nodes: self.nodes.clone(),
+            // Clone through a slice so even on a small stack no array
+            // of PAGE nodes is ever constructed by value.
+            pages: self
+                .pages
+                .iter()
+                .map(|page| full_page(page.to_vec()))
+                .collect(),
+            tail: self.tail.clone(),
             ..Self::new()
         }
     }
@@ -66,21 +81,32 @@ struct Journal {
     named: Vec<NodeId>,
 }
 
+fn full_page(nodes: Vec<NodeData>) -> Box<[NodeData; PAGE]> {
+    nodes
+        .into_boxed_slice()
+        .try_into()
+        .unwrap_or_else(|_| unreachable!("full arena page"))
+}
+
 impl NodeArena {
     pub(crate) fn new() -> Self {
         Self {
-            nodes: Vec::new(),
+            pages: Vec::new(),
+            tail: Vec::new(),
             journal: None,
             numbers: RefCell::default(),
         }
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.nodes.len()
+        self.pages.len() * PAGE + self.tail.len()
     }
 
-    pub(crate) fn iter(&self) -> std::slice::Iter<'_, NodeData> {
-        self.nodes.iter()
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &NodeData> {
+        self.pages
+            .iter()
+            .flat_map(|page| page.iter())
+            .chain(&self.tail)
     }
 
     pub(crate) fn numbers(&self) -> &RefCell<ItemNumbers> {
@@ -88,23 +114,29 @@ impl NodeArena {
     }
 
     pub(crate) fn push(&mut self, data: NodeData) {
+        let next = self.len();
         if let Some(journal) = &mut self.journal {
             journal.touched.push(true);
             if !journal.everything {
-                journal.before.push((self.nodes.len() as u32, None));
+                journal.before.push((next as u32, None));
             }
         }
-        self.nodes.push(data);
+        if self.tail.len() == PAGE {
+            let full = std::mem::replace(&mut self.tail, Vec::with_capacity(PAGE));
+            self.pages.push(full_page(full));
+        }
+        self.tail.push(data);
     }
 
     /// Records a change that is not in one node's data.
     /// Records a change of `node` that its data does not show.
     pub(crate) fn changed(&mut self, node: NodeId) {
+        let len = self.len();
         if let Some(journal) = &mut self.journal {
             journal.named.push(node);
             // A document that is not laid out for long, as in a minimized
             // window, still changes. A node named twice says no more.
-            if journal.named.len() > 2 * self.nodes.len() + 64 {
+            if journal.named.len() > 2 * len + 64 {
                 journal.named.sort_unstable_by_key(|node| node.0);
                 journal.named.dedup();
             }
@@ -124,7 +156,11 @@ impl Index<usize> for NodeArena {
 
     #[inline]
     fn index(&self, index: usize) -> &NodeData {
-        &self.nodes[index]
+        if let Some(page) = self.pages.get(index / PAGE) {
+            &page[index % PAGE]
+        } else {
+            &self.tail[index - self.pages.len() * PAGE]
+        }
     }
 }
 
@@ -132,14 +168,20 @@ impl IndexMut<usize> for NodeArena {
     #[inline]
     fn index_mut(&mut self, index: usize) -> &mut NodeData {
         self.numbers.get_mut().forget();
+        let count = self.pages.len();
+        let node = if let Some(page) = self.pages.get_mut(index / PAGE) {
+            &mut page[index % PAGE]
+        } else {
+            &mut self.tail[index - count * PAGE]
+        };
         if let Some(journal) = &mut self.journal {
             if !journal.everything && !journal.touched[index] {
                 journal.touched[index] = true;
-                let before = layout_copy(&self.nodes[index]);
+                let before = layout_copy(node);
                 journal.before.push((index as u32, Some(Box::new(before))));
             }
         }
-        &mut self.nodes[index]
+        node
     }
 }
 
@@ -696,6 +738,47 @@ mod tests {
         let node = doc.create_node(ElementTag::Div);
         doc.append_child(parent, node);
         node
+    }
+
+    #[test]
+    fn pages_preserve_ids_across_growth_cloning_and_reuse() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let rows = (1..=super::PAGE)
+            .map(|_| child(&mut doc, root))
+            .collect::<Vec<_>>();
+        let before = rows[super::PAGE - 2];
+        let after = rows[super::PAGE - 1];
+        assert_eq!(before.index(), super::PAGE - 1);
+        assert_eq!(after.index(), super::PAGE);
+        assert_eq!(doc.node(before).next_sibling, after);
+        assert_eq!(doc.node(after).prev_sibling, before);
+
+        // A clone has a partly filled last page. Growing it and
+        // changing both sides of the boundary must not affect the original.
+        let mut copy = doc.clone();
+        copy.track_layout_changes();
+        let added = child(&mut copy, root);
+        copy.update_resolved_style(before, |s| s.display = Display::None);
+        copy.detach(after);
+        assert!(copy.release_detached_node(after));
+        let reused = child(&mut copy, root);
+        assert_eq!(reused, after);
+        // The new occupant is also an unstyled div. Moving it changes
+        // the parent's child list, but not the slot's own layout inputs.
+        let changes = copy.take_layout_changes().unwrap();
+        assert_eq!(changes.len(), 3, "{changes:?}");
+        for expected in [(root, Children), (before, Subtree), (added, Subtree)] {
+            assert!(changes.contains(&expected), "{expected:?} in {changes:?}");
+        }
+        copy.update_resolved_style(reused, |s| s.display = Display::None);
+        assert_eq!(copy.take_layout_changes(), Some(vec![(reused, Subtree)]));
+        assert_ne!(doc.node(after).style.display, Display::None);
+        assert_eq!(doc.children(root).collect::<Vec<_>>(), rows);
+        assert_eq!(copy.node(before).next_sibling, added);
+        assert_eq!(copy.node(added).next_sibling, reused);
+        assert_eq!(copy.node(reused).prev_sibling, added);
+        assert_eq!(copy.node_count(), doc.node_count() + 1);
     }
 
     #[test]

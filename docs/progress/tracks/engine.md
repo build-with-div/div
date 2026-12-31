@@ -4,6 +4,17 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Native document setup and node storage, 31 December 2026
+
+The document remembers which HTML child is first and keeps large
+node arrays in pages of 1,024. On Windows ARM64 a native viewport with
+5,000 direct rows went from 2,199.1 to 91.3 ms to build.
+For 20,000 children with a class and ID, live Rust allocations went
+from 18.19 to 10.59 MB. The
+[measurements and commands](../2026-12-31-native-roots.md)
+cover 9,026 passing tests, seven ignored cases, 524,288 direct scan
+comparisons and 28,224 unchanged software output pairs.
+
 ## Shared layout during visual changes, 31 December 2026
 
 The retained overflow pass compares transforms and scroll ranges before

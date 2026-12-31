@@ -372,7 +372,7 @@ pub struct NodeData {
     pub style: ComputedStyle,
     /// The computed style in CSS pixels, kept only where it differs from
     /// `style`. Read it through [`NodeData::computed_style`].
-    pub(crate) computed: Option<Box<ComputedStyle>>,
+    pub(crate) computed: Option<ComputedStyle>,
 
     /// The `zoom` of this element and of those around it, multiplied.
     pub(crate) element_zoom: f64,
@@ -475,7 +475,7 @@ impl NodeData {
     /// The computed style, in CSS pixels: what the cascade, animations and
     /// public style reads use.
     pub fn computed_style(&self) -> &ComputedStyle {
-        self.computed.as_deref().unwrap_or(&self.style)
+        self.computed.as_ref().unwrap_or(&self.style)
     }
 
     fn new(tag: ElementTag) -> Self {
@@ -569,6 +569,9 @@ pub struct Document {
     /// Whether each arena entry is in `free_nodes`, by index.
     released: Vec<bool>,
     root: NodeId,
+    /// First HTML child of the viewport, including a known absence. Native
+    /// documents can have thousands of direct children and no HTML element.
+    document_element: std::cell::OnceCell<Option<NodeId>>,
     pub(crate) image_resources: ImageRegistry,
     counter_styles: CounterStyles,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
@@ -633,6 +636,7 @@ impl Document {
             free_nodes: Vec::new(),
             released: Vec::new(),
             root: NodeId::NONE,
+            document_element: std::cell::OnceCell::new(),
             image_resources: ImageRegistry::default(),
             counter_styles: CounterStyles::default(),
             canvas_frames: Vec::new(),
@@ -788,7 +792,7 @@ impl Document {
                 node.natural
             };
             let style = match node.computed.take() {
-                Some(style) => *style,
+                Some(style) => style,
                 None => std::mem::replace(&mut node.style, ComputedStyle::initial()),
             };
             let node = NodeId(index as u32);
@@ -842,6 +846,7 @@ impl Document {
     /// Replace everything a new node holds with a copy of another node's data.
     #[doc(hidden)]
     pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
+        self.before_node_write(node);
         self.image_resources.shown(data.replaced);
         let images = self.images_of_node(node);
         let previous = std::mem::replace(&mut self.nodes[node.index()], data);
@@ -961,7 +966,7 @@ impl Document {
         set_surface(&mut style, surface, self.zoom);
         let used = style.zoomed(zoom);
         let current = &self.nodes[node.index()];
-        let computed = current.computed.as_deref();
+        let computed = current.computed.as_ref();
         if computed.is_some_and(|computed| same_style(computed, &style))
             && same_style(&current.style, &used)
         {
@@ -972,7 +977,7 @@ impl Document {
         let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = used;
-        node.computed = Some(Box::new(style));
+        node.computed = Some(style);
         self.note_style_images(&images, &self.images_of_node(id));
     }
 
@@ -981,7 +986,7 @@ impl Document {
     pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
         if self.styles.is_full() {
             let nodes = self.nodes.iter();
-            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_deref()]);
+            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_ref()]);
             self.styles.keep_only(used.flatten());
         }
         self.styles.share(style)
@@ -1076,7 +1081,7 @@ impl Document {
         let style = data.style.clone();
         let had_computed = data.computed.is_some();
         if !had_computed {
-            data.computed = Some(Box::new(style.clone()));
+            data.computed = Some(style.clone());
         }
         data.style.update_derived(update);
         OverriddenStyle {
@@ -1184,6 +1189,7 @@ impl Document {
         {
             return self.insert_before(last, child);
         }
+        self.root_child_changed(parent, child);
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].next_sibling = NodeId::NONE;
 
@@ -1211,6 +1217,7 @@ impl Document {
         if parent.is_none() {
             return false;
         }
+        self.root_child_changed(parent, child);
         let previous = self.nodes[child.index()].prev_sibling;
         let next = self.nodes[child.index()].next_sibling;
         if previous.is_none() {
@@ -1262,6 +1269,7 @@ impl Document {
         assert!(self.nodes[child.index()].parent.is_none());
         assert_ne!(parent, child);
         let first = self.nodes[parent.index()].first_child;
+        self.root_child_changed(parent, child);
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].prev_sibling = NodeId::NONE;
         self.nodes[child.index()].next_sibling = first;
@@ -1279,6 +1287,7 @@ impl Document {
         let parent = self.nodes[sibling.index()].parent;
         assert!(!parent.is_none());
         let previous = self.nodes[sibling.index()].prev_sibling;
+        self.root_child_changed(parent, child);
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].prev_sibling = previous;
         self.nodes[child.index()].next_sibling = sibling;
@@ -1296,6 +1305,7 @@ impl Document {
         let parent = self.nodes[sibling.index()].parent;
         assert!(!parent.is_none());
         let next = self.nodes[sibling.index()].next_sibling;
+        self.root_child_changed(parent, child);
         self.nodes[child.index()].parent = parent;
         self.nodes[child.index()].prev_sibling = sibling;
         self.nodes[child.index()].next_sibling = next;
@@ -1454,6 +1464,7 @@ impl Document {
     /// Access a node mutably (for setting style, text, etc.).
     #[inline]
     pub fn node_mut(&mut self, id: NodeId) -> &mut NodeData {
+        self.before_node_write(id);
         &mut self.nodes[id.index()]
     }
 
@@ -1676,10 +1687,29 @@ impl Document {
         }
     }
 
+    // Adding or removing any other child cannot change which HTML child
+    // comes first.
+    fn root_child_changed(&mut self, parent: NodeId, child: NodeId) {
+        if parent == self.root && self.node(child).tag == ElementTag::Html {
+            self.document_element.take();
+        }
+    }
+
+    // Only the root and its direct children hold the links and tags
+    // that document_element reads. Initializing a detached text node,
+    // for example, must not cause a fresh scan of all its future siblings.
+    fn before_node_write(&mut self, id: NodeId) {
+        if id == self.root || self.node(id).parent == self.root {
+            self.document_element.take();
+        }
+    }
+
     /// The direct `<html>` child of the viewport, for root-aware documents.
     pub fn document_element(&self) -> Option<NodeId> {
-        self.children(self.root)
-            .find(|&id| self.node(id).tag == ElementTag::Html)
+        *self.document_element.get_or_init(|| {
+            self.children(self.root)
+                .find(|&id| self.node(id).tag == ElementTag::Html)
+        })
     }
 
     /// The direct `<body>` child of the document element.
@@ -1923,6 +1953,101 @@ mod tests {
         assert!(!doc.root().is_none());
         assert_eq!(doc.node(doc.root()).tag, ElementTag::Viewport);
         assert_eq!(doc.node_count(), 1);
+    }
+
+    #[test]
+    fn appending_native_content_keeps_the_known_absence_of_html() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        assert_eq!(doc.document_element(), None);
+        for _ in 0..16 {
+            let row = doc.create_node(ElementTag::Div);
+            doc.append_child(root, row);
+            let text = doc.create_node(ElementTag::Text);
+            doc.node_mut(text).text = Some("row".into());
+            doc.append_child(row, text);
+            assert_eq!(doc.document_element.get(), Some(&None));
+        }
+        let first = doc.node(root).first_child;
+        doc.node_mut(first).tag = ElementTag::Html;
+        assert_eq!(doc.document_element(), Some(first));
+    }
+
+    #[test]
+    fn document_element_follows_root_edits_and_reused_entries() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let a = doc.create_node(ElementTag::Div);
+        let b = doc.create_node(ElementTag::Html);
+        let c = doc.create_node(ElementTag::Html);
+        doc.append_child(root, a);
+        doc.append_child(a, b);
+        assert_eq!(doc.document_element(), None);
+        assert!(doc.detach(b));
+        doc.append_child(root, b);
+        assert_eq!(doc.document_element(), Some(b));
+        doc.prepend_child(root, c);
+        assert_eq!(doc.document_element(), Some(c));
+        let copy = doc.clone();
+        assert!(doc.detach(c));
+        assert_eq!(doc.document_element(), Some(b));
+        doc.insert_before(b, c);
+        assert_eq!(doc.document_element(), Some(c));
+        assert!(doc.detach(c));
+        assert_eq!(doc.document_element(), Some(b));
+        doc.insert_after_sibling(a, c);
+        assert_eq!(doc.document_element(), Some(c));
+        doc.node_mut(c).tag = ElementTag::Span;
+        assert_eq!(doc.document_element(), Some(b));
+        let mut data = doc.node(a).clone();
+        data.tag = ElementTag::Html;
+        doc.install_copied_node(a, data);
+        assert_eq!(doc.document_element(), Some(a));
+        assert!(doc.detach(a));
+        assert!(doc.release_detached_node(a));
+        let new = doc.create_node(ElementTag::Div);
+        assert_eq!(new, a);
+        doc.prepend_child(root, new);
+        assert_eq!(doc.document_element(), Some(b));
+        assert!(doc.detach(b));
+        assert_eq!(doc.document_element(), None);
+        assert_eq!(copy.document_element(), Some(c));
+    }
+
+    #[test]
+    fn zoom_and_copied_styles_follow_their_own_dimensions() {
+        let mut doc = Document::new();
+        let image = doc.create_node(ElementTag::Image);
+        let size = |width| ReplacedContent {
+            resource: ReplacedResourceKind::MissingImage,
+            intrinsic_width: Some(width),
+            intrinsic_height: None,
+            intrinsic_ratio: None,
+        };
+        let px = div_geometry::Length::px;
+        doc.update_computed_style(image, |s| s.width = px(84.));
+        doc.set_replaced_content(image, Some(size(48.)));
+        assert!(doc.node(image).natural.is_none());
+        doc.set_zoom(doc.raster_configuration(), 1.5);
+        assert_eq!(doc.node(image).replaced, Some(size(72.)));
+        assert_eq!(doc.node(image).computed_style().width, px(84.));
+        assert_eq!(doc.node(image).style.width, px(126.));
+        let mut first = doc.clone();
+        doc.update_computed_style(image, |s| s.width = px(26.));
+        doc.set_replaced_content(image, Some(size(12.)));
+        assert_eq!(doc.node(image).replaced, Some(size(18.)));
+        doc.set_zoom(doc.raster_configuration(), 2.);
+        assert_eq!(doc.node(image).computed_style().width, px(26.));
+        assert_eq!(doc.node(image).style.width, px(52.));
+        assert_eq!(doc.node(image).replaced, Some(size(24.)));
+        doc.set_replaced_content(image, None);
+        assert!(doc.node(image).natural.is_none());
+        doc.set_zoom(doc.raster_configuration(), 1.);
+        assert!(doc.node(image).replaced.is_none());
+        first.set_zoom(first.raster_configuration(), 1.);
+        assert_eq!(first.node(image).style.width, px(84.));
+        assert_eq!(first.node(image).replaced, Some(size(48.)));
+        assert!(first.node(image).natural.is_none());
     }
 
     #[test]
