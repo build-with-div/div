@@ -219,7 +219,7 @@ fn boxes_stand_where_chromium_puts_them() {
         let expected = chromium["rects"].as_array().unwrap();
         assert_eq!(nodes.len(), expected.len() + 1, "{name}");
         let mut found = Vec::new();
-        for (node, expected) in nodes[1..].iter().zip(expected) {
+        for (index, (node, expected)) in nodes[1..].iter().zip(expected).enumerate() {
             assert_eq!(expected[0], json!(node.tag), "{name}");
             let rects: Vec<_> = (node.element.client_rects().unwrap().iter())
                 .map(|rect| [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height])
@@ -228,8 +228,8 @@ fn boxes_stand_where_chromium_puts_them() {
             let chromium: Vec<_> = (expected[1].as_array().unwrap().iter())
                 .map(|rect| part(&units(rect)))
                 .collect();
-            if let Some(expected) = mac_text::boxes(name, &node.tag) {
-                assert_eq!(json!(rects), expected);
+            if let Some(expected) = mac_text::boxes(name, index, &node.tag) {
+                assert_eq!(json!(rects), expected, "{name} node {index} ({})", node.tag);
             } else if rects != chromium {
                 found.push(format!(
                     "{} in sixty-fourths: Chromium {}, Div {}",

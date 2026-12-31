@@ -292,15 +292,40 @@ fn installed_fonts_draw_neighbours_without_a_space() {
 #[test]
 fn an_unknown_character_is_the_only_missing_one() {
     let font = listed_font(4);
-    for text in ["你\u{f0000}世", "👍\u{f0000}你", "\u{f0000}世"] {
-        let shape = TextShaper::new().shape(text, &font, TextDirection::Ltr);
+    // Private-use characters can have installed glyphs. Pick a scalar
+    // unavailable both in the listed faces and in system fallback before
+    // shaping anything. Never skip the missing-glyph assertion.
+    let absent = [
+        '\u{f0000}',
+        '\u{10fffd}',
+        '\u{10ff00}',
+        '\u{0378}',
+        '\u{0380}',
+    ]
+    .into_iter()
+    .find(|&character| {
+        font.fallback_index_for_text(&character.to_string())
+            .is_none()
+            && font
+                .collection()
+                .fallback_for_character(character, font.description())
+                .is_none()
+    })
+    .expect("the test needs a character with no font");
+    for text in [
+        format!("你{absent}世"),
+        format!("👍{absent}你"),
+        format!("{absent}世"),
+    ] {
+        let shape = TextShaper::new().shape(&text, &font, TextDirection::Ltr);
+        assert_eq!(shape.num_characters, text.chars().count(), "{text}");
         let missing: Vec<char> = text
             .chars()
             .zip(families(&shape))
             .filter(|(_, family)| family.is_empty())
             .map(|(character, _)| character)
             .collect();
-        assert_eq!(missing, ['\u{f0000}'], "{text}");
+        assert_eq!(missing, [absent], "{text}");
     }
 }
 

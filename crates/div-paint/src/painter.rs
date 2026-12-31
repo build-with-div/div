@@ -29710,11 +29710,22 @@ mod tests {
         );
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| pixels[(260 * y + x) * 4..][..4].to_vec();
-        assert_eq!(pixel(231, 100), [204, 102, 51, 255]);
-        assert_eq!(pixel(232, 100), [243, 219, 207, 255]);
-        assert_eq!(pixel(100, 232), [243, 219, 207, 255]);
-        assert_eq!(pixel(232, 232), [252, 247, 244, 255]);
-        assert_eq!(pixel(233, 100), [255, 255, 255, 255]);
+        assert_eq!(
+            [
+                pixel(231, 100),
+                pixel(232, 100),
+                pixel(100, 232),
+                pixel(232, 232),
+                pixel(233, 100),
+            ],
+            [
+                [204, 102, 51, 255],
+                [243, 219, 207, 255],
+                [243, 219, 207, 255],
+                [252, 247, 244, 255],
+                [255, 255, 255, 255],
+            ],
+        );
     }
 
     #[test]

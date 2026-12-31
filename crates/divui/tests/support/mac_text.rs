@@ -15,7 +15,11 @@ pub fn overline(group: &str, scale: f64, name: &str) -> Option<Value> {
     }
 }
 
-pub fn boxes(name: &str, tag: &str) -> Option<Value> {
-    (cfg!(target_os = "macos") && name == "wrap-b-cjk" && matches!(tag, "b" | "span"))
-        .then(|| json!([[8320, 2560, 9629, 3200], [6400, 3200, 9017, 3840]]))
+pub fn boxes(name: &str, index: usize, tag: &str) -> Option<Value> {
+    // In fixture order the nodes are p, the "xx " span, b and its CJK span.
+    // The first span retains the recorded one-line Latin rectangle.
+    (cfg!(target_os = "macos")
+        && name == "wrap-b-cjk"
+        && matches!((index, tag), (2, "b") | (3, "span")))
+    .then(|| json!([[8320, 2560, 9629, 3200], [6400, 3200, 9017, 3840]]))
 }
