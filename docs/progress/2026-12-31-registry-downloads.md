@@ -25,6 +25,11 @@ Pages workflow continues to deploy only the existing cover.
    a separate release decision. Confirm all public bytes and run the guide
    from a clean machine before announcing availability.
 
+The [native rehearsal](https://github.com/build-with-div/div/actions/runs/52983316969/job/164054890916)
+ran the minimal Windows ARM64 app with LLVM off PATH. The default app
+then stopped when ring could not find clang. The Windows prerequisites
+now distinguish the two cases.
+
 ## Checks on Windows ARM64
 
 - `python -m unittest tools.framework.test_check_install_flow` passed 11 tests.

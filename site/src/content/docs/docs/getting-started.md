@@ -30,6 +30,11 @@ the Visual Studio Installer, and run
 `rustup default stable-aarch64-pc-windows-msvc`: Rust for x64 runs there too,
 and would build an x64 app.
 
+For Windows ARM64 apps using the default template or networking, install
+ARM64 LLVM and add its `bin` folder to `PATH`. Run `clang --version` in a
+new terminal. The networking dependency `ring` uses Clang even with a
+prebuilt Skia. The minimal template works without Clang.
+
 ### macOS
 
 Use the Apple Silicon CLI with the native Rust toolchain. Install the Xcode
