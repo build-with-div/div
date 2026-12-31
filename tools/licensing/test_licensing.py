@@ -140,12 +140,16 @@ class FakeFetch:
 
     def __call__(self, url: str) -> bytes:
         self.urls.append(url)
-        path = url.split("/147.0.7727.50/", 1)[-1].split("/09d377d9438dc95267369f74a073acd81bdde38f/", 1)[-1]
-        path = path.removesuffix("?format=TEXT")
+        parts = url.split("/")
+        # The path follows the revision segment (a tag or a 40-hex commit).
+        index = next(i for i, part in enumerate(parts)
+                     if part in ("147.0.7727.50",) or (len(part) == 40 and all(c in "0123456789abcdef" for c in part)))
+        path = "/".join(parts[index + 1:]).removesuffix("?format=TEXT")
         if path in self.status:
             raise fetch_upstream.Refused(self.status[path])
         data = self.files[path]
-        return base64.b64encode(data.encode() if isinstance(data, str) else data)
+        raw = data.encode() if isinstance(data, str) else data
+        return raw if "raw.githubusercontent.com" in url else base64.b64encode(raw)
 
 
 class FetchTests(unittest.TestCase):
@@ -237,6 +241,28 @@ class FetchTests(unittest.TestCase):
         line, _ = self.run_one(baseline, {baseline: "This is a testharness.js-based test.\n"}, revision=wpt)
         self.assertIn("refused: unknown", line)
         self.assertFalse((self.out / "wpt-09d377d9" / baseline).exists())
+
+    def test_github_revision_fetches_raw_bytes_and_uses_tree_licence(self):
+        fluent = fetch_upstream.resolve_revision("fluentui-blazor-v5.2.0")
+        path = "src/Core/Components/FluentButton.razor"
+        line, fetch = self.run_one(path, {path: "<button>Hi</button>\n"}, revision=fluent)
+        self.assertIn("saved MIT (tree)", line)
+        self.assertTrue((self.out / "fluentui-blazor-v5.2.0" / path).is_file())
+        self.assertNotIn("?format=TEXT", fetch.urls[0])
+        self.assertIn(f"microsoft/fluentui-blazor/{fetch_upstream.FLUENT_BLAZOR_SHA}/", fetch.urls[0])
+        # A headerless icons file is covered the same way; a copyleft one is not.
+        icons = fetch_upstream.resolve_revision("fluentui-system-icons-acc9fdaa")
+        icon = "icons/24_regular/Add.svg"
+        line, _ = self.run_one(icon, {icon: '<svg xmlns="http://www.w3.org/2000/svg"/>\n'}, revision=icons)
+        self.assertIn("saved MIT (tree)", line)
+        line, _ = self.run_one("x/bad.svg", {"x/bad.svg": body(COPYLEFT_HEADER)}, revision=icons)
+        self.assertIn("refused: copyleft", line)
+        self.assertFalse((self.out / "fluentui-system-icons-acc9fdaa" / "x" / "bad.svg").exists())
+
+    def test_github_revision_refuses_oversized_files(self):
+        fluent = fetch_upstream.resolve_revision("fluentui-blazor-v5.2.0")
+        line, _ = self.run_one("x/big.txt", {"x/big.txt": "x" * (fetch_upstream.MAX_BYTES + 1)}, revision=fluent)
+        self.assertIn("refused: larger than 1 MB", line)
 
     def test_unpinned_revision_is_rejected(self):
         with self.assertRaises(SystemExit):

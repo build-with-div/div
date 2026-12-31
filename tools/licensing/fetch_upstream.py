@@ -2,9 +2,11 @@
 """Fetch single upstream files at a pinned revision, keeping only allowlisted ones.
 
 This is the only sanctioned way to get upstream source into a Div checkout's
-`out/` (LICENSING.md). For each path it downloads the file from
-chromium.googlesource.com into memory, classifies its licence header there
-and checks the whole file for copyleft licence text. Then:
+`out/` (LICENSING.md). For each path it downloads the file into memory from
+chromium.googlesource.com (gitiles, base64 `?format=TEXT`) or, for the
+pinned GitHub revisions, raw.githubusercontent.com (plain bytes), classifies
+its licence header there and checks the whole file for copyleft licence
+text. Then:
 
 - an allowlisted file is saved read-only under
   `<out-dir>/<revision>/<path>` and a line is appended to
@@ -28,8 +30,11 @@ ledger's notices), never its code.
 
 Revisions: Chromium `147.0.7727.50` (default) and WPT inside Chromium at
 `09d377d9438dc95267369f74a073acd81bdde38f`, for paths under
-`third_party/blink/web_tests/external/wpt/` only. Files above 1 MB are
-refused unread.
+`third_party/blink/web_tests/external/wpt/` only; and, on GitHub at a
+pinned commit, `fluentui-blazor-v5.2.0` (microsoft/fluentui-blazor, MIT)
+and `fluentui-system-icons-acc9fdaa` (microsoft/fluentui-system-icons,
+MIT), whose tree `LICENSE` covers files without a header. Files above
+1 MB are refused unread.
 """
 
 from __future__ import annotations
@@ -67,10 +72,14 @@ SOURCES_NAME = "SOURCES-fetch-upstream.txt"
 @dataclass(frozen=True)
 class Revision:
     name: str          # the directory under the output root
-    url: str           # gitiles URL prefix, ending in "/"
+    url: str           # URL prefix, ending in "/"
     prefix: str        # paths must start with this
     default: str | None  # SPDX of a tree licence file that covers files without a header
+    kind: str = "gitiles"  # "gitiles" (base64 ?format=TEXT) or "github" (raw bytes)
 
+
+FLUENT_BLAZOR_SHA = "9863c1dddaafd64ace25bf29c007dcdeac2dc28c"  # v5.2.0
+FLUENT_ICONS_SHA = "acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331"  # main, 25 Dec 2026
 
 REVISIONS = {
     CHROMIUM_TAG: Revision(CHROMIUM_TAG,
@@ -78,9 +87,16 @@ REVISIONS = {
     # WPT's LICENSE.md (BSD-3-Clause) covers its files that carry no header.
     WPT_COMMIT: Revision("wpt-09d377d9", f"https://chromium.googlesource.com/chromium/src/+/{WPT_COMMIT}/",
                          WPT_PREFIX, "BSD-3-Clause"),
+    # Both Fluent trees carry an MIT LICENSE covering files without a header.
+    "fluentui-blazor-v5.2.0": Revision("fluentui-blazor-v5.2.0",
+        f"https://raw.githubusercontent.com/microsoft/fluentui-blazor/{FLUENT_BLAZOR_SHA}/", "", "MIT", "github"),
+    "fluentui-system-icons-acc9fdaa": Revision("fluentui-system-icons-acc9fdaa",
+        f"https://raw.githubusercontent.com/microsoft/fluentui-system-icons/{FLUENT_ICONS_SHA}/", "", "MIT", "github"),
 }
-ALIASES = {"147": CHROMIUM_TAG, "09d377d9": WPT_COMMIT}
-_PATH = re.compile(r"^[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_.+\-]+)*$")
+ALIASES = {"147": CHROMIUM_TAG, "09d377d9": WPT_COMMIT,
+           "fluentui-blazor": "fluentui-blazor-v5.2.0",
+           "fluentui-system-icons": "fluentui-system-icons-acc9fdaa"}
+_PATH = re.compile(r"^[A-Za-z0-9_.+\-]+(?:/[A-Za-z0-9_.+\-]+)*$")
 
 
 class Refused(Exception):
@@ -201,7 +217,12 @@ def process(path: str, revision: Revision, out_dir: Path, mode: str, notice_to: 
     url = revision.url + path
     try:
         check_path(path, revision)
-        data = decode(fetch(url + "?format=TEXT"))
+        if revision.kind == "github":
+            data = fetch(url)
+            if len(data) > MAX_BYTES:
+                raise Refused("larger than 1 MB")
+        else:
+            data = decode(fetch(url + "?format=TEXT"))
     except Refused as refusal:
         log_line(out_dir, revision, path, f"refused: {refusal}", url)
         return f"{revision.name}/{path}: refused: {refusal}"
@@ -230,9 +251,10 @@ def process(path: str, revision: Revision, out_dir: Path, mode: str, notice_to: 
     return f"{revision.name}/{path}: {outcome}"
 
 
-def default_out_dir() -> Path:
+def default_out_dir(revision: Revision | None = None) -> Path:
     shared = os.environ.get("DIV_SHARED_OUT")
-    return (Path(shared) if shared else ROOT / "out") / "chromium-ref"
+    root = Path(shared) if shared else ROOT / "out"
+    return root / ("fluent-ref" if revision and revision.kind == "github" else "chromium-ref")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -240,7 +262,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="+", help="upstream paths relative to the repository root")
     parser.add_argument("--revision", default=CHROMIUM_TAG, help="pinned revision (default %(default)s)")
     parser.add_argument("--out-dir", type=Path, default=None,
-                        help="output root (default: $DIV_SHARED_OUT/chromium-ref, else out/chromium-ref)")
+                        help="output root (default: $DIV_SHARED_OUT/fluent-ref for GitHub revisions, "
+                             "else chromium-ref, under out/)")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--classify-only", action="store_true", help="record the class; save nothing")
     group.add_argument("--notice-to", type=Path, help="save only the licence notice of one file here")
@@ -249,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.notice_to and len(args.paths) != 1:
         parser.error("--notice-to takes exactly one path")
     mode = "classify" if args.classify_only else "notice" if args.notice_to else "save"
-    out_dir = args.out_dir or default_out_dir()
+    out_dir = args.out_dir or default_out_dir(revision)
     failures = 0
     for index, path in enumerate(args.paths):
         if index:

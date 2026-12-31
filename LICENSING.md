@@ -42,17 +42,19 @@ repository records and checks it.
 
 Upstream source is fetched only with
 [`tools/licensing/fetch_upstream.py`](tools/licensing/fetch_upstream.py). It
-downloads one file at a time at a pinned revision (Chromium `147.0.7727.50`,
-or web-platform-tests inside Chromium at `09d377d9`), classifies its licence
+downloads one file at a time at a pinned revision, classifies its licence
 in memory, and saves only allowlisted files, read-only, under
-`out/chromium-ref/`, with a line in `SOURCES-fetch-upstream.txt`. A refused
-file is never written to disk and its content is never printed. Do not fetch
-or open upstream source any other way, and do not search clones of upstream
-repositories.
+`out/chromium-ref/` (Chromium `147.0.7727.50`, or web-platform-tests inside
+Chromium at `09d377d9`) or `out/fluent-ref/` (GitHub: `fluentui-blazor-v5.2.0`
+and `fluentui-system-icons-acc9fdaa`, both MIT), with a line in
+`SOURCES-fetch-upstream.txt`. A refused file is never written to disk and its
+content is never printed. Do not fetch or open upstream source any other way,
+and do not search clones of upstream repositories.
 
 ```bash
 python tools/licensing/fetch_upstream.py third_party/blink/renderer/core/layout/block_node.h
 python tools/licensing/fetch_upstream.py --classify-only <path>   # record the class only
+python tools/licensing/fetch_upstream.py --revision fluentui-blazor-v5.2.0 --classify-only <path>
 ```
 
 ## The ledger and the notices
