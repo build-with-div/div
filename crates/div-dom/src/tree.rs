@@ -25,6 +25,72 @@ use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
 use crate::shared_styles::{same_style, set_surface, SharedStyles};
 
+/// A fixed question that depends only on a node's current used style.
+/// Keep arbitrary predicates in [`Document::has_style`] uncached.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub enum StyleQuery {
+    NativeText,
+    LcdText,
+    SavesLayer,
+    PromotedTransform,
+    ScrollSnap,
+}
+
+impl StyleQuery {
+    pub fn matches(self, style: &ComputedStyle) -> bool {
+        fn style_uses_lcd(style: &ComputedStyle) -> bool {
+            if style.native_control_text || style.embedded_document_text {
+                return false;
+            }
+            let Some(primary) = style.font_family.families.first() else {
+                return false;
+            };
+            match primary {
+                FontFamily::Named(name) => ![
+                    "Ahem",
+                    "Droid Sans Fallback",
+                    "Noto Sans Devanagari",
+                    "Noto Color Emoji",
+                    "DejaVu Sans",
+                ]
+                .iter()
+                .any(|family| name.eq_ignore_ascii_case(family)),
+                FontFamily::Generic(family) => !matches!(
+                    family,
+                    GenericFontFamily::None
+                        | GenericFontFamily::SansSerif
+                        | GenericFontFamily::Emoji
+                        | GenericFontFamily::UiSansSerif
+                ),
+            }
+        }
+
+        match self {
+            Self::NativeText => style.native_control_text,
+            Self::LcdText => {
+                style_uses_lcd(style)
+                    || style
+                        .first_line_style
+                        .as_deref()
+                        .is_some_and(style_uses_lcd)
+            }
+            Self::SavesLayer => {
+                style.has_compositing_effect()
+                    || style.filter_blur > 0.0
+                    || style.filter_grayscale > 0.0
+                    || style.has_mask()
+            }
+            Self::PromotedTransform => {
+                style.will_change_transform
+                    && style.transform != div_style::Transform2D::IDENTITY
+                    && (style.transform.b != 0.0 || style.transform.c != 0.0)
+            }
+            Self::ScrollSnap => style.scroll_snap_axis != div_style::ScrollSnapAxis::None,
+        }
+    }
+}
+
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
 /// The registry deliberately stores only transport metadata and bytes. Image
@@ -1003,6 +1069,13 @@ impl Document {
         self.styles.find(style)
     }
 
+    /// Ask one of the renderer's fixed style questions. Includes detached
+    /// nodes, just like [`Self::has_style`].
+    #[doc(hidden)]
+    pub fn uses_style(&self, query: StyleQuery) -> bool {
+        self.nodes.uses_style(query)
+    }
+
     /// Whether a node has such a style, in the tree or not, with a box or
     /// without one.
     pub fn has_style(&self, is: impl Fn(&ComputedStyle) -> bool) -> bool {
@@ -1563,7 +1636,7 @@ impl Document {
     /// raster surface. This remains a document-level surface capability;
     /// individual fonts still select aliased versus LCD glyph masks.
     pub fn uses_native_control_text(&self) -> bool {
-        self.nodes.iter().any(|node| node.style.native_control_text)
+        self.uses_style(StyleQuery::NativeText)
     }
 
     /// Whether an author-selected face escapes the deterministic aliased
@@ -1571,41 +1644,7 @@ impl Document {
     /// Pseudo styles live on their originating element rather than as attached
     /// arena nodes, so include `::first-line` explicitly.
     pub fn uses_lcd_author_text(&self) -> bool {
-        fn style_uses_lcd(style: &ComputedStyle) -> bool {
-            if style.native_control_text || style.embedded_document_text {
-                return false;
-            }
-            let Some(primary) = style.font_family.families.first() else {
-                return false;
-            };
-            match primary {
-                FontFamily::Named(name) => ![
-                    "Ahem",
-                    "Droid Sans Fallback",
-                    "Noto Sans Devanagari",
-                    "Noto Color Emoji",
-                    "DejaVu Sans",
-                ]
-                .iter()
-                .any(|family| name.eq_ignore_ascii_case(family)),
-                FontFamily::Generic(family) => !matches!(
-                    family,
-                    GenericFontFamily::None
-                        | GenericFontFamily::SansSerif
-                        | GenericFontFamily::Emoji
-                        | GenericFontFamily::UiSansSerif
-                ),
-            }
-        }
-
-        self.nodes.iter().any(|node| {
-            style_uses_lcd(&node.style)
-                || node
-                    .style
-                    .first_line_style
-                    .as_deref()
-                    .is_some_and(style_uses_lcd)
-        })
+        self.uses_style(StyleQuery::LcdText)
     }
 
     /// Compare two nodes of one tree in tree order: an ancestor precedes its

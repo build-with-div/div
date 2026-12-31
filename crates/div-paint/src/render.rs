@@ -67,20 +67,16 @@ fn content_requires_tiling(fragment: &Fragment, scale: f64) -> bool {
 }
 
 fn has_promoted_non_axis_transform(fragment: &Fragment, doc: &Document) -> bool {
-    fn is_promoted(style: &div_style::ComputedStyle) -> bool {
-        style.will_change_transform
-            && style.transform != div_style::Transform2D::IDENTITY
-            && (style.transform.b != 0.0 || style.transform.c != 0.0)
-    }
     fn holds_promoted(fragment: &Fragment, doc: &Document) -> bool {
-        fragment.owns_element_box() && is_promoted(&doc.node(fragment.node_id).style)
+        fragment.owns_element_box()
+            && div_dom::StyleQuery::PromotedTransform.matches(&doc.node(fragment.node_id).style)
             || fragment
                 .children
                 .iter()
                 .any(|child| holds_promoted(child, doc))
     }
     // The nodes are quicker to go over than the boxes.
-    doc.has_style(is_promoted) && holds_promoted(fragment, doc)
+    doc.uses_style(div_dom::StyleQuery::PromotedTransform) && holds_promoted(fragment, doc)
 }
 
 fn root_constraint_space(doc: &Document, width: f64, height: f64) -> ConstraintSpace {
@@ -151,6 +147,9 @@ impl RecordedPicture {
             self.viewport.logical_height() as f32,
         );
         let (mut rects, mut shift) = self.chunks.damage_and_shift_since(&previous.chunks)?;
+        if shift.is_some_and(|s| s.fill) && self.viewport.device_scale_factor() != 1.0 {
+            return self.damage_since(previous).map(|rects| (rects, None));
+        }
         // Moved pixels equal fresh ones only where a pixel's bytes don't
         // depend on where it lies. Dither does: its pattern starts at each
         // tile's corner (tiles step by 254 pixels, not a multiple of the
@@ -697,6 +696,7 @@ fn record_fragment_impl(
     crate::initialize_skia();
     crate::painter::reset_picture_paint_state();
     let _walk = crate::painter::FragmentTreeWalk::start();
+    let _order = crate::paint_order::OrderScope::start(doc);
     crate::image_resource::begin_paint();
     div_text::blob_fingerprint::clear_text_blob_fingerprints();
     crate::damage::clear_registered_pictures();

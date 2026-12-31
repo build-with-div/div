@@ -13,9 +13,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use div_dom::Document;
-use div_geometry::PhysicalOffset;
+use div_geometry::{LayoutUnit, PhysicalOffset};
 use div_layout::{Fragment, FragmentKind};
-use div_style::{ComputedStyle, Display, Overflow, Position, TextDecorationThickness};
+use div_style::{BorderStyle, ComputedStyle, Display, Overflow, Position, TextDecorationThickness};
 use div_text::FontPlatformData;
 
 mod memory;
@@ -138,8 +138,11 @@ fn box_area(fragment: &Fragment, at: PhysicalOffset) -> Area {
 
 /// Whether the box moves or spreads what is painted in it.
 fn moves_ink(style: &ComputedStyle) -> bool {
-    style.has_transform()
-        || style.will_change_transform
+    style.has_transform() || spreads_ink(style)
+}
+
+fn spreads_ink(style: &ComputedStyle) -> bool {
+    style.will_change_transform
         || style.filter_blur > 0.0
         || style.has_compositing_effect()
         || style.preserves_3d()
@@ -229,11 +232,12 @@ impl<'a> Walk<'a> {
                     | Display::InlineBlock
             );
         let mut kept: Option<Vec<Fragment>> = None;
+        let mut outline_bottom: Option<LayoutUnit> = None;
         for (index, child) in fragment.children.iter().enumerate() {
             let fixed = child.ignores_root_scroll(doc);
             let place = plus(at, child.offset);
             let place = if fixed { place } else { plus(place, scrolled) };
-            let gone = droppable
+            let outside = droppable
                 && !fixed
                 && child.kind == FragmentKind::Box
                 && child.owns_element_box()
@@ -241,6 +245,23 @@ impl<'a> Walk<'a> {
                 && self
                     .ink_of_row(child, place)
                     .is_some_and(|ink| !ink.touches(clip));
+            // In paint_children_with_stacking_order a solid outline can
+            // move to the end of the in-flow phase when a later sibling
+            // touches it. Preserve that sibling even if its own ink is off
+            // screen. The painter compares layout positions, before any
+            // transforms, including with negative margins and overlaps.
+            let gone = outside && outline_bottom.is_none_or(|edge| child.offset.top > edge);
+            if droppable && !outside && child.kind == FragmentKind::Box {
+                if let Some(style) = self.style(child) {
+                    if style.outline_style == BorderStyle::Solid && style.has_outline() {
+                        let outset = LayoutUnit::from_i32(
+                            (style.effective_outline_width() + style.outline_offset).max(0),
+                        );
+                        let bottom = child.offset.top + child.size.height + outset;
+                        outline_bottom = Some(outline_bottom.map_or(bottom, |old| old.max(bottom)));
+                    }
+                }
+            }
             let changed = if gone {
                 None
             } else {
@@ -307,7 +328,7 @@ impl<'a> Walk<'a> {
             FragmentKind::Text => spread += self.text_reach(fragment)?,
             FragmentKind::Box => {
                 if let Some(style) = self.style(fragment) {
-                    if moves_ink(style)
+                    if spreads_ink(style)
                         || style.has_mask()
                         || style.border_image.is_some()
                         || matches!(style.position, Position::Fixed | Position::Sticky)
@@ -347,6 +368,27 @@ impl<'a> Walk<'a> {
                             let clips = |way| !matches!(way, Overflow::Visible | Overflow::Clip);
                             clips(area.overflow_x) && clips(area.overflow_y)
                         });
+                    if style.has_transform() {
+                        // A translated clip contains everything the row paints
+                        // inside it. Include both the old and the moved box
+                        // with the same allowance for shadows and outlines.
+                        // With visible overflow we'd have to move every
+                        // descendant's ink too, so keep the whole row.
+                        if !clips || !fragment.owns_element_box() {
+                            return None;
+                        }
+                        let used = fragment.resolved_transform.as_deref()?;
+                        let axis = used.local_applied.axis_2d?;
+                        let [dx, dy] = axis.translation;
+                        if used.projection.is_some()
+                            || axis.scale != [1.0, 1.0]
+                            || !dx.is_finite()
+                            || !dy.is_finite()
+                        {
+                            return None;
+                        }
+                        spread += dx.abs().max(dy.abs());
+                    }
                 }
             }
             _ => return None,
@@ -403,4 +445,58 @@ fn glyph_reach(font: &FontPlatformData) -> Option<f32> {
     let ends = [metrics.top, metrics.bottom, metrics.x_min, metrics.x_max];
     let reach = ends.iter().fold(0.0_f32, |reach, end| reach.max(end.abs()));
     (reach > 0.0 && reach.is_finite()).then_some(reach)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use div_dom::ElementTag;
+    use div_geometry::{Length, ViewportMetrics};
+    use div_style::{LengthValue, TransformList, TransformOperation};
+
+    #[test]
+    fn clipped_translations_outside_the_viewport_can_be_left_out() {
+        let mut doc = Document::new();
+        let list = doc.create_node(ElementTag::Div);
+        doc.update_resolved_style(list, |style| style.display = Display::Block);
+        doc.append_child(doc.root(), list);
+        let mut rows = Vec::new();
+        for i in 0..40 {
+            let row = doc.create_node(ElementTag::Div);
+            doc.append_child(list, row);
+            doc.update_resolved_style(row, |style| {
+                style.display = Display::Block;
+                style.height = Length::px(32.);
+                style.outline_width = 3;
+                if i != 17 {
+                    style.overflow_x = Overflow::Hidden;
+                    style.overflow_y = Overflow::Hidden;
+                }
+                let transform = match i {
+                    20 => {
+                        TransformOperation::Translate(LengthValue::px(0.), LengthValue::px(-640.))
+                    }
+                    25 => TransformOperation::Scale(2., 1.),
+                    _ => TransformOperation::Translate(LengthValue::px(1.), LengthValue::px(0.)),
+                };
+                style.native_transform = Some(TransformList(vec![transform]));
+            });
+            rows.push(row);
+        }
+        let viewport = ViewportMetrics::from_logical_size(320., 120., 1.).unwrap();
+        let (tree, _) = crate::render::record_document(&doc, viewport).unwrap();
+        let shown = without_offscreen(&doc, &tree, 320., 120., &mut InkMemory::default()).unwrap();
+        let included: Vec<_> = shown.children[0]
+            .children
+            .iter()
+            .map(|f| f.node_id)
+            .collect();
+        // The fifth row starts at 128. Its allowance for an outline,
+        // translation and rounding still reaches the edge at 120.
+        assert_eq!(
+            included,
+            [rows[0], rows[1], rows[2], rows[3], rows[4], rows[17], rows[20], rows[25]]
+        );
+        assert_eq!(tree.children[0].children.len(), 40);
+    }
 }

@@ -44,6 +44,8 @@ pub use shared_styles::{one_allocation, same_style, SharedStyles};
 pub use style_images::visit_style_images;
 pub use top_layer::{backdrop_rect, TopLayerBox};
 
+#[doc(hidden)]
+pub use tree::StyleQuery;
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
     EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, OverriddenStyle,

@@ -5,7 +5,6 @@
 //! the document, no matter which box lays it out (CSS 2.2, appendix E).
 
 use std::cell::OnceCell;
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use div_dom::{Document, NodeId};
@@ -100,7 +99,7 @@ impl Layer {
 /// a layer, which few pages' boxes do.
 pub(crate) struct SourceRanks<'a> {
     doc: &'a Document,
-    ranks: OnceCell<HashMap<NodeId, usize>>,
+    ranks: OnceCell<paint_order::SourceOrder>,
 }
 
 impl<'a> SourceRanks<'a> {
@@ -112,16 +111,9 @@ impl<'a> SourceRanks<'a> {
     }
 
     fn of(&self, node: NodeId) -> usize {
-        let ranks = self.ranks.get_or_init(|| {
-            let mut ranks = HashMap::with_capacity(self.doc.node_count());
-            let mut pending = vec![self.doc.root()];
-            while let Some(node) = pending.pop() {
-                ranks.insert(node, ranks.len());
-                let children = paint_order::source_children(self.doc, node);
-                pending.extend(children.into_iter().rev());
-            }
-            ranks
-        });
-        ranks.get(&node).copied().unwrap_or(usize::MAX)
+        self.ranks
+            .get_or_init(|| paint_order::SourceOrder::new(self.doc))
+            .rank(node)
+            .unwrap_or(usize::MAX)
     }
 }

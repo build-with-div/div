@@ -24,6 +24,12 @@ const ROWS: &[&str] = &[
     "span { position: relative } .em { position: absolute; top: -50px; left: 90px }",
     ".em { display: block; transform: translateY(70px) rotate(20deg) }",
     "span { transform: translateY(-80px) }",
+    "span { overflow: hidden; transform: translateY(-80px) }",
+    "span { overflow: hidden; transform: translate(1.5px, 48.75px); outline: 5px solid blue; outline-offset: 17px }",
+    "span { overflow: auto; transform: translateY(-45.25px); box-shadow: 0 -40px 5px red }",
+    "span { overflow: hidden; transform: scale(1.25) translateY(80px) }",
+    "span { overflow: hidden; transform: translateX(1px) } .em { display: block; transform: scale(3) }",
+    "#scroller { perspective: 250px } span { overflow: hidden; transform: translateY(-64px) }",
     "span { margin-bottom: -14px; height: 40px }",
     ".em { display: block; margin-top: -40px }",
     "span { filter: blur(6px) }",
@@ -71,35 +77,42 @@ fn pixels(engine: &mut Engine) -> Vec<u8> {
 fn a_frame_shows_what_the_whole_page_does() {
     let mut different = Vec::new();
     for scale in [1.0, 1.5] {
-        for rows in ROWS {
-            let viewport = ViewportMetrics::from_logical_size(320.0, 200.0, scale).unwrap();
-            let mut engine = Engine::new(viewport).unwrap();
-            let (sheet, report) = StyleSheet::from_css(&format!("{PAGE}{rows}"));
-            assert!(report.is_empty(), "{report}");
-            engine.adopt_style_sheet(&sheet).unwrap();
-            let root = engine.root();
-            let scroller = node(&mut engine, root, ElementTag::Div, "");
-            engine.set_attribute(scroller, "id", "scroller").unwrap();
-            for index in 0..60 {
-                let row = node(
-                    &mut engine,
-                    scroller,
-                    ElementTag::Span,
-                    &format!("Row {index} "),
-                );
-                let inner = node(&mut engine, row, ElementTag::Legend, "fg\u{e9}\u{301}");
-                engine.set_attribute(inner, "class", "em").unwrap();
-            }
-            engine.update().unwrap();
-            for top in [0.0, 37.0, 400.0, 100_000.0] {
-                engine.scroll_to(scroller, top, top).unwrap();
-                let shown = pixels(&mut engine);
-                // The diagnostic capture records every box of the page.
-                engine.set_layered_paint_capture_enabled(true);
-                let whole = pixels(&mut engine);
-                engine.set_layered_paint_capture_enabled(false);
-                if shown != whole {
-                    different.push(format!("{rows} at {scale}x, scrolled to {top}"));
+        // The default inline parent leaves its blocks on the viewport.
+        // A block parent also exercises actual scrolling and its clip.
+        for page in [
+            PAGE.to_owned(),
+            format!("{PAGE} #scroller {{ display: block }}"),
+        ] {
+            for rows in ROWS {
+                let viewport = ViewportMetrics::from_logical_size(320.0, 200.0, scale).unwrap();
+                let mut engine = Engine::new(viewport).unwrap();
+                let (sheet, report) = StyleSheet::from_css(&format!("{page}{rows}"));
+                assert!(report.is_empty(), "{report}");
+                engine.adopt_style_sheet(&sheet).unwrap();
+                let root = engine.root();
+                let scroller = node(&mut engine, root, ElementTag::Div, "");
+                engine.set_attribute(scroller, "id", "scroller").unwrap();
+                for index in 0..60 {
+                    let row = node(
+                        &mut engine,
+                        scroller,
+                        ElementTag::Span,
+                        &format!("Row {index} "),
+                    );
+                    let inner = node(&mut engine, row, ElementTag::Legend, "fg\u{e9}\u{301}");
+                    engine.set_attribute(inner, "class", "em").unwrap();
+                }
+                engine.update().unwrap();
+                for top in [0.0, 37.0, 400.0, 100_000.0] {
+                    engine.scroll_to(scroller, top, top).unwrap();
+                    let shown = pixels(&mut engine);
+                    // The diagnostic capture records every box of the page.
+                    engine.set_layered_paint_capture_enabled(true);
+                    let whole = pixels(&mut engine);
+                    engine.set_layered_paint_capture_enabled(false);
+                    if shown != whole {
+                        different.push(format!("{page}{rows} at {scale}x, scrolled to {top}"));
+                    }
                 }
             }
         }
@@ -225,5 +238,96 @@ fn a_changed_row_shows_in_the_next_frame() {
         pixels(&mut engine);
         engine.scroll_to(scroller, 0.0, 0.0).unwrap();
         assert!(pixels(&mut engine) == still, "{look} stays after a scroll");
+    }
+}
+
+#[test]
+fn a_row_translated_back_into_view_is_drawn_again() {
+    for scale in [1.0, 1.25, 1.5, 2.0] {
+        let make = |capture| {
+            let viewport = ViewportMetrics::from_logical_size(240., 160., scale).unwrap();
+            let mut engine = Engine::new(viewport).unwrap();
+            engine.set_layered_paint_capture_enabled(capture);
+            let (sheet, report) = StyleSheet::from_css(&format!(
+                "{PAGE} #scroller {{ display: block }} span {{ height: 23px; overflow: hidden; transform: translateX(1px) }}"
+            ));
+            assert!(report.is_empty(), "{report}");
+            engine.adopt_style_sheet(&sheet).unwrap();
+            let root = engine.root();
+            let port = node(&mut engine, root, ElementTag::Div, "");
+            engine.set_attribute(port, "id", "scroller").unwrap();
+            let rows: Vec<_> = (0..36)
+                .map(|i| node(&mut engine, port, ElementTag::Span, &format!("Item {i}")))
+                .collect();
+            (engine, port, rows[23])
+        };
+        let mut shown = make(false);
+        let mut whole = make(true);
+        let mut compositor = div_compositor::SoftwareCompositor::default();
+        let mut first = None;
+        for (top, dy) in [
+            (0, 0.),
+            (0, -630.25),
+            (41, -605.),
+            (575, 0.),
+            (585, 210.),
+            (900, 35.),
+            (0, 0.),
+        ] {
+            for (engine, port, row) in [&mut shown, &mut whole] {
+                let style=format!("background-color:red;transform:translate(2px,{dy}px);box-shadow:0 -14px 3px blue");
+                engine.set_attribute(*row, "style", &style).unwrap();
+                engine.scroll_to(*port, 0., top as f64).unwrap();
+            }
+            let frame = compositor.render(&shown.0.scene().unwrap()).unwrap();
+            let expected = pixels(&mut whole.0);
+            if top > 0 {
+                assert!(shown.0.scroll_offset(shown.1).unwrap().1 > 0.);
+            }
+            assert!(
+                frame.pixels[..] == expected[..],
+                "{scale}x top={top} translation={dy}"
+            );
+            if top == 0 {
+                let original = first.get_or_insert_with(|| expected.clone());
+                assert_eq!(expected == *original, dy == 0.);
+            }
+        }
+    }
+}
+
+#[test]
+fn an_offscreen_sibling_can_decide_when_a_visible_outline_is_painted() {
+    for scale in [1., 1.5, 1.75, 2.] {
+        let viewport = ViewportMetrics::from_logical_size(240., 160., scale).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let (sheet, report) = StyleSheet::from_css(&format!(
+            "{PAGE} #scroller {{ display: block }}
+             span {{ height: 25px; overflow: hidden }}
+             #moving {{ transform: translateY(-630px); background-color: red;
+                        outline: 4px solid green; outline-offset: 11px }}"
+        ));
+        assert!(report.is_empty(), "{report}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let root = engine.root();
+        let port = node(&mut engine, root, ElementTag::Div, "");
+        engine.set_attribute(port, "id", "scroller").unwrap();
+        let rows: Vec<_> = (0..36)
+            .map(|_| node(&mut engine, port, ElementTag::Span, ""))
+            .collect();
+        engine.set_attribute(rows[23], "id", "moving").unwrap();
+        // Only the placed box moves. The outline phase depends on the
+        // next box's untransformed top, well below the scrollport.
+        for next in ["none", "translateX(1px)"] {
+            engine
+                .set_attribute(rows[24], "style", format!("transform:{next}"))
+                .unwrap();
+            let shown = pixels(&mut engine);
+            engine.set_layered_paint_capture_enabled(true);
+            let whole = pixels(&mut engine);
+            engine.set_layered_paint_capture_enabled(false);
+            assert!(whole.chunks_exact(4).any(|pixel| pixel == [255, 0, 0, 255]));
+            assert!(shown == whole, "scale={scale} next={next}");
+        }
     }
 }

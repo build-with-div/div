@@ -521,3 +521,173 @@ fn dithered_pages_equal_full_rasters() {
         }
     }
 }
+
+/// Wide solid rows share the scroll transform of their own element.
+/// Content behind them, new ink, and the band crossing a tile boundary
+/// must also be correct after copying, in either direction.
+#[test]
+fn a_scrolled_list_moves_wide_fills_under_a_hard_clip() {
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(1024., 704., 1.).unwrap()).unwrap();
+    let root = engine.root();
+    let bg = Color::from_rgba8(230, 231, 237, 255);
+    let port = block(&mut engine, root, 960., 608., bg);
+    engine
+        .set_renderer_style(port, RendererStyleValue::OverflowY(Overflow::Auto))
+        .unwrap();
+    let rows: Vec<_> = (0..34)
+        .map(|i| {
+            let row = block(
+                &mut engine,
+                port,
+                920.,
+                48.,
+                Color::from_rgba8(80, 80 + i * 3, 180, 154),
+            );
+            block(
+                &mut engine,
+                row,
+                55.,
+                12.,
+                Color::from_rgba8(50, 80, 10, 190),
+            );
+            row
+        })
+        .collect();
+
+    let mut retained = SoftwareCompositor::default();
+    let mut last = engine.scene().unwrap();
+    let mut shown = retained.render(&last).unwrap();
+    let mut position = 0;
+    for y in [18, 36, 129, 224, 264, 35, 0] {
+        engine.scroll_to(port, 0., f64::from(y)).unwrap();
+        if y == 36 {
+            engine
+                .set_renderer_style(
+                    rows[2],
+                    RendererStyleValue::BackgroundColor(Color::from_rgba8(3, 200, 19, 255)),
+                )
+                .unwrap();
+        }
+        let scene = engine.scene().unwrap();
+        let (_, shift) = scene.physical_damage_and_shift_since(&last);
+        let frame = retained.render(&scene).unwrap();
+        let expected = full(&scene);
+        assert_same(&frame, &expected, "scrolled fills");
+        assert!(present(&mut shown, &retained, &frame));
+        assert_same(&shown, &expected, "scrolled fills, presented");
+        assert_eq!(
+            shift.map(|s| (s.dx, s.dy)),
+            Some((0, position - y)),
+            "offset {y}"
+        );
+        last = scene;
+        position = y;
+    }
+}
+
+/// A common offset inside each scroller is not a common offset of the page.
+#[test]
+fn independently_scrolled_lists_still_repaint_their_damage() {
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(1024., 704., 1.).unwrap()).unwrap();
+    let root = engine.root();
+    let mut port = || {
+        let p = block(
+            &mut engine,
+            root,
+            960.,
+            300.,
+            Color::from_rgba8(240, 249, 225, 255),
+        );
+        engine
+            .set_renderer_style(p, RendererStyleValue::OverflowY(Overflow::Auto))
+            .unwrap();
+        for i in 0..30 {
+            block(
+                &mut engine,
+                p,
+                874.,
+                30.,
+                Color::from_rgba8(110, 20 + i * 6, 220, 255),
+            );
+        }
+        p
+    };
+    let a = port();
+    let b = port();
+    let mut retained = SoftwareCompositor::default();
+    let mut last = engine.scene().unwrap();
+    let mut shown = retained.render(&last).unwrap();
+    for (x, y) in [(15., 27.), (31., 43.), (0., 48.), (92., 0.)] {
+        engine.scroll_to(a, 0., x).unwrap();
+        engine.scroll_to(b, 0., y).unwrap();
+        let scene = engine.scene().unwrap();
+        assert!(scene.physical_damage_and_shift_since(&last).1.is_none());
+        let frame = retained.render(&scene).unwrap();
+        let expected = full(&scene);
+        assert_same(&frame, &expected, "two scrollers");
+        assert!(present(&mut shown, &retained, &frame));
+        assert_same(&shown, &expected, "two scrollers, presented");
+        last = scene;
+    }
+}
+
+/// A tall column of marks beside thin, wide separators changes two
+/// narrow strips per row. The presenter need not send the full clip.
+#[test]
+fn narrow_scroll_damage_updates_the_displayed_image() {
+    for scale in [1., 1.5] {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(1200., 1460., scale).unwrap()).unwrap();
+        let root = engine.root();
+        let port = block(
+            &mut engine,
+            root,
+            1160.,
+            1428.,
+            Color::from_rgba8(233, 235, 244, 255),
+        );
+        engine
+            .set_renderer_style(port, RendererStyleValue::OverflowY(Overflow::Hidden))
+            .unwrap();
+        for i in 0..40 {
+            let row = block(&mut engine, port, 1140., 56., Color::from_rgba8(0, 0, 0, 0));
+            block(
+                &mut engine,
+                row,
+                1140.,
+                2.,
+                Color::from_rgba8(88, 94, 110, 217),
+            );
+            block(
+                &mut engine,
+                row,
+                86.,
+                26.,
+                Color::from_rgba8(7, 80 + i * 3, 100, 201),
+            );
+        }
+        let mut compositor = SoftwareCompositor::default();
+        let mut previous = engine.scene().unwrap();
+        let mut shown = compositor.render(&previous).unwrap();
+        for y in [14., 28., 42., 28., 14., 0.] {
+            engine.scroll_to(port, 0., y).unwrap();
+            let scene = engine.scene().unwrap();
+            let (_, shift) = scene.physical_damage_and_shift_since(&previous);
+            assert!(shift.is_some(), "scale {scale}, y {y}");
+            let frame = compositor.render(&scene).unwrap();
+            let rects = compositor.last_render_damage().unwrap();
+            assert!(rects.len() <= 64);
+            let copies = rects
+                .iter()
+                .map(|r| u64::from(r.width) * u64::from(r.height))
+                .sum::<u64>();
+            let limit = u64::from(frame.width) * u64::from(frame.height) / 2;
+            assert!(copies < limit, "scale {scale}, y {y}, {copies} pixels");
+            assert!(present(&mut shown, &compositor, &frame));
+            assert_same(&shown, &full(&scene), "scrolled column, presented");
+            previous = scene;
+        }
+    }
+}

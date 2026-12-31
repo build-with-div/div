@@ -29,7 +29,9 @@
 //!   that snapping.
 
 use div_geometry::{LayoutUnit, PhysicalOffset, PhysicalSize};
-use skia_safe::{paint, Canvas, Color4f, ColorSpace, Paint, PaintStyle, PathBuilder, Point};
+use skia_safe::{paint, Color4f, ColorSpace, Paint, PaintStyle, PathBuilder, Point};
+
+type Canvas = dyn crate::paint_record::PaintCanvas;
 
 /// The chevron's width in CSS pixels (select-arrow-v1: 8, 10, 12 and 16
 /// device pixels at scales 1, 1.25, 1.5 and 2).
@@ -147,7 +149,7 @@ fn chevron(
 /// left in `direction: rtl` (`rtl-*`). This signature carries none of those,
 /// so those cases are not reproduced from this function's inputs.
 pub(super) fn paint_select_arrow(
-    canvas: &skia_safe::Canvas,
+    canvas: &Canvas,
     border_box_offset: div_geometry::PhysicalOffset,
     border_box_size: div_geometry::PhysicalSize,
     border_right: div_geometry::LayoutUnit,

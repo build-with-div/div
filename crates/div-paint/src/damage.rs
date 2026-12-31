@@ -86,9 +86,11 @@ pub(crate) struct PaintChunk {
     /// (solid fills that cover it), so moving other content under or over
     /// it leaves its part of every pixel there the same.
     pub(crate) uniform: Option<Rect>,
+    /// A single unlayered solid can pass through an unchanged outer picture.
+    plain_cover: bool,
 }
 
-/// A spliced chunk's drawing without its translation: two chunks with the
+/// A chunk's drawing without its translation: two chunks with the
 /// same `drawing` and `clip` draw the same pixels, moved by the difference
 /// of their `translation`s, inside `clip`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -96,6 +98,8 @@ pub(crate) struct Moves {
     pub(crate) drawing: u64,
     pub(crate) clip: Rect,
     pub(crate) translation: (f32, f32),
+    /// A single solid fill in a nested scrolling box, recorded at unit scale.
+    fill: bool,
 }
 
 /// Content that moved as a whole between two recordings: inside `clip`,
@@ -106,6 +110,7 @@ pub(crate) struct Moves {
 pub(crate) struct Shift {
     pub(crate) clip: Rect,
     pub(crate) delta: (f32, f32),
+    pub(crate) fill: bool,
 }
 
 /// A recording's chunks, in paint order.
@@ -282,10 +287,7 @@ impl PaintChunks {
     /// The damage from `previous` to `self`, in the recording's
     /// coordinates, or `None` when only the whole viewport is safe.
     pub(crate) fn damage_since(&self, previous: &PaintChunks) -> Option<Vec<Rect>> {
-        if !self.complete || !previous.complete {
-            return None;
-        }
-        Some(self.plain_damage_since(previous))
+        self.compare(previous, false).map(|(damage, _)| damage)
     }
 
     /// The damage from `previous` to `self` beside one [`Shift`], when the
@@ -303,114 +305,145 @@ impl PaintChunks {
         &self,
         previous: &PaintChunks,
     ) -> Option<(Vec<Rect>, Option<Shift>)> {
+        self.compare(previous, true)
+    }
+
+    fn compare(
+        &self,
+        previous: &PaintChunks,
+        allow_shift: bool,
+    ) -> Option<(Vec<Rect>, Option<Shift>)> {
         if !self.complete || !previous.complete {
             return None;
         }
-        let shift = self.shift_since(previous);
-        let Some(shift) = shift else {
-            return Some((self.plain_damage_since(previous), None));
-        };
-        let old: HashMap<(ChunkOwner, u32), usize> = previous
+
+        // A change in ink, or a scroll, usually leaves the chunks in
+        // the same order. In that case the old index is the new index.
+        // No lookup table, matched bits or subsequence search is needed.
+        let key = |chunk: &PaintChunk| (chunk.owner, chunk.occurrence);
+        let aligned = self
             .chunks
             .iter()
-            .enumerate()
-            .map(|(index, chunk)| ((chunk.owner, chunk.occurrence), index))
-            .collect();
+            .map(key)
+            .eq(previous.chunks.iter().map(key));
+        let old = (!aligned).then(|| {
+            previous
+                .chunks
+                .iter()
+                .enumerate()
+                .map(|(i, chunk)| (key(chunk), i))
+                .collect::<HashMap<_, _>>()
+        });
+        let index = |i: usize, chunk: &PaintChunk| match &old {
+            Some(old) => old.get(&key(chunk)).copied(),
+            None => Some(i),
+        };
+        let shift = if allow_shift {
+            Self::common_shift(self.chunks.iter().enumerate().filter_map(|(i, chunk)| {
+                let before = &previous.chunks[index(i, chunk)?];
+                Some((before, chunk))
+            }))
+        } else {
+            None
+        };
         let moved_old = |rect: Rect| -> Option<Rect> {
+            let shift = shift?;
             let mut rect = rect.with_offset(shift.delta);
             rect.intersect(shift.clip).then_some(rect)
         };
         let mut damage = Vec::new();
-        let mut matched = vec![false; previous.chunks.len()];
-        let mut kept: Vec<(usize, usize)> = Vec::new();
+        let mut matched = (!aligned).then(|| vec![false; previous.chunks.len()]);
+        let mut kept = Vec::new();
         for (new_index, chunk) in self.chunks.iter().enumerate() {
-            match old.get(&(chunk.owner, chunk.occurrence)) {
-                Some(&old_index) => {
-                    matched[old_index] = true;
-                    let before = &previous.chunks[old_index];
-                    if moved_by(before, chunk, &shift) {
-                        kept.push((old_index, new_index));
-                    } else if before.fingerprint == chunk.fingerprint
-                        && before.bounds == chunk.bounds
-                    {
-                        kept.push((old_index, new_index));
-                        // Unchanged, but the shift moved its old pixels,
-                        // unless they are the same all over the clip.
-                        let covers_clip = chunk
-                            .uniform
-                            .is_some_and(|cover| rect_contains(&cover, &shift.clip));
-                        if before.bounds.intersects(shift.clip) && !covers_clip {
-                            damage.extend(moved_old(before.bounds));
-                            damage.push(chunk.bounds);
-                        }
-                    } else {
-                        damage.push(before.bounds);
+            let Some(old_index) = index(new_index, chunk) else {
+                damage.push(chunk.bounds);
+                continue;
+            };
+            if let Some(matched) = &mut matched {
+                matched[old_index] = true;
+            }
+            let before = &previous.chunks[old_index];
+            if !shift.is_some_and(|shift| moved_by(before, chunk, &shift)) {
+                if before.fingerprint != chunk.fingerprint || before.bounds != chunk.bounds {
+                    damage.push(before.bounds);
+                    damage.extend(moved_old(before.bounds));
+                    damage.push(chunk.bounds);
+                    continue;
+                }
+                // The shift moved even this unchanged chunk's old pixels,
+                // unless they are the same all over the clip.
+                if let Some(shift) = shift {
+                    let covers_clip = chunk
+                        .uniform
+                        .is_some_and(|cover| rect_contains(&cover, &shift.clip));
+                    if before.bounds.intersects(shift.clip) && !covers_clip {
                         damage.extend(moved_old(before.bounds));
                         damage.push(chunk.bounds);
                     }
                 }
-                None => damage.push(chunk.bounds),
+            }
+            if !aligned {
+                kept.push((old_index, new_index));
             }
         }
-        for (index, chunk) in previous.chunks.iter().enumerate() {
-            if !matched[index] {
-                damage.push(chunk.bounds);
-                damage.extend(moved_old(chunk.bounds));
+        if let Some(matched) = matched {
+            for (chunk, found) in previous.chunks.iter().zip(matched) {
+                if !found {
+                    damage.push(chunk.bounds);
+                    damage.extend(moved_old(chunk.bounds));
+                }
+            }
+            let in_order = longest_increasing(&kept);
+            for (position, &(_, new_index)) in kept.iter().enumerate() {
+                if !in_order[position] {
+                    damage.push(self.chunks[new_index].bounds);
+                }
             }
         }
-        let in_order = longest_increasing(&kept);
-        for (position, &(_, new_index)) in kept.iter().enumerate() {
-            if !in_order[position] {
-                damage.push(self.chunks[new_index].bounds);
+        if let Some(shift) = shift {
+            // What the shift brings in from outside the clip.
+            let (dx, dy) = shift.delta;
+            let clip = shift.clip;
+            if dy > 0.0 {
+                damage.push(Rect::new(clip.left, clip.top, clip.right, clip.top + dy));
+            } else if dy < 0.0 {
+                damage.push(Rect::new(
+                    clip.left,
+                    clip.bottom + dy,
+                    clip.right,
+                    clip.bottom,
+                ));
             }
-        }
-        // What the shift brings in from outside the clip.
-        let (dx, dy) = shift.delta;
-        let clip = shift.clip;
-        if dy > 0.0 {
-            damage.push(Rect::new(clip.left, clip.top, clip.right, clip.top + dy));
-        } else if dy < 0.0 {
-            damage.push(Rect::new(
-                clip.left,
-                clip.bottom + dy,
-                clip.right,
-                clip.bottom,
-            ));
-        }
-        if dx > 0.0 {
-            damage.push(Rect::new(clip.left, clip.top, clip.left + dx, clip.bottom));
-        } else if dx < 0.0 {
-            damage.push(Rect::new(
-                clip.right + dx,
-                clip.top,
-                clip.right,
-                clip.bottom,
-            ));
+            if dx > 0.0 {
+                damage.push(Rect::new(clip.left, clip.top, clip.left + dx, clip.bottom));
+            } else if dx < 0.0 {
+                damage.push(Rect::new(
+                    clip.right + dx,
+                    clip.top,
+                    clip.right,
+                    clip.bottom,
+                ));
+            }
         }
         damage.retain(|rect| !rect.is_empty());
-        Some((damage, Some(shift)))
+        Some((damage, shift))
     }
 
     /// The one translation by which every changed spliced chunk moved, in
     /// one clip, if there is one.
-    fn shift_since(&self, previous: &PaintChunks) -> Option<Shift> {
-        let old: HashMap<(ChunkOwner, u32), &PaintChunk> = previous
-            .chunks
-            .iter()
-            .map(|chunk| ((chunk.owner, chunk.occurrence), chunk))
-            .collect();
+    fn common_shift<'a>(
+        pairs: impl Iterator<Item = (&'a PaintChunk, &'a PaintChunk)>,
+    ) -> Option<Shift> {
         let mut shift: Option<Shift> = None;
-        for chunk in &self.chunks {
-            let Some(before) = old.get(&(chunk.owner, chunk.occurrence)) else {
-                continue;
-            };
+        let mut fills = 0;
+        for (before, chunk) in pairs {
             if before.fingerprint == chunk.fingerprint {
                 continue;
             }
             let (Some(a), Some(b)) = (before.moves, chunk.moves) else {
                 continue;
             };
-            if a.drawing != b.drawing || a.clip != b.clip {
+            if a.fill != b.fill || a.drawing != b.drawing || a.clip != b.clip {
                 continue;
             }
             let delta = (
@@ -420,9 +453,13 @@ impl PaintChunks {
             if delta == (0.0, 0.0) {
                 continue;
             }
+            if b.fill {
+                fills += 1;
+            }
             let candidate = Shift {
                 clip: b.clip,
                 delta,
+                fill: b.fill,
             };
             match shift {
                 None => shift = Some(candidate),
@@ -432,52 +469,14 @@ impl PaintChunks {
             }
         }
         shift.filter(|shift| {
-            shift.clip.is_finite()
+            // Moving an entire surface for a single small change costs more
+            // than drawing the damage. Require repeated wide moving items.
+            (!shift.fill || fills >= 3)
+                && shift.clip.is_finite()
                 && shift.clip != UNBOUNDED
                 && shift.delta.0.abs() < shift.clip.width()
                 && shift.delta.1.abs() < shift.clip.height()
         })
-    }
-
-    fn plain_damage_since(&self, previous: &PaintChunks) -> Vec<Rect> {
-        let old: HashMap<(ChunkOwner, u32), usize> = previous
-            .chunks
-            .iter()
-            .enumerate()
-            .map(|(index, chunk)| ((chunk.owner, chunk.occurrence), index))
-            .collect();
-        let mut damage = Vec::new();
-        let mut matched = vec![false; previous.chunks.len()];
-        // Old indices of unchanged chunks, in new paint order.
-        let mut kept: Vec<(usize, usize)> = Vec::new();
-        for (new_index, chunk) in self.chunks.iter().enumerate() {
-            match old.get(&(chunk.owner, chunk.occurrence)) {
-                Some(&old_index) => {
-                    matched[old_index] = true;
-                    let before = &previous.chunks[old_index];
-                    if before.fingerprint == chunk.fingerprint && before.bounds == chunk.bounds {
-                        kept.push((old_index, new_index));
-                    } else {
-                        damage.push(before.bounds);
-                        damage.push(chunk.bounds);
-                    }
-                }
-                None => damage.push(chunk.bounds),
-            }
-        }
-        for (index, chunk) in previous.chunks.iter().enumerate() {
-            if !matched[index] {
-                damage.push(chunk.bounds);
-            }
-        }
-        let in_order = longest_increasing(&kept);
-        for (position, &(_, new_index)) in kept.iter().enumerate() {
-            if !in_order[position] {
-                damage.push(self.chunks[new_index].bounds);
-            }
-        }
-        damage.retain(|rect| !rect.is_empty());
-        damage
     }
 }
 
@@ -505,6 +504,53 @@ fn uniform_cover(draw: &OwnedDraw, matrix: &Matrix, clip: Rect) -> Option<Rect> 
     (cover.intersect(clip) && !cover.is_empty()).then_some(cover)
 }
 
+fn is_identity_transform(matrix: &Matrix) -> bool {
+    matrix.is_translate() && matrix.translate_x() == 0. && matrix.translate_y() == 0.
+}
+
+/// The translation of one wide, flat fill. The bounds, paint and clip
+/// identify the drawing in unscrolled coordinates. Only a fully aligned
+/// fill under the actual scroll transform is eligible. A text run, a
+/// transform or another draw on the same chunk takes the damage path.
+fn moving_fill(
+    observer: &Observer,
+    scroll: ScrollClip,
+    draw: &OwnedDraw,
+    matrix: &Matrix,
+    clip: Rect,
+) -> Option<Moves> {
+    let ScrollClip::Scrolled(translation) = scroll else {
+        return None;
+    };
+    let OwnedDraw::Rect(rect, paint) = draw else {
+        return None;
+    };
+    let clip = if clip == UNBOUNDED {
+        observer.base_clip?
+    } else {
+        clip
+    };
+    if !matrix.is_translate()
+        || (matrix.translate_x(), matrix.translate_y()) != translation
+        || rect.width() < clip.width() * 0.5
+        || [rect.left, rect.right, rect.top, rect.bottom, translation.1]
+            .into_iter()
+            .any(|v| !(v.abs() <= 1_000_000. && v == v.round()))
+    {
+        return None;
+    }
+    let mut h = DefaultHasher::new();
+    observer.top().state.hash(&mut h);
+    hash_rect(rect, &mut h);
+    hash_paint(paint, &mut h);
+    Some(Moves {
+        drawing: h.finish(),
+        translation,
+        clip,
+        fill: true,
+    })
+}
+
 fn rect_contains(outer: &Rect, inner: &Rect) -> bool {
     outer.left <= inner.left
         && outer.top <= inner.top
@@ -517,7 +563,9 @@ fn moved_by(before: &PaintChunk, after: &PaintChunk, shift: &Shift) -> bool {
     let (Some(a), Some(b)) = (before.moves, after.moves) else {
         return false;
     };
-    a.drawing == b.drawing
+    a.fill == shift.fill
+        && b.fill == shift.fill
+        && a.drawing == b.drawing
         && a.clip == shift.clip
         && b.clip == shift.clip
         && (
@@ -551,10 +599,37 @@ fn longest_increasing(kept: &[(usize, usize)]) -> Vec<bool> {
     member
 }
 
+/// A simple element scroll can move flat fills without recording a
+/// separate picture. Its clip and transform must be exact in device pixels.
+#[derive(Clone, Copy)]
+enum ScrollClip {
+    Other,
+    Hard,
+    Scrolled((f32, f32)),
+}
+
+pub(crate) fn scrolled_items(canvas: &Canvas, clip: Rect, translation: (f32, f32)) {
+    with_observer(canvas, |observer| {
+        if observer.overlay
+            || translation.0 != 0.
+            || translation.1 != translation.1.round()
+            || !canvas.is_clip_rect()
+            || clip_rect(canvas) != Some(clip)
+        {
+            return;
+        }
+        let level = observer.levels.last_mut().expect("saved scroll clip");
+        if matches!(level.scroll, ScrollClip::Hard) {
+            level.scroll = ScrollClip::Scrolled(translation);
+        }
+    });
+}
+
 /// The clip, layer and matrix state at one save depth.
 #[derive(Clone, Copy)]
 struct Level {
     state: u64,
+    scroll: ScrollClip,
     /// Bounds for every draw inside a layer whose output spreads past its
     /// draws' geometry.
     spread: Option<Rect>,
@@ -673,6 +748,7 @@ impl<'a> ChunkScope<'a> {
                 overlay,
                 overlay_ink: Vec::new(),
                 levels: vec![Level {
+                    scroll: ScrollClip::Other,
                     layer: None,
                     state: 0,
                     spread: None,
@@ -934,6 +1010,10 @@ impl Observer {
             .retained_mut()
             .extend(nested._retained.iter().cloned());
         self.close();
+        // A viewport picture at its original origin with no paint or
+        // surrounding effects can carry a nested scroll through unchanged.
+        let passthrough =
+            top.state == 0 && !self.overlay && paint.is_none() && is_identity_transform(&matrix);
         for chunk in nested.chunks() {
             let bounds = if matrix.has_perspective() {
                 clip
@@ -955,25 +1035,31 @@ impl Observer {
             chunk.fingerprint.hash(&mut h);
             hash_rect(&chunk.bounds, &mut h);
             // The same hash with the matrix's translation left out.
-            let moves = (!matrix.has_perspective()).then(|| {
-                let mut untranslated = matrix;
-                untranslated.set_translate((0.0, 0.0));
-                let mut d = DefaultHasher::new();
-                15u8.hash(&mut d);
-                top.state.hash(&mut d);
-                hash_matrix(&untranslated, &mut d);
-                hash_rect(&clip, &mut d);
-                if let Some(paint) = paint {
-                    hash_paint(paint, &mut d);
-                }
-                chunk.fingerprint.hash(&mut d);
-                hash_rect(&chunk.bounds, &mut d);
-                chunk.moves.map(|inner| inner.drawing).hash(&mut d);
-                Moves {
-                    drawing: d.finish(),
-                    clip,
-                    translation: (matrix.translate_x(), matrix.translate_y()),
-                }
+            let fill = chunk
+                .moves
+                .filter(|m| passthrough && m.fill && rect_contains(&clip, &m.clip));
+            let moves = fill.or_else(|| {
+                (!matrix.has_perspective()).then(|| {
+                    let mut untranslated = matrix;
+                    untranslated.set_translate((0.0, 0.0));
+                    let mut d = DefaultHasher::new();
+                    15u8.hash(&mut d);
+                    top.state.hash(&mut d);
+                    hash_matrix(&untranslated, &mut d);
+                    hash_rect(&clip, &mut d);
+                    if let Some(paint) = paint {
+                        hash_paint(paint, &mut d);
+                    }
+                    chunk.fingerprint.hash(&mut d);
+                    hash_rect(&chunk.bounds, &mut d);
+                    chunk.moves.map(|inner| inner.drawing).hash(&mut d);
+                    Moves {
+                        drawing: d.finish(),
+                        clip,
+                        translation: (matrix.translate_x(), matrix.translate_y()),
+                        fill: false,
+                    }
+                })
             });
             let owner = ChunkOwner {
                 overlay: self.overlay,
@@ -989,7 +1075,10 @@ impl Observer {
                 bounds,
                 fingerprint: h.finish(),
                 moves,
-                uniform: None,
+                plain_cover: false,
+                uniform: chunk
+                    .uniform
+                    .filter(|r| passthrough && chunk.plain_cover && rect_contains(&clip, r)),
             });
             *occurrence += 1;
         }
@@ -1416,6 +1505,7 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 hash_matrix(&canvas.local_to_device_as_3x3(), &mut h);
                 let layer = observer.new_layer();
                 observer.levels.push(Level {
+                    scroll: ScrollClip::Other,
                     state: h.finish(),
                     spread: top.spread,
                     layer,
@@ -1461,6 +1551,7 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 }
                 let layer = observer.new_layer();
                 observer.levels.push(Level {
+                    scroll: ScrollClip::Other,
                     state: h.finish(),
                     spread,
                     layer,
@@ -1477,6 +1568,7 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 observer.note_backdrop(reach);
                 let layer = observer.new_layer();
                 observer.levels.push(Level {
+                    scroll: ScrollClip::Other,
                     state: h.finish(),
                     spread: top.spread,
                     layer,
@@ -1486,19 +1578,33 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 22u8.hash(&mut h);
                 hash_rect(rect, &mut h);
                 hash_clip(*op, *aa, canvas, &mut h);
-                observer.levels.last_mut().expect("base level").state = h.finish();
+                let next = observer.levels.last_mut().expect("base level");
+                next.state = h.finish();
+                next.scroll = if top.state == 0
+                    && !aa
+                    && *op == ClipOp::Intersect
+                    && is_identity_transform(&canvas.local_to_device_as_3x3())
+                {
+                    ScrollClip::Hard
+                } else {
+                    ScrollClip::Other
+                };
             }
             ProgramOperation::ClipRRect(rrect, op, aa) => {
                 23u8.hash(&mut h);
                 hash_rrect(rrect, &mut h);
                 hash_clip(*op, *aa, canvas, &mut h);
-                observer.levels.last_mut().expect("base level").state = h.finish();
+                let next = observer.levels.last_mut().expect("base level");
+                next.state = h.finish();
+                next.scroll = ScrollClip::Other;
             }
             ProgramOperation::ClipPath(path, op, aa) => {
                 24u8.hash(&mut h);
                 path.with_path(|path| path.serialize().as_bytes().hash(&mut h));
                 hash_clip(*op, *aa, canvas, &mut h);
-                observer.levels.last_mut().expect("base level").state = h.finish();
+                let next = observer.levels.last_mut().expect("base level");
+                next.state = h.finish();
+                next.scroll = ScrollClip::Other;
             }
             // The matrix is read at each draw.
             _ => {}
@@ -1700,6 +1806,8 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
         match &mut observer.open {
             Some(chunk) if chunk.owner == owner => {
                 chunk.bounds.join(bounds);
+                chunk.moves = None;
+                chunk.plain_cover = false;
                 chunk.uniform = match (chunk.uniform, uniform) {
                     (Some(mut a), Some(b)) => a.intersect(b).then_some(a),
                     _ => None,
@@ -1711,13 +1819,18 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
             }
             _ => {
                 observer.close();
+                let moves =
+                    uniform.and_then(|_| moving_fill(observer, top.scroll, draw, &matrix, clip));
                 let occurrence = observer.occurrences.entry(owner).or_insert(0);
                 observer.open = Some(PaintChunk {
                     owner,
                     occurrence: *occurrence,
                     bounds,
                     fingerprint,
-                    moves: None,
+                    moves,
+                    plain_cover: top.state == 0
+                        && uniform.is_some()
+                        && is_identity_transform(&matrix),
                     uniform,
                 });
                 *occurrence += 1;
@@ -1743,6 +1856,7 @@ mod tests {
             fingerprint,
             moves: None,
             uniform: None,
+            plain_cover: false,
         }
     }
 
