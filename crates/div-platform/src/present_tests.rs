@@ -60,6 +60,7 @@ impl PlatformApplication for Script {
 fn test_frame(
     width: u32,
     height: u32,
+    scale: f64,
     seed: u32,
     damage: Option<Vec<DamageRect>>,
 ) -> SoftwareFrame {
@@ -78,7 +79,7 @@ fn test_frame(
     SoftwareFrame {
         width,
         height,
-        viewport: ViewportMetrics::from_physical_size(width, height, 1.0).unwrap(),
+        viewport: ViewportMetrics::from_physical_size(width, height, scale).unwrap(),
         stride,
         pixels: pixels.into(),
         damage,
@@ -127,10 +128,22 @@ impl Cases {
         frames: &Rc<RefCell<VecDeque<SoftwareFrame>>>,
         backends: &Rc<RefCell<Vec<BackendPreference>>>,
     ) -> Result<(WindowState, BackendStatus), PlatformError> {
+        self.open_sized(event_loop, display, backend, frames, backends, (320., 200.))
+    }
+
+    fn open_sized(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        display: &OwnedDisplayHandle,
+        backend: BackendPreference,
+        frames: &Rc<RefCell<VecDeque<SoftwareFrame>>>,
+        backends: &Rc<RefCell<Vec<BackendPreference>>>,
+        (width, height): (f64, f64),
+    ) -> Result<(WindowState, BackendStatus), PlatformError> {
         let options = WindowOptions {
             title: "Div present test (RFC 0006 A3 T2)".into(),
-            width: 320.0,
-            height: 200.0,
+            width,
+            height,
             backend,
             resizable: false,
             ..WindowOptions::default()
@@ -188,13 +201,20 @@ impl Cases {
             &frames,
             &backends,
         )?;
+        // Exercise the fallback surface even on a display large
+        // enough for direct Win32 bands. Test those separately.
+        #[cfg(target_os = "windows")]
+        if let Some(Presenter::Software { bands, .. }) = state.presenter.as_mut() {
+            *bands = None;
+        }
         let mut checked = 0;
         let mut presented: Vec<SoftwareFrame> = Vec::new();
         let mut ages = Vec::new();
         let size = state.window.inner_size();
         let (width, height) = (size.width, size.height);
         self.report.push(format!(
-            "software: window {width}x{height}, {:?}",
+            "software: window {width}x{height} at scale {}, {:?}",
+            state.scale_factor,
             state.window.window_handle().map(|handle| handle.as_raw())
         ));
         let damages = [
@@ -210,7 +230,7 @@ impl Cases {
             Some(some_damage(width, height)),
         ];
         for (n, damage) in damages.into_iter().enumerate() {
-            let next = test_frame(width, height, n as u32 + 1, damage);
+            let next = test_frame(width, height, state.scale_factor, n as u32 + 1, damage);
             let Some(Presenter::Software {
                 surface,
                 history,
@@ -295,6 +315,99 @@ impl Cases {
         } else {
             self.covered("software");
         }
+        #[cfg(target_os = "windows")]
+        {
+            drop(state);
+            self.win32_updates(event_loop, display)?;
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "windows")]
+    fn win32_updates(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        display: &OwnedDisplayHandle,
+    ) -> Result<(), PlatformError> {
+        let frames = Rc::default();
+        let backends = Rc::default();
+        let (mut state, _) = self.open_sized(
+            event_loop,
+            display,
+            BackendPreference::Software,
+            &frames,
+            &backends,
+            (720., 480.),
+        )?;
+        let size = state.window.inner_size();
+        let (w, h) = (size.width, size.height);
+        let corner = DamageRect {
+            x: w - 3,
+            y: h - 4,
+            width: 99,
+            height: 99,
+        };
+        let center = DamageRect {
+            x: w / 2,
+            y: h / 2,
+            width: 15,
+            height: 9,
+        };
+        let whole = DamageRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        for (i, damage) in [
+            Some(vec![corner]),
+            Some(vec![center, corner]),
+            Some(vec![]),
+            None,
+            Some(vec![whole]),
+            Some(vec![whole]),
+            Some(vec![center]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if i == 5 {
+                // A failed transfer may have updated only part of the
+                // window. The full fallback must cover all of it now.
+                if let Some(Presenter::Software {
+                    bands: Some(bands), ..
+                }) = state.presenter.as_mut()
+                {
+                    bands.fail_after_band = true;
+                }
+            }
+            let frame = test_frame(w, h, state.scale_factor, 21 + i as u32, damage);
+            frames.borrow_mut().push_back(frame.clone());
+            state.redraw(display, Instant::now())?;
+            let Some(Presenter::Software { surface, bands, .. }) = state.presenter.as_mut() else {
+                return Err(PlatformError::Presentation(
+                    "software presenter lost".into(),
+                ));
+            };
+            if i < 5 {
+                self.check(
+                    format!("Win32 frame {i}: used bounded bands"),
+                    bands.as_ref().is_some_and(|b| b.wrote_in_bands(w, h)),
+                );
+            } else {
+                self.check(
+                    format!("Win32 frame {i}: switched to the surface"),
+                    bands.is_none(),
+                );
+                let pixels = surface
+                    .buffer_mut()
+                    .map_err(|e| PlatformError::Presentation(e.to_string()))?;
+                self.check(
+                    format!("Win32 frame {i}: surface filled in full"),
+                    pixels.age() == 1 && pixels[..] == expected_0rgb(&frame)[..],
+                );
+            }
+        }
         Ok(())
     }
 
@@ -334,7 +447,7 @@ impl Cases {
             Some(some_damage(width, height)),
         ];
         for (n, damage) in damages.into_iter().enumerate() {
-            let next = test_frame(width, height, 10 + n as u32, damage);
+            let next = test_frame(width, height, state.scale_factor, 10 + n as u32, damage);
             presenter.draw(&next, size)?;
             let mut read = vec![0u8; (width * height * 4) as usize];
             // SAFETY: `draw` left this window's context current; `read` holds
@@ -436,7 +549,7 @@ impl Cases {
             state.options.backend = BackendPreference::Auto;
             // A frame without its last row makes OpenGL's present fail. One of
             // the wrong size would not: it is drawn again as a late resize.
-            let mut short = test_frame(width, height, 20, None);
+            let mut short = test_frame(width, height, state.scale_factor, 20, None);
             short.pixels = short.pixels[..short.stride * (height as usize - 1)]
                 .to_vec()
                 .into();
@@ -462,7 +575,19 @@ impl Cases {
             );
             "auto-creation"
         };
-        let next = test_frame(width, height, 21, Some(some_damage(width, height)));
+        let next = test_frame(
+            width,
+            height,
+            state.scale_factor,
+            21,
+            Some(some_damage(width, height)),
+        );
+        // Also check the first buffer of the ordinary software
+        // surface after a change of backend on high-DPI displays.
+        #[cfg(target_os = "windows")]
+        if let Some(Presenter::Software { bands, .. }) = state.presenter.as_mut() {
+            *bands = None;
+        }
         let Some(Presenter::Software { history, .. }) = state.presenter.as_mut() else {
             unreachable!()
         };
