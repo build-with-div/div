@@ -4,6 +4,17 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Scrolling and damage, 31 December 2026
+
+The renderer reuses source order during a walk, skips clipped items
+more often and reports fewer overlapping areas to a presenter.
+On Windows ARM64 a scrolling list with text and borders took 5.34 ms
+to reach a 4K software bitmap, down from 12.62 ms. A text-only list
+improved by 1.2%. In the gallery all 753 frame fingerprints matched,
+with 44.3% fewer allocations. The private working set increased by
+2.14 MB in a sticky positioning test.
+See [the measurements, tradeoffs and checks](../2026-12-31-scroll-damage.md).
+
 ## Retained geometry, 31 December 2026
 
 The live tree and cache share extra geometry on demand. Pointer
