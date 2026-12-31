@@ -103,13 +103,13 @@ class DependencySecurityTests(unittest.TestCase):
         return {"url": url, "final_url": url, "status": 200, "response_exceeds_bound": False,
                 "headers": {}, "raw": json.dumps(row).encode() + b"\n"}
 
-    def run_audit(self, case: str = "success", fetch=None, exemptions=()) -> dict:
+    def run_audit(self, case: str = "success", fetch=None, exemptions=(), candidate=None) -> dict:
         self.output_count += 1
         self.output = self.base / f"evidence-{self.output_count}"
         with patch.dict(os.environ, {"DIV_FAKE_AUDIT_CASE": case}), patch.object(
             security, "fetch_registry", side_effect=fetch or self.registry_response
         ), patch.object(security, "REVIEWED_EXEMPTIONS", tuple(exemptions)):
-            result = security.audit(self.root, self.binary, self.output)
+            result = security.audit(self.root, self.binary, self.output, candidate=candidate)
         self.assertTrue(all(row["reaped"] for row in result["commands"]))
         self.assertEqual(json.loads((self.output / "receipt.json").read_text()), result)
         return result
@@ -131,6 +131,15 @@ class DependencySecurityTests(unittest.TestCase):
         self.assertTrue((self.output / "production.stdout").is_file())
         self.assertTrue((self.output / "fuzz.stdout").is_file())
         self.assertTrue((self.output / "showcase.stdout").is_file())
+
+    def test_registry_candidate_is_additional_to_every_existing_lock(self) -> None:
+        lock = self.root / "candidate.lock"
+        lock.write_bytes((self.root / "Cargo.lock").read_bytes())
+        result = self.run_audit(candidate=lock.name)
+        self.assertTrue(result["passed"])
+        self.assertEqual([row["path"] for row in result["locks"]], [*security.LOCKFILES, lock.name])
+        self.assertTrue((self.output / "registry.stdout").is_file())
+        self.assertEqual(result["locks_before"], result["locks_after"])
 
     def test_findings_and_nonzero_tool_status_remain_failures(self) -> None:
         for case in ("finding", "warning", "status"):
