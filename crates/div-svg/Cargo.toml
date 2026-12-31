@@ -14,7 +14,7 @@ description = "SVG geometry for Div: path data, basic shapes, lengths, transform
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
 div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
 div-text = { version = "=0.1.0-alpha.1", path = "../div-text" }
-skia-safe = "0.94"
+skia-safe.workspace = true
 
 [dev-dependencies]
 png = "0.17"

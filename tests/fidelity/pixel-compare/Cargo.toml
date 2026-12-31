@@ -22,4 +22,4 @@ div-paint = { path = "../../../crates/div-paint" }
 div-text = { path = "../../../crates/div-text" }
 div-engine = { path = "../../../crates/div-engine" }
 div-compositor = { path = "../../../crates/div-compositor" }
-skia-safe = "0.94"
+skia-safe.workspace = true

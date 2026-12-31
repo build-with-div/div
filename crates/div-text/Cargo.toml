@@ -9,6 +9,8 @@ homepage.workspace = true
 categories.workspace = true
 keywords.workspace = true
 description = "Deterministic font resolution, metrics, bidi, and shaping for Div"
+# The comparison-only bitmap font alone compresses to almost 10 MB.
+exclude = ["/fonts/NotoColorEmoji.ttf"]
 
 [features]
 startup-timing = []
@@ -18,7 +20,7 @@ div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
 # Without `textlayout`, which would add ICU. HarfBuzz comes from Skia's PDF
 # module, through the two HarfBuzz arguments in SKIA_GN_ARGS.
-skia-safe = { version = "0.94", features = ["freetype-woff2"] }
+skia-safe = { workspace = true, features = ["freetype-woff2"] }
 unicode-script = "0.5"
 unicode-bidi = "0.3"
 unicode-segmentation = "1.10"

@@ -17,7 +17,7 @@ div-layout = { version = "=0.1.0-alpha.1", path = "../div-layout" }
 div-dom = { version = "=0.1.0-alpha.1", path = "../div-dom" }
 div-svg = { version = "=0.1.0-alpha.1", path = "../div-svg" }
 div-text = { version = "=0.1.0-alpha.1", path = "../div-text" }
-skia-safe = "0.94"
+skia-safe.workspace = true
 unicode-segmentation = "1.10"
 
 [dev-dependencies]

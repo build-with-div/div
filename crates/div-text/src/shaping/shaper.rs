@@ -1723,6 +1723,7 @@ mod tests {
             ("\u{2026}", "Ahem"),
             ("\u{4e01}", "Droid Sans Fallback"),
             ("\u{915}\u{93f}", "Noto Sans Devanagari"),
+            #[cfg(any(div_emoji_fixture, target_os = "macos"))]
             ("\u{1f600}", emoji),
         ] {
             // Production inline collection splits mixed text at script and
