@@ -7896,6 +7896,16 @@ where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 include/third_party/vulka
 use = "Declarations for Ganesh. Packaged in LICENSE-vulkan with the directory licence and the Apache-2.0 header notices."
 crates = ["crates/div-compositor"]
 
+[[material]]
+id = "M0028"
+name = "Vulkan headers in Skia"
+version = "VK_HEADER_VERSION 347"
+spdx = "Apache-2.0 AND BSD-3-Clause"
+notice = "licensing/notices/vulkan-headers-347.txt"
+where = "Registry skia-bindings 0.97.2, Skia 3f465e408337f13a543849ec70c767b2c5e6eeb3, include/third_party/vulkan, last changed at bf15cfab3bc0242fa854483cf8a36571c3331858"
+use = "Declarations for the registry build of Ganesh. Packaged with the allocator in LICENSE-vulkan-0.97.2."
+crates = ["crates/div-compositor"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"

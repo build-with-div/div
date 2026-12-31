@@ -3688,3 +3688,4 @@ under their own licences, whose texts are in the files named here.
   M0025  ash 0.38.0+1.3.281: MIT OR Apache-2.0; licence text in licensing/notices/ash-MIT.txt
   M0026  Vulkan Memory Allocator a6bfc237255a6bac1513f7c1ebde6d8aed6b5191: MIT; licence text in licensing/notices/vulkan-memory-allocator.txt
   M0027  Vulkan headers in Skia VK_HEADER_VERSION 313: Apache-2.0 AND BSD-3-Clause; licence text in licensing/notices/vulkan-headers.txt
+  M0028  Vulkan headers in Skia VK_HEADER_VERSION 347: Apache-2.0 AND BSD-3-Clause; licence text in licensing/notices/vulkan-headers-347.txt

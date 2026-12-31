@@ -76,8 +76,34 @@ class RegistryTests(unittest.TestCase):
                         downloads.assemble(root, root, None, root / "invalid")
                     self.assertFalse((root / "invalid").exists())
 
+    def test_registry_rejects_checkout_vulkan_notices(self):
+        checkout = (reg.LICENSES / "LICENSE-vulkan").read_text(encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "registry Vulkan"):
+            reg.check_vulkan(checkout)
+        reg.check_vulkan("Third-party notices\n" + reg.vulkan_notice() + "\n")
+        with self.assertRaisesRegex(ValueError, "registry Vulkan"):
+            reg.check_vulkan(checkout + reg.vulkan_notice())
+
+    def test_only_windows_arm64_networking_apps_get_clang(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(reg.os.environ, {"ProgramFiles": d}):
+            clean = {"PATH": "clean", "SKIA_NINJA_COMMAND": "no-ninja"}
+            arm = "aarch64-pc-windows-msvc"
+            self.assertEqual(reg.template_env(clean, arm, "minimal"), clean)
+            self.assertEqual(reg.template_env(clean, "x86_64-pc-windows-msvc", "default"), clean)
+            with self.assertRaisesRegex(ValueError, "clang.exe"):
+                reg.template_env(clean, arm, "default")
+            folder = Path(d) / "LLVM/bin"
+            folder.mkdir(parents=True)
+            (folder / "clang.exe").touch()
+            for template in ("default", "shadcn"):
+                app = reg.template_env(clean, arm, template)
+                self.assertEqual(app["PATH"].split(reg.os.pathsep), [str(folder), "clean"])
+                self.assertEqual(app["SKIA_NINJA_COMMAND"], "no-ninja")
+            self.assertEqual(clean["PATH"], "clean")
+
     def test_registry_path_and_options(self):
-        self.assertEqual(reg.native.longest_header("    /cache/skia-bindings-0.97.2/skia/long.h"), "long.h")
+        deps = "    /cache/skia-bindings-0.97.2/skia/one/two/b.h"
+        self.assertEqual(reg.native.longest_header(deps), "one/two/b.h")
         self.assertEqual(reg.native.gn_args("aarch64-apple-darwin"), reg.native.gn_args("aarch64-unknown-linux-gnu"))
         with self.assertRaises(reg.native.ArchiveError):
             reg.native.archive_name({"target": "aarch64-apple-darwin", "rust_skia": reg.REVISION,

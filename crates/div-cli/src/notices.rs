@@ -61,7 +61,8 @@ pub fn write(app: &App, built: &Built, locked: bool, folder: &Path) -> Result<Ve
     let metadata = crate::cargo::metadata(&app.manifest_path, arguments)?;
     let mut components = packages(&metadata, &app.manifest_path, Some(&built.packages))?;
     components.extend(skia(&metadata, built)?);
-    vulkan::append(&mut components);
+    let registry = list(&metadata["packages"]).iter().any(registry_skia);
+    vulkan::append(&mut components, registry);
     components.push(standard_library()?);
     let path = folder.join(FILE);
     fs::write(&path, render(&app.name, &app.version, &components))

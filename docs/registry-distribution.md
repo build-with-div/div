@@ -61,6 +61,10 @@ The consumer uses the packaged CLI on a fresh runner. It downloads from a
 loopback server and checks the debug and release installations against the
 archive. All three templates must draw nonblank, byte-identical first frames
 in both profiles. Native fallback compilation fails this check.
+On Windows ARM64 the minimal template runs with LLVM off PATH. The other
+two receive Clang for the networking dependency ring. Ninja stays disabled
+and the installed Skia files must still match the archive. The archive
+and the packaged app must both carry the Vulkan 347 notices when enabled.
 
 Download the artifacts and generate a **candidate** lock for review.
 

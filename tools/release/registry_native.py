@@ -10,6 +10,7 @@ import platform
 import re
 import subprocess
 import sys
+import tarfile
 import tomllib
 
 if __package__ in (None, ""):
@@ -17,6 +18,7 @@ if __package__ in (None, ""):
 
 from tools import skia_prebuilt
 from tools.framework.check_install_flow import check_picture
+from tools.licensing.vulkan_notices import REGISTRY_COPY
 from tools.release import demo_notices, package_cli, registry_mirror
 from tools.release import skia_archives as native, verify_crates as crates
 
@@ -40,6 +42,15 @@ NATIVE_TEXTS = {
 }
 
 
+def vulkan_notice() -> str:
+    return (ROOT / REGISTRY_COPY).read_text(encoding="utf-8").strip()
+
+
+def check_vulkan(text: str) -> None:
+    if vulkan_notice() not in text or "VK_HEADER_VERSION 313" in text:
+        raise ValueError("expected the registry Vulkan notices")
+
+
 def notices(build: Path, skia: Path, target: str, features: list[str]) -> str:
     components = demo_notices.skia_components(build, ROOT)
     for item in components:
@@ -53,7 +64,12 @@ def notices(build: Path, skia: Path, target: str, features: list[str]) -> str:
                 raise ValueError(f"review changed native notice {name}")
             texts.append((name, actual))
         if item.name == "Skia" and "vulkan" in features:
-            texts.append(("LICENSE-vulkan", (LICENSES / "LICENSE-vulkan").read_text(encoding="utf-8")))
+            for path in ("include/third_party/vulkan/LICENSE",
+                         "third_party/externals/vulkanmemoryallocator/LICENSE.txt"):
+                body = (skia / path).read_text(encoding="utf-8").strip()
+                if not body or body not in vulkan_notice():
+                    raise ValueError(f"review changed native notice {path}")
+            texts.append(("LICENSE-vulkan", vulkan_notice()))
         item.texts = texts
     components.append(demo_notices.Component(
         name="rust-skia", version=crates.SKIA, licence="MIT",
@@ -142,9 +158,23 @@ def lock_data(archives: list[tuple[Path, dict]], base: str, targets: set[str]) -
             raise ValueError("wrong registry source")
         if meta["gn_args"] != native.gn_args(meta["target"]) or "textlayout" in meta["features"]:
             raise ValueError("wrong native profile")
+        if "vulkan" in meta["features"]:
+            with tarfile.open(archive, "r:gz") as tar:
+                check_vulkan(tar.extractfile(f"{native.FOLDER}/{native.NOTICES}").read().decode())
         entries.append(native.entry_of(archive, meta, base.rstrip("/") + "/" + archive.name))
     return {"rust_skia": REVISION, "skia_bindings": crates.SKIA,
             "archives": sorted(entries, key=lambda a: a["target"])}
+
+
+def template_env(env: dict, target: str, template: str) -> dict:
+    # The networking stack builds ring with clang on Windows ARM64.
+    # Keep the minimal app independent of LLVM and keep Ninja disabled for all three.
+    if target != "aarch64-pc-windows-msvc" or template == "minimal":
+        return env
+    clang = Path(os.environ["ProgramFiles"]) / "LLVM/bin/clang.exe"
+    if not clang.is_file():
+        raise ValueError(f"Windows ARM64 networking apps require {clang}")
+    return dict(env, PATH=str(clang.parent) + os.pathsep + env["PATH"])
 
 
 def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Path) -> None:
@@ -161,7 +191,9 @@ def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Pat
         # If downloading silently falls back to compiling native sources, fail.
         env["SKIA_NINJA_COMMAND"] = str(work / "no-ninja")
         frames = {}
+        clean_env = env
         for template in native.TEMPLATES:
+            env = template_env(clean_env, target, template)
             app = work / ("demo_" + template)
             new(div, app, template, env)
             features, _ = resolve(app, env, target)
@@ -178,6 +210,8 @@ def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Pat
             text = (dist / native.NOTICES).read_text(encoding="utf-8")
             if not all(s in text for s in ("rust-skia Contributors", "1995-2026", "HarfBuzz")):
                 raise ValueError("missing registry notices in the packaged app")
+            if "vulkan" in features:
+                check_vulkan(text)
             second = app / "release.png"
             subprocess.run([str(dist / (app.name + native.EXE))], cwd=dist,
                            env=dict(env, DIV_RENDER_PNG=str(second)), check=True, timeout=90)

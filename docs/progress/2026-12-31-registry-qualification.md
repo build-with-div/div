@@ -31,14 +31,68 @@ license files matched the checkout copies after line-ending normalization,
 except for the two libpng copyright years. The registry notice carries 2026.
 The rust-skia MIT text comes from the project's earlier verified ARM64
 archive. The native library check refuses unreviewed libraries, including
-embedded FreeType. The separate Vulkan header inventory still needs review.
+embedded FreeType.
+
+A compiler probe against the registry Skia headers printed
+`VK_HEADER_VERSION 347`. The allocator revision and both directory licenses
+match M0026 and M0027. The header notices changed. The license guard's
+notice-only pass at the last change to the Vulkan folder (M0028) classified
+23 headers as Apache-2.0, including the platform and video notices.
+It refused the oversized core header without reading its contents. M0028
+includes the directory license and the new Khronos years. The registry
+archive and app checks compare the actual text with the generated notice.
+All four first-run archives fail this new check and must be rebuilt.
+
+At `05a28b98`, Cargo on Windows ran `cargo publish --dry-run --locked
+--workspace --no-verify` in the resolved export. All 16 packages passed
+the static archive checks and Cargo aborted every upload. An additional
+Rust 1.87 check caught the direct workspace build of the staged CLI trying
+to read the checkout lock. The export now marks its root with the source
+commit so the CLI selects its own lock even before packaging.
+
+## Rendering comparison
+
+On Linux ARM64, two builds of `a75f6c30` produced identical PNG bytes for
+all 28,224 pairs. The inputs were the 5,932 expanded cases and 1,124
+coverage cases (1,053 grid and 71 dialog) at each of the four contract
+profiles. One build used the pinned checkout and its verified native
+archive. The other used the release dependency changes, including Skia
+0.97.2, with the comparison harness retained and the registry native
+archive built locally. Both reported successful native installation.
+This isolates the dependency change on one machine. It does not measure
+Chrome parity, other platforms or a later commit.
+
+For reproduction, use `python3 tools/fidelity_data.py fetch` and verify
+the pin. Build each side with `cargo rustc --offline --locked -p pixel-compare
+--features div-compositor/vulkan --release -- -C opt-level=0 -C codegen-units=256`.
+To bound compiler memory, the test driver registered seven subsets of WPT
+modules per build, covering the entire input set. The engine kept its
+release settings. Fontconfig used the system rules with the DejaVu
+directory as its only system font directory on both sides.
+
+Under `python3 tools/qualification/census_lock.py run --wait --write-dir
+<output> -- <driver>`, iterate the expanded contract profiles and the
+sorted union of the expanded and coverage IDs in
+`tools/qualification/run_renderer_matrix.py`. Use its per-case text, real
+font and range-input settings. Run `pixel_compare render <id> <image>
+--raster-config <config> --backend <backend> --viewport <width>x<height>
+--scale <scale>` on both sides. Compare each PNG SHA-256. The local
+record, one JSON array per line containing profile, ID, config, both PNG
+hashes and different pixel count, has SHA-256
+`dc3345c04511bbb7fe936604df705e2f3552b63c996781153aff1227ffff2424`.
+The driver checked all IDs and binary hashes when resuming after WSL
+interruptions.
 
 ## Hosted work and remaining gates
 
 The [first archive run](https://github.com/build-with-div/div/actions/runs/52983316969)
 at `ea4f2016` built Windows and Linux archives on both architectures. The
 archive reader checked all four payloads. The first Mac producer timed out
-waiting for a hosted runner. Installation results, the full comparison,
+waiting for a hosted runner. Both Linux consumers passed all three
+templates. Windows ARM64 passed minimal before ring needed Clang in the
+default app. The revised rehearsal exposes Clang for the two larger
+templates on that host. Every template still has to install the archive
+in both profiles without invoking Ninja. The complete five-host run,
 Mac desktop verification and final public distribution remain separate gates.
 No crate, tag or website was published by this work.
 
@@ -46,4 +100,5 @@ No crate, tag or website was published by this work.
 
 Original release tooling, tests and packaging changes. The registry rehearsal
 uses the published Rust packages for the existing Skia dependency. It includes
-license notices only, with no code ports or new runtime libraries.
+license notices only, including the updated M0028 attribution. No code
+ports or new runtime libraries.

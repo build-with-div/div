@@ -175,6 +175,9 @@ def stage(dest: Path, *, comparison: bool = False) -> None:
             archive.extractall(dest, filter="data")
         if task.wait():
             raise ValueError("git archive failed")
+    # Let standalone builds in this export follow the same route as the
+    # published CLI, without copying the checkout's Git-only Skia lock.
+    (dest / ".div-registry-stage").write_text(commit + "\n", encoding="utf-8", newline="\n")
     root = dest / "Cargo.toml"
     root.write_text(registry_manifest(root.read_text(encoding="utf-8"), comparison=comparison),
                     encoding="utf-8", newline="\n")
