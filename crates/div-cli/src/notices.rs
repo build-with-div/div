@@ -149,6 +149,14 @@ fn list(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], Vec::as_slice)
 }
 
+fn registry_skia(package: &Value) -> bool {
+    matches!(
+        package["name"].as_str(),
+        Some("skia-bindings" | "skia-safe")
+    ) && package["version"] == "0.97.2"
+        && package["source"] == "registry+https://github.com/rust-lang/crates.io-index"
+}
+
 fn component(package: &Value) -> Result<Component> {
     let text = |key: &str| package[key].as_str().map(str::to_owned);
     let name = text("name").ok_or("a package in cargo metadata has no name")?;
@@ -164,6 +172,13 @@ fn component(package: &Value) -> Result<Component> {
     // A package in a repository may leave its licence to the repository.
     if !from_registry && !has_licence_file(folder)? {
         repository_texts(folder, &mut texts)?;
+    }
+    // These published packages leave the MIT copyright in the repository.
+    if registry_skia(package) && !has_licence_file(folder)? {
+        texts.push(Text {
+            file: "LICENSE".into(),
+            body: include_str!("licences/skia/LICENSE-rust-skia").into(),
+        });
     }
     let licence = text("license");
     let mut remark = None;
@@ -520,13 +535,13 @@ fn skia(metadata: &Value, built: &Built) -> Result<Vec<Component>> {
             Path::new(package["manifest_path"].as_str().unwrap_or_default()).with_file_name("skia")
         }
     };
-    native_components(&out.join("skia"), &source)
+    native_components(&out.join("skia"), &source, registry_skia(package))
 }
 
 /// The components of the static libraries in `out`, with their texts under
 /// `source`. A prebuilt Skia comes without its libraries' sources: then a
 /// component gets the copies `div build` carries.
-fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
+fn native_components(out: &Path, source: &Path, registry: bool) -> Result<Vec<Component>> {
     let mut found: BTreeMap<&str, Component> = BTreeMap::new();
     for path in entries(out)? {
         let name = file_name(&path);
@@ -560,10 +575,16 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
                 .map(|file| read(source, file))
                 .collect::<Result<_>>()?
         } else {
+            // The two builds carry different libpng copyright years.
+            let copies = if registry && known.name == "libpng" {
+                &[include_str!("licences/skia/LICENSE-libpng-0.97.2")][..]
+            } else {
+                known.copies
+            };
             known
                 .files
                 .iter()
-                .zip(known.copies)
+                .zip(copies)
                 .map(|(file, body)| Text {
                     file: (*file).to_owned(),
                     body: (*body).to_owned(),
@@ -959,7 +980,7 @@ mod tests {
             folder.file(name, name);
         }
         let out = folder.0.join("out");
-        let found = native_components(&out, &folder.0.join("source")).unwrap();
+        let found = native_components(&out, &folder.0.join("source"), false).unwrap();
         let summary: Vec<_> = found
             .iter()
             .map(|component| (component.name.as_str(), component.texts.len()))
@@ -968,7 +989,7 @@ mod tests {
         assert_eq!(summary, [("Skia", 1), ("libjpeg-turbo", 2)]);
 
         folder.file("out/libnew.a", "");
-        let error = native_components(&out, &folder.0.join("source")).unwrap_err();
+        let error = native_components(&out, &folder.0.join("source"), false).unwrap_err();
         assert!(error.contains("libnew.a"), "{error}");
     }
 
@@ -990,12 +1011,38 @@ mod tests {
     }
 
     #[test]
+    fn registry_notices_follow_the_binding_source() {
+        let folder = Folder::new("registry-skia");
+        folder.file("out/libpng.a", "");
+        let mut package = serde_json::json!({
+            "name": "skia-bindings", "version": "0.97.2", "license": "MIT",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "manifest_path": folder.0.join("Cargo.toml"),
+        });
+        assert!(registry_skia(&package));
+        assert!(component(&package)
+            .unwrap()
+            .texts
+            .iter()
+            .any(|text| text.body.contains("rust-skia Contributors")));
+        package["source"] = "git+https://example.org".into();
+        assert!(!registry_skia(&package));
+        for (registry, years) in [(false, "1995-2025"), (true, "1995-2026")] {
+            let found =
+                native_components(&folder.0.join("out"), &folder.0.join("absent"), registry)
+                    .unwrap();
+            assert!(found[0].texts[0].body.contains(years));
+        }
+    }
+
+    #[test]
     fn a_build_without_skias_sources_gets_every_text() {
         let folder = Folder::new("prebuilt");
         for native in NATIVE {
             folder.file(&format!("out/lib{}.a", native.libraries[0]), "");
         }
-        let found = native_components(&folder.0.join("out"), &folder.0.join("absent")).unwrap();
+        let found =
+            native_components(&folder.0.join("out"), &folder.0.join("absent"), false).unwrap();
         assert_eq!(found.len(), NATIVE.len());
         for component in &found {
             let native = NATIVE

@@ -1,0 +1,233 @@
+"""Rehearse registry installs on native machines. Never upload a release."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import tomllib
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools import skia_prebuilt
+from tools.framework.check_install_flow import check_picture
+from tools.release import demo_notices, package_cli, registry_mirror
+from tools.release import skia_archives as native, verify_crates as crates
+
+ROOT = crates.ROOT
+REVISION = "da8fc6731fc439bc3b6aa90d63506a808f806b26"
+TARGETS = package_cli.TARGETS
+LICENSES = ROOT / demo_notices.SKIA_COPIES
+# The archive may only carry notices verified against this native build.
+NATIVE_TEXTS = {
+    "LICENSE-skia": "LICENSE",
+    "LICENSE-brotli": "third_party/externals/brotli/LICENSE",
+    "LICENSE-expat": "third_party/externals/expat/COPYING",
+    "LICENSE-harfbuzz": "third_party/externals/harfbuzz/COPYING",
+    "LICENSE-harfbuzz-ms-use": "third_party/externals/harfbuzz/src/ms-use/COPYING",
+    "LICENSE-libjpeg-turbo.md": "third_party/externals/libjpeg-turbo/LICENSE.md",
+    "LICENSE-libjpeg-turbo-README.ijg": "third_party/externals/libjpeg-turbo/README.ijg",
+    "LICENSE-libpng": "third_party/externals/libpng/LICENSE",
+    "LICENSE-libwebp": "third_party/externals/libwebp/COPYING",
+    "LICENSE-wuffs": "third_party/externals/wuffs/LICENSE",
+    "LICENSE-zlib": "third_party/externals/zlib/LICENSE",
+}
+
+
+def notices(build: Path, skia: Path, target: str, features: list[str]) -> str:
+    components = demo_notices.skia_components(build, ROOT)
+    for item in components:
+        texts = []
+        for name, _ in item.texts:
+            if name not in NATIVE_TEXTS:
+                raise ValueError(f"unreviewed native library {item.name}")
+            actual = (skia / NATIVE_TEXTS[name]).read_text(encoding="utf-8")
+            copy = name + "-" + crates.SKIA if name == "LICENSE-libpng" else name
+            if actual != (LICENSES / copy).read_text(encoding="utf-8"):
+                raise ValueError(f"review changed native notice {name}")
+            texts.append((name, actual))
+        if item.name == "Skia" and "vulkan" in features:
+            texts.append(("LICENSE-vulkan", (LICENSES / "LICENSE-vulkan").read_text(encoding="utf-8")))
+        item.texts = texts
+    components.append(demo_notices.Component(
+        name="rust-skia", version=crates.SKIA, licence="MIT",
+        source="https://github.com/rust-skia/rust-skia",
+        texts=[("LICENSE", (LICENSES / "LICENSE-rust-skia").read_text(encoding="utf-8"))]))
+    return demo_notices.render(f"Div Skia candidate for {target}", components)
+
+
+def host() -> str:
+    text = subprocess.check_output(["rustc", "-vV"], text=True)
+    target = next(line.split(": ")[1] for line in text.splitlines() if line.startswith("host: "))
+    if target not in TARGETS:
+        raise ValueError(f"no registry distribution for {target}")
+    return target
+
+
+def resolve(project: Path, env: dict, target: str) -> tuple[list[str], Path]:
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target],
+        cwd=project, env=env))
+    packages = [p for p in metadata["packages"] if p["id"] != metadata["resolve"]["root"]]
+    for item in packages:
+        if item["source"] != crates.INDEX:
+            raise ValueError(f"unexpected source for {item['name']}")
+    binding, = [p for p in packages if p["name"] == "skia-bindings"]
+    if binding["version"] != crates.SKIA:
+        raise ValueError("unqualified registry binding")
+    lock = tomllib.loads((project / "Cargo.lock").read_text(encoding="utf-8"))
+    entry, = [p for p in lock["package"] if p["name"] == "skia-bindings"]
+    if entry["checksum"] != crates.BINDINGS_SHA256:
+        raise ValueError("unexpected registry binding checksum")
+    folder = Path(binding["manifest_path"]).parent
+    vcs = json.loads((folder / ".cargo_vcs_info.json").read_bytes())
+    if vcs["git"]["sha1"] != REVISION:
+        raise ValueError("unexpected registry binding revision")
+    node, = [n for n in metadata["resolve"]["nodes"] if n["id"] == binding["id"]]
+    return sorted(node["features"]), folder
+
+
+def new(div: Path, app: Path, template: str, env: dict) -> None:
+    subprocess.run([str(div), "new", app.name, "--template", template], cwd=app.parent, env=env, check=True)
+
+
+def build(work: Path, div: Path, env: dict, target: str, out: Path) -> None:
+    app = work / "source"
+    new(div, app, "minimal", env)
+    features, folder = resolve(app, env, target)
+    config = app / ".cargo/config.toml"
+    original = config.read_text(encoding="utf-8")
+    options = tomllib.loads(original)["env"]["SKIA_GN_ARGS"]
+    if options != native.gn_args(target):
+        raise ValueError(f"source profile differs from CI on {target}")
+    # The ordinary registry route first asks for its binary key, then
+    # compiles from source if the local file is absent. Never force Git.
+    config.write_text(original.replace("FORCE_SKIA_BUILD = '1'", ""), encoding="utf-8")
+    env = dict(env, SKIA_BINARIES_URL="file://missing-div-candidate/{key}")
+    compiled = work / "native"
+    result = skia_prebuilt.run_cargo(["build", "--locked", "--package", "skia-bindings",
+                                      "--target-dir", str(compiled)], env, app)
+    if result.returncode:
+        raise ValueError("registry Skia source build failed")
+    output = skia_prebuilt.skia_out_dir(result.stdout)
+    log, = [text for folder_out, text in skia_prebuilt.skia_runs_since(compiled, 0) if folder_out == output]
+    match = skia_prebuilt.TRYING.search(log)
+    if not match or match[1] != crates.SKIA or skia_prebuilt.INSTALLED in log:
+        raise ValueError("expected the registry key followed by a fresh native compile")
+    native.check_options(native.ninja_says(output, "commands", "skia"), options, target)
+    native.check_path_length(output, ROOT / "crates/div-cli/src/path_length.rs")
+    runtime = {"macos": platform.mac_ver()[0]} if target.endswith("-darwin") else native.libraries_here(target)
+    meta = {
+        "target": target, "rust_skia": REVISION, "skia_bindings": crates.SKIA,
+        "crate_sha256": crates.BINDINGS_SHA256, "key": match[2], "gn_args": options,
+        "features": features, "compiler": skia_prebuilt.compiler_identity(), **runtime,
+        "div": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+    }
+    native.pack(output, "", meta, out, notice_text=notices(output, folder / "skia", target, features))
+
+
+def lock_data(archives: list[tuple[Path, dict]], base: str, targets: set[str]) -> dict:
+    if sorted(m["target"] for _, m in archives) != sorted(targets):
+        raise ValueError("expected exactly one archive for each requested host")
+    entries = []
+    for archive, meta in archives:
+        if (meta.get("skia_bindings"), meta["rust_skia"], meta.get("crate_sha256")) != (
+                crates.SKIA, REVISION, crates.BINDINGS_SHA256):
+            raise ValueError("wrong registry source")
+        if meta["gn_args"] != native.gn_args(meta["target"]) or "textlayout" in meta["features"]:
+            raise ValueError("wrong native profile")
+        entries.append(native.entry_of(archive, meta, base.rstrip("/") + "/" + archive.name))
+    return {"rust_skia": REVISION, "skia_bindings": crates.SKIA,
+            "archives": sorted(entries, key=lambda a: a["target"])}
+
+
+def use(work: Path, div: Path, env: dict, target: str, artifacts: Path, out: Path) -> None:
+    archives = native.read_run(artifacts)
+    (tarball, meta), = archives
+    server, requests = native.serve(tarball.parent)
+    try:
+        lock = work / "skia-archives.lock"
+        data = lock_data(archives, f"http://127.0.0.1:{server.server_port}", {target})
+        lock.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        target_dir = work / "apps"
+        env = native.without_skia_tools(dict(env, DIV_SKIA_LOCK=str(lock),
+                                            CARGO_TARGET_DIR=str(target_dir)), work / "empty")
+        # If downloading silently falls back to compiling native sources, fail.
+        env["SKIA_NINJA_COMMAND"] = str(work / "no-ninja")
+        frames = {}
+        for template in native.TEMPLATES:
+            app = work / ("demo_" + template)
+            new(div, app, template, env)
+            features, _ = resolve(app, env, target)
+            if features != meta["features"]:
+                raise ValueError(f"wrong native feature set for {template}")
+            config = tomllib.loads((app / ".cargo/config.toml").read_text(encoding="utf-8"))["env"]
+            if "FORCE_SKIA_BINARIES_DOWNLOAD" in config or "SKIA_BINARIES_URL" not in config:
+                raise ValueError(f"{template} did not select the registry archive")
+            first = app / "debug.png"
+            subprocess.run(["cargo", "run", "--locked", "--offline"], env=dict(env, DIV_RENDER_PNG=str(first)),
+                           cwd=app, check=True)
+            subprocess.run([str(div), "build", "--locked", "--folder", "app"], env=env, cwd=app, check=True)
+            dist = app / "dist/app"
+            text = (dist / native.NOTICES).read_text(encoding="utf-8")
+            if not all(s in text for s in ("rust-skia Contributors", "1995-2026", "HarfBuzz")):
+                raise ValueError("missing registry notices in the packaged app")
+            second = app / "release.png"
+            subprocess.run([str(dist / (app.name + native.EXE))], cwd=dist,
+                           env=dict(env, DIV_RENDER_PNG=str(second)), check=True, timeout=90)
+            image = first.read_bytes()
+            if second.read_bytes() != image:
+                raise ValueError(f"release frame differs for {template}")
+            frames[template] = dict(check_picture(image), sha256=hashlib.sha256(image).hexdigest())
+        runs = skia_prebuilt.skia_runs_since(target_dir, 0)
+        if not requests or len(runs) < 2:
+            raise ValueError("missing native download or debug/release installation")
+        for folder, log in runs:
+            if skia_prebuilt.INSTALLED not in log or "FULL BUILD" in log:
+                raise ValueError("native build did not install the archive")
+            for name, digest in meta["files"].items():
+                if skia_prebuilt.sha256_file(folder / name) != digest:
+                    raise ValueError(f"installed file differs from archive: {name}")
+        report = dict(target=target, frames=frames, sha256=data["archives"][0]["sha256"],
+                      commit=meta["div"], downloads=len(requests), installs=len(runs))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{target}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action", choices=["build", "use"])
+    p.add_argument("--work", required=True, type=Path)
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--artifacts", type=Path)
+    args = p.parse_args()
+    work, target = args.work.resolve(), host()
+    work.mkdir(parents=True, exist_ok=False)
+    source = work / "src"
+    crates.stage(source)
+    crates.package(source, work / "p", verify=False)
+    # Exercise the extracted CLI release candidate, including its notices.
+    package_cli.make_candidate(work / "cli", target, work / "c")
+    div, = (work / "c/check").glob(f"*/div{native.EXE}")
+    home = work / "home"
+    registry_mirror.prepare(source, work / "p/package", home)
+    env = native.project_env(CARGO_HOME=str(home))
+    if args.action == "build":
+        build(work, div, env, target, args.out.resolve())
+    else:
+        if not args.artifacts:
+            p.error("--artifacts required for use")
+        use(work, div, env, target, args.artifacts.resolve(), args.out.resolve())
+
+
+if __name__ == "__main__":
+    main()

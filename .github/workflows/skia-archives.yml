@@ -8,6 +8,11 @@ name: skia-archives
 
 on:
   workflow_dispatch:
+    inputs:
+      registry:
+        description: Rehearse the crates.io packages and all three templates on five native hosts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,8 +22,113 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  registry-build:
+    if: inputs.registry
+    name: Registry Skia (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix: &registry-targets
+        include:
+          - os: ubuntu-24.04
+            host: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            host: aarch64-unknown-linux-gnu
+          - os: windows-2025
+            host: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            host: aarch64-pc-windows-msvc
+          - os: macos-15
+            host: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env: &registry-env
+      PYTHONUTF8: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - name: Enable long paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Linux native build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxkbcommon-dev ninja-build pkg-config
+          echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
+      - name: Install Ninja
+        if: runner.os != 'Linux'
+        run: python -m pip install ninja==1.13.0
+      - uses: ./.github/actions/windows-skia
+        if: runner.os == 'Windows'
+      - name: Build from the registry binding
+        run: |
+          rustup toolchain install 1.94.1-${{ matrix.host }} --profile minimal --component rust-docs
+          rustup default 1.94.1-${{ matrix.host }}
+          python -m unittest tools.release.test_verify_crates tools.release.test_skia_archives tools.release.test_registry_native
+          python tools/release/registry_native.py build --work "$RUNNER_TEMP/r" --out out/native
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry-skia-${{ matrix.host }}
+          path: out/native
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  registry-use:
+    needs: registry-build
+    if: ${{ !cancelled() && inputs.registry }}
+    name: Three templates (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix: *registry-targets
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env: *registry-env
+    steps:
+      - name: Enable long paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: registry-skia-${{ matrix.host }}
+          path: out/native
+      - name: Install Linux app dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          packages=$(python tools/framework/check_install_flow.py --linux-packages --skia finished)
+          sudo apt-get install --yes --no-install-recommends $packages
+      - name: Test the packaged CLI, registry and archive in a new Cargo home
+        run: |
+          rustup toolchain install 1.94.1-${{ matrix.host }} --profile minimal --component rust-docs
+          rustup default 1.94.1-${{ matrix.host }}
+          python tools/release/registry_native.py use --artifacts out/native --work "$RUNNER_TEMP/r" --out out/results
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry-results-${{ matrix.host }}
+          path: out/results
+          if-no-files-found: error
+
   # Never restore Skia from cache. Build each archive on the target it names.
   build:
+    if: ${{ !inputs.registry }}
     name: build (${{ matrix.os }})
     strategy:
       fail-fast: false

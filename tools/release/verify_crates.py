@@ -13,9 +13,15 @@ import os
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.licensing import check_dependency_licences as licences
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIA = "0.97.2"
@@ -177,11 +183,24 @@ def stage(dest: Path, *, comparison: bool = False) -> None:
             shutil.copyfile(dest / notice, dest / "crates" / name / notice)
 
 
+def check_dependencies(source: Path) -> None:
+    """Apply the project's declared-license policy to the registry resolution."""
+    data = licences.load_data(ROOT / licences.DATA)
+    approved = {(e.name, e.version, e.licence) for e in data.exceptions
+                if e.ecosystem == "cargo" and e.status == "approved"}
+    packages = licences.cargo_packages(source, "Cargo.toml", offline=True)
+    for item in packages:
+        if not licences.licence_ok(item.licence) and (item.name, item.version, item.licence or "NONE") not in approved:
+            raise ValueError(f"unreviewed licence {item.licence} for {item.label()}")
+    print(f"Checked declared licenses of {len(packages)} dependencies. Native notices are separate.")
+
+
 def package(source: Path, target: Path, *, verify: bool = True) -> None:
     """Refresh the checkout lock for the changed sources once, then freeze it."""
     env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(source.parent), CARGO_TARGET_DIR=str(target))
     subprocess.run(["cargo", "metadata", "--format-version", "1", "--all-features"],
                    cwd=source, env=env, check=True, stdout=subprocess.DEVNULL)
+    check_dependencies(source)
     packages = [arg for name in ORDER for arg in ("-p", name)]
     flags = [] if verify else ["--no-verify"]
     subprocess.run(["cargo", "package", "--locked", *flags, *packages], cwd=source, env=env, check=True)
