@@ -4,6 +4,15 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Windows software presentation, 31 December 2026
+
+A large Win32 window converts and presents its software frame in
+bands using at most 1 MiB of reusable pixel storage. In twelve pairs
+of hidden 4K scrolling runs, private memory fell from 75.14 to
+43.08 MB and median time to draw and present fell from 19.25 to
+15.58 ms. See [measurements and recovery tests](../2026-12-31-lean-present.md)
+for the frame-time distribution, small updates and limitations.
+
 ## Development build size, 31 December 2026
 
 The workspace keeps line tables in development and test builds.
