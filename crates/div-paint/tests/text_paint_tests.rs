@@ -1106,81 +1106,12 @@ fn paint_text_fragment_no_shape_result() {
     // A text fragment with no shape_result should not crash or paint
     let (doc, text_node) = make_doc_with_text_style(|_| {});
 
-    let frag = Fragment {
-        node_id: text_node,
-        kind: FragmentKind::Text,
-        box_ownership: div_layout::FragmentBoxOwnership::LayoutHelper,
-        anonymous_layout_box: None,
-        offset: PhysicalOffset::zero(),
-        size: PhysicalSize::new(LayoutUnit::from_f32(100.0), LayoutUnit::from_f32(20.0)),
-        padding: div_geometry::BoxStrut::zero(),
-        border: div_geometry::BoxStrut::zero(),
-        margin: div_geometry::BoxStrut::zero(),
-        children: Default::default(),
-        shape_result: None,
-        text_content: None,
-        text_start: 0,
-        text_run_orientation: div_layout::TextRunOrientation::Horizontal,
-        inherited_style: None,
-        text_style_source: div_dom::NodeId::NONE,
-        is_line_clamp_marker: false,
-        paint_background_color_override: None,
-        forced_break: None,
-        baseline_offset: 0.0,
-        text_combine: None,
-        overflow_rect: None,
-        viewport_scrollport: None,
-        element_scrollbars: None,
-        scroll_area: None,
-        has_overflow_clip: false,
-        block_axis_clip_only: false,
-        inline_axis_clip_only: false,
-        column_block_start_ink_overflow: LayoutUnit::zero(),
-        column_block_end_ink_overflow: LayoutUnit::zero(),
-        fragmentation_visual_offset: PhysicalOffset::zero(),
-        fragmentation_visual_offsets: Default::default(),
-        box_geometry: None,
-        authored_projection: None,
-        sticky_timeline_geometry: None,
-        positioned_fragmentation: None,
-        promoted_transform_ancestors: Vec::new(),
-        promoted_transform_uses_fragment_decoration: false,
-        multicol_fragmentation: None,
-        fragmentation_writing_direction: None,
-        principal_box_rect: None,
-        grid_tracks: None,
-        resolved_transform: None,
-        decoration_paint_block_size: None,
-        decoration_limit_preserves_inline_coverage: false,
-        skip_box_decoration: false,
-        ignore_border_radius: false,
-        paint_border_after_children: false,
-        collapsed_border_segments: Vec::new(),
-        collapsed_table_border_data: None,
-        collapsed_table_section: None,
-        collapsed_table_border_participant: false,
-        is_hidden_for_paint: false,
-        decoration_clip_rects: Vec::new(),
-        table_row_span: 1,
-        table_part: None,
-        table_column_background_inline_offset: None,
-        table_column_background_positioning: None,
-        decoration_slice: None,
-        paint_zero_block_outline: false,
-        is_block_end_decoration_marker: false,
-        fills_fragmentainer_block_end_decoration: false,
-        oof_candidates: Vec::new(),
-        end_margin_strut: div_geometry::MarginStrut::new(),
-        start_margin_strut: div_geometry::MarginStrut::new(),
-        first_baseline: None,
-        last_baseline: None,
-        is_first_for_node: true,
-        is_last_for_node: true,
-        is_inline_box_fragment: false,
-        break_token: None,
-        float_resolved_bfc: false,
-        float_exclusions: Vec::new(),
-    };
+    let mut frag = Fragment::new_box(
+        text_node,
+        PhysicalSize::new(LayoutUnit::from_f32(100.0), LayoutUnit::from_f32(20.0)),
+    );
+    frag.kind = FragmentKind::Text;
+    frag.box_ownership = div_layout::FragmentBoxOwnership::LayoutHelper;
 
     let mut surface = make_surface(200, 100);
     paint_fragment(surface.canvas(), &frag, &doc, PhysicalOffset::zero());
@@ -1513,86 +1444,22 @@ fn paint_ellipsis_hidden_visibility_no_output() {
     let width = sr.width();
     let height = metrics.ascent + metrics.descent;
 
-    let frag = Fragment {
-        node_id: div_dom::NodeId::NONE,
-        kind: FragmentKind::Text,
-        box_ownership: div_layout::FragmentBoxOwnership::LayoutHelper,
-        anonymous_layout_box: None,
-        offset: PhysicalOffset::new(LayoutUnit::from_f32(10.0), LayoutUnit::from_f32(20.0)),
-        size: PhysicalSize::new(LayoutUnit::from_f32(width), LayoutUnit::from_f32(height)),
-        padding: div_geometry::BoxStrut::zero(),
-        border: div_geometry::BoxStrut::zero(),
-        margin: div_geometry::BoxStrut::zero(),
-        children: Default::default(),
-        shape_result: Some(Arc::clone(&sr)),
-        text_content: Some("\u{2026}".to_string()),
-        text_start: 0,
-        text_run_orientation: div_layout::TextRunOrientation::Horizontal,
-        inherited_style: Some(Arc::new({
-            let mut s = ComputedStyle::default();
-            s.update_derived(|computed| computed.color = Color::BLACK);
-            s.update_derived(|computed| computed.visibility = Visibility::Hidden);
-            s
-        })),
-        text_style_source: div_dom::NodeId::NONE,
-        is_line_clamp_marker: false,
-        paint_background_color_override: None,
-        forced_break: None,
-        baseline_offset: metrics.ascent,
-        text_combine: None,
-        overflow_rect: None,
-        viewport_scrollport: None,
-        element_scrollbars: None,
-        scroll_area: None,
-        has_overflow_clip: false,
-        block_axis_clip_only: false,
-        inline_axis_clip_only: false,
-        column_block_start_ink_overflow: LayoutUnit::zero(),
-        column_block_end_ink_overflow: LayoutUnit::zero(),
-        fragmentation_visual_offset: PhysicalOffset::zero(),
-        fragmentation_visual_offsets: Default::default(),
-        box_geometry: None,
-        authored_projection: None,
-        sticky_timeline_geometry: None,
-        positioned_fragmentation: None,
-        promoted_transform_ancestors: Vec::new(),
-        promoted_transform_uses_fragment_decoration: false,
-        multicol_fragmentation: None,
-        fragmentation_writing_direction: None,
-        principal_box_rect: None,
-        grid_tracks: None,
-        resolved_transform: None,
-        decoration_paint_block_size: None,
-        decoration_limit_preserves_inline_coverage: false,
-        skip_box_decoration: false,
-        ignore_border_radius: false,
-        paint_border_after_children: false,
-        collapsed_border_segments: Vec::new(),
-        collapsed_table_border_data: None,
-        collapsed_table_section: None,
-        collapsed_table_border_participant: false,
-        is_hidden_for_paint: false,
-        decoration_clip_rects: Vec::new(),
-        table_row_span: 1,
-        table_part: None,
-        table_column_background_inline_offset: None,
-        table_column_background_positioning: None,
-        decoration_slice: None,
-        paint_zero_block_outline: false,
-        is_block_end_decoration_marker: false,
-        fills_fragmentainer_block_end_decoration: false,
-        oof_candidates: Vec::new(),
-        end_margin_strut: div_geometry::MarginStrut::new(),
-        start_margin_strut: div_geometry::MarginStrut::new(),
-        first_baseline: None,
-        last_baseline: None,
-        is_first_for_node: true,
-        is_last_for_node: true,
-        is_inline_box_fragment: false,
-        break_token: None,
-        float_resolved_bfc: false,
-        float_exclusions: Vec::new(),
-    };
+    let mut frag = Fragment::new_box(
+        div_dom::NodeId::NONE,
+        PhysicalSize::new(LayoutUnit::from_f32(width), LayoutUnit::from_f32(height)),
+    );
+    frag.kind = FragmentKind::Text;
+    frag.box_ownership = div_layout::FragmentBoxOwnership::LayoutHelper;
+    frag.offset = PhysicalOffset::new(LayoutUnit::from_f32(10.0), LayoutUnit::from_f32(20.0));
+    frag.shape_result = Some(Arc::clone(&sr));
+    frag.text_content = Some("\u{2026}".to_string());
+    frag.inherited_style = Some(Arc::new({
+        let mut s = ComputedStyle::default();
+        s.update_derived(|computed| computed.color = Color::BLACK);
+        s.update_derived(|computed| computed.visibility = Visibility::Hidden);
+        s
+    }));
+    frag.baseline_offset = metrics.ascent;
 
     let mut surface = make_surface(200, 100);
     paint_fragment(surface.canvas(), &frag, &doc, PhysicalOffset::zero());

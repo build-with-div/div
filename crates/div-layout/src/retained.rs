@@ -238,6 +238,14 @@ struct Active {
     /// The identity of the document.
     document: u64,
     results: Results,
+    transforms: crate::perspective::Transforms,
+}
+
+pub(crate) fn used_transform(
+    style: &div_style::ComputedStyle,
+    rect: div_geometry::PhysicalRect,
+) -> Option<std::sync::Arc<crate::ResolvedFragmentTransform>> {
+    ACTIVE.with_borrow_mut(|active| Some(active.as_mut()?.transforms.resolve(style, rect)))
 }
 
 thread_local! {
@@ -315,6 +323,7 @@ fn enter_with(doc: &Document, results: impl FnOnce() -> Results) -> Scope {
             *active = Some(Active {
                 document: doc.identity(),
                 results: results(),
+                transforms: Default::default(),
             });
         }
         owner

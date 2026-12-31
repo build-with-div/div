@@ -501,20 +501,18 @@ struct Slot {
 
 #[derive(Debug, Clone)]
 struct HitClip {
-    world_to_local: WorldTransform,
     width: f32,
     height: f32,
     clip_x: bool,
     clip_y: bool,
     radii: [(f32, f32); 4],
-    structural_projection: Option<div_layout::AuthoredProjection>,
+    structural_projection: Option<Arc<div_layout::AuthoredProjection>>,
     /// A `clip-path` reference, in the same coordinates.
-    region: Option<div_paint::BoxClipRegion>,
+    region: Option<Box<div_paint::BoxClipRegion>>,
 }
 
 impl HitClip {
     fn contains(&self, x: f32, y: f32) -> bool {
-        let (x, y) = self.world_to_local.project_point(x, y);
         if let Some(region) = &self.region {
             region.contains(x, y)
         } else if self.clip_x && self.clip_y {
@@ -529,11 +527,11 @@ impl HitClip {
 #[derive(Debug, Clone)]
 struct HitEntry {
     node: NodeId,
-    world_to_local: WorldTransform,
+    world_to_local: hit_geometry::StoredWorld,
     width: f32,
     height: f32,
     /// Shared by the entries that no further clip separates.
-    clips: Arc<Vec<HitClip>>,
+    clips: hit_geometry::ClipList,
     /// Whether the box itself takes the hit; the shapes of an outer `svg`
     /// may take one where it does not.
     takes_hits: bool,
@@ -631,7 +629,9 @@ pub struct Engine {
     document: NativeDocument,
     image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
-    free_slots: Vec<u32>,
+    // A freed handle keeps both its index and the generation of
+    // its next occupant, even if the table drops the empty tail.
+    free_slots: Vec<(u32, u32)>,
     node_slots: HashMap<NodeId, u32>,
     removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
@@ -935,7 +935,7 @@ impl Engine {
             live_nodes: self.node_slots.len(),
             arena_nodes: self.document.node_count(),
             reusable_arena_nodes: self.document.reusable_node_count(),
-            handle_slots: self.slots.len(),
+            handle_slots: self.node_slots.len() + self.free_slots.len(),
             vacant_handle_slots: self.free_slots.len(),
             controls: self.controls.len(),
             semantic_overrides: self.semantics.len(),
@@ -1326,34 +1326,48 @@ impl Engine {
     fn register_native_node(&mut self, node: NodeId) -> NodeHandle {
         let defaults =
             NativeStyleSource::Defaults(self.document.node(node).computed_style().clone());
-        let index = if let Some(index) = self.free_slots.pop() {
-            let slot = &mut self.slots[index as usize];
-            slot.node = Some(node);
-            slot.created_at_layout = self.stats.layouts;
-            slot.native_source = defaults;
-            slot.authored = Default::default();
-            slot.presentational_hints = Default::default();
-            slot.style_attribute = None;
-            slot.authored_pseudo = Default::default();
-            slot.animation_base_style = None;
-            slot.animation_properties = None;
-            index
-        } else {
-            let index = self.slots.len() as u32;
-            self.slots.push(Slot {
-                generation: 1,
-                node: Some(node),
-                created_at_layout: self.stats.layouts,
-                native_source: defaults,
-                authored: Default::default(),
-                presentational_hints: Default::default(),
-                style_attribute: None,
-                authored_pseudo: Default::default(),
-                animation_base_style: None,
-                animation_properties: None,
-            });
-            index
+        let (index, generation) = self
+            .free_slots
+            .pop()
+            .unwrap_or((self.slots.len() as u32, 1));
+        let slot = Slot {
+            generation,
+            node: Some(node),
+            created_at_layout: self.stats.layouts,
+            native_source: defaults,
+            authored: Default::default(),
+            presentational_hints: Default::default(),
+            style_attribute: None,
+            authored_pseudo: None,
+            animation_base_style: None,
+            animation_properties: None,
         };
+        let at = index as usize;
+        if at < self.slots.len() {
+            self.slots[at] = slot;
+        } else {
+            if at > self.slots.len() {
+                // Popping free handles can skip lower vacant indices.
+                // They have no node and get their own generation on reuse.
+                self.slots.reserve(at + 1 - self.slots.len());
+                self.slots.resize(
+                    at,
+                    Slot {
+                        generation: 0,
+                        node: None,
+                        created_at_layout: 0,
+                        native_source: NativeStyleSource::Defaults(ComputedStyle::initial()),
+                        authored: Default::default(),
+                        presentational_hints: Default::default(),
+                        style_attribute: None,
+                        authored_pseudo: None,
+                        animation_base_style: None,
+                        animation_properties: None,
+                    },
+                );
+            }
+            self.slots.push(slot);
+        }
         self.rule_set.forget_state(index);
         self.node_slots.insert(node, index);
         let handle = self.handle_for_slot(index);
@@ -2008,7 +2022,7 @@ impl Engine {
                 slot.animation_base_style = None;
                 slot.animation_properties = None;
                 slot.generation = slot.generation.wrapping_add(1).max(1);
-                self.free_slots.push(index);
+                self.free_slots.push((index, slot.generation));
             }
         }
         for (node, laid_out) in descendants.into_iter().zip(laid_out).rev() {
@@ -4248,8 +4262,25 @@ impl Engine {
         }
         self.update()?;
         let (x, y) = self.device_point(x, y);
-        for entry in self.hit_map().entries.iter().rev() {
-            let (local_x, local_y) = entry.world_to_local.project_point(x, y);
+        let map = self.hit_map();
+        Ok(
+            if let Some(indices) = map.candidates(x, y, &self.viewport) {
+                self.hit_from(map, x, y, indices.iter().map(|&i| &map.entries[i]))
+            } else {
+                self.hit_from(map, x, y, map.entries.iter().rev())
+            },
+        )
+    }
+
+    fn hit_from<'a>(
+        &self,
+        map: &hit_map::Map,
+        x: f32,
+        y: f32,
+        entries: impl Iterator<Item = &'a HitEntry>,
+    ) -> Option<NodeHandle> {
+        for entry in entries {
+            let (local_x, local_y) = map.worlds.project(entry.world_to_local, x, y);
             let hits_box = entry.takes_hits
                 && rounded_rect_contains(
                     local_x,
@@ -4258,7 +4289,7 @@ impl Engine {
                     entry.height,
                     [(0.0, 0.0); 4],
                 );
-            if (hits_box || entry.outer_svg) && entry.clips.iter().all(|clip| clip.contains(x, y)) {
+            if (hits_box || entry.outer_svg) && map.worlds.contains(entry.clips, x, y) {
                 let shape = if entry.outer_svg {
                     self.svg_descendant_at(entry.node, local_x, local_y)
                 } else {
@@ -4287,7 +4318,7 @@ impl Engine {
                         .document_element()
                         .and_then(|html| self.node_slots.get(&html))
                         .map(|&html| self.handle_for_slot(html));
-                    return Ok(Some(html.unwrap_or(handle)));
+                    return Some(html.unwrap_or(handle));
                 }
                 // Inert content is not hit: the press goes to what is under
                 // it (RFC 0015, Proposal 4).
@@ -4295,10 +4326,10 @@ impl Engine {
                     continue;
                 }
                 let handle = self.closed_select_hit(handle);
-                return Ok(Some(shape.unwrap_or(handle)));
+                return Some(shape.unwrap_or(handle));
             }
         }
-        Ok(None)
+        None
     }
 
     /// Owned border-box rectangles in layout order, in logical viewport
@@ -4469,6 +4500,20 @@ impl Engine {
         }
     }
     fn collect_hit_map(&self, fragment: &Fragment, map: hit_map::Map) -> hit_map::Map {
+        // Entries and client geometry come from element boxes and forced
+        // breaks. A line of plain text has neither. Keep its place among
+        // its siblings, but skip the matrix, layer and clip work for it.
+        fn has_geometry(doc: &NativeDocument, f: &Fragment) -> bool {
+            f.forced_break.is_some()
+                || f.owns_authored_projection_box() && doc.node(f.node_id).tag != ElementTag::Text
+        }
+        fn has_output(doc: &NativeDocument, f: &Fragment) -> bool {
+            has_geometry(doc, f)
+                || f.children
+                    .iter()
+                    .any(|child| !child.children.is_empty() || has_geometry(doc, child))
+        }
+
         fn walk(
             document: &NativeDocument,
             html: &div_paint::SvgHtml,
@@ -4477,12 +4522,12 @@ impl Engine {
             parent_world: WorldTransform,
             parent_paint_offset: div_geometry::PhysicalOffset,
             inherited_hittable: bool,
-            inherited_clips: &Arc<Vec<HitClip>>,
+            inherited_clips: hit_geometry::ClipList,
             parent_layer: &hit_order::Layer,
             ranks: &hit_order::SourceRanks,
             out: &mut Vec<HitEntry>,
             rects: &mut NodeTable<BoxRects>,
-            box_worlds: &mut NodeTable<WorldTransform>,
+            box_worlds: &mut hit_geometry::Worlds,
         ) {
             // CSS paint placement is snapped before authored matrix/scroll
             // application. It must not be derived from transformed world bounds.
@@ -4542,7 +4587,7 @@ impl Engine {
                     rects.place(fragment.node_id),
                     box_world.map_rect(box_width, box_height),
                 );
-                box_worlds.place(fragment.node_id).get_or_insert(box_world);
+                box_worlds.keep_first(fragment.node_id, box_world);
             }
             if let Some((node, place)) = fragment.forced_break.as_deref() {
                 let world = world.then(WorldTransform::translate(
@@ -4565,21 +4610,17 @@ impl Engine {
                 && world.0.matrix.shows_back();
             let subtree_hittable = ancestry_hittable && world.is_invertible() && !turned_away;
             let world_to_local = subtree_hittable.then(|| box_world.inverse()).flatten();
-            let may_cross = |clip: &HitClip| {
-                owns_box
-                    && node_style.is_some_and(|style| style.has_transform())
-                    && fragment
-                        .authored_projection
+            let mut own_clips = inherited_clips;
+            if let Some(projection) = fragment
+                .authored_projection
+                .as_ref()
+                .filter(|_| owns_box && node_style.is_some_and(|style| style.has_transform()))
+            {
+                own_clips = box_worlds.without(own_clips, |clip| {
+                    clip.structural_projection
                         .as_ref()
-                        .is_some_and(|projection| {
-                            clip.structural_projection.as_ref().is_some_and(|boundary| {
-                                projection.crosses_structural_boundary(boundary)
-                            })
-                        })
-            };
-            let mut own_clips = std::borrow::Cow::Borrowed(inherited_clips);
-            if own_clips.iter().any(&may_cross) {
-                Arc::make_mut(own_clips.to_mut()).retain(|clip| !may_cross(clip));
+                        .is_some_and(|boundary| projection.crosses_structural_boundary(boundary))
+                });
             }
             if let Some(style) = node_style {
                 if let Some(inset) = style.clip_path_inset.filter(|_| owns_box) {
@@ -4600,16 +4641,19 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        Arc::make_mut(own_clips.to_mut()).push(HitClip {
-                            world_to_local: inverse,
-                            width: (box_width - left - right).max(0.0),
-                            height: (box_height - top - bottom).max(0.0),
-                            clip_x: true,
-                            clip_y: true,
-                            radii: [(0.0, 0.0); 4],
-                            structural_projection: None,
-                            region: None,
-                        });
+                        box_worlds.push_clip(
+                            &mut own_clips,
+                            inverse,
+                            HitClip {
+                                width: (box_width - left - right).max(0.0),
+                                height: (box_height - top - bottom).max(0.0),
+                                clip_x: true,
+                                clip_y: true,
+                                radii: [(0.0, 0.0); 4],
+                                structural_projection: None,
+                                region: None,
+                            },
+                        );
                     }
                 }
                 if let Some(rect) = style.clip_rect().filter(|_| owns_box) {
@@ -4621,16 +4665,19 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        Arc::make_mut(own_clips.to_mut()).push(HitClip {
-                            world_to_local: inverse,
-                            width: right - left,
-                            height: bottom - top,
-                            clip_x: true,
-                            clip_y: true,
-                            radii: [(0.0, 0.0); 4],
-                            structural_projection: None,
-                            region: None,
-                        });
+                        box_worlds.push_clip(
+                            &mut own_clips,
+                            inverse,
+                            HitClip {
+                                width: right - left,
+                                height: bottom - top,
+                                clip_x: true,
+                                clip_y: true,
+                                radii: [(0.0, 0.0); 4],
+                                structural_projection: None,
+                                region: None,
+                            },
+                        );
                     }
                 }
                 let region = (owns_box && style.clip_path != div_style::SvgReference::None)
@@ -4638,17 +4685,20 @@ impl Engine {
                         div_paint::BoxClipRegion::of(document, fragment, box_width, box_height)
                     })
                     .flatten();
-                if let Some((region, inverse)) = region.zip(box_world.inverse()) {
-                    Arc::make_mut(own_clips.to_mut()).push(HitClip {
-                        world_to_local: inverse,
-                        width: box_width,
-                        height: box_height,
-                        clip_x: true,
-                        clip_y: true,
-                        radii: [(0.0, 0.0); 4],
-                        structural_projection: None,
-                        region: Some(region),
-                    });
+                if let Some((region, inverse)) = region.zip(world_to_local) {
+                    box_worlds.push_clip(
+                        &mut own_clips,
+                        inverse,
+                        HitClip {
+                            width: box_width,
+                            height: box_height,
+                            clip_x: true,
+                            clip_y: true,
+                            radii: [(0.0, 0.0); 4],
+                            structural_projection: None,
+                            region: Some(Box::new(region)),
+                        },
+                    );
                 }
                 let outer_svg = owns_box
                     && document
@@ -4665,10 +4715,10 @@ impl Engine {
                 {
                     out.push(HitEntry {
                         node: Engine::image_of_fallback(document, fragment.node_id),
-                        world_to_local,
+                        world_to_local: box_worlds.keep(world_to_local),
                         width: box_width,
                         height: box_height,
-                        clips: Arc::clone(&own_clips),
+                        clips: own_clips,
                         takes_hits,
                         outer_svg,
                         svg_html,
@@ -4680,6 +4730,12 @@ impl Engine {
                 // continue accepting the descendant ink painted on that axis.
                 let effective = fragment.layout_style(style);
                 if div_paint::clips_overflow(fragment, effective, document) {
+                    // Nothing below this box can read an overflow clip
+                    // if the rest of the walk would skip every child.
+                    if html.is_empty() && !fragment.children.iter().any(|f| has_output(document, f))
+                    {
+                        return;
+                    }
                     let geometry = div_paint::compute_overflow_clip_geometry(
                         fragment,
                         effective,
@@ -4697,12 +4753,13 @@ impl Engine {
                                     == (div_style::Overflow::Visible, div_style::Overflow::Visible)
                                 && !effective.has_paint_containment()
                         })
-                        .cloned();
-                    let push_contour =
+                        .cloned()
+                        .map(Arc::new);
+                    let mut push_contour =
                         |rect: (f32, f32, f32, f32),
                          axes: (bool, bool),
                          radii: [(f32, f32); 4],
-                         clips: &mut Arc<Vec<HitClip>>| {
+                         clips: &mut hit_geometry::ClipList| {
                             let clip_world = world.then(WorldTransform::translate(
                                 rect.0 as f64 - paint_offset.left.to_f64(),
                                 rect.1 as f64 - paint_offset.top.to_f64(),
@@ -4710,16 +4767,19 @@ impl Engine {
                             if let Some(world_to_local) =
                                 clip_world.inverse().filter(|_| axes.0 || axes.1)
                             {
-                                Arc::make_mut(clips).push(HitClip {
+                                box_worlds.push_clip(
+                                    clips,
                                     world_to_local,
-                                    width: rect.2,
-                                    height: rect.3,
-                                    clip_x: axes.0,
-                                    clip_y: axes.1,
-                                    radii,
-                                    structural_projection: structural_projection.clone(),
-                                    region: None,
-                                });
+                                    HitClip {
+                                        width: rect.2,
+                                        height: rect.3,
+                                        clip_x: axes.0,
+                                        clip_y: axes.1,
+                                        radii,
+                                        structural_projection: structural_projection.clone(),
+                                        region: None,
+                                    },
+                                );
                             }
                         };
                     // The rectangular overflow bound includes its real axes/margin.
@@ -4729,15 +4789,10 @@ impl Engine {
                         geometry.rect,
                         (geometry.clips_x, geometry.clips_y),
                         [(0.0, 0.0); 4],
-                        own_clips.to_mut(),
+                        &mut own_clips,
                     );
                     if let Some(rounded) = geometry.rounded {
-                        push_contour(
-                            rounded.rect,
-                            (true, true),
-                            rounded.radii,
-                            own_clips.to_mut(),
-                        );
+                        push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
                     }
                 }
             }
@@ -4751,7 +4806,7 @@ impl Engine {
                         box_world.then(place),
                         div_geometry::PhysicalOffset::zero(),
                         subtree_hittable,
-                        &own_clips,
+                        own_clips,
                         layer,
                         ranks,
                         out,
@@ -4781,7 +4836,10 @@ impl Engine {
             let visit = |child: &Fragment,
                          out: &mut Vec<HitEntry>,
                          rects: &mut NodeTable<BoxRects>,
-                         box_worlds: &mut NodeTable<WorldTransform>| {
+                         box_worlds: &mut hit_geometry::Worlds| {
+                if !has_output(document, child) {
+                    return;
+                }
                 let scene_layer = keeps_depth.then(|| layer.in_scene(out.len()));
                 walk(
                     document,
@@ -4795,7 +4853,7 @@ impl Engine {
                     },
                     paint_offset,
                     subtree_hittable,
-                    &own_clips,
+                    own_clips,
                     scene_layer.as_ref().unwrap_or(layer),
                     ranks,
                     out,
@@ -4881,7 +4939,7 @@ impl Engine {
             WorldTransform::IDENTITY,
             div_geometry::PhysicalOffset::zero(),
             true,
-            &Arc::default(),
+            hit_geometry::ClipList::default(),
             &hit_order::Layer::root(),
             &hit_order::SourceRanks::new(&self.document),
             &mut entries,
@@ -4894,6 +4952,7 @@ impl Engine {
             entries.sort_by(|a, b| a.key.cmp(&b.key));
         }
         hit_map::Map {
+            queries: Default::default(),
             entries,
             rects,
             worlds: box_worlds,

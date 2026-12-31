@@ -79,6 +79,30 @@ impl Engine {
         self.document.release_nodes_after_layout(&removed);
         if removed.len() >= self.node_slots.len().max(64) {
             self.rule_set.discard_previous_styles();
+            self.trim_vacant_handles();
+            self.hits.discard_spare();
+        }
+    }
+
+    // Keep every live index stable. After replacing a large page the
+    // free list holds everything needed to restore a vacant slot. Reclaim
+    // the tail when it accounts for at least half the allocated table.
+    fn trim_vacant_handles(&mut self) {
+        if self.slots.len() < 1024 || self.free_slots.len() < self.node_slots.len() {
+            return;
+        }
+        let used = self
+            .slots
+            .iter()
+            .rposition(|s| s.node.is_some())
+            .map_or(0, |i| i + 1);
+        if used <= self.slots.len() / 2 {
+            self.slots.truncate(used);
+            self.slots.shrink_to_fit();
+        }
+        if self.node_slots.capacity() > self.node_slots.len().saturating_mul(4).max(1024) {
+            self.node_slots
+                .shrink_to(self.node_slots.len().saturating_mul(2).max(64));
         }
     }
 
@@ -260,5 +284,59 @@ mod tests {
         engine.remove(origins[2].0).unwrap();
         assert_eq!(counts(&engine), (0, 0));
         assert_eq!(engine.children(root).unwrap(), []);
+    }
+}
+
+#[cfg(test)]
+mod compact_handle_tests {
+    use super::Engine;
+    use crate::{EngineError, ViewportMetrics};
+    use div_dom::ElementTag;
+
+    #[test]
+    fn sparse_reuse_keeps_each_generation_through_page_replacements() {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(300., 200., 1.).unwrap()).unwrap();
+        let root = engine.root();
+        let keep = engine.create_native_element(ElementTag::Span).unwrap();
+        engine.append_child(root, keep).unwrap();
+        let mut old = Vec::new();
+        for _ in 0..3 {
+            let list = engine.create_native_element(ElementTag::Div).unwrap();
+            engine.append_child(root, list).unwrap();
+            let mut current = vec![list];
+            for _ in 0..1024 {
+                let h = engine.create_native_element(ElementTag::Div).unwrap();
+                engine.append_child(list, h).unwrap();
+                current.push(h);
+            }
+            // Give two entries extra reuses before retiring the list.
+            for at in [1, 71] {
+                let gone = current[at];
+                old.push(gone);
+                engine.remove(gone).unwrap();
+                let h = engine.create_native_element(ElementTag::Span).unwrap();
+                assert_eq!(h.index, gone.index);
+                assert_ne!(h.generation, gone.generation);
+                engine.append_child(list, h).unwrap();
+                current[at] = h;
+            }
+            engine.scene().unwrap();
+            assert_eq!(engine.object_counts().handle_slots, 1027);
+            for &h in &old {
+                assert!(matches!(engine.resolve(h), Err(EngineError::StaleHandle)));
+            }
+            engine.remove(list).unwrap();
+            engine.scene().unwrap();
+            old.extend(current);
+            assert!(engine.resolve(keep).is_ok());
+            assert_eq!(engine.slots.len(), 2);
+            let counts = engine.object_counts();
+            assert_eq!(counts.handle_slots, 1027);
+            assert_eq!(counts.vacant_handle_slots, 1025);
+            for &h in &old {
+                assert!(matches!(engine.resolve(h), Err(EngineError::StaleHandle)));
+            }
+        }
     }
 }

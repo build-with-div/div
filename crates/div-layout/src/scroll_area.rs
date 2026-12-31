@@ -717,8 +717,10 @@ fn populate_with(
 }
 
 fn install_area(fragment: &mut Fragment, area: Option<ScrollArea>) {
-    if let (Some(viewport), Some(area)) = (&mut fragment.viewport_scrollport, area) {
+    // Only the viewport can need a write to the extra geometry.
+    if let (Some(mut viewport), Some(area)) = (fragment.viewport_scrollport, area) {
         viewport.content_rect = area.content_rect;
+        fragment.viewport_scrollport = Some(viewport);
     }
     fragment.scroll_area = area;
 }
@@ -1098,6 +1100,30 @@ mod tests {
     thread_local! {
         /// The children that `holds_blocks` looked at.
         pub(super) static LOOKED_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn an_ordinary_line_needs_no_additional_geometry() {
+        let mut doc = Document::new();
+        let block = doc.create_node(ElementTag::Div);
+        doc.update_resolved_style(block, |style| style.display = Display::Block);
+        doc.append_child(doc.root(), block);
+        let text = doc.create_node(ElementTag::Text);
+        doc.node_mut(text).text = Some("Line".into());
+        doc.append_child(block, text);
+        let size = LayoutUnit::from_i32(400);
+        let space = crate::ConstraintSpace::for_root(size, size);
+        let mut result = crate::block_layout(&doc, block, &space);
+        populate(&doc, &mut result);
+        fn check(fragment: &Fragment) -> bool {
+            assert!(fragment.details.is_none(), "{:?}", fragment.kind);
+            let mut has_text = fragment.shape_result.is_some();
+            for child in fragment.children.iter() {
+                has_text |= check(child);
+            }
+            has_text
+        }
+        assert!(check(&result));
     }
 
     #[test]

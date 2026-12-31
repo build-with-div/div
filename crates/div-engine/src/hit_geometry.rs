@@ -6,11 +6,275 @@
 
 use div_compositor::SceneRect;
 use div_geometry::LayoutUnit;
-use div_style::AppliedTransform;
 use div_style::TransformMatrix;
+use div_style::{AppliedTransform, AxisTransform2d};
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct WorldTransform(pub(crate) AppliedTransform);
+
+/// Both directions of the transforms kept by one hit map. Most
+/// boxes have only the four floats of an axis transform. Explicit
+/// matrices, even an explicit identity, keep all sixteen doubles.
+#[derive(Default)]
+pub(super) struct Worlds {
+    forward: crate::NodeTable<StoredWorld>,
+    matrices: Vec<TransformMatrix>,
+    clips: Vec<Contour>,
+}
+
+/// A matrix index belongs to the map that made it. The map drops all
+/// of its entries before reusing the storage for the next walk.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum StoredWorld {
+    Axis(AxisTransform2d),
+    Matrix(usize),
+}
+
+impl StoredWorld {
+    pub(super) fn translation(x: f32, y: f32) -> Self {
+        Self::Axis(AxisTransform2d {
+            translation: [x, y],
+            ..AxisTransform2d::IDENTITY
+        })
+    }
+}
+
+impl Worlds {
+    pub(super) fn emptied(mut self) -> Self {
+        self.forward = self.forward.emptied();
+        self.clips.clear();
+        self.matrices.clear();
+        self
+    }
+
+    pub(super) fn keep(&mut self, world: WorldTransform) -> StoredWorld {
+        if let Some(axis) = world.0.axis_2d {
+            return StoredWorld::Axis(axis);
+        }
+        let index = self.matrices.len();
+        self.matrices.push(world.0.matrix);
+        StoredWorld::Matrix(index)
+    }
+
+    pub(super) fn keep_first(&mut self, node: div_dom::NodeId, world: WorldTransform) {
+        if !self.contains_key(&node) {
+            let kept = self.keep(world);
+            *self.forward.place(node) = Some(kept);
+        }
+    }
+
+    pub(super) fn contains_key(&self, node: &div_dom::NodeId) -> bool {
+        self.forward.contains_key(node)
+    }
+
+    pub(super) fn retained(&self) -> usize {
+        self.forward.retained()
+    }
+
+    pub(super) fn get(&self, node: &div_dom::NodeId) -> Option<WorldTransform> {
+        Some(self.restore(*self.forward.get(node)?))
+    }
+
+    fn restore(&self, stored: StoredWorld) -> WorldTransform {
+        WorldTransform(match stored {
+            StoredWorld::Axis(axis) => AppliedTransform::from_axis(axis),
+            StoredWorld::Matrix(index) => AppliedTransform::from_matrix(self.matrices[index]),
+        })
+    }
+
+    pub(super) fn project(&self, stored: StoredWorld, x: f32, y: f32) -> (f32, f32) {
+        match stored {
+            StoredWorld::Axis(axis) => map_axis(axis, x, y),
+            StoredWorld::Matrix(_) => self.restore(stored).project_point(x, y),
+        }
+    }
+}
+
+/// A box inherits its parent's clip path, with zero or more extra
+/// contours. Indices stay inside this hit map. Appending another clip
+/// shares all earlier ones, without a reference-counted list per box.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct ClipList(Option<std::num::NonZeroUsize>);
+
+#[derive(Clone)]
+struct Contour {
+    parent: ClipList,
+    inverse: StoredWorld,
+    clip: super::HitClip,
+}
+
+impl Worlds {
+    fn append(&mut self, contour: Contour) -> ClipList {
+        self.clips.push(contour);
+        ClipList(std::num::NonZeroUsize::new(self.clips.len()))
+    }
+
+    pub(super) fn push_clip(
+        &mut self,
+        list: &mut ClipList,
+        inverse: WorldTransform,
+        clip: super::HitClip,
+    ) {
+        let inverse = self.keep(inverse);
+        *list = self.append(Contour {
+            parent: *list,
+            inverse,
+            clip,
+        });
+    }
+
+    pub(super) fn contains(&self, mut list: ClipList, x: f32, y: f32) -> bool {
+        while let Some(index) = list.0 {
+            let one = &self.clips[index.get() - 1];
+            let (x, y) = self.project(one.inverse, x, y);
+            if !one.clip.contains(x, y) {
+                return false;
+            }
+            list = one.parent;
+        }
+        true
+    }
+
+    // Crossing a structural boundary can remove clips from the middle
+    // of the chain. Only copy links whose parent changed. This path is
+    // specific to authored projections.
+    pub(super) fn without(
+        &mut self,
+        mut list: ClipList,
+        crosses: impl Fn(&super::HitClip) -> bool,
+    ) -> ClipList {
+        let mut chain = Vec::new();
+        while let Some(index) = list.0 {
+            chain.push(index);
+            list = self.clips[index.get() - 1].parent;
+        }
+        for index in chain.into_iter().rev() {
+            let one = &self.clips[index.get() - 1];
+            if !crosses(&one.clip) {
+                list = if one.parent == list {
+                    ClipList(Some(index))
+                } else {
+                    self.append(Contour {
+                        parent: list,
+                        ..one.clone()
+                    })
+                };
+            }
+        }
+        list
+    }
+}
+
+#[test]
+fn siblings_keep_independent_clip_paths_after_a_structural_crossing() {
+    let mut map = Worlds::default();
+    let clip = |width| super::HitClip {
+        width,
+        height: 80.,
+        clip_x: true,
+        clip_y: true,
+        radii: [(0., 0.); 4],
+        structural_projection: None,
+        region: None,
+    };
+    let mut path = ClipList::default();
+    let plain = WorldTransform::translate(-8., -3.);
+    map.push_clip(&mut path, plain, clip(20.));
+    let ancestor = path;
+    map.push_clip(
+        &mut path,
+        WorldTransform::from_matrix(plain.0.matrix),
+        clip(10.),
+    );
+    map.push_clip(&mut path, WorldTransform::translate(-11., -6.), clip(15.));
+    assert_eq!(path, map.without(path, |_| false));
+    assert_eq!(map.clips.len(), 3);
+    let crossed = map.without(path, |c| c.width == 10.);
+    assert_eq!(map.clips.len(), 4);
+    assert!(map.contains(ancestor, 10., 4.));
+    assert!(!map.contains(crossed, 10., 4.));
+    assert!(map.contains(crossed, 21., 10.));
+    assert!(!map.contains(path, 21., 10.));
+    assert!(map.contains(path, 12., 8.));
+    let fresh = map.emptied();
+    assert!(fresh.clips.is_empty());
+    assert!(fresh.matrices.is_empty());
+}
+
+impl Worlds {
+    // A box has no pointer targets in this viewport if *all* points
+    // project above or all project below its [0, height) in local space.
+    // Use the same inverse transform, precision and clamping as a query.
+    pub(super) fn outside_rows(&self, stored: StoredWorld, w: f32, h: f32, height: f32) -> bool {
+        match stored {
+            StoredWorld::Axis(axis) => {
+                if !axis.scale[1].is_finite() || !axis.translation[1].is_finite() {
+                    return false;
+                }
+                let a = map_axis(axis, 0., 0.).1;
+                let b = map_axis(axis, 0., h).1;
+                (a < 0. && b < 0.) || (a >= height && b >= height)
+            }
+            StoredWorld::Matrix(index) => {
+                outside_matrix_rows(&self.matrices[index].0, w as f64, h as f64, height)
+                    .unwrap_or(false)
+            }
+        }
+    }
+}
+
+// Bound the exact sequence of operations in WorldTransform::project.
+// Components may be correlated. Treating their ranges independently
+// can only widen the result. Keep the box whenever projection may clamp
+// at the eye plane or any intermediate could become non-finite.
+fn outside_matrix_rows(m: &[f64; 16], width: f64, height: f64, local_height: f32) -> Option<bool> {
+    if !m[10].is_normal() || !local_height.is_finite() || local_height <= 0. {
+        return None;
+    }
+    let xy = |row: usize| {
+        let x = m[row] * width;
+        let y = m[row + 4] * height;
+        if !x.is_finite() || !y.is_finite() {
+            return None;
+        }
+        Some((x.min(0.) + y.min(0.), x.max(0.) + y.max(0.)))
+    };
+    let (lo, hi) = xy(2)?;
+    let z0 = -(lo + m[14]) / m[10];
+    let z1 = -(hi + m[14]) / m[10];
+    if !z0.is_finite() || !z1.is_finite() {
+        return None;
+    }
+    let component = |row: usize| {
+        let (lo, hi) = xy(row)?;
+        let a = m[row + 8] * z0;
+        let b = m[row + 8] * z1;
+        if !a.is_finite() || !b.is_finite() {
+            return None;
+        }
+        let lo = lo + a.min(b) + m[row + 12];
+        let hi = hi + a.max(b) + m[row + 12];
+        (lo.is_finite() && hi.is_finite()).then_some((lo, hi))
+    };
+    let (w_min, w_max) = component(3)?;
+    if w_min <= 0. {
+        return None;
+    }
+    let (y_min, y_max) = component(1)?;
+    // Positive w. The largest denominator is closest to zero on
+    // either side, including values that round to signed zero.
+    Some(
+        (y_max < 0. && clamp_geometry(y_max / w_max) < 0.)
+            || (y_min > 0. && clamp_geometry(y_min / w_max) >= local_height),
+    )
+}
+
+fn map_axis(axis: AxisTransform2d, x: f32, y: f32) -> (f32, f32) {
+    (
+        clamp_geometry((x * axis.scale[0] + axis.translation[0]) as f64),
+        clamp_geometry((y * axis.scale[1] + axis.translation[1]) as f64),
+    )
+}
 
 fn clamp_geometry(value: f64) -> f32 {
     // gfx::FloatGeometrySaturationHandler<float>::max() divides by double 1e6
@@ -82,10 +346,7 @@ impl WorldTransform {
         if let Some(axis) = self.0.axis_2d {
             // AxisTransform2d::MapPoint performs each product and sum in
             // float. Its source representation survives matrix identity.
-            return (
-                clamp_geometry((x * axis.scale[0] + axis.translation[0]) as f64),
-                clamp_geometry((y * axis.scale[1] + axis.translation[1]) as f64),
-            );
+            return map_axis(axis, x, y);
         }
         let m = self.0.matrix.0;
         let (x, y) = (x as f64, y as f64);
@@ -305,4 +566,71 @@ mod tests {
         assert_eq!(parent.then(child).map(0.0, 0.0), (10.0, 0.0));
         assert_eq!(parent.flattened().then(child).map(0.0, 0.0), (0.0, 0.0));
     }
+}
+
+#[test]
+fn storing_transforms_preserves_both_matrix_kinds_and_projection() {
+    let mut worlds = Worlds::default();
+    let axis = WorldTransform::translate(0.125, -13.75);
+    let explicit = WorldTransform::from_matrix(axis.0.matrix);
+    let mut projective = TransformMatrix::IDENTITY;
+    projective.0[3] = 0.001;
+    projective.0[14] = -17.25;
+    for input in [axis, explicit, WorldTransform::from_matrix(projective)] {
+        let stored = worlds.keep(input);
+        assert_eq!(worlds.restore(stored).0, input.0);
+        for (x, y) in [(0.125, 1.5), (-1400., 87.5), (154.25, -0.0)] {
+            let actual = worlds.project(stored, x, y);
+            let expected = input.project_point(x, y);
+            assert_eq!(
+                (actual.0.to_bits(), actual.1.to_bits()),
+                (expected.0.to_bits(), expected.1.to_bits())
+            );
+        }
+    }
+    assert_eq!(worlds.matrices.len(), 2);
+    let mut doc = div_dom::Document::new();
+    let node = doc.create_node(div_dom::ElementTag::Div);
+    worlds.keep_first(node, axis);
+    worlds.keep_first(node, explicit);
+    assert_eq!(worlds.get(&node).unwrap().0, axis.0);
+    let mut fresh = worlds.emptied();
+    assert!(!fresh.contains_key(&node));
+    assert!(fresh.matrices.is_empty());
+    fresh.keep_first(node, explicit);
+    assert_eq!(fresh.get(&node).unwrap().0, explicit.0);
+}
+
+#[test]
+fn viewport_rejection_keeps_the_projection_boundary_and_eye_plane() {
+    let mut map = Worlds::default();
+    let mut misses = |matrix| {
+        let stored = map.keep(WorldTransform::from_matrix(matrix));
+        map.outside_rows(stored, 90., 60., 20.)
+    };
+    let mut m = TransformMatrix::IDENTITY;
+    m.0[13] = 20.;
+    assert!(misses(m));
+    m.0[13] = 19.999;
+    assert!(!misses(m));
+    m.0[13] = -60.;
+    assert!(!misses(m));
+    m.0[13] -= 1e-14; // local y at the bottom edge is still below zero
+    assert!(misses(m));
+    m.0[13] = 30.;
+    m.0[3] = -1. / 45.; // w crosses zero inside the viewport
+    assert!(!misses(m));
+    m.0[3] = 0.;
+    m.0[5] = 0.;
+    m.0[13] = -f64::MIN_POSITIVE; // rounds to negative zero in local f32
+    assert!(!misses(m));
+    m.0[13] = -3.;
+    m.0[9] = 1.;
+    m.0[14] = -4.;
+    assert!(!misses(m));
+    m.0[10] = 0.;
+    assert!(!misses(m));
+    m.0[10] = 1.;
+    m.0[6] = f64::MAX;
+    assert!(!misses(m));
 }

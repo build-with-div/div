@@ -748,7 +748,7 @@ impl Engine {
             return Ok(None);
         };
         let node = self.resolve(handle)?;
-        let Some(world) = self.hit_map().worlds.get(&node).copied() else {
+        let Some(world) = self.hit_map().worlds.get(&node) else {
             return Ok(None);
         };
         let zoom = self.document.zoom();

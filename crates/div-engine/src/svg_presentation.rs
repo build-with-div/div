@@ -76,7 +76,7 @@ impl Engine {
     /// Whether SVG content above the `foreignObject` `html`, or a clip around
     /// it, keeps a point of the page, in layout pixels, from its content.
     pub(crate) fn svg_covers_html(&self, svg: NodeId, html: NodeId, x: f32, y: f32) -> bool {
-        let world = self.hit_map().worlds.get(&svg).copied();
+        let world = self.hit_map().worlds.get(&svg);
         let Some(inverse) = world.and_then(WorldTransform::inverse) else {
             return false;
         };

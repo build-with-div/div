@@ -1258,9 +1258,14 @@ impl Document {
     /// Prune obsolete styles once per batch, even if the page stays idle.
     #[doc(hidden)]
     pub fn release_nodes_after_layout(&mut self, nodes: &[NodeId]) {
+        let mut complete = true;
         for &node in nodes {
             let released = self.release_leaf(node, true);
             debug_assert!(released, "a removed node is detached and has no children");
+            complete &= released;
+        }
+        if complete {
+            self.nodes.collapse_retired_pages(nodes);
         }
         let live = self.nodes.len() - self.free_nodes.len();
         if self.styles.outgrew(live) {
