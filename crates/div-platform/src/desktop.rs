@@ -2,11 +2,13 @@
 mod callback_frame;
 #[path = "window_name.rs"]
 mod window_name;
+#[cfg(target_os = "windows")]
+mod windows_dib;
 
 #[cfg(any(test, not(target_os = "macos")))]
 use crate::damage::copy_frame_rects;
 #[cfg(not(target_os = "macos"))]
-use crate::damage::{clip, DamageHistory, DamageRect};
+use crate::damage::{DamageHistory, DamageRect};
 use crate::frame_pacing::{frame_interval, FramePacer};
 #[cfg(target_os = "macos")]
 use crate::macos::layer::LayerPresenter;
@@ -120,6 +122,8 @@ enum Presenter {
         _context: SoftContext<OwnedDisplayHandle>,
         surface: SoftSurface<OwnedDisplayHandle, Arc<Window>>,
         history: DamageHistory,
+        #[cfg(target_os = "windows")]
+        bands: Option<windows_dib::Bands>,
         /// The window system keeps the window's pixels outside the damage.
         present_damage: bool,
     },
@@ -650,6 +654,8 @@ fn software_presenter(
         _context: context,
         surface,
         history: DamageHistory::default(),
+        #[cfg(target_os = "windows")]
+        bands: present_damage.then(windows_dib::Bands::default),
         present_damage,
     })
 }
@@ -1525,10 +1531,26 @@ impl WindowState {
                 surface,
                 history,
                 present_damage,
+                #[cfg(target_os = "windows")]
+                bands,
                 ..
             }) => {
                 history.start();
                 (|| {
+                    #[cfg(target_os = "windows")]
+                    if let Some(transfer) = bands.as_mut().filter(|_| {
+                        u64::from(physical.width) * u64::from(physical.height) >= 256 * 1024
+                    }) {
+                        crate::damage::validate_pixels(&frame, physical.width, physical.height)?;
+                        if transfer.present(&self.window, &frame, history) {
+                            history.presented(frame);
+                            return Ok(());
+                        }
+                        // Repaint the whole window if a transfer failed
+                        // partway through, then keep using the surface.
+                        *bands = None;
+                        history.clear();
+                    }
                     surface
                         .resize(
                             NonZeroU32::new(physical.width).expect("nonzero width checked"),
@@ -2950,22 +2972,24 @@ fn present_software(
     // damage when the frame on screen is the one this
     // presenter presented last (RFC 0006 A3).
     copy_frame_rects(&frame, physical.width, physical.height, &mut buffer, None)?;
-    let partial = present_damage && history.region(&frame, 1).is_some();
-    let presented = match frame.damage.as_deref() {
-        Some(damage) if partial => {
-            buffer.present_with_damage(&softbuffer_rects(damage, frame.width, frame.height))
-        }
-        _ => buffer.present(),
+    let region = if present_damage {
+        history.region(&frame, 1)
+    } else {
+        None
+    };
+    let presented = match region {
+        Some(rects) => buffer.present_with_damage(&softbuffer_rects(rects)),
+        None => buffer.present(),
     };
     presented.map_err(|error| PlatformError::Presentation(error.to_string()))?;
-    history.presented(&frame);
+    history.presented(frame);
     Ok(())
 }
 
-/// `damage` as softbuffer rects, limited to the frame.
+/// The history has already clipped the region to the frame.
 #[cfg(not(target_os = "macos"))]
-fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softbuffer::Rect> {
-    clip(damage, width, height)
+fn softbuffer_rects(clipped: Vec<DamageRect>) -> Vec<softbuffer::Rect> {
+    clipped
         .into_iter()
         .map(|rect| softbuffer::Rect {
             x: rect.x,

@@ -1,12 +1,11 @@
 //! Presenting with damage (RFC 0006 A3).
 //!
 //! An application can say which rects of a [`SoftwareFrame`] can differ
-//! from the frame it returned before. The software presenter still copies
-//! the whole frame into its buffer, but tells the window system that only
-//! those rects changed when the frame on screen is the one it presented
-//! last. Everything here falls back to a full present when it cannot prove
-//! that: the first frame, a size change, an application that gives no
-//! damage, and any frame that was rendered but not presented.
+//! from the frame it returned before. On a system that preserves the
+//! displayed pixels, the presenter can update just those rects after
+//! a successful presentation at the same size. Present the whole frame
+//! on first use, after a size change, with unknown damage or after a
+//! frame was rendered but never presented.
 // Only the native runtime presents.
 #![cfg_attr(
     not(any(
@@ -17,7 +16,6 @@
 )]
 
 use crate::{PlatformError, SoftwareFrame};
-use std::collections::VecDeque;
 
 /// A rect of physical pixels in a [`SoftwareFrame`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -28,17 +26,12 @@ pub struct DamageRect {
     pub height: u32,
 }
 
-/// How many presented frames' damage a presenter keeps. The presenters ask
-/// only about the frame presented last (age 1), so one is enough.
-const KEPT_FRAMES: usize = 1;
-
-/// The damage of the frames a presenter presented, newest last, so it can
-/// tell which rects changed since a frame it presented.
+/// The last presentation, for determining what has changed on screen.
 #[derive(Debug, Default)]
 pub(crate) struct DamageHistory {
-    /// Each presented frame's damage against the frame presented before
-    /// it, or `None` when unknown.
-    frames: VecDeque<Option<Vec<DamageRect>>>,
+    /// The last frame's damage against its predecessor. An older buffer
+    /// needs a full copy if no predecessor was seen or the damage is unknown.
+    last: Option<Box<[DamageRect]>>,
     /// The size of the presented frames.
     size: Option<(u32, u32)>,
     /// The application was asked for a frame that has not been presented.
@@ -57,41 +50,51 @@ impl DamageHistory {
         self.pending = true;
     }
 
+    /// The window system kept the last presentation. Return no region
+    /// when the frame must be presented in full.
+    pub(crate) fn changed<'a>(
+        &self,
+        frame: &'a SoftwareFrame,
+    ) -> Option<impl Iterator<Item = DamageRect> + 'a> {
+        if self.size != Some((frame.width, frame.height)) {
+            return None;
+        }
+        Some(clipped_rects(
+            frame.damage.as_deref()?,
+            frame.width,
+            frame.height,
+        ))
+    }
+
     /// The rects to copy into a buffer that holds the frame presented `age`
     /// frames ago (0: unknown contents) so that it holds `frame`, or `None`
     /// to copy all of it.
     pub(crate) fn region(&self, frame: &SoftwareFrame, age: u8) -> Option<Vec<DamageRect>> {
-        if age == 0 || self.size != Some((frame.width, frame.height)) {
+        if !(1..=2).contains(&age) {
             return None;
         }
-        let earlier = usize::from(age) - 1;
-        if earlier > self.frames.len() {
-            return None;
-        }
-        let mut region = clip(frame.damage.as_deref()?, frame.width, frame.height);
-        for damage in self.frames.iter().skip(self.frames.len() - earlier) {
-            region.extend(clip(damage.as_deref()?, frame.width, frame.height));
+        let mut region: Vec<_> = self.changed(frame)?.collect();
+        if age == 2 {
+            region.extend(clipped_rects(
+                self.last.as_deref()?,
+                frame.width,
+                frame.height,
+            ));
         }
         Some(region)
     }
 
     /// Call once `frame` is presented, whole or in part.
-    pub(crate) fn presented(&mut self, frame: &SoftwareFrame) {
-        if self.size != Some((frame.width, frame.height)) {
-            self.clear();
-            self.size = Some((frame.width, frame.height));
-        }
-        // The first frame after a clear follows a frame this history did not
-        // see, so its damage cannot bring an older buffer up to date.
-        let damage = if self.frames.is_empty() {
-            None
+    pub(crate) fn presented(&mut self, frame: SoftwareFrame) {
+        // The first frame at a new size has no predecessor. Otherwise
+        // take its damage without keeping the pixels or spare capacity.
+        let size = Some((frame.width, frame.height));
+        self.last = if self.size == size {
+            frame.damage.map(Vec::into_boxed_slice)
         } else {
-            frame.damage.clone()
+            None
         };
-        self.frames.push_back(damage);
-        while self.frames.len() > KEPT_FRAMES {
-            self.frames.pop_front();
-        }
+        self.size = size;
         self.pending = false;
     }
 
@@ -107,26 +110,71 @@ impl DamageHistory {
 
     /// Forget every presented frame, so the next present is a full copy.
     pub(crate) fn clear(&mut self) {
-        self.frames.clear();
+        self.last = None;
         self.size = None;
     }
 }
 
 /// `rects` limited to a `width` by `height` frame, without empty rects.
-pub(crate) fn clip(rects: &[DamageRect], width: u32, height: u32) -> Vec<DamageRect> {
-    rects
-        .iter()
-        .filter_map(|rect| {
-            let right = rect.x.saturating_add(rect.width).min(width);
-            let bottom = rect.y.saturating_add(rect.height).min(height);
-            (rect.x < right && rect.y < bottom).then(|| DamageRect {
-                x: rect.x,
-                y: rect.y,
-                width: right - rect.x,
-                height: bottom - rect.y,
-            })
+#[cfg(test)]
+fn clip(rects: &[DamageRect], width: u32, height: u32) -> Vec<DamageRect> {
+    clipped_rects(rects, width, height).collect()
+}
+
+fn clipped_rects(
+    rects: &[DamageRect],
+    width: u32,
+    height: u32,
+) -> impl Iterator<Item = DamageRect> + '_ {
+    rects.iter().filter_map(move |rect| {
+        let right = rect.x.saturating_add(rect.width).min(width);
+        let bottom = rect.y.saturating_add(rect.height).min(height);
+        (rect.x < right && rect.y < bottom).then(|| DamageRect {
+            x: rect.x,
+            y: rect.y,
+            width: right - rect.x,
+            height: bottom - rect.y,
         })
-        .collect()
+    })
+}
+
+pub(crate) fn validate_pixels(
+    frame: &SoftwareFrame,
+    destination_width: u32,
+    destination_height: u32,
+) -> Result<(), PlatformError> {
+    if frame.width != destination_width
+        || frame.height != destination_height
+        || frame.width == 0
+        || frame.height == 0
+        || frame.stride < (frame.width as usize).saturating_mul(4)
+        || frame.pixels.len() < frame.stride.saturating_mul(frame.height as usize)
+    {
+        return Err(PlatformError::Presentation(
+            "application returned an invalid software frame".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Convert a clipped rect to packed 0RGB rows. Destination starts at
+/// its top left, with a stride measured in pixels.
+pub(crate) fn copy_rows(
+    frame: &SoftwareFrame,
+    rect: DamageRect,
+    destination: &mut [u32],
+    stride: usize,
+) {
+    let left = rect.x as usize;
+    let width = rect.width as usize;
+    for row in 0..rect.height as usize {
+        let start = (rect.y as usize + row) * frame.stride + left * 4;
+        let input = &frame.pixels[start..][..width * 4];
+        let output = &mut destination[row * stride..][..width];
+        for (out, rgba) in output.iter_mut().zip(input.chunks_exact(4)) {
+            *out = u32::from_be_bytes([0, rgba[0], rgba[1], rgba[2]]);
+        }
+    }
 }
 
 /// Copies `frame`'s RGBA pixels into `destination`, a buffer of
@@ -139,38 +187,28 @@ pub(crate) fn copy_frame_rects(
     destination: &mut [u32],
     rects: Option<&[DamageRect]>,
 ) -> Result<(), PlatformError> {
-    if frame.width != destination_width
-        || frame.height != destination_height
-        || frame.width == 0
-        || frame.height == 0
-        || frame.stride < frame.width as usize * 4
-        || frame.pixels.len() < frame.stride * frame.height as usize
-        || destination.len() < destination_width as usize * destination_height as usize
+    validate_pixels(frame, destination_width, destination_height)?;
+    if destination.len() < (destination_width as usize).saturating_mul(destination_height as usize)
     {
         return Err(PlatformError::Presentation(
             "application returned an invalid software frame".into(),
         ));
     }
-    let whole = [DamageRect {
-        x: 0,
-        y: 0,
-        width: frame.width,
-        height: frame.height,
-    }];
-    let rects = match rects {
-        Some(rects) => clip(rects, frame.width, frame.height),
-        None => whole.to_vec(),
-    };
     let width = destination_width as usize;
-    for rect in rects {
-        for y in rect.y as usize..(rect.y + rect.height) as usize {
-            let source = &frame.pixels[y * frame.stride..];
-            let row = &mut destination[y * width..(y + 1) * width];
-            for x in rect.x as usize..(rect.x + rect.width) as usize {
-                let red = u32::from(source[x * 4]);
-                let green = u32::from(source[x * 4 + 1]);
-                let blue = u32::from(source[x * 4 + 2]);
-                row[x] = blue | (green << 8) | (red << 16);
+    let mut copy = |rect: DamageRect| {
+        let offset = rect.y as usize * width + rect.x as usize;
+        copy_rows(frame, rect, &mut destination[offset..], width);
+    };
+    match rects {
+        None => copy(DamageRect {
+            x: 0,
+            y: 0,
+            width: frame.width,
+            height: frame.height,
+        }),
+        Some(rects) => {
+            for rect in clipped_rects(rects, frame.width, frame.height) {
+                copy(rect);
             }
         }
     }
@@ -245,6 +283,35 @@ mod tests {
     }
 
     #[test]
+    fn an_overflowing_stride_is_rejected_before_writing() {
+        let mut frame = frame(3, 2, 7, None);
+        frame.stride = usize::MAX / 2 + 1;
+        let mut output = [u32::MAX; 6];
+        assert!(copy_frame_rects(&frame, 3, 2, &mut output, None).is_err());
+        assert_eq!(output, [u32::MAX; 6]);
+    }
+
+    #[test]
+    fn clipped_rows_skip_padding_and_keep_the_other_pixels() {
+        for width in 1..=35 {
+            let frame = frame(width, 7, 19, None);
+            let mut actual = vec![u32::MAX; (width * 7) as usize + 1];
+            let mut expected = actual.clone();
+            for y in 1..6 {
+                for x in width / 3..width {
+                    let start = y as usize * frame.stride + x as usize * 4;
+                    let rgba = &frame.pixels[start..];
+                    expected[(y * width + x) as usize] =
+                        u32::from(rgba[0]) << 16 | u32::from(rgba[1]) << 8 | u32::from(rgba[2]);
+                }
+            }
+            let damage = [rect(width / 3, 1, u32::MAX, 5), rect(width, 0, 12, 7)];
+            copy_frame_rects(&frame, width, 7, &mut actual, Some(&damage)).unwrap();
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
     fn copying_the_damage_onto_the_previous_frame_equals_a_full_copy() {
         let first = frame(37, 23, 1, None);
         let other = frame(37, 23, 99, None);
@@ -286,7 +353,7 @@ mod tests {
         let b = frame(8, 8, 0, Some(vec![rect(1, 1, 2, 2)]));
         history.start();
         assert_eq!(history.region(&a, 1), None, "first frame");
-        history.presented(&a);
+        history.presented(a.clone());
         history.start();
         assert_eq!(history.region(&b, 0), None, "unknown buffer contents");
         assert_eq!(history.region(&b, 1), Some(vec![rect(1, 1, 2, 2)]));
@@ -302,7 +369,7 @@ mod tests {
         let damage = |n: u32| Some(vec![rect(n, n, 1, 1)]);
         for n in 0..4 {
             history.start();
-            history.presented(&frame(8, 8, 0, damage(n)));
+            history.presented(frame(8, 8, 0, damage(n)));
         }
         // Presented: 0 (first, unknown), 1, 2, 3; the next frame has 4.
         let next = frame(8, 8, 0, damage(4));
@@ -322,7 +389,7 @@ mod tests {
         history.window_sized(8, 6);
         for seed in 0..2 {
             history.start();
-            history.presented(&frame(8, 6, seed, damage()));
+            history.presented(frame(8, 6, seed, damage()));
         }
 
         // The size it has already, as after a change of its scale factor.
@@ -333,13 +400,13 @@ mod tests {
             damage(),
             "nothing was cut off"
         );
-        history.presented(&frame(8, 6, 2, damage()));
+        history.presented(frame(8, 6, 2, damage()));
 
         history.window_sized(8, 4);
         history.window_sized(8, 6);
         history.start();
         assert_eq!(history.region(&frame(8, 6, 3, damage()), 1), None);
-        history.presented(&frame(8, 6, 3, damage()));
+        history.presented(frame(8, 6, 3, damage()));
 
         history.start();
         assert_eq!(
@@ -354,15 +421,15 @@ mod tests {
         let mut history = DamageHistory::default();
         let b = frame(8, 8, 0, Some(vec![rect(1, 1, 2, 2)]));
         history.start();
-        history.presented(&frame(8, 8, 0, None));
+        history.presented(frame(8, 8, 0, None));
         history.start();
-        history.presented(&b);
+        history.presented(b.clone());
         assert_eq!(history.region(&b, 1), Some(vec![rect(1, 1, 2, 2)]));
         // The application rendered a frame that was not presented.
         history.start();
         history.start();
         assert_eq!(history.region(&b, 1), None);
-        history.presented(&b);
+        history.presented(b.clone());
         history.start();
         assert_eq!(
             history.region(&b, 2),
@@ -486,7 +553,7 @@ mod tests {
                     fulls += 1;
                 }
             }
-            history.presented(&current);
+            history.presented(current);
             if screen.pixels != pixels {
                 return Err(format!("step {step}: the screen differs from the frame"));
             }
