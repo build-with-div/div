@@ -268,9 +268,11 @@ def check(cli: str, app: Path, env: dict[str, str]) -> dict:
         if len(session.lines(0, "div: built in")) != 1:
             raise Failure("a CSS file caused a build")
 
-        # 2. A mistake, in the words of a build.
+        # 2. A mistake, in the words of a build. Replace each sheet in one
+        # step. A watcher can see an empty file between truncate and write
+        # and report that save before it reports the repair.
         start = session.mark()
-        in_place(css, sheet(60) + ".primary { colr: red }\n")
+        by_rename(css, sheet(60) + ".primary { colr: red }\n")
         mistake, _ = session.wait(start, "mistake", says("error: src/app.css, line "), 20)
         session.wait(start, "word about it", says("keeps the old style"), 20)
         built = subprocess.run(
@@ -281,7 +283,8 @@ def check(cli: str, app: Path, env: dict[str, str]) -> dict:
             raise Failure(f"a build does not say {mistake!r}:\n{built.stderr}")
         if any(picture()(line) for line in session.lines(start, "picture ")):
             raise Failure("a sheet with a mistake changed the picture")
-        in_place(css, sheet(61))
+        start = session.mark()
+        by_rename(css, sheet(61))
         session.wait(start, "picture after the repair", picture(61, pid), 20)
         session.wait(start, "word about the repair", says("the running app shows it"), 20)
 
@@ -293,8 +296,11 @@ def check(cli: str, app: Path, env: dict[str, str]) -> dict:
         if second == pid:
             raise Failure("a Rust file changed without a restart")
         time.sleep(2)
-        if len(session.lines(start, "div: built in")) != 1 or session.lines(start, "app.css changed"):
-            raise Failure("CSS and Rust saved together were more than one build")
+        builds = len(session.lines(start, "div: built in"))
+        if builds != 1:
+            raise Failure(f"CSS and Rust saved together caused {builds} builds, expected one")
+        if session.lines(start, "app.css changed"):
+            raise Failure("CSS and Rust saved together also caused a live CSS update")
 
         # 4. A change during the build, then one while the app starts.
         slow.touch()

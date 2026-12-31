@@ -1,6 +1,6 @@
 # Status
 
-A short snapshot of the repository on 29 December 2026, for the first public
+A short snapshot of the repository on 30 December 2026, for the first public
 version, 0.1.0-alpha.1. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
@@ -14,7 +14,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes, anchor positioning and a top layer. Pages for printing, as a PDF file or pictures ([RFC 0024](alpha/rfcs/0024-printing-and-pdf.md)). Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
 | Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, `<video>` for frames that the app decodes, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, long lists with elements only for the rows in sight, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
-| Platforms | Linux (X11, XWayland on Wayland desktops, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation) build on x64 and [ARM64](progress/2026-12-30-arm64.md). ARM64 support is experimental. The [package workflows](progress/2026-12-30-arm64-packaging.md) build demos and Skia on all four targets. The first alpha release has x64 downloads. [macOS](macos.md) is next. A virtual M1 running macOS 15.8.3 passed 12,457 tests and failed 5. The [window, wake and clipboard checks](macos-windows.md) passed. |
+| Platforms | Linux (X11, XWayland on Wayland desktops, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation), both on x64 and [ARM64](progress/2026-12-30-arm64.md). ARM64 is newer: its tests pass, and the [demos, the finished Skia and new projects](progress/2026-12-30-arm64-packaging.md) are built and tried on ARM64 machines, but the pages have not been compared with Chrome there. [macOS](macos.md) is next. A virtual M1 running macOS 15.8.3 passed 12,457 tests and failed 5. The [window, wake and clipboard checks](macos-windows.md) passed. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip. They follow the page's theme through custom properties. The [component prelude](progress/2026-12-29-everyday.md#dialog-imports) provides styled tags and state types. Controls [create their own state](progress/2026-12-29-everyday.md) when the app omits it. Debug builds warn about [missing change callbacks](progress/2026-12-29-everyday.md#controlled-properties). Text fields can [bind a signal](progress/2026-12-29-everyday.md#text-properties) with `value`. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart; a changed CSS file shows in the running app without either), `div build` (with third-party notices), `div skia` (a finished Skia, or why it is compiled) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
@@ -58,11 +58,11 @@ work this page describes, above all layout in device pixels, which was written
 for the scales above 1. 48 pictures on 20 pages were exact on 10 December and
 are not now. 46 of them show Div's own sign for a broken image.
 
-The whole test suites last ran on 28 December 2026, at `64e656ec`: 12,200
-tests passed on Linux and 12,162 on Windows, and none failed.
+The whole test suites last ran on 30 December 2026, at `10abb099`: 12,740
+tests passed on Linux and 12,694 on Windows, and none failed.
 
-The components and the whole test suites were measured before the last features
-of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
+The components were measured before the last features of 0.1.0-alpha.1 were
+merged. The census and CSS Grid numbers include most of them.
 
 ## Known limits
 
