@@ -16,6 +16,14 @@ The test also checks the frame after removing the style in all 330 cases.
 The Windows x64 difference between independent font resolutions remains
 unexplained.
 
+## Live CSS on ARM64, 31 December 2026
+
+The [live CSS check](../2026-12-31-arm64-live-css.md) now publishes the
+invalid and repaired sheets by rename. A delayed message about the repair
+could make the next check report an extra build. The failure reproduced
+on Linux ARM64. The same interrupted write now passes, and the check
+still rejects an extra CSS update or a second build.
+
 ## Windows and Linux ARM64, 30 December 2026
 
 The [native ARM64 checks](../2026-12-30-arm64.md) cover the CLI, generated
