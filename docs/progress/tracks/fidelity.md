@@ -4,6 +4,15 @@ The fidelity track owns text rasterization and font fidelity (`div-text`,
 raster profiles) and paint-level pixel fidelity. Root causes in layout,
 style or the cascade go to the engine track.
 
+## 31 December 2026 — checking Apple Silicon text and fractional edges
+
+The [Mac fidelity checks](../2026-12-31-mac-fidelity.md) cover the four
+remaining failures measured on main. On Linux ARM64 all four focused
+tests passed. The first M1 retry confirmed both divui fixes and recorded
+the gradient's edge and corner. The second adds an independent Skia
+control and a closed set of named faces for the missing-glyph fixture.
+No production path, coverage input or Chrome reference changes.
+
 ## Open gaps
 
 Each named gap is pinned by a test that fails if its count changes.

@@ -13,6 +13,13 @@ wrote a PNG. Two windows presented frames, the event loop woke up and
 the clipboard round-tripped Unicode text. See the
 [results and follow-up](progress/2026-12-29-arm.md#second-native-runs).
 
+On 31 December [main at 74f9f146](https://github.com/build-with-div/div/actions/runs/52980399121)
+passed 12,495 tests, failed four and ignored 38 on macOS 15.8.3.
+The default app and the hello example both rendered. The
+[Mac fidelity checks](progress/2026-12-31-mac-fidelity.md) describe
+the remaining differences. This run does not establish desktop release
+readiness or parity with Chrome on a Mac.
+
 ## What is meant to work
 
 The crates that open no window, on Apple silicon (`aarch64-apple-darwin`): style,
