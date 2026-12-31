@@ -5,8 +5,8 @@ description: The div command creates, runs, rebuilds and packages Div apps.
 
 import { Aside } from '@astrojs/starlight/components';
 
-Install the `div` command from the repository. The first alpha release is
-for x64 Windows and Linux.
+Install the `div` command from the repository. To install a tagged version,
+use its release tag in this command.
 
 ```bash
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
@@ -14,9 +14,16 @@ cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-
 
 ## ARM64
 
-For Windows 11 on ARM or Linux ARM64 with glibc, use the
-[native build tools](/docs/getting-started/#before-you-start) and install
-the experimental version from `main`.
+Install the [native build tools](/docs/getting-started/#before-you-start).
+Check the `host` line of `cargo -vV`. Windows 11 on ARM can run x64 Cargo
+under emulation, which builds an x64 app.
+
+| System | Native Cargo host |
+| --- | --- |
+| Windows 11 on ARM | `aarch64-pc-windows-msvc` |
+| Linux ARM64 with glibc | `aarch64-unknown-linux-gnu` |
+
+For development builds on ARM64 or x64, install from `main`.
 
 ```bash
 cargo install --locked --git https://github.com/build-with-div/div --branch main div-cli
@@ -30,9 +37,9 @@ and create the app beside it with
 
 ## div doctor
 
-Checks for Rust 1.87 or later, Git and the tools for the active Cargo
-host. On Linux it checks the C++ compiler and development packages.
-On Windows it checks the Visual Studio C++ tools. It says whether a
+Checks what a first build needs: Windows or Linux on an x64 or ARM64 processor,
+Rust 1.87 or later and Git; on Linux a C++ compiler and the development packages
+the link needs; on Windows the Visual Studio C++ tools. It says whether a
 finished Skia fits this system. If not, it also checks what compiling Skia
 needs: Python, Ninja, clang and libclang, and on Windows whether clang compiles
 Visual Studio's standard library and whether the folder's path is short enough.

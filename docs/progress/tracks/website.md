@@ -3,14 +3,15 @@
 ## 31 December 2026 — Windows and Linux ARM64
 
 The getting started, CLI and packaging pages under `site/src/content/docs/docs`
-now distinguish native ARM64 development builds from the x64 alpha tag.
+show how to check the architecture of Cargo and install a development
+build for Windows 11 on ARM or Linux ARM64 with glibc.
 `troubleshooting.mdx` covers an x64 Skia flag left in a project and a
 Windows libclang DLL that cannot load in the native build script. It
 also explains how to try processor drawing for a single launch if a
-graphics overlay appears.
+graphics overlay appears, or add a `--processor` option to an app.
 `is-div-for-me.md` and `site/src/data/features.mjs` describe the experimental
-platforms and link to the build instructions for the C and C++ SDK. The
-public cover and the first alpha downloads are unchanged.
+platforms and link to the build instructions for the C and C++ SDK.
+The public cover and release settings are unchanged.
 
 On Windows ARM64 with Node 26.15.1, from `site/`, `npm ci --no-audit --no-fund`,
 `npm test` (28 tests), `npm run check-reference` and

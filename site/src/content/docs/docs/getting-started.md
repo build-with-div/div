@@ -13,11 +13,10 @@ imports it as `div`.
 
 ## Before you start
 
-The first alpha release and its demo downloads target x64 Windows and Linux.
-The development branch also builds native apps for Windows 11 on ARM and
-Linux ARM64 with glibc. ARM64 support is experimental. Allow 15 GB for the
-first app and install the tools under
-[Compiling Skia yourself](#compiling-skia-yourself).
+The release targets x64 Windows and Linux. Native ARM64 builds on both systems
+are experimental. On ARM64, build from a checkout with the ARM64 changes.
+There are no ready-made ARM64 demos or Skia archives. Allow 15 GB and install
+the tools under [Compiling Skia yourself](#compiling-skia-yourself).
 
 For either architecture, install [Rust](https://rustup.rs) 1.87 or later,
 Git and C++ build tools before step 1. Allow about 8 GB of disk space on x64.
@@ -40,9 +39,7 @@ Install these, then open a new terminal so that it finds them:
 
 For native ARM64, run `rustup default stable-aarch64-pc-windows-msvc`.
 Select the MSVC ARM64 build tools and Windows SDK in Visual Studio Installer
-and install ARM64 LLVM for clang-cl and libclang.dll. Check that the
-`host` line from `cargo -vV` says `aarch64-pc-windows-msvc`. Windows on ARM
-can also run x64 Cargo, which builds an x64 app.
+and install ARM64 LLVM for clang-cl and libclang.dll.
 
 Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
@@ -63,7 +60,6 @@ sudo apt install git curl build-essential pkg-config \
 ```
 
 For native ARM64, run `rustup default stable-aarch64-unknown-linux-gnu`.
-Check that the `host` line from `cargo -vV` says `aarch64-unknown-linux-gnu`.
 Use the distribution's native clang and clang++ to compile Skia.
 
 On Fedora, `div doctor` prints the `dnf` command for the libraries that are
@@ -74,14 +70,15 @@ XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
-**On ARM64** copy the [ARM64 install command](/docs/services/cli/#arm64).
-Use `--branch main` in place of `--tag v0.1.0-alpha.1`. New apps use the
-exact commit that built the CLI.
+On ARM64, run `cargo install --locked --path crates/div-cli` from the
+checkout root, then run `div doctor`. When creating the app in step 2, add `--framework-path`
+followed by the absolute path to that checkout.
 
-**On x64** install the release from its tag.
+On x64, install the release from its tag.
 
 ```sh
 cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
+div doctor
 ```
 
 Installing the CLI takes a few minutes and downloads about 850 MB, which
@@ -89,11 +86,11 @@ become 2 GB on disk. Most of that is the Skia source your first app uses.
 Cargo can warn that several patches were `not used in the crate graph`.
 That is expected because only apps use those patches.
 
-Then check the tools on your machine.
-
-```sh
-div doctor
-```
+To try the latest changes on either architecture, follow the
+[development build instructions](/docs/services/cli/#arm64).
+Use `--branch main` in place of `--tag v0.1.0-alpha.1`. Check the host
+in `cargo -vV` before installing. New apps use the commit that built
+the CLI.
 
 `div doctor` lists what a first build needs and how to get what is missing.
 A warning does not stop a build. It changes nothing on your system. If the

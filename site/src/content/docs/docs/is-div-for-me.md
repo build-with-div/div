@@ -32,14 +32,17 @@ program: no browser inside, no JavaScript.
 
 This is the first alpha, made to be tried and to hear what you think.
 
-- **Platforms** include Windows and Linux on x64. Native
-  [ARM64 builds](/docs/services/cli/#arm64) on Windows 11 and Linux with
-  glibc are experimental. Linux uses X11, including XWayland on Wayland
-  desktops. See the [native checks](https://github.com/build-with-div/div/blob/main/docs/CI.md#arm64).
+- **Platforms** now include Windows and Linux on x64. ARM64 builds remain
+  experimental. Windows 11 ARM64 passed 12,453 tests and failed one.
   macOS is next. On a virtual M1 running macOS 15.8.3, 12,309 tests passed
   and 84 failed. Two windows presented frames and the clipboard test passed.
 - **API:** it will still change between alphas, so a product that ships this month
   should wait for a later version.
+
+The [ARM64 checks](https://github.com/build-with-div/div/blob/main/docs/CI.md#arm64)
+include Windows 11 on ARM and Linux ARM64 with glibc. Linux uses X11.
+On a Wayland desktop it needs XWayland. All eleven demos opened and
+closed through XWayland on Linux ARM64.
 
 ## How it differs from other Rust UI frameworks
 
@@ -48,7 +51,7 @@ linked here. All of these projects change quickly.
 
 | | Runs on | Licence | How you write the interface |
 | --- | --- | --- | --- |
-| **Div** 0.1.0-alpha.1 | Windows and Linux on x64, experimental ARM64 builds from source | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
+| **Div** 0.1.0-alpha.1 | Windows and Linux; macOS and ARM are next | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
 | [zgui](https://github.com/zortax/zgui) 0.1.0 | Windows, macOS, Linux (Wayland and X11), browser | Apache-2.0 | `view!` in Rust with its own small set of elements, and CSS |
 | [Blitz](https://github.com/DioxusLabs/blitz) 0.3 beta, with Dioxus Native | Windows, macOS, Linux, Android | MIT or Apache-2.0 | HTML and CSS; with Dioxus as `rsx!` in Rust |
 | [GPUI](https://github.com/zed-industries/gpui) 0.3.0 | macOS, Windows, Linux, FreeBSD, browser; iOS as an experiment | Apache-2.0 | Elements in Rust, styled by [method calls](https://gpui.rs/docs/concepts/views-elements/) |
@@ -163,7 +166,7 @@ has examples in both languages. The native ARM64 tests open windows and
 check input on Windows and Linux. On Linux they also check focus under
 an X11 window manager. You can
 [build the SDK](https://github.com/build-with-div/div/blob/main/docs/v02/packaging.md)
-from the repository. The first alpha release has no SDK download.
+from the repository.
 
 ### Can I help? How do I report a fault?
 

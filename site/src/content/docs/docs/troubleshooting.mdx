@@ -33,17 +33,8 @@ The package is named `divui`, and code imports it as `div`.
 Expected: Div's repository names patched crates for apps, and the `div` command
 uses none of them.
 
-**`unsupported option '-msse3'`.** This flag is for x64. On ARM64, check
-that `cargo -vV` reports the [native host](/docs/getting-started/#before-you-start)
-and install the [ARM64 CLI](/docs/services/cli/#arm64). Run `div skia` in
-the app folder to refresh the generated settings. If you edited
-`.cargo/config.toml`, Div leaves it alone. Compare `SKIA_GN_ARGS` with a
-new project on the same machine and remove the x64 flag.
-
-**`libclang.dll` has the wrong architecture on Windows.** Windows on ARM
-can run an x64 compiler, but a native ARM64 Rust build script needs an
-ARM64 DLL. Install ARM64 LLVM, point `LIBCLANG_PATH` to its `bin` folder
-and run `div doctor` again.
+**`unsupported option '-msse3'`.** Div builds only for 64-bit x86 processors so
+far, not for ARM.
 
 **`Downloading of binaries was forced but failed`.** Cargo was to install the
 finished Skia, and it is not on this PC, or the app now needs another one. Cargo
@@ -71,6 +62,16 @@ Run `div skia` once; it rewrites a file that you have not edited.
 A project that `div new` did not make needs that file too, because the settings
 also decide how things are drawn. Copy it from one that `div new` made, with the
 `[patch.crates-io]` table of its `Cargo.toml`.
+
+**`libclang.dll` has the wrong architecture on Windows.** Windows on ARM
+can run an x64 compiler, but a native ARM64 Rust build script needs an
+ARM64 DLL. Install ARM64 LLVM, point `LIBCLANG_PATH` to its `bin` folder
+and run `div doctor` again.
+
+**An ARM64 project still uses x64 settings after `div skia`.** Check
+the [Cargo host](/docs/services/cli/#arm64). If you edited
+`.cargo/config.toml`, Div leaves it alone. Compare `SKIA_GN_ARGS` with
+a fresh project on the same machine and remove the x64 flag `-msse3`.
 
 **Linking fails with `undefined symbol: hb_...` or `unresolved external symbol
 hb_...`.** Skia was compiled without HarfBuzz, because the app has no
