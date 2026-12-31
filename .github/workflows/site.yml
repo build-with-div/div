@@ -102,7 +102,7 @@ jobs:
         working-directory: site
         run: npm run build
 
-      - name: Stage verified release assets on the Div domain
+      - name: Stage the verified Skia archives on the Div domain
         working-directory: site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,7 +112,7 @@ jobs:
           fi
           version=$(node --input-type=module -e "import { version } from './src/lib/project.mjs'; console.log(version)")
           gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/binaries" \
-            --pattern "div-$version-*.zip" --pattern "div-$version-*.tar.gz" --pattern "skia-binaries-*.tar.gz"
+            --pattern "skia-binaries-*.tar.gz"
           node scripts/stage-downloads.mjs "$RUNNER_TEMP/binaries"
 
       - name: Build the coming-soon cover

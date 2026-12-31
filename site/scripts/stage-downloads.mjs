@@ -7,7 +7,7 @@ import { downloads } from '../src/lib/downloads.mjs';
 import { version } from '../src/lib/project.mjs';
 
 export function stage(records, source, dest) {
-  const files = downloads(records).flatMap(({ cli, skia }) => [cli, skia]);
+  const files = downloads(records).map(({ skia }) => skia);
   if (!files.length) return;
   for (const file of files) {
     const path = join(source, file.name);
