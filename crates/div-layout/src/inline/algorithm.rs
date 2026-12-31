@@ -5866,7 +5866,9 @@ fn create_line_box(
             line_height,
         ));
     }
-    line_fragment.forced_break = line_forced_break.map(Box::new);
+    if let Some(forced_break) = line_forced_break {
+        line_fragment.forced_break = Some(Box::new(forced_break));
+    }
     line_fragment.oof_candidates = line_oof_candidates;
     if !space.writing_direction.is_horizontal()
         && super::line_sides::is_mirrored(block_style.writing_mode)

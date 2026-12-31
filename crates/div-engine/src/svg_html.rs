@@ -94,7 +94,7 @@ impl Engine {
     /// Where the layout `node` is in starts on the page.
     pub(crate) fn layout_world(&self, node: NodeId) -> WorldTransform {
         self.svg_html_around(node)
-            .and_then(|html| self.hit_map().worlds.get(&html).copied())
+            .and_then(|html| self.hit_map().worlds.get(&html))
             .unwrap_or(WorldTransform::IDENTITY)
     }
 
@@ -123,7 +123,7 @@ impl Engine {
                 self.svg_html
                     .boxes
                     .iter()
-                    .filter_map(|(node, html)| Some((&**html, *self.hit_map().worlds.get(node)?))),
+                    .filter_map(|(node, html)| Some((&**html, self.hit_map().worlds.get(node)?))),
             )
     }
 

@@ -1187,6 +1187,7 @@
       "consumers": [
         "crates/div-layout/src/block/float_in_line.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/fragment.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/collected_items.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -1236,6 +1237,7 @@
         "crates/div-engine/src/custom_properties.rs",
         "crates/div-engine/src/date_fields.rs",
         "crates/div-engine/src/generated_boxes.rs",
+        "crates/div-engine/src/hit_geometry.rs",
         "crates/div-engine/src/hit_map.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/rule_cascade/reuse.rs",
@@ -1267,6 +1269,7 @@
         "crates/div-paint/src/svg/hit.rs",
         "crates/div-paint/src/svg/mod.rs",
         "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/hit_geometry.rs",
         "crates/div-engine/src/ink_changes.rs"
       ],
       "css_name": "clip",
@@ -3122,6 +3125,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/hit_map.rs",
         "crates/div-engine/src/image.rs",
         "crates/div-engine/src/image_fallback.rs",
         "crates/div-engine/src/intersection.rs",
@@ -4798,6 +4802,7 @@
         "crates/div-paint/src/partial_raster/frame.rs",
         "crates/div-paint/src/textarea_resize.rs",
         "crates/div-engine/src/anchored_boxes.rs",
+        "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/rule_cascade.rs"
       ],
       "css_name": "resize",
@@ -6211,6 +6216,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/perspective.rs",
         "crates/div-layout/src/transform.rs",
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
@@ -6757,6 +6763,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/hit_map.rs",
         "crates/div-engine/src/image.rs",
         "crates/div-engine/src/image_fallback.rs",
         "crates/div-engine/src/intersection.rs",

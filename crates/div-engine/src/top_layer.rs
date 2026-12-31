@@ -6,7 +6,7 @@
 //! `::backdrop` box that covers the viewport right below it; a dialog's
 //! default backdrop dims the page with `rgba(0, 0, 0, 0.1)`.
 
-use crate::hit_geometry::WorldTransform;
+use crate::hit_geometry::StoredWorld;
 use crate::rule_cascade::{fold, Cascaded};
 use crate::{Engine, EngineError, HitEntry, NodeHandle};
 use div_dom::{NodeId, PseudoElementKind, TopLayerBox};
@@ -440,7 +440,7 @@ impl Engine {
             if let Some((x, y, width, height)) = backdrop {
                 page.push(HitEntry {
                     node,
-                    world_to_local: WorldTransform::translate(-f64::from(x), -f64::from(y)),
+                    world_to_local: StoredWorld::translation(-x, -y),
                     width,
                     height,
                     clips: Default::default(),

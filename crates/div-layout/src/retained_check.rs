@@ -5,6 +5,7 @@
 
 use div_dom::{Document, NodeId};
 
+use crate::fragment::FragmentDetails;
 use crate::{ConstraintSpace, Fragment};
 
 /// How much the full layout of `doc` works out before it keeps results of its
@@ -88,8 +89,9 @@ fn compare(
 fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
     let mut different = Vec::new();
     macro_rules! compare_fields {
-        ([$($value:ident,)*] [$($text:ident,)*]) => {
-            let Fragment { children: _, $($value: _,)* $($text: _,)* } = retained;
+        ($kind:ident { $($skip:ident: _,)* } [$($value:ident,)*] [$($text:ident,)*]) => {
+            let source: &$kind = retained;
+            let $kind { $($skip: _,)* $($value: _,)* $($text: _,)* } = source;
             $(if retained.$value != full.$value {
                 different.push(difference(
                     stringify!($value),
@@ -106,29 +108,23 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
             })*
         };
     }
-    compare_fields!([
+    compare_fields!(Fragment { children: _, details: _, } [
         node_id,
         kind,
         box_ownership,
-        anonymous_layout_box,
         offset,
         size,
-        principal_box_rect,
         resolved_transform,
         padding,
         border,
         margin,
-        grid_tracks,
         text_content,
         text_start,
         text_run_orientation,
         inherited_style,
         text_style_source,
         is_line_clamp_marker,
-        paint_background_color_override,
         baseline_offset,
-        overflow_rect,
-        viewport_scrollport,
         element_scrollbars,
         scroll_area,
         has_overflow_clip,
@@ -136,29 +132,14 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
         inline_axis_clip_only,
         column_block_start_ink_overflow,
         column_block_end_ink_overflow,
-        fragmentation_visual_offset,
-        fragmentation_visual_offsets,
-        box_geometry,
-        sticky_timeline_geometry,
-        positioned_fragmentation,
-        promoted_transform_ancestors,
         promoted_transform_uses_fragment_decoration,
-        multicol_fragmentation,
-        fragmentation_writing_direction,
-        decoration_paint_block_size,
         decoration_limit_preserves_inline_coverage,
         skip_box_decoration,
         ignore_border_radius,
         paint_border_after_children,
-        collapsed_border_segments,
         collapsed_table_border_participant,
         is_hidden_for_paint,
-        decoration_clip_rects,
         table_row_span,
-        table_part,
-        table_column_background_inline_offset,
-        table_column_background_positioning,
-        decoration_slice,
         paint_zero_block_outline,
         is_block_end_decoration_marker,
         fills_fragmentainer_block_end_decoration,
@@ -170,15 +151,39 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
         is_last_for_node,
         is_inline_box_fragment,
         float_resolved_bfc,
+    ] [
+        shape_result,
+        oof_candidates,
+    ]);
+    compare_fields!(FragmentDetails {} [
+        anonymous_layout_box,
+        principal_box_rect,
+        grid_tracks,
+        paint_background_color_override,
+        overflow_rect,
+        viewport_scrollport,
+        fragmentation_visual_offset,
+        fragmentation_visual_offsets,
+        box_geometry,
+        sticky_timeline_geometry,
+        positioned_fragmentation,
+        promoted_transform_ancestors,
+        multicol_fragmentation,
+        fragmentation_writing_direction,
+        decoration_paint_block_size,
+        collapsed_border_segments,
+        decoration_clip_rects,
+        table_part,
+        table_column_background_inline_offset,
+        table_column_background_positioning,
+        decoration_slice,
         float_exclusions,
         forced_break,
     ] [
-        shape_result,
         text_combine,
         authored_projection,
         collapsed_table_border_data,
         collapsed_table_section,
-        oof_candidates,
         break_token,
     ]);
     different

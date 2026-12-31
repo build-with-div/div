@@ -43,9 +43,9 @@ const PAGE: usize = 1024;
 /// The document's nodes, and the copies of those touched since the last
 /// layout while changes are tracked.
 pub(crate) struct NodeArena {
-    // A page stays at the same address when another is appended.
-    // Only the final, possibly short, page needs a length.
-    pages: Vec<Box<[NodeData; PAGE]>>,
+    // A page has PAGE logical slots. A long suffix of retired slots
+    // can share the last blank record until one of them is written.
+    pages: Vec<Box<[NodeData]>>,
     tail: Vec<NodeData>,
     journal: Option<Journal>,
     /// The list items counted since a node was last touched.
@@ -56,13 +56,7 @@ pub(crate) struct NodeArena {
 impl Clone for NodeArena {
     fn clone(&self) -> Self {
         Self {
-            // Clone through a slice so even on a small stack no array
-            // of PAGE nodes is ever constructed by value.
-            pages: self
-                .pages
-                .iter()
-                .map(|page| full_page(page.to_vec()))
-                .collect(),
+            pages: self.pages.clone(),
             tail: self.tail.clone(),
             ..Self::new()
         }
@@ -79,13 +73,6 @@ struct Journal {
     before: Vec<(u32, Option<Box<NodeData>>)>,
     /// Nodes with a change that their data does not show.
     named: Vec<NodeId>,
-}
-
-fn full_page(nodes: Vec<NodeData>) -> Box<[NodeData; PAGE]> {
-    nodes
-        .into_boxed_slice()
-        .try_into()
-        .unwrap_or_else(|_| unreachable!("full arena page"))
 }
 
 impl NodeArena {
@@ -105,7 +92,11 @@ impl NodeArena {
     pub(crate) fn iter(&self) -> impl Iterator<Item = &NodeData> {
         self.pages
             .iter()
-            .flat_map(|page| page.iter())
+            .flat_map(|page| {
+                let blank = page.last().expect("nonempty arena page");
+                page.iter()
+                    .chain(std::iter::repeat_n(blank, PAGE - page.len()))
+            })
             .chain(&self.tail)
     }
 
@@ -123,9 +114,40 @@ impl NodeArena {
         }
         if self.tail.len() == PAGE {
             let full = std::mem::replace(&mut self.tail, Vec::with_capacity(PAGE));
-            self.pages.push(full_page(full));
+            self.pages.push(full.into_boxed_slice());
         }
         self.tail.push(data);
+    }
+
+    // Every slot in this batch was just reset to the same blank div.
+    // The released indices are distinct. Count only this batch, since
+    // a client could have written to a slot released earlier.
+    pub(crate) fn collapse_retired_pages(&mut self, nodes: &[NodeId]) {
+        if nodes.len() < PAGE / 2 {
+            return;
+        }
+        if self.tail.len() == PAGE {
+            self.pages
+                .push(std::mem::take(&mut self.tail).into_boxed_slice());
+        } else if self.tail.len() <= self.tail.capacity() / 2 {
+            self.tail.shrink_to_fit();
+        }
+        let mut batches = vec![(PAGE, 0); self.pages.len()];
+        for node in nodes {
+            if let Some((first, count)) = batches.get_mut(node.index() / PAGE) {
+                *first = (*first).min(node.index() % PAGE);
+                *count += 1;
+            }
+        }
+        for (page, (first, count)) in self.pages.iter_mut().zip(batches) {
+            // Only a complete suffix can be collapsed. This also covers
+            // the first page where the root stays at slot zero.
+            if count >= PAGE / 2 && first + count == PAGE {
+                let mut old = std::mem::take(page).into_vec();
+                old.truncate(first + 1);
+                *page = old.into_boxed_slice();
+            }
+        }
     }
 
     // A detached leaf which was already detached when this journal
@@ -164,13 +186,27 @@ impl NodeArena {
     }
 }
 
+// Keep the ordinary lookup to one bounds check. Only the missing
+// suffix uses the last record of a shortened page.
+#[cold]
+fn retired_slot(page: &[NodeData]) -> &NodeData {
+    page.last().expect("nonempty arena page")
+}
+
+#[cold]
+fn expand_page(page: &mut Box<[NodeData]>) {
+    let mut full = std::mem::take(page).into_vec();
+    full.resize(PAGE, full.last().expect("nonempty arena page").clone());
+    *page = full.into_boxed_slice();
+}
+
 impl Index<usize> for NodeArena {
     type Output = NodeData;
 
     #[inline]
     fn index(&self, index: usize) -> &NodeData {
         if let Some(page) = self.pages.get(index / PAGE) {
-            &page[index % PAGE]
+            page.get(index % PAGE).unwrap_or_else(|| retired_slot(page))
         } else {
             &self.tail[index - self.pages.len() * PAGE]
         }
@@ -183,7 +219,11 @@ impl IndexMut<usize> for NodeArena {
         self.numbers.get_mut().forget();
         let count = self.pages.len();
         let node = if let Some(page) = self.pages.get_mut(index / PAGE) {
-            &mut page[index % PAGE]
+            let slot = index % PAGE;
+            if page.len() < PAGE && slot >= page.len() - 1 {
+                expand_page(page);
+            }
+            &mut page[slot]
         } else {
             &mut self.tail[index - count * PAGE]
         };
@@ -792,6 +832,77 @@ mod tests {
         assert_eq!(copy.node(added).next_sibling, reused);
         assert_eq!(copy.node(reused).prev_sibling, added);
         assert_eq!(copy.node_count(), doc.node_count() + 1);
+    }
+
+    #[test]
+    fn retired_pages_keep_their_indices_and_expand_on_the_first_write() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let all = (1..2 * super::PAGE + 1)
+            .map(|_| doc.create_node(ElementTag::Span))
+            .collect::<Vec<_>>();
+        let free = &all[super::PAGE - 1..2 * super::PAGE - 1];
+        let first = free[0];
+        let last = *free.last().unwrap();
+        let end = all[2 * super::PAGE - 1];
+        doc.track_layout_changes();
+        doc.release_nodes_after_layout(free);
+        assert_eq!(doc.node_count(), 2 * super::PAGE + 1);
+        assert_eq!(doc.reusable_node_count(), super::PAGE);
+        assert_eq!(doc.nodes.pages[0].len(), super::PAGE);
+        assert_eq!(doc.nodes.pages[1].len(), 1);
+        assert_eq!(doc.nodes.iter().count(), doc.node_count());
+        assert_eq!(doc.node(first).tag, ElementTag::Div);
+        assert_eq!(doc.node(last).tag, ElementTag::Div);
+        assert_eq!(doc.node(end).tag, ElementTag::Span);
+        let mut copy = doc.clone();
+        assert_eq!(copy.nodes.pages[1].len(), 1);
+        assert_eq!(copy.create_node(ElementTag::Span), last);
+        assert_eq!(copy.node(last).tag, ElementTag::Span);
+        assert_eq!(copy.node(first).tag, ElementTag::Div);
+        assert_eq!(doc.node(last).tag, ElementTag::Div);
+        let added = child(&mut doc, root);
+        assert_eq!(added, last);
+        assert_eq!(doc.nodes.pages[1].len(), super::PAGE);
+        assert!(doc
+            .take_layout_changes()
+            .unwrap()
+            .contains(&(added, Subtree)));
+        assert_eq!(doc.node(first).parent, NodeId::NONE);
+        for &node in free[..free.len() - 1].iter().rev() {
+            assert_eq!(doc.create_node(ElementTag::Div), node);
+        }
+        assert_eq!(
+            doc.create_node(ElementTag::Div).index(),
+            2 * super::PAGE + 1
+        );
+        assert_eq!(doc.node(end).tag, ElementTag::Span);
+    }
+
+    #[test]
+    fn retired_suffix_keeps_the_prefix_and_stops_at_a_live_slot() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let all = (1..2 * super::PAGE)
+            .map(|_| doc.create_node(ElementTag::Span))
+            .collect::<Vec<_>>();
+        let (first, last) = all.split_at(super::PAGE - 1);
+        let mut gone = first[1..].to_vec();
+        gone.extend_from_slice(&last[..super::PAGE - 1]);
+        doc.release_nodes_after_layout(&gone);
+        assert_eq!(doc.nodes.pages[0].len(), 3);
+        assert_eq!(doc.nodes.pages[1].len(), super::PAGE);
+        assert_eq!(doc.node_count(), 2 * super::PAGE);
+        assert_eq!(doc.node(*last.last().unwrap()).tag, ElementTag::Span);
+        doc.append_child(root, first[0]);
+        assert_eq!(doc.nodes.pages[0].len(), 3);
+        assert_eq!(doc.node(first[0]).parent, root);
+        assert_eq!(doc.node(first[1]).tag, ElementTag::Div);
+        // Writing the shared blank itself must expand all the slots.
+        doc.nodes[first[1].index()].tag = ElementTag::Span;
+        assert_eq!(doc.nodes.pages[0].len(), super::PAGE);
+        assert_eq!(doc.node(first[2]).tag, ElementTag::Div);
+        assert_eq!(doc.node(first[0]).parent, root);
     }
 
     #[test]

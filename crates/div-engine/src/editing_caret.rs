@@ -192,7 +192,7 @@ impl Engine {
         node: NodeId,
     ) -> Option<([f32; 2], SceneRect, WorldTransform)> {
         let fragment = self.reveal_fragment(node)?;
-        let world = *self.hit_map().worlds.get(&node)?;
+        let world = self.hit_map().worlds.get(&node)?;
         let padding = fragment.padding + fragment.border;
         let x = if self.document.node(node).style.direction == Direction::Rtl {
             (fragment.size.width - padding.right).to_f32()

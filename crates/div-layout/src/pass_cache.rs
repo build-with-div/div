@@ -30,8 +30,7 @@ use std::sync::Arc;
 /// shared state.
 #[derive(Clone, PartialEq)]
 pub(crate) struct SpaceKey {
-    element_scrollbars: Option<(NodeId, crate::ElementScrollbars)>,
-    element_used_border: Option<(NodeId, BoxStrut)>,
+    extra: Option<Box<ExtraConstraints>>,
     writing_direction: WritingDirectionMode,
     available_inline_size: LayoutUnit,
     available_block_size: LayoutUnit,
@@ -48,6 +47,14 @@ pub(crate) struct SpaceKey {
     is_initial_block_size_indefinite: bool,
     needs_first_baseline: bool,
     needs_last_baseline: bool,
+}
+
+// Most stored constraint spaces specify none of these. Keep their
+// values together when present, with the same equality as a full key.
+#[derive(Clone, PartialEq)]
+struct ExtraConstraints {
+    element_scrollbars: Option<(NodeId, crate::ElementScrollbars)>,
+    element_used_border: Option<(NodeId, BoxStrut)>,
     table_cell: Option<NodeId>,
     fragmentation: Option<FragmentationKey>,
 }
@@ -68,7 +75,9 @@ impl SpaceKey {
     }
 
     pub(crate) fn is_fragmented(&self) -> bool {
-        self.fragmentation.is_some()
+        self.extra
+            .as_ref()
+            .is_some_and(|extra| extra.fragmentation.is_some())
     }
 
     /// The key of a space that has no shared state.
@@ -110,9 +119,25 @@ impl SpaceKey {
             || *outer_fragmentainer_block_size != LayoutUnit::zero()
             || *block_offset_in_fragmentainer != LayoutUnit::zero()
             || *is_resuming;
+        let extra = (element_scrollbars.is_some()
+            || element_used_border.is_some()
+            || table_cell.is_some()
+            || is_fragmented)
+            .then(|| {
+                Box::new(ExtraConstraints {
+                    element_scrollbars: *element_scrollbars,
+                    element_used_border: *element_used_border,
+                    table_cell: *table_cell,
+                    fragmentation: is_fragmented.then_some(FragmentationKey {
+                        fragmentainer_block_size: *fragmentainer_block_size,
+                        outer_fragmentainer_block_size: *outer_fragmentainer_block_size,
+                        block_offset_in_fragmentainer: *block_offset_in_fragmentainer,
+                        is_resuming: *is_resuming,
+                    }),
+                })
+            });
         Some(Self {
-            element_scrollbars: *element_scrollbars,
-            element_used_border: *element_used_border,
+            extra,
             writing_direction: *writing_direction,
             available_inline_size: *available_inline_size,
             available_block_size: *available_block_size,
@@ -129,13 +154,6 @@ impl SpaceKey {
             is_initial_block_size_indefinite: *is_initial_block_size_indefinite,
             needs_first_baseline: *needs_first_baseline,
             needs_last_baseline: *needs_last_baseline,
-            table_cell: *table_cell,
-            fragmentation: is_fragmented.then_some(FragmentationKey {
-                fragmentainer_block_size: *fragmentainer_block_size,
-                outer_fragmentainer_block_size: *outer_fragmentainer_block_size,
-                block_offset_in_fragmentainer: *block_offset_in_fragmentainer,
-                is_resuming: *is_resuming,
-            }),
         })
     }
 }

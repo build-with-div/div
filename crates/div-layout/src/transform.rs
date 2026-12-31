@@ -44,6 +44,13 @@ pub fn resolved_fragment_transform(
     fragment: &Fragment,
     style: &ComputedStyle,
 ) -> ResolvedFragmentTransform {
+    resolved_transform_for_reference_box(style, reference_box(fragment, style))
+}
+
+pub(crate) fn reference_box(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+) -> div_geometry::PhysicalRect {
     let mut reference_box = fragment.border_box_rect();
     if matches!(
         style.transform_box,
@@ -67,7 +74,7 @@ pub fn resolved_fragment_transform(
             reference_box.size.width = block_size;
         }
     }
-    resolved_transform_for_reference_box(style, reference_box)
+    reference_box
 }
 
 /// The transform layout kept for the fragment, or for one without the

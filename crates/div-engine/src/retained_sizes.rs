@@ -11,7 +11,10 @@ impl Engine {
         let buttons = &self.scroll_buttons;
         vec![
             ("arena nodes", self.document.node_count()),
-            ("handle slots", self.slots.len()),
+            (
+                "handle slots",
+                self.node_slots.len() + self.free_slots.len(),
+            ),
             ("node slots", self.node_slots.len()),
             ("removed nodes", self.removed_nodes.retained()),
             ("scene identities", self.scene_registry.retained()),

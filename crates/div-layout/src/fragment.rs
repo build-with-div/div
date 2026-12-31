@@ -382,23 +382,12 @@ pub struct Fragment {
     /// `node_id` without creating another authored element box.
     pub box_ownership: FragmentBoxOwnership,
 
-    /// Layout-owned anonymous formatting/scroll identity, separate from the
-    /// source node used for inherited style and semantic scroll state.
-    pub anonymous_layout_box: Option<AnonymousLayoutBox>,
-
     /// Offset from the parent fragment's top-left corner.
     pub offset: PhysicalOffset,
 
     /// The fragment's layout extent, including any continuation space needed
     /// to carry visible in-flow overflow.
     pub size: PhysicalSize,
-
-    /// The fragment's own border box in local coordinates when its layout
-    /// extent also carries visible child overflow. Geometry and input use
-    /// this box; children retain their independently positioned fragments.
-    /// `None` means the border box fills `size`. This is layout ownership
-    /// data, independent of decoration ink and paint clipping.
-    pub principal_box_rect: Option<PhysicalRect>,
 
     /// Full matrix resolved against this physical fragment's actual reference
     /// box after layout; the owned authored operation list remains in style.
@@ -413,9 +402,6 @@ pub struct Fragment {
 
     /// Resolved margin (in LayoutUnit, for debug/paint use).
     pub margin: BoxStrut,
-
-    /// Where the tracks of a grid container are, in its border box.
-    pub grid_tracks: Option<PhysicalRect>,
 
     /// Child fragments, positioned relative to this fragment.
     pub children: crate::FragmentChildren,
@@ -455,38 +441,9 @@ pub struct Fragment {
     /// ancestry, so it can retain the same glyph-strike policy as its line.
     pub is_line_clamp_marker: bool,
 
-    /// Fragment-local generated-marker paint state. Column markers share one
-    /// DOM pseudo node but produce one box per generated column.
-    pub paint_background_color_override: Option<div_style::Color>,
-
     /// Distance from the fragment's top edge to the text baseline.
     /// Computed during layout; used by paint to avoid recomputing from metrics.
     pub baseline_offset: f32,
-
-    /// The `br` that ends this line, on the line or on the inline box it is
-    /// in, with its box in this fragment's coordinates. Nothing paints it and
-    /// nothing hits it; it answers geometry queries.
-    pub forced_break: Option<Box<(NodeId, PhysicalRect)>>,
-
-    /// Text-combine-upright (tate-chū-yoko) layout data.
-    ///
-    /// Present only on text fragments inside a vertical writing mode where
-    /// `text-combine-upright: all` is active. The paint system uses this to
-    /// apply horizontal scaling and centering transforms.
-    ///
-    /// Blink: `LayoutTextCombine` holds the scale (`scale_x_`).
-    pub text_combine: Option<TextCombineLayout>,
-
-    /// Ink overflow rectangle — the area that child content extends beyond
-    /// this fragment's border-box. `None` means no overflow (children fit
-    /// entirely within the border-box).
-    ///
-    /// Blink: `PhysicalBoxFragment::ScrollableOverflow()`.
-    pub overflow_rect: Option<PhysicalRect>,
-
-    /// Layout-owned viewport client and content extents. Scrollbar space is
-    /// separate from authored borders and padding.
-    pub viewport_scrollport: Option<ViewportScrollport>,
 
     /// Classic element scrollbar gutters, independent of CSS box edges.
     pub element_scrollbars: Option<crate::ElementScrollbars>,
@@ -517,50 +474,11 @@ pub struct Fragment {
     pub column_block_start_ink_overflow: LayoutUnit,
     pub column_block_end_ink_overflow: LayoutUnit,
 
-    /// Complete physical visual movement before fragmentation, including
-    /// relative positioning and removed inline ancestors. Existing projection
-    /// consumers use this sum; extraction uses the retained contributions.
-    pub fragmentation_visual_offset: PhysicalOffset,
-    pub fragmentation_visual_offsets: FragmentVisualOffsets,
-
-    /// Source and consumed principal-box geometry for native dimension/timeline
-    /// consumers. Paint and hit testing continue to use the actual local box.
-    pub box_geometry: Option<FragmentBoxGeometry>,
-
-    /// Immutable authored source/projection identity for retained coordinate carriers.
-    /// Constructors use None; raw children and source geometry remain independent.
-    /// v0.2 Rust struct literals must include authored_projection: None.
-    pub authored_projection: Option<crate::AuthoredProjection>,
-
-    /// Sticky source geometry before scroll-dependent visual displacement.
-    /// Timeline geometry ignores this displacement, including that of ancestors.
-    pub sticky_timeline_geometry: Option<Box<StickyTimelineGeometry>>,
-
-    /// The positioning inputs used to create an out-of-flow fragment.
-    pub positioned_fragmentation: Option<PositionedFragmentationData>,
-
-    /// Transformed containing-block ancestors elided by positioned
-    /// fragmentation promotion.
-    pub promoted_transform_ancestors: Vec<PromotedTransformAncestor>,
-
     /// Whether promoted transform replay paints this continuation's own
     /// decoration box instead of reconstructing the complete unsliced source
     /// decoration. Rotation/shear fragments use their local box; axis-aligned
     /// transforms retain the source decoration positioning area.
     pub promoted_transform_uses_fragment_decoration: bool,
-
-    /// Resolved column geometry when this fragment is a multicol container.
-    pub multicol_fragmentation: Option<MulticolFragmentationData>,
-
-    /// Writing direction of the fragmentation context that produced this
-    /// physical fragment. `None` means the fragment is not a fragmentainer or
-    /// an in-flow continuation. Paint uses this to map logical block slicing
-    /// to the physical X or Y axis without rediscovering layout state.
-    pub fragmentation_writing_direction: Option<WritingDirectionMode>,
-
-    /// Optional block-axis limit for this fragment's own decorations
-    /// (background/border/shadow), while leaving children free to overflow.
-    pub decoration_paint_block_size: Option<LayoutUnit>,
 
     /// The decoration limit only trims a fragmentainer-expanded block tail;
     /// preserve the normal fractional coverage of its inline edge.
@@ -579,16 +497,6 @@ pub struct Fragment {
     /// Repaint the used border above descendants. Collapsed table structural
     /// borders participate in a grid-wide border layer above cell backgrounds.
     pub paint_border_after_children: bool,
-
-    /// Independently sized collapsed-table border pieces painted above cell
-    /// backgrounds. Empty means `border` uses the fragment's full border box.
-    pub collapsed_border_segments: Vec<CollapsedBorderSegment>,
-    /// Resolved full-width table paint sources, owned once by the table.
-    /// Geometry clients use each cell's already-resolved Fragment::border.
-    pub collapsed_table_border_data: Option<std::sync::Arc<crate::CollapsedGrid>>,
-    /// Actual source rows and local boundaries of this section continuation.
-    /// The full resolved graph remains owned once by the enclosing table.
-    pub collapsed_table_section: Option<crate::resolved_table_borders::FragmentRows>,
     /// This grid participant's authored border is painted by the table's
     /// resolved graph, independently of its used layout border strut.
     pub collapsed_table_border_participant: bool,
@@ -596,33 +504,9 @@ pub struct Fragment {
     /// columns is retained for geometry but contributes no painted subtree.
     pub is_hidden_for_paint: bool,
 
-    /// Optional local rectangles that clip this fragment's table-structural
-    /// decoration while retaining the fragment border box as the background
-    /// positioning area. Row, row-group, and column backgrounds use these to
-    /// exclude separated-border spacing gaps.
-    pub decoration_clip_rects: Vec<PhysicalRect>,
-
     /// Number of table rows occupied by a laid-out table-cell fragment.
     /// Non-cell fragments and cells clamped to one available row use one.
     pub table_row_span: usize,
-
-    /// Layout-owned table background source/target classification. Anonymous
-    /// structure retains its role without gaining authored box ownership.
-    pub table_part: Option<FragmentTablePart>,
-
-    /// Column/group source inline offset relative to the first table track.
-    /// This remains logical through fragment projection and source cloning.
-    pub table_column_background_inline_offset: Option<LayoutUnit>,
-
-    /// Full stitched section union in this table continuation's local physical
-    /// coordinates. Final document layout owns this positioning rectangle;
-    /// actual retained cells independently determine the painted area.
-    pub table_column_background_positioning: Option<TableColumnBackgroundPositioning>,
-
-    /// Shared source-space decoration geometry for a sliced continuation.
-    /// `None` means this fragment owns an independent positioning area (the
-    /// normal case, including `box-decoration-break:clone`).
-    pub decoration_slice: Option<DecorationSlice>,
 
     /// Allows selected zero-height fragments to paint outlines when their
     /// formatting context keeps the outline visible.
@@ -712,6 +596,141 @@ pub struct Fragment {
     /// the axes distinct avoids applying multicol border rules to spans.
     pub is_inline_box_fragment: bool,
 
+    /// Whether a descendant float forced BFC offset resolution during layout.
+    ///
+    /// CSS 2.1 §9.5: When a float is encountered, the BFC block offset must
+    /// be resolved immediately (Chromium: `ResolveBfcBlockOffset()`). This
+    /// resolution must cascade up to the BFC root. This flag signals to the
+    /// parent that it should also resolve its own pending margin strut to
+    /// prevent incorrect margin-collapse propagation past the float.
+    pub float_resolved_bfc: bool,
+
+    /// Only allocated for a fragment using the additional geometry.
+    pub(crate) details: Option<Arc<FragmentDetails>>,
+}
+
+/// Additional fragment data for tables, fragmentation and other
+/// layout features. A fragment reads the shared empty value until
+/// written, then shares the result with retained copies until a write
+/// separates them.
+#[derive(Debug, Clone)]
+pub struct FragmentDetails {
+    /// Layout-owned anonymous formatting/scroll identity, separate from the
+    /// source node used for inherited style and semantic scroll state.
+    pub anonymous_layout_box: Option<AnonymousLayoutBox>,
+
+    /// The fragment's own border box in local coordinates when its layout
+    /// extent also carries visible child overflow. Geometry and input use
+    /// this box; children retain their independently positioned fragments.
+    /// `None` means the border box fills `size`. This is layout ownership
+    /// data, independent of decoration ink and paint clipping.
+    pub principal_box_rect: Option<PhysicalRect>,
+
+    /// Where the tracks of a grid container are, in its border box.
+    pub grid_tracks: Option<PhysicalRect>,
+
+    /// Fragment-local generated-marker paint state. Column markers share one
+    /// DOM pseudo node but produce one box per generated column.
+    pub paint_background_color_override: Option<div_style::Color>,
+
+    /// The `br` that ends this line, on the line or on the inline box it is
+    /// in, with its box in this fragment's coordinates. Nothing paints it and
+    /// nothing hits it; it answers geometry queries.
+    pub forced_break: Option<Box<(NodeId, PhysicalRect)>>,
+
+    /// Text-combine-upright (tate-chū-yoko) layout data.
+    ///
+    /// Present only on text fragments inside a vertical writing mode where
+    /// `text-combine-upright: all` is active. The paint system uses this to
+    /// apply horizontal scaling and centering transforms.
+    ///
+    /// Blink: `LayoutTextCombine` holds the scale (`scale_x_`).
+    pub text_combine: Option<TextCombineLayout>,
+
+    /// Ink overflow rectangle — the area that child content extends beyond
+    /// this fragment's border-box. `None` means no overflow (children fit
+    /// entirely within the border-box).
+    ///
+    /// Blink: `PhysicalBoxFragment::ScrollableOverflow()`.
+    pub overflow_rect: Option<PhysicalRect>,
+
+    /// Layout-owned viewport client and content extents. Scrollbar space is
+    /// separate from authored borders and padding.
+    pub viewport_scrollport: Option<ViewportScrollport>,
+
+    /// Complete physical visual movement before fragmentation, including
+    /// relative positioning and removed inline ancestors. Existing projection
+    /// consumers use this sum; extraction uses the retained contributions.
+    pub fragmentation_visual_offset: PhysicalOffset,
+    pub fragmentation_visual_offsets: FragmentVisualOffsets,
+
+    /// Source and consumed principal-box geometry for native dimension/timeline
+    /// consumers. Paint and hit testing continue to use the actual local box.
+    pub box_geometry: Option<FragmentBoxGeometry>,
+
+    /// Immutable authored source/projection identity for retained coordinate carriers.
+    /// Constructors use None; raw children and source geometry remain independent.
+    /// v0.2 Rust struct literals must include authored_projection: None.
+    pub authored_projection: Option<crate::AuthoredProjection>,
+
+    /// Sticky source geometry before scroll-dependent visual displacement.
+    /// Timeline geometry ignores this displacement, including that of ancestors.
+    pub sticky_timeline_geometry: Option<Box<StickyTimelineGeometry>>,
+
+    /// The positioning inputs used to create an out-of-flow fragment.
+    pub positioned_fragmentation: Option<PositionedFragmentationData>,
+
+    /// Transformed containing-block ancestors elided by positioned
+    /// fragmentation promotion.
+    pub promoted_transform_ancestors: Vec<PromotedTransformAncestor>,
+
+    /// Resolved column geometry when this fragment is a multicol container.
+    pub multicol_fragmentation: Option<MulticolFragmentationData>,
+
+    /// Writing direction of the fragmentation context that produced this
+    /// physical fragment. `None` means the fragment is not a fragmentainer or
+    /// an in-flow continuation. Paint uses this to map logical block slicing
+    /// to the physical X or Y axis without rediscovering layout state.
+    pub fragmentation_writing_direction: Option<WritingDirectionMode>,
+
+    /// Optional block-axis limit for this fragment's own decorations
+    /// (background/border/shadow), while leaving children free to overflow.
+    pub decoration_paint_block_size: Option<LayoutUnit>,
+
+    /// Independently sized collapsed-table border pieces painted above cell
+    /// backgrounds. Empty means `border` uses the fragment's full border box.
+    pub collapsed_border_segments: Vec<CollapsedBorderSegment>,
+    /// Resolved full-width table paint sources, owned once by the table.
+    /// Geometry clients use each cell's already-resolved Fragment::border.
+    pub collapsed_table_border_data: Option<std::sync::Arc<crate::CollapsedGrid>>,
+    /// Actual source rows and local boundaries of this section continuation.
+    /// The full resolved graph remains owned once by the enclosing table.
+    pub collapsed_table_section: Option<crate::resolved_table_borders::FragmentRows>,
+
+    /// Optional local rectangles that clip this fragment's table-structural
+    /// decoration while retaining the fragment border box as the background
+    /// positioning area. Row, row-group, and column backgrounds use these to
+    /// exclude separated-border spacing gaps.
+    pub decoration_clip_rects: Vec<PhysicalRect>,
+
+    /// Layout-owned table background source/target classification. Anonymous
+    /// structure retains its role without gaining authored box ownership.
+    pub table_part: Option<FragmentTablePart>,
+
+    /// Column/group source inline offset relative to the first table track.
+    /// This remains logical through fragment projection and source cloning.
+    pub table_column_background_inline_offset: Option<LayoutUnit>,
+
+    /// Full stitched section union in this table continuation's local physical
+    /// coordinates. Final document layout owns this positioning rectangle;
+    /// actual retained cells independently determine the painted area.
+    pub table_column_background_positioning: Option<TableColumnBackgroundPositioning>,
+
+    /// Shared source-space decoration geometry for a sliced continuation.
+    /// `None` means this fragment owns an independent positioning area (the
+    /// normal case, including `box-decoration-break:clone`).
+    pub decoration_slice: Option<DecorationSlice>,
+
     /// Break token for fragmentation — records where layout was interrupted
     /// so the next fragmentainer can resume from this point.
     ///
@@ -721,15 +740,6 @@ pub struct Fragment {
     ///
     /// Blink: `PhysicalBoxFragment::GetBreakToken()`.
     pub break_token: Option<crate::fragmentation::BreakToken>,
-
-    /// Whether a descendant float forced BFC offset resolution during layout.
-    ///
-    /// CSS 2.1 §9.5: When a float is encountered, the BFC block offset must
-    /// be resolved immediately (Chromium: `ResolveBfcBlockOffset()`). This
-    /// resolution must cascade up to the BFC root. This flag signals to the
-    /// parent that it should also resolve its own pending margin strut to
-    /// prevent incorrect margin-collapse propagation past the float.
-    pub float_resolved_bfc: bool,
 
     /// Float exclusions from this block's layout that need to propagate to
     /// the nearest BFC ancestor's exclusion space.
@@ -743,6 +753,61 @@ pub struct Fragment {
     ///
     /// Empty for BFC blocks (they consume their own floats).
     pub float_exclusions: Vec<ExclusionArea>,
+}
+
+impl FragmentDetails {
+    const EMPTY: Self = Self {
+        anonymous_layout_box: None,
+        principal_box_rect: None,
+        grid_tracks: None,
+        paint_background_color_override: None,
+        forced_break: None,
+        text_combine: None,
+        overflow_rect: None,
+        viewport_scrollport: None,
+        fragmentation_visual_offset: PhysicalOffset::zero(),
+        fragmentation_visual_offsets: FragmentVisualOffsets {
+            relative: None,
+            reconstructed_inline: None,
+        },
+        box_geometry: None,
+        authored_projection: None,
+        sticky_timeline_geometry: None,
+        positioned_fragmentation: None,
+        promoted_transform_ancestors: Vec::new(),
+        multicol_fragmentation: None,
+        fragmentation_writing_direction: None,
+        decoration_paint_block_size: None,
+        collapsed_border_segments: Vec::new(),
+        collapsed_table_border_data: None,
+        collapsed_table_section: None,
+        decoration_clip_rects: Vec::new(),
+        table_part: None,
+        table_column_background_inline_offset: None,
+        table_column_background_positioning: None,
+        decoration_slice: None,
+        break_token: None,
+        float_exclusions: Vec::new(),
+    };
+}
+
+impl std::ops::Deref for Fragment {
+    type Target = FragmentDetails;
+
+    #[inline]
+    fn deref(&self) -> &FragmentDetails {
+        static EMPTY: FragmentDetails = FragmentDetails::EMPTY;
+        self.details.as_deref().unwrap_or(&EMPTY)
+    }
+}
+
+impl std::ops::DerefMut for Fragment {
+    fn deref_mut(&mut self) -> &mut FragmentDetails {
+        Arc::make_mut(
+            self.details
+                .get_or_insert_with(|| Arc::new(FragmentDetails::EMPTY)),
+        )
+    }
 }
 
 impl Fragment {
@@ -932,18 +997,16 @@ impl Fragment {
     /// Create a new box fragment.
     pub fn new_box(node_id: NodeId, size: PhysicalSize) -> Self {
         Self {
+            details: None,
             node_id,
             kind: FragmentKind::Box,
             box_ownership: FragmentBoxOwnership::AuthoredElement,
-            anonymous_layout_box: None,
             offset: PhysicalOffset::zero(),
             size,
-            principal_box_rect: None,
             resolved_transform: None,
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            grid_tracks: None,
             children: crate::FragmentChildren::new(),
             shape_result: None,
             text_content: None,
@@ -952,12 +1015,7 @@ impl Fragment {
             inherited_style: None,
             text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
-            paint_background_color_override: None,
-            forced_break: None,
             baseline_offset: 0.0,
-            text_combine: None,
-            overflow_rect: None,
-            viewport_scrollport: None,
             element_scrollbars: None,
             scroll_area: None,
             has_overflow_clip: false,
@@ -965,32 +1023,14 @@ impl Fragment {
             inline_axis_clip_only: false,
             column_block_start_ink_overflow: LayoutUnit::zero(),
             column_block_end_ink_overflow: LayoutUnit::zero(),
-            fragmentation_visual_offset: PhysicalOffset::zero(),
-            fragmentation_visual_offsets: FragmentVisualOffsets::default(),
-            box_geometry: None,
-            authored_projection: None,
-            sticky_timeline_geometry: None,
-            positioned_fragmentation: None,
-            promoted_transform_ancestors: Vec::new(),
             promoted_transform_uses_fragment_decoration: false,
-            multicol_fragmentation: None,
-            fragmentation_writing_direction: None,
-            decoration_paint_block_size: None,
             decoration_limit_preserves_inline_coverage: false,
             skip_box_decoration: false,
             ignore_border_radius: false,
             paint_border_after_children: false,
-            collapsed_border_segments: Vec::new(),
-            collapsed_table_border_data: None,
-            collapsed_table_section: None,
             collapsed_table_border_participant: false,
             is_hidden_for_paint: false,
-            decoration_clip_rects: Vec::new(),
             table_row_span: 1,
-            table_part: None,
-            table_column_background_inline_offset: None,
-            table_column_background_positioning: None,
-            decoration_slice: None,
             paint_zero_block_outline: false,
             is_block_end_decoration_marker: false,
             fills_fragmentainer_block_end_decoration: false,
@@ -1002,9 +1042,7 @@ impl Fragment {
             is_first_for_node: true,
             is_last_for_node: true,
             is_inline_box_fragment: false,
-            break_token: None,
             float_resolved_bfc: false,
-            float_exclusions: Vec::new(),
         }
     }
 
@@ -1016,18 +1054,16 @@ impl Fragment {
         text_content: String,
     ) -> Self {
         Self {
+            details: None,
             node_id,
             kind: FragmentKind::Text,
             box_ownership: FragmentBoxOwnership::LayoutHelper,
-            anonymous_layout_box: None,
             offset: PhysicalOffset::zero(),
             size,
-            principal_box_rect: None,
             resolved_transform: None,
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            grid_tracks: None,
             children: crate::FragmentChildren::new(),
             shape_result: Some(shape_result),
             text_content: Some(text_content),
@@ -1036,12 +1072,7 @@ impl Fragment {
             inherited_style: None,
             text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
-            paint_background_color_override: None,
-            forced_break: None,
             baseline_offset: 0.0,
-            text_combine: None,
-            overflow_rect: None,
-            viewport_scrollport: None,
             element_scrollbars: None,
             scroll_area: None,
             has_overflow_clip: false,
@@ -1049,32 +1080,14 @@ impl Fragment {
             inline_axis_clip_only: false,
             column_block_start_ink_overflow: LayoutUnit::zero(),
             column_block_end_ink_overflow: LayoutUnit::zero(),
-            fragmentation_visual_offset: PhysicalOffset::zero(),
-            fragmentation_visual_offsets: FragmentVisualOffsets::default(),
-            box_geometry: None,
-            authored_projection: None,
-            sticky_timeline_geometry: None,
-            positioned_fragmentation: None,
-            promoted_transform_ancestors: Vec::new(),
             promoted_transform_uses_fragment_decoration: false,
-            multicol_fragmentation: None,
-            fragmentation_writing_direction: None,
-            decoration_paint_block_size: None,
             decoration_limit_preserves_inline_coverage: false,
             skip_box_decoration: false,
             ignore_border_radius: false,
             paint_border_after_children: false,
-            collapsed_border_segments: Vec::new(),
-            collapsed_table_border_data: None,
-            collapsed_table_section: None,
             collapsed_table_border_participant: false,
             is_hidden_for_paint: false,
-            decoration_clip_rects: Vec::new(),
             table_row_span: 1,
-            table_part: None,
-            table_column_background_inline_offset: None,
-            table_column_background_positioning: None,
-            decoration_slice: None,
             paint_zero_block_outline: false,
             is_block_end_decoration_marker: false,
             fills_fragmentainer_block_end_decoration: false,
@@ -1086,9 +1099,7 @@ impl Fragment {
             is_first_for_node: true,
             is_last_for_node: true,
             is_inline_box_fragment: false,
-            break_token: None,
             float_resolved_bfc: false,
-            float_exclusions: Vec::new(),
         }
     }
 
@@ -1265,5 +1276,29 @@ mod tests {
                 TextRunOrientation::UnresolvedMixed
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod fragment_details_tests {
+    use super::*;
+
+    #[test]
+    fn empty_and_copied_boxes_keep_their_own_decoration() {
+        let mut first = Fragment::new_box(NodeId::NONE, PhysicalSize::zero());
+        assert!(first.details.is_none());
+        let before = first.clone();
+        assert!(first.decoration_clip_rects.is_empty());
+        first.decoration_clip_rects.push(PhysicalRect::default());
+        let mut second = first.clone();
+        assert!(Arc::ptr_eq(
+            first.details.as_ref().unwrap(),
+            second.details.as_ref().unwrap()
+        ));
+        second.decoration_clip_rects.clear();
+        assert_eq!(first.decoration_clip_rects.len(), 1);
+        assert!(before.decoration_clip_rects.is_empty());
+        assert!(before.details.is_none());
+        assert!(second.decoration_clip_rects.is_empty());
     }
 }

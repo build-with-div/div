@@ -4,6 +4,22 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Retained geometry, 31 December 2026
+
+The live tree and cache share extra geometry on demand. Pointer
+queries share clip paths and can skip offscreen rows. After a large
+removal the engine releases spare geometry and empty storage while
+preserving handle generations.
+In six process pairs, the 2,000-row component list fell from 109.53
+to 58.59 MB live and from 126.67 to 71.06 MB private on Windows
+ARM64. Mounting it took 1.2% longer. In the component gallery the
+mounted application used 25.9% fewer live Rust bytes.
+
+Before alpha, low-level Rust code that constructs `Fragment` with a
+literal must use its constructors. The [migration example](../2026-12-31-retained-geometry.md#migrating-low-level-rust-code)
+covers both box and text fragments.
+See [the measurements, tradeoffs and checks](../2026-12-31-retained-geometry.md).
+
 ## Retained style inputs, 31 December 2026
 
 Inline declarations, parsed attributes and the bases of effects can now

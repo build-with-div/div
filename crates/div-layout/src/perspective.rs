@@ -90,6 +90,45 @@ impl Perspective {
     }
 }
 
+// Repeated boxes often have the same transform in several constraint
+// spaces. Keep a few recent results just for this layout pass. Holding
+// the immutable snapshot keeps its fields alive for the identity check.
+// A different reference box or a parent projection must resolve anew.
+#[derive(Default)]
+pub(crate) struct Transforms {
+    recent: Vec<(
+        ComputedStyle,
+        div_geometry::PhysicalRect,
+        Arc<ResolvedFragmentTransform>,
+    )>,
+    next: usize,
+}
+
+impl Transforms {
+    pub(crate) fn resolve(
+        &mut self,
+        style: &ComputedStyle,
+        rect: div_geometry::PhysicalRect,
+    ) -> Arc<ResolvedFragmentTransform> {
+        for (known, size, result) in &self.recent {
+            if std::ptr::eq(&**known, &**style) && *size == rect {
+                return Arc::clone(result);
+            }
+        }
+        let result = Arc::new(crate::transform::resolved_transform_for_reference_box(
+            style, rect,
+        ));
+        let one = (style.clone(), rect, Arc::clone(&result));
+        if self.recent.len() < 8 {
+            self.recent.push(one);
+        } else {
+            self.recent[self.next] = one;
+            self.next = (self.next + 1) % self.recent.len();
+        }
+        result
+    }
+}
+
 /// [`seen`], for a fragment to keep: nothing without a transform, which is
 /// what nearly all boxes have.
 pub(crate) fn kept(
@@ -97,9 +136,16 @@ pub(crate) fn kept(
     style: &ComputedStyle,
     eye: Option<Perspective>,
 ) -> Option<Arc<ResolvedFragmentTransform>> {
-    style
-        .has_transform()
-        .then(|| Arc::new(seen(fragment, style, eye)))
+    if !style.has_transform() {
+        return None;
+    }
+    if eye.is_none() {
+        let rect = crate::transform::reference_box(fragment, style);
+        if let Some(transform) = crate::retained::used_transform(style, rect) {
+            return Some(transform);
+        }
+    }
+    Some(Arc::new(seen(fragment, style, eye)))
 }
 
 /// The used transform of an element's fragment as `eye` sees it.
@@ -115,4 +161,42 @@ pub(crate) fn seen(
         resolved.projection = Some(projection);
     }
     resolved
+}
+
+#[test]
+fn transform_sharing_needs_the_same_box_snapshot_and_unprojected_space() {
+    use div_geometry::{LayoutUnit, PhysicalSize};
+    let style = ComputedStyle::initial().derive(|s| s.transform.a = 1.5);
+    let doc = div_dom::Document::new();
+    let fragment = |width| {
+        Fragment::new_box(
+            doc.root(),
+            PhysicalSize {
+                width: LayoutUnit::from_i32(width),
+                height: LayoutUnit::from_i32(25),
+            },
+        )
+    };
+    let _scope = crate::retained::enter(&doc);
+    let a = fragment(32);
+    let one = kept(&a, &style, None).unwrap();
+    assert!(Arc::ptr_eq(&one, &kept(&a, &style.clone(), None).unwrap()));
+    assert_ne!(
+        one.reference_box,
+        kept(&fragment(64), &style, None).unwrap().reference_box
+    );
+    let other = style.derive(|s| s.transform.a = 2.);
+    assert_ne!(one.matrix, kept(&a, &other, None).unwrap().matrix);
+    let eye = Some(Perspective {
+        distance: 500.,
+        origin: (4., 17.),
+    });
+    let projected = kept(&a, &style, eye).unwrap();
+    assert!(projected.projection.is_some());
+    assert_eq!(*projected, seen(&a, &style, eye));
+    for i in 0..12 {
+        let f = fragment(70 + i);
+        assert_eq!(*kept(&f, &style, None).unwrap(), seen(&f, &style, None));
+    }
+    assert!(!Arc::ptr_eq(&one, &kept(&a, &style, None).unwrap()));
 }

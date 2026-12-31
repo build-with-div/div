@@ -5524,7 +5524,9 @@ pub(crate) fn block_layout_contents(
         final_end_margin_strut
     };
     fragment.float_resolved_bfc = float_resolved_bfc;
-    fragment.float_exclusions = float_exclusions_result;
+    if !float_exclusions_result.is_empty() {
+        fragment.float_exclusions = float_exclusions_result;
+    }
 
     // ── Baseline propagation ─────────────────────────────────────────
     // CSS Inline 3 §3: The first baseline set of a block container is the
@@ -15226,6 +15228,7 @@ fn slice_translated_fragment_descendants(
     let mut has_translated_slice = false;
     let fragment_is_table =
         !fragment.node_id.is_none() && doc.node(fragment.node_id).style.display.is_table_wrapper();
+    let sliced = fragment.decoration_slice.is_some();
     fragment.children.retain_mut(|descendant| {
         if fragment_is_table
             && !descendant.node_id.is_none()
@@ -15405,12 +15408,11 @@ fn slice_translated_fragment_descendants(
 
         let original_block_size = descendant.size.height;
         let descendant_source_start = intersection_start - normal_top;
-        let parent_owns_authoritative_clip =
-            fragment.decoration_slice.is_none() && !fragment.node_id.is_none() && {
-                let parent_style = &doc.node(fragment.node_id).style;
-                parent_style.overflow_x != Overflow::Visible
-                    || parent_style.overflow_y != Overflow::Visible
-            };
+        let parent_owns_authoritative_clip = !sliced && !fragment.node_id.is_none() && {
+            let parent_style = &doc.node(fragment.node_id).style;
+            parent_style.overflow_x != Overflow::Visible
+                || parent_style.overflow_y != Overflow::Visible
+        };
         if parent_owns_authoritative_clip {
             // Keep the translated box in the clipping ancestor's source
             // coordinate space. The first continuation paints only the source
@@ -18017,6 +18019,7 @@ fn fragment_direct_positioned_children_in_multicol(
                     } else {
                         transform_containing_block_source
                     };
+                    let sliced = fragment.decoration_slice.is_some();
                     extract_nested_positioned_fragments(
                         &mut fragment.children,
                         doc,
@@ -18034,10 +18037,8 @@ fn fragment_direct_positioned_children_in_multicol(
                         in_cloned_decoration_containing_block
                             || doc.node(fragment.node_id).style.box_decoration_break
                                 == BoxDecorationBreak::Clone,
-                        in_fragmented_containing_block || fragment.decoration_slice.is_some(),
-                        if fragment.decoration_slice.is_some()
-                            && doc.node(fragment.node_id).style.position.is_positioned()
-                        {
+                        in_fragmented_containing_block || sliced,
+                        if sliced && doc.node(fragment.node_id).style.position.is_positioned() {
                             fragment.node_id
                         } else {
                             fragmented_containing_block_node
@@ -18058,7 +18059,8 @@ fn fragment_direct_positioned_children_in_multicol(
                         extracted,
                     );
                 }
-                let positioned = fragment.positioned_fragmentation.as_mut().unwrap();
+                let details = std::sync::Arc::make_mut(fragment.details.as_mut().unwrap());
+                let positioned = details.positioned_fragmentation.as_mut().unwrap();
                 if is_translated_from_nonprincipal_continuation {
                     // When the only surviving out-of-flow candidate is owned
                     // by a later containing-block slice, extraction has
@@ -18089,7 +18091,7 @@ fn fragment_direct_positioned_children_in_multicol(
                         - source_space_visual_offset.top,
                 );
                 positioned.visual_offset = visual_offset;
-                fragment.promoted_transform_ancestors = ancestor_promoted_transforms.to_vec();
+                details.promoted_transform_ancestors = ancestor_promoted_transforms.to_vec();
                 fragment.promoted_transform_uses_fragment_decoration =
                     ancestor_promoted_transforms.iter().any(|ancestor| {
                         let transform = doc
@@ -18210,6 +18212,8 @@ fn fragment_direct_positioned_children_in_multicol(
             let preserves_line_owned_positioned_children = is_fragmented_flex_containing_block
                 && !doc.node(fragment.node_id).style.flex_direction.is_column()
                 && doc.node(fragment.node_id).style.flex_wrap != div_style::FlexWrap::Nowrap;
+            let multicol = fragment.multicol_fragmentation.is_some();
+            let sliced = fragment.decoration_slice.is_some();
             extract_nested_positioned_fragments(
                 &mut fragment.children,
                 doc,
@@ -18228,10 +18232,9 @@ fn fragment_direct_positioned_children_in_multicol(
                     || (!fragment.node_id.is_none()
                         && doc.node(fragment.node_id).style.box_decoration_break
                             == BoxDecorationBreak::Clone),
-                in_fragmented_containing_block
-                    || (!fragment.node_id.is_none() && fragment.decoration_slice.is_some()),
+                in_fragmented_containing_block || (!fragment.node_id.is_none() && sliced),
                 if !fragment.node_id.is_none()
-                    && fragment.decoration_slice.is_some()
+                    && sliced
                     && doc.node(fragment.node_id).style.position.is_positioned()
                 {
                     fragment.node_id
@@ -18251,7 +18254,7 @@ fn fragment_direct_positioned_children_in_multicol(
                 // one group. Promoting them beside that ancestor loses its
                 // opacity even when their continuation geometry is valid.
                 in_nested_multicol
-                    || fragment.multicol_fragmentation.is_some()
+                    || multicol
                     || (!fragment.node_id.is_none()
                         && doc.node(fragment.node_id).style.opacity < 1.0),
                 writing_direction,
@@ -20652,9 +20655,10 @@ fn trim_table_rows_to_fragment(
                     // the other.
                     let border = cell.border;
                     cell.paint_border_after_children = true;
+                    let size = cell.size;
                     cell.collapsed_border_segments
                         .push(crate::fragment::CollapsedBorderSegment {
-                            rect: PhysicalRect::new(PhysicalOffset::zero(), cell.size),
+                            rect: PhysicalRect::new(PhysicalOffset::zero(), size),
                             border: BoxStrut {
                                 top: border.top,
                                 right: border.right,
@@ -20667,8 +20671,8 @@ fn trim_table_rows_to_fragment(
                             rect: PhysicalRect::new(
                                 PhysicalOffset::zero(),
                                 PhysicalSize::new(
-                                    cell.size.width,
-                                    cell.size.height + border.bottom / LayoutUnit::from_i32(2),
+                                    size.width,
+                                    size.height + border.bottom / LayoutUnit::from_i32(2),
                                 ),
                             ),
                             border: BoxStrut {

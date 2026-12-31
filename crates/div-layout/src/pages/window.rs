@@ -140,7 +140,11 @@ fn show_rows(doc: &Document, children: &mut Vec<Fragment>, top: LayoutUnit, wind
 /// Make a section the rows it has between `start` and `end`, from its own top.
 fn show_section_rows(section: &mut Fragment, (start, end): (LayoutUnit, LayoutUnit)) {
     let zero = LayoutUnit::zero();
-    let Some(rows) = section.collapsed_table_section.as_mut() else {
+    let Some(rows) = section.details.as_mut().and_then(|data| {
+        std::sync::Arc::make_mut(data)
+            .collapsed_table_section
+            .as_mut()
+    }) else {
         return;
     };
     // A cell over several rows is in the first of them, so a row can stay for

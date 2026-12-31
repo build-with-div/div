@@ -734,10 +734,10 @@ fn the_transform_of_a_removed_ancestor_applies_once() {
             .push(div_layout::PromotedTransformAncestor {
                 node_id: ancestor,
                 source_offset: PhysicalOffset::zero(),
-                source_size: fragment.size,
+                source_size: reference.size,
                 visual_offset: PhysicalOffset::zero(),
                 fragment_offset: PhysicalOffset::zero(),
-                fragment_size: fragment.size,
+                fragment_size: reference.size,
                 source_reference_box: reference,
                 fragment_reference_box: reference,
                 reference_block_size: None,
