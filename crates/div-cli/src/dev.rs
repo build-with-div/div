@@ -194,7 +194,7 @@ fn copy_beside(executable: &Path) -> Result<PathBuf> {
 
 /// Whether Windows refused to write a file because a program runs from it or
 /// has it open.
-fn in_use(error: &std::io::Error) -> bool {
+pub(crate) fn in_use(error: &std::io::Error) -> bool {
     const ERROR_ACCESS_DENIED: i32 = 5;
     const ERROR_SHARING_VIOLATION: i32 = 32;
     const ERROR_USER_MAPPED_FILE: i32 = 1224;
