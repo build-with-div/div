@@ -21,7 +21,7 @@ use crate::namespace::AttributeNamespace;
 pub struct Attribute {
     namespace: AttributeNamespace,
     /// The qualified name, such as `xlink:href`.
-    name: String,
+    name: Box<str>,
     /// Where the local name starts in `name`: after the prefix and its colon.
     local_start: usize,
     value: String,
@@ -81,7 +81,7 @@ impl Attributes {
 
     /// The first attribute whose qualified name is `name`.
     pub fn find(&self, name: &str) -> Option<&Attribute> {
-        self.entries.iter().find(|entry| entry.name == name)
+        self.entries.iter().find(|entry| entry.name() == name)
     }
 
     /// The value of the attribute with this namespace and local name.
@@ -97,16 +97,25 @@ impl Attributes {
         self.find(name).is_some()
     }
 
+    fn push(&mut self, entry: Attribute) {
+        // Reserve room for a class and an id on the first insertion.
+        // Four slots can leave three large entries unused on most rows.
+        if self.entries.capacity() == 0 {
+            self.entries.reserve_exact(2);
+        }
+        self.entries.push(entry);
+    }
+
     /// Set the first attribute whose qualified name is `name` to `value`. An
     /// existing attribute keeps its place and its old value is returned; a
     /// new one has no namespace and is appended.
     pub fn insert(&mut self, name: String, value: String) -> Option<String> {
-        match self.entries.iter_mut().find(|entry| entry.name == name) {
+        match self.entries.iter_mut().find(|entry| entry.name() == name) {
             Some(existing) => Some(std::mem::replace(&mut existing.value, value)),
             None => {
-                self.entries.push(Attribute {
+                self.push(Attribute {
                     namespace: AttributeNamespace::None,
-                    name,
+                    name: name.into_boxed_str(),
                     local_start: 0,
                     value,
                 });
@@ -136,9 +145,9 @@ impl Attributes {
             Some(prefix) => (format!("{prefix}:{local_name}"), prefix.len() + 1),
             None => (local_name.to_owned(), 0),
         };
-        self.entries.push(Attribute {
+        self.push(Attribute {
             namespace,
-            name,
+            name: name.into_boxed_str(),
             local_start,
             value,
         });
@@ -148,7 +157,7 @@ impl Attributes {
     /// Remove the first attribute whose qualified name is `name` and return
     /// its value. The others keep their order.
     pub fn remove(&mut self, name: &str) -> Option<String> {
-        let index = self.entries.iter().position(|entry| entry.name == name)?;
+        let index = self.entries.iter().position(|entry| entry.name() == name)?;
         Some(self.entries.remove(index).value)
     }
 
@@ -166,7 +175,7 @@ impl Attributes {
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
         self.entries
             .iter()
-            .map(|entry| (entry.name.as_str(), entry.value.as_str()))
+            .map(|entry| (entry.name(), entry.value.as_str()))
     }
 
     /// The attributes with their namespaces, in list order.
