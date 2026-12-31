@@ -4,6 +4,13 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Standalone CLI candidates, 31 December 2026
+
+[Packaging and verification](../2026-12-31-cli-candidates.md) covers
+`crates/div-cli`, `tools/release/package_cli.py` and the five native
+candidate jobs. The Linux ARM64 test archive passed its smoke checks.
+Publication and native rendering qualification are pending.
+
 ## Windows CLI and text tests, 31 December 2026
 
 The [CLI icon test](../2026-12-30-arm64.md#running-the-x64-cli-tests-on-windows-on-arm)

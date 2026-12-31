@@ -387,6 +387,7 @@ jobs:
             tools.release.test_v02_packaging \
             tools.release.test_windows_sdk \
             tools.release.test_package_demos \
+            tools.release.test_package_cli \
             tools.release.test_skia_archives \
             tools.framework.test_path_limit \
             tools.release.test_dependency_security

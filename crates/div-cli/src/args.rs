@@ -11,7 +11,7 @@ Commands:
   new <name>   Create a new app in ./<name>
       --template <name>        default (menu, dialog, HTTP, UI tests), minimal
                                or shadcn (components, light and dark)
-      --framework-path <dir>   Use a local Div checkout instead of git
+      --framework-path <dir>   Use a local Div checkout
       --path <dir>             Directory to create (default: ./<name>)
   dev          Build and run the app, then rebuild and restart it on save
       --release                Use the release profile
@@ -43,7 +43,7 @@ Create a new app in ./<name>. Then run `cd <name>` and `div dev`.
 
   --template <name>        default (menu, dialog, HTTP, UI tests), minimal
                            or shadcn (components, light and dark)
-  --framework-path <dir>   Use a local Div checkout instead of git
+  --framework-path <dir>   Use a local Div checkout
   --path <dir>             Directory to create (default: ./<name>)";
 
 pub const DEV_USAGE: &str = "\
@@ -83,6 +83,7 @@ download and check the finished one that fits this system, or set the app's
 .cargo/config.toml to compile Skia from source, and say why. Run it once after
 you cloned a project, if you then use plain `cargo` commands.
 
+  --init                   Create missing Skia settings for an existing Div app
   --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)";
 
 pub const DOCTOR_USAGE: &str = "\
@@ -95,7 +96,7 @@ is missing. Warnings do not fail the command. Nothing is changed.";
 pub enum Command {
     Help,
     /// `div <command> --help`, with that command's text.
-    CommandHelp(&'static str),
+    Usage(&'static str),
     Version,
     New(NewOptions),
     Dev(DevOptions),
@@ -133,6 +134,7 @@ pub struct BuildOptions {
 
 #[derive(Debug, PartialEq, Default)]
 pub struct SkiaOptions {
+    pub init: bool,
     pub manifest_path: Option<PathBuf>,
 }
 
@@ -150,9 +152,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
         "skia" => parse_skia(args),
         "doctor" => match args.next() {
             None => Ok(Command::Doctor),
-            Some(help) if help == "-h" || help == "--help" => {
-                Ok(Command::CommandHelp(DOCTOR_USAGE))
-            }
+            Some(help) if help == "-h" || help == "--help" => Ok(Command::Usage(DOCTOR_USAGE)),
             Some(extra) => Err(format!("unexpected argument {extra:?} for doctor")),
         },
         other => Err(match instead_of(other) {
@@ -195,7 +195,7 @@ fn parse_new(mut args: impl Iterator<Item = OsString>) -> Result<Command, String
                 framework_path = Some(PathBuf::from(os_value(&mut args, "--framework-path")?))
             }
             "--path" => path = Some(PathBuf::from(os_value(&mut args, "--path")?)),
-            "-h" | "--help" => return Ok(Command::CommandHelp(NEW_USAGE)),
+            "-h" | "--help" => return Ok(Command::Usage(NEW_USAGE)),
             flag if flag.starts_with('-') => {
                 return Err(format!("unknown option `{flag}` for new"))
             }
@@ -225,7 +225,7 @@ fn parse_dev(mut args: impl Iterator<Item = OsString>) -> Result<Command, String
                 options.app_args.extend(args);
                 break;
             }
-            "-h" | "--help" => return Ok(Command::CommandHelp(DEV_USAGE)),
+            "-h" | "--help" => return Ok(Command::Usage(DEV_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for dev")),
         }
     }
@@ -245,7 +245,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
             "--manifest-path" => {
                 options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
             }
-            "-h" | "--help" => return Ok(Command::CommandHelp(BUILD_USAGE)),
+            "-h" | "--help" => return Ok(Command::Usage(BUILD_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for build")),
         }
     }
@@ -259,7 +259,8 @@ fn parse_skia(mut args: impl Iterator<Item = OsString>) -> Result<Command, Strin
             "--manifest-path" => {
                 options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
             }
-            "-h" | "--help" => return Ok(Command::CommandHelp(SKIA_USAGE)),
+            "--init" => options.init = true,
+            "-h" | "--help" => return Ok(Command::Usage(SKIA_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for skia")),
         }
     }
@@ -289,20 +290,32 @@ mod tests {
     }
 
     #[test]
+    fn creating_an_existing_apps_config_is_explicit() {
+        assert_eq!(
+            parse_str(&["skia"]),
+            Ok(Command::Skia(SkiaOptions::default()))
+        );
+        assert_eq!(
+            parse_str(&["skia", "--manifest-path", "app/Cargo.toml", "--init"]),
+            Ok(Command::Skia(SkiaOptions {
+                init: true,
+                manifest_path: Some("app/Cargo.toml".into()),
+            }))
+        );
+    }
+
+    #[test]
     fn no_arguments_and_help_flags_print_usage() {
         assert_eq!(parse_str(&[]), Ok(Command::Help));
         assert_eq!(parse_str(&["--help"]), Ok(Command::Help));
-        assert_eq!(
-            parse_str(&["new", "-h"]),
-            Ok(Command::CommandHelp(NEW_USAGE))
-        );
+        assert_eq!(parse_str(&["new", "-h"]), Ok(Command::Usage(NEW_USAGE)));
         assert_eq!(
             parse_str(&["build", "--help"]),
-            Ok(Command::CommandHelp(BUILD_USAGE))
+            Ok(Command::Usage(BUILD_USAGE))
         );
         assert_eq!(
             parse_str(&["doctor", "-h"]),
-            Ok(Command::CommandHelp(DOCTOR_USAGE))
+            Ok(Command::Usage(DOCTOR_USAGE))
         );
         assert_eq!(parse_str(&["-V"]), Ok(Command::Version));
     }

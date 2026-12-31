@@ -138,19 +138,27 @@ pub fn render(text: &str, values: &[(&str, &str)]) -> Result<String, String> {
 }
 
 /// The workspace manifest and lockfile the CLI was built from.
+#[cfg(div_checkout)]
 pub const WORKSPACE_MANIFEST: &str = include_str!("../../../Cargo.toml");
+#[cfg(div_checkout)]
 pub const WORKSPACE_LOCKFILE: &str = include_str!("../../../Cargo.lock");
 
 /// Where generated apps get the framework from.
 pub const FRAMEWORK_GIT: &str = "https://github.com/build-with-div/div";
 /// The commit this CLI was built from (`build.rs`). New apps are pinned to
 /// it, so that they keep building with the framework they were written for.
-pub const FRAMEWORK_COMMIT: Option<&str> = option_env!("DIV_CLI_COMMIT");
+pub const FRAMEWORK_COMMIT: Option<&str> = if cfg!(div_checkout) {
+    option_env!("DIV_CLI_COMMIT")
+} else {
+    None
+};
 /// The release tag of this CLI's version. New apps use it when the CLI's build
 /// knew no commit, so that they don't follow a branch that moves.
 pub const FRAMEWORK_TAG: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 pub enum FrameworkSource<'a> {
+    /// The packaged CLI selects the exact corresponding prerelease.
+    Registry,
     /// The public repository at this commit, or at this version's tag.
     Git(Option<&'a str>),
     /// The root of a local Div checkout.
@@ -158,10 +166,19 @@ pub enum FrameworkSource<'a> {
 }
 
 impl FrameworkSource<'_> {
+    pub fn default_source() -> Self {
+        if cfg!(div_checkout) {
+            Self::Git(FRAMEWORK_COMMIT)
+        } else {
+            Self::Registry
+        }
+    }
+
     /// A TOML inline table locating `relative` (a path inside the
     /// checkout) in this source.
     fn locate(&self, relative: &str) -> String {
         match self {
+            FrameworkSource::Registry => format!("version = \"={}\"", env!("CARGO_PKG_VERSION")),
             FrameworkSource::Git(Some(commit)) => {
                 format!("git = \"{FRAMEWORK_GIT}\", rev = \"{commit}\"")
             }
@@ -196,34 +213,72 @@ impl FrameworkSource<'_> {
     /// patches only inside that workspace, so an app repeats the framework's:
     /// git patches as they are, and vendored crates from this source.
     pub fn patch_table(&self) -> Result<String, String> {
-        let mut table = String::from(
-            "# The framework's dependency patches, which Cargo does not apply to\n\
+        let local;
+        let manifest: &str = match self {
+            Self::Registry => return Ok(String::new()),
+            Self::Path(root) => {
+                let file = root.join("Cargo.toml");
+                local = std::fs::read_to_string(&file)
+                    .map_err(|error| format!("cannot read {}: {error}", file.display()))?;
+                &local
+            }
+            #[cfg(div_checkout)]
+            Self::Git(_) => WORKSPACE_MANIFEST,
+            #[cfg(not(div_checkout))]
+            Self::Git(_) => return Err("the packaged CLI has no workspace patches".into()),
+        };
+        render_patches(self, manifest)
+    }
+
+    /// A Git or path checkout supplies its reviewed lock. For a registry
+    /// install Cargo resolves the pinned packages and writes the app lock.
+    pub fn initial_lock(&self) -> Result<Option<std::borrow::Cow<'_, str>>, String> {
+        match self {
+            Self::Path(root) => {
+                let file = root.join("Cargo.lock");
+                std::fs::read_to_string(&file)
+                    .map(|text| Some(text.into()))
+                    .map_err(|error| format!("cannot read {}: {error}", file.display()))
+            }
+            #[cfg(div_checkout)]
+            Self::Git(_) => Ok(Some(WORKSPACE_LOCKFILE.into())),
+            _ => Ok(None),
+        }
+    }
+}
+
+fn render_patches(source: &FrameworkSource<'_>, manifest: &str) -> Result<String, String> {
+    let manifest = manifest.replace("\r\n", "\n");
+    let patches = workspace_patches(&manifest)?;
+    if patches.is_empty() {
+        return Ok(String::new());
+    }
+    let mut table = String::from(
+        "# The framework's dependency patches, which Cargo does not apply to\n\
              # dependents. Keep them equal to the framework's workspace.\n\
              [patch.crates-io]\n",
-        );
-        for (name, entry) in workspace_patches()? {
-            let entry = match entry.strip_prefix("path = \"") {
-                Some(path) => {
-                    let path = path
-                        .strip_suffix('"')
-                        .ok_or_else(|| format!("unexpected patch entry for {name}: {entry}"))?;
-                    self.locate(path)
-                }
-                None => entry.to_owned(),
-            };
-            table.push_str(&format!("{name} = {{ {entry} }}\n"));
-        }
-        Ok(table)
+    );
+    for (name, entry) in patches {
+        let entry = match entry.strip_prefix("path = \"") {
+            Some(path) => {
+                let path = path
+                    .strip_suffix('"')
+                    .ok_or_else(|| format!("unexpected patch entry for {name}: {entry}"))?;
+                source.locate(path)
+            }
+            None => entry.to_owned(),
+        };
+        table.push_str(&format!("{name} = {{ {entry} }}\n"));
     }
+    Ok(table)
 }
 
 /// The `[patch.crates-io]` entries of the workspace manifest, as
 /// `(crate, inline table contents)`.
-pub fn workspace_patches() -> Result<Vec<(&'static str, &'static str)>, String> {
-    let section = WORKSPACE_MANIFEST
-        .split("\n[patch.crates-io]\n")
-        .nth(1)
-        .ok_or("the workspace manifest has no [patch.crates-io] table")?;
+fn workspace_patches(manifest: &str) -> Result<Vec<(&str, &str)>, String> {
+    let Some((_, section)) = manifest.split_once("\n[patch.crates-io]\n") else {
+        return Ok(Vec::new());
+    };
     let mut patches = Vec::new();
     for line in section.lines() {
         let line = line.trim();
@@ -306,7 +361,7 @@ mod tests {
 
     #[test]
     fn patch_table_repeats_every_workspace_patch() {
-        let patches = workspace_patches().unwrap();
+        let patches = workspace_patches(WORKSPACE_MANIFEST).unwrap();
         let names: Vec<_> = patches.iter().map(|(name, _)| *name).collect();
         for expected in ["skia-safe", "skia-bindings", "skrifa"] {
             assert!(
@@ -316,9 +371,11 @@ mod tests {
         }
 
         let git = FrameworkSource::Git(Some("0123abc")).patch_table().unwrap();
-        let local = FrameworkSource::Path(Path::new("/src/div"))
-            .patch_table()
-            .unwrap();
+        let local = render_patches(
+            &FrameworkSource::Path(Path::new("/src/div")),
+            WORKSPACE_MANIFEST,
+        )
+        .unwrap();
         for (name, entry) in &patches {
             if entry.starts_with("git = ") {
                 let line = format!("{name} = {{ {entry} }}\n");
@@ -332,6 +389,21 @@ mod tests {
             }
         }
         assert_eq!(git.matches(" = { ").count(), patches.len());
+    }
+
+    #[test]
+    fn registry_projects_pin_all_dependencies_without_workspace_inputs() {
+        let source = FrameworkSource::Registry;
+        let pin = format!("version = \"={}\"", env!("CARGO_PKG_VERSION"));
+        assert_eq!(source.source(), pin);
+        assert_eq!(source.components_source(), pin);
+        assert_eq!(
+            source.dependency(),
+            format!("divui = {{ {pin}, features = [\"desktop\"] }}")
+        );
+        assert!(source.patch_table().unwrap().is_empty());
+        assert!(source.initial_lock().unwrap().is_none());
+        assert_eq!(include_str!("../LICENSE"), include_str!("../../../LICENSE"));
     }
 
     #[test]

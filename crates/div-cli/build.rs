@@ -7,6 +7,16 @@ use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    // Only workspace builds embed checkout files. Cargo extracts a package
+    // into div-cli-<version>, sometimes inside an unrelated Git repository.
+    println!("cargo:rustc-check-cfg=cfg(div_checkout)");
+    let manifest = std::env::var_os("CARGO_MANIFEST_DIR").unwrap();
+    if !Path::new(&manifest).ends_with("crates/div-cli")
+        || !Path::new("../../crates/divui/Cargo.toml").is_file()
+    {
+        return;
+    }
+    println!("cargo:rustc-cfg=div_checkout");
     println!("cargo:rerun-if-env-changed=DIV_CLI_COMMIT");
     if std::env::var_os("DIV_CLI_COMMIT").is_some() {
         return;

@@ -9,10 +9,7 @@ homepage.workspace = true
 categories = ["command-line-utilities", "gui"]
 keywords.workspace = true
 description = "Create, run and build Div desktop apps"
-# The CLI embeds the workspace manifest and lockfile, which are outside this
-# package, so it installs from the repository (`cargo install --git`) until
-# the crates are published under the product name.
-publish = false
+readme = "README.md"
 
 [[bin]]
 name = "div"

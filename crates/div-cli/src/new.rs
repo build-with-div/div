@@ -35,7 +35,14 @@ pub fn run(options: &NewOptions) -> Result<()> {
         );
     }
     if options.framework_path.is_none() {
-        println!("Resolving dependencies; the first time fetches the framework from git.");
+        if cfg!(div_checkout) {
+            println!("Resolving framework dependencies from Git.");
+        } else {
+            println!(
+                "Resolving Div {} from crates.io.",
+                env!("CARGO_PKG_VERSION")
+            );
+        }
     }
     cargo::resolve(&directory.join("Cargo.toml")).map_err(|error| {
         match (&options.framework_path, template::FRAMEWORK_COMMIT) {
@@ -129,6 +136,10 @@ struct Created {
 
 /// Write the app's files.
 fn create(options: &NewOptions) -> Result<Created> {
+    create_from(options, FrameworkSource::default_source())
+}
+
+fn create_from(options: &NewOptions, default: FrameworkSource<'_>) -> Result<Created> {
     validate_name(&options.name)?;
     let template = template::find(&options.template)?;
     refuse_taken_name(&options.name, template, cfg!(windows))?;
@@ -149,7 +160,7 @@ fn create(options: &NewOptions) -> Result<Created> {
         .transpose()?;
     let source = match &workspace {
         Some(workspace) => FrameworkSource::Path(workspace),
-        None => FrameworkSource::Git(template::FRAMEWORK_COMMIT),
+        None => default,
     };
     let crate_name = options.name.replace('-', "_");
     let app_id = example_id(&options.name);
@@ -157,6 +168,7 @@ fn create(options: &NewOptions) -> Result<Created> {
     let framework_source = source.source();
     let components_source = source.components_source();
     let patch_table = source.patch_table()?;
+    let initial_lock = source.initial_lock()?;
     let values = [
         ("name", options.name.as_str()),
         ("crate_name", crate_name.as_str()),
@@ -179,7 +191,9 @@ fn create(options: &NewOptions) -> Result<Created> {
     )?;
     // Start from the framework's reviewed dependency versions; Cargo drops
     // the entries the app does not use when it resolves below.
-    write(&directory.join("Cargo.lock"), template::WORKSPACE_LOCKFILE)?;
+    if let Some(lock) = initial_lock {
+        write(&directory.join("Cargo.lock"), &lock)?;
+    }
 
     let claimed_by = outer.filter(|manifest| !cargo::loads(manifest));
     Ok(Created {
@@ -463,11 +477,71 @@ mod tests {
         }
     }
 
+    #[test]
+    fn released_templates_require_matching_registry_packages() {
+        let work = scratch("registry");
+        for template in template::TEMPLATES {
+            let directory = work.join(template.name);
+            let options = NewOptions {
+                name: "sample-app".to_owned(),
+                template: template.name.to_owned(),
+                framework_path: None,
+                path: Some(directory.clone()),
+            };
+            create_from(&options, FrameworkSource::Registry).unwrap();
+            let manifest = fs::read_to_string(directory.join("Cargo.toml")).unwrap();
+            assert!(!manifest.contains("[patch"), "{manifest}");
+            assert!(!directory.join("Cargo.lock").exists());
+            let output = cargo::command()
+                .args([
+                    "metadata",
+                    "--offline",
+                    "--no-deps",
+                    "--format-version",
+                    "1",
+                ])
+                .current_dir(&directory)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let data: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let deps = data["packages"][0]["dependencies"].as_array().unwrap();
+            let expected = match template.name {
+                "minimal" => 1,
+                "shadcn" => 3,
+                _ => 2,
+            };
+            assert_eq!(deps.len(), expected);
+            for dep in deps {
+                assert_eq!(dep["req"], concat!("=", env!("CARGO_PKG_VERSION")));
+                assert_eq!(
+                    dep["source"],
+                    "registry+https://github.com/rust-lang/crates.io-index"
+                );
+            }
+            assert_eq!(
+                deps.iter().any(|d| d["name"] == "div-components"),
+                template.name == "shadcn"
+            );
+        }
+        fs::remove_dir_all(work).unwrap();
+    }
+
     /// An apostrophe is fine in a folder's name on every system.
     #[test]
     fn cargo_reads_the_manifests_of_a_checkout_in_any_folder() {
         let work = scratch("manifest");
         let checkout = work.join("O'Brien's é/div");
+        write(
+            &checkout.join("Cargo.toml"),
+            "[workspace]\nmembers = [\"crates/*\"]\n",
+        )
+        .unwrap();
+        write(&checkout.join("Cargo.lock"), "version = 4\n").unwrap();
         for name in ["divui", "div-components"] {
             let package = checkout.join("crates").join(name);
             let manifest = format!("[package]\nname = \"{name}\"\nversion = \"0.0.0\"\n");

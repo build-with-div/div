@@ -80,10 +80,15 @@ fn used_in(metadata: &Value) -> Used {
         },
         wanted: Wanted {
             features,
-            revision: package["source"]
-                .as_str()
-                .filter(|source| source.starts_with("git+"))
-                .and_then(|source| Some(source.rsplit_once('#')?.1.to_owned())),
+            revision: match package["source"].as_str() {
+                Some("registry+https://github.com/rust-lang/crates.io-index") => package["version"]
+                    .as_str()
+                    .map(|v| format!("crates.io:{v}")),
+                Some(source) if source.starts_with("git+") => {
+                    source.rsplit_once('#').map(|(_, rev)| rev.to_owned())
+                }
+                _ => None,
+            },
         },
         folder: path(&package["manifest_path"])
             .parent()
@@ -233,8 +238,7 @@ fn finished(plan: &Plan, used: &Used) -> Result<String, String> {
     let lock = Lock::read()?;
     let archive = lock.find(&target, &used.wanted)?;
     fits(archive)?;
-    archive.fetch(&archive::store(&used.folder)?)?;
-    Ok(archive.local_address())
+    archive.install(&used.folder)
 }
 
 /// Whether a finished Skia may be used, as far as the app's and the user's
@@ -307,6 +311,9 @@ fn names_other_target(settings: &str, target: &str) -> bool {
 }
 
 fn fits(archive: &Archive) -> Result<(), String> {
+    if !archive.has_options(skia::gn_args_on(std::env::consts::OS, host::architecture())) {
+        return Err("the archive's Skia options differ from this CLI's native profile".into());
+    }
     // Options from the environment win over the project's, so they are wanted.
     if std::env::var("SKIA_GN_ARGS").is_ok_and(|options| !archive.has_options(&options)) {
         return Err("the environment sets SKIA_GN_ARGS to other options".into());
@@ -384,13 +391,52 @@ pub fn report(route: &Route) {
     }
 }
 
+/// An app that added Div to an existing manifest has no generated file.
+/// Only the explicit initialization command may create it. Cargo also
+/// recognizes the extensionless config, which takes precedence.
+fn initialize(folder: &Path, metadata: &Value, used: &Used) -> Result<(), String> {
+    use std::io::Write;
+
+    if used.kind != Skia::WithoutIcu
+        || !metadata["packages"]
+            .as_array()
+            .is_some_and(|packages| packages.iter().any(|p| p["name"] == "divui"))
+    {
+        return Err("expected a Div app using Skia without ICU".into());
+    }
+    let dir = folder.join(".cargo");
+    let legacy = dir.join("config");
+    if legacy
+        .try_exists()
+        .map_err(|e| format!("cannot check {}: {e}", legacy.display()))?
+    {
+        return Err(format!(
+            "{} already exists, keep your settings there",
+            legacy.display()
+        ));
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let path = dir.join("config.toml");
+    std::fs::File::create_new(&path)
+        .and_then(|mut file| file.write_all(skia::cargo_config(std::env::consts::OS).as_bytes()))
+        .map_err(|e| format!("cannot create {}: {e}", path.display()))?;
+    println!("Created {}", path.display());
+    Ok(())
+}
+
 /// `div skia`: what `div dev` and `div build` do about Skia before they
 /// build, for the use of plain `cargo` commands after it.
-pub fn run(manifest: Option<&Path>) -> Result<(), String> {
-    let app = cargo::app(manifest)?;
-    let route = prepare(&Plan::new(&app, true), || {
-        used_by(&app.manifest_path, false)
-    })?;
+pub fn run(options: &crate::args::SkiaOptions) -> Result<(), String> {
+    let app = cargo::app(options.manifest_path.as_deref())?;
+    let plan = Plan::new(&app, true);
+    let route = if options.init {
+        let metadata = cargo::metadata(&app.manifest_path, &[])?;
+        let used = used_in(&metadata);
+        initialize(plan.app, &metadata, &used)?;
+        prepare(&plan, || Ok(used.clone()))?
+    } else {
+        prepare(&plan, || used_by(&app.manifest_path, false))?
+    };
     match &route {
         Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
         Route::Source(_) => report(&route),
@@ -438,6 +484,36 @@ mod tests {
     }
 
     #[test]
+    fn initialization_requires_div_and_preserves_both_cargo_file_names() {
+        let app = std::env::temp_dir().join(format!("div-cli-init-{}", std::process::id()));
+        std::fs::create_dir(&app).unwrap();
+        let dir = app.join(".cargo");
+        let current = dir.join("config.toml");
+        let legacy = dir.join("config");
+        let mut data = metadata(&["pdf"]);
+        let init = |m: &Value| initialize(&app, m, &used_in(m));
+        assert!(init(&data).is_err());
+        assert!(!current.exists());
+        data["packages"][1]["name"] = "divui".into();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&legacy, "keep").unwrap();
+        assert!(init(&data).is_err());
+        assert!(!current.exists());
+        assert_eq!(std::fs::read_to_string(&legacy).unwrap(), "keep");
+        std::fs::remove_file(legacy).unwrap();
+        init(&data).unwrap();
+        assert!(skia::is_generated(
+            &std::fs::read_to_string(&current).unwrap()
+        ));
+        std::fs::write(&current, "keep").unwrap();
+        assert!(init(&data).is_err());
+        assert_eq!(std::fs::read_to_string(&current).unwrap(), "keep");
+        std::fs::remove_file(current).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+        std::fs::remove_dir(app).unwrap();
+    }
+
+    #[test]
     fn skias_features_say_whether_it_has_icu() {
         let kind = |features: &[&str]| used_in(&metadata(features)).kind;
         assert_eq!(kind(&["pdf", "textlayout"]), Skia::WithIcu);
@@ -447,6 +523,20 @@ mod tests {
             "resolve": { "nodes": [{ "id": "app", "features": [] }] },
         });
         assert_eq!(used_in(&other), Used::default());
+    }
+
+    #[test]
+    fn registry_identity_is_scoped_to_the_official_index() {
+        let mut data = metadata(&["pdf"]);
+        data["packages"][0]["version"] = "0.97.2".into();
+        data["packages"][0]["source"] =
+            "registry+https://github.com/rust-lang/crates.io-index".into();
+        assert_eq!(
+            used_in(&data).wanted.revision.as_deref(),
+            Some("crates.io:0.97.2")
+        );
+        data["packages"][0]["source"] = "registry+https://example.com/other".into();
+        assert_eq!(used_in(&data).wanted.revision, None);
     }
 
     #[test]

@@ -42,7 +42,7 @@ fn main() -> ExitCode {
             println!("{}", args::USAGE);
             Ok(())
         }
-        Command::CommandHelp(usage) => {
+        Command::Usage(usage) => {
             println!("{usage}");
             Ok(())
         }
@@ -56,7 +56,7 @@ fn main() -> ExitCode {
         Command::New(options) => new::run(&options),
         Command::Dev(options) => dev::run(&options),
         Command::Build(options) => release::run(&options),
-        Command::Skia(options) => skia_route::run(options.manifest_path.as_deref()),
+        Command::Skia(options) => skia_route::run(&options),
         Command::Doctor => doctor::run(),
     };
     match result {
