@@ -18,6 +18,10 @@ const PICTURES: &[u8] = include_bytes!("../../fonts/NotoColorEmoji.ttf");
 /// A font whose list is the first `listed` of the faces "Latin", "Han",
 /// "Nagari" and "Pictures", and no other family.
 fn listed_font(listed: usize) -> Font {
+    listed_font_in(listed, FontCollection::system())
+}
+
+fn listed_font_in(listed: usize, collection: Arc<FontCollection>) -> Font {
     let faces = [
         ("Latin", LATIN),
         ("Han", HAN),
@@ -31,7 +35,6 @@ fn listed_font(listed: usize) -> Font {
             PICTURES,
         ),
     ];
-    let collection = FontCollection::system();
     // CoreText supports the installed emoji face, not Noto's CBDT-only data.
     let embedded = if cfg!(target_os = "macos") {
         listed.min(3)
@@ -291,33 +294,13 @@ fn installed_fonts_draw_neighbours_without_a_space() {
 /// A character that no font has leaves its neighbours alone.
 #[test]
 fn an_unknown_character_is_the_only_missing_one() {
-    let font = listed_font(4);
-    // Private-use characters can have installed glyphs. Pick a scalar
-    // unavailable both in the listed faces and in system fallback before
-    // shaping anything. Never skip the missing-glyph assertion.
-    let absent = [
-        '\u{f0000}',
-        '\u{10fffd}',
-        '\u{10ff00}',
-        '\u{0378}',
-        '\u{0380}',
-    ]
-    .into_iter()
-    .find(|&character| {
-        font.fallback_index_for_text(&character.to_string())
-            .is_none()
-            && font
-                .collection()
-                .fallback_for_character(character, font.description())
-                .is_none()
-    })
-    .expect("the test needs a character with no font");
-    for text in [
-        format!("你{absent}世"),
-        format!("👍{absent}你"),
-        format!("{absent}世"),
-    ] {
-        let shape = TextShaper::new().shape(&text, &font, TextDirection::Ltr);
+    // CoreText can supply a glyph even for private-use U+F0000. The
+    // missing-glyph case needs a closed list, including the named emoji
+    // face. Adjacent tests still exercise installed fallback.
+    let font = listed_font_in(4, FontCollection::named_faces_only());
+    assert!(font.fallback_index_for_text("\u{f0000}").is_none());
+    for text in ["你\u{f0000}世", "👍\u{f0000}你", "\u{f0000}世"] {
+        let shape = TextShaper::new().shape(text, &font, TextDirection::Ltr);
         assert_eq!(shape.num_characters, text.chars().count(), "{text}");
         let missing: Vec<char> = text
             .chars()
@@ -325,7 +308,7 @@ fn an_unknown_character_is_the_only_missing_one() {
             .filter(|(_, family)| family.is_empty())
             .map(|(character, _)| character)
             .collect();
-        assert_eq!(missing, [absent], "{text}");
+        assert_eq!(missing, ['\u{f0000}'], "{text}");
     }
 }
 

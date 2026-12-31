@@ -431,6 +431,15 @@ impl FontCollection {
         })
     }
 
+    /// Keep explicitly named platform families available without filling
+    /// holes in a test font list from the rest of the machine.
+    #[cfg(test)]
+    pub(crate) fn named_faces_only() -> Arc<Self> {
+        let mut collection = Self::default();
+        collection.installed.named_only = true;
+        Arc::new(collection)
+    }
+
     /// Construct the explicit byte-pinned collection used by parity tests.
     pub fn deterministic_test() -> Arc<Self> {
         let collection = Self::system();

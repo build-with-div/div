@@ -29710,22 +29710,43 @@ mod tests {
         );
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| pixels[(260 * y + x) * 4..][..4].to_vec();
-        assert_eq!(
-            [
-                pixel(231, 100),
-                pixel(232, 100),
-                pixel(100, 232),
-                pixel(232, 232),
-                pixel(233, 100),
-            ],
-            [
-                [204, 102, 51, 255],
-                [243, 219, 207, 255],
-                [243, 219, 207, 255],
-                [252, 247, 244, 255],
-                [255, 255, 255, 255],
-            ],
-        );
+        // At all five samples the radial gradient is on its solid outer
+        // stop. Check the edge against a plain Skia picture with explicit
+        // geometry and no CSS layout, tiling or gradient code.
+        let mut recorder = PictureRecorder::new();
+        let tile = recorder.begin_recording(Rect::from_wh(35.0, 35.0), false);
+        let mut solid = Paint::default();
+        solid.set_color(skia_safe::Color::from_argb(255, 0x33, 0x66, 0xcc));
+        solid.set_anti_alias(true);
+        tile.draw_rect(Rect::from_wh(30.0, 30.0), &solid);
+        let picture = recorder.finish_recording_as_picture(None).unwrap();
+        let mut pattern = Paint::default();
+        pattern.set_anti_alias(true);
+        pattern.set_shader(picture.to_shader(
+            (TileMode::Repeat, TileMode::Repeat),
+            FilterMode::Linear,
+            &Matrix::scale_translate((1.0, 1.0), (20.0, 20.0)),
+            None,
+        ));
+        let mut control = surfaces::raster_n32_premul((260, 260)).unwrap();
+        control.canvas().clear(skia_safe::Color::WHITE);
+        control.canvas().scale((1.5, 1.5));
+        control
+            .canvas()
+            .draw_rect(Rect::from_xywh(20.0, 20.0, 135.0, 135.0), &pattern);
+        let reference = surface_bytes(&mut control);
+        let samples = [(231, 100), (232, 100), (100, 232), (232, 232), (233, 100)];
+        let actual = samples.map(|(x, y)| pixel(x, y));
+        let native = samples.map(|(x, y)| reference[(260 * y + x) * 4..][..4].to_vec());
+        assert_eq!(actual, native);
+        // Both platforms keep exact edge and corner values. Their picture
+        // samplers round fractional coverage differently at this scale.
+        let (edge, corner) = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            ([242, 216, 203, 255], [252, 245, 242, 255])
+        } else {
+            ([243, 219, 207, 255], [252, 247, 244, 255])
+        };
+        assert_eq!(actual, [[204, 102, 51, 255], edge, edge, corner, [255; 4]]);
     }
 
     #[test]

@@ -15,6 +15,8 @@ mod linux_faces;
 /// The lookup of installed families for one font manager.
 #[derive(Default)]
 pub(super) struct InstalledFaces {
+    #[cfg(test)]
+    pub(super) named_only: bool,
     #[cfg(target_os = "linux")]
     choices: linux_faces::Choices,
 }
@@ -42,6 +44,10 @@ impl InstalledFaces {
         locales: &[&str],
         character: char,
     ) -> Option<Typeface> {
+        #[cfg(test)]
+        if self.named_only {
+            return None;
+        }
         let face = fonts.match_family_style_character(family, style, locales, character as i32)?;
         #[cfg(target_os = "linux")]
         if !linux_faces::has_tables(&face) {
