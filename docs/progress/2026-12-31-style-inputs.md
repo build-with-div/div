@@ -101,40 +101,54 @@ time includes setting the widths, updating the scene and drawing. The
 probe checked all 16,384 widths per process, and compared the pixel,
 style and geometry fingerprints across builds. There were six pairs.
 
+The timings use ordinary application targets. The engine's Cargo
+examples enable `check-retained-layout` for testing. The timing builds
+use the same probe sources as binary targets, so the test's second
+layout and fragment comparison stay outside these times. Both versions
+still run their full correctness checks separately.
+
 ### Changing styles
 
 | Rows | Live MB before | After | Change | Private MB before | After | Change | Frame ms before | After | Change |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4,096 typed, one width | 37.04 | 22.42 | -39.5% | 68.73 | 43.01 | -37.4% | 39.63 | 39.70 | +0.2% |
-| 4,096 typed, distinct widths | 61.01 | 49.12 | -19.5% | 98.26 | 74.73 | -23.9% | 84.10 | 66.14 | -21.4% |
-| 4,096 attribute, one width | 32.39 | 23.15 | -28.5% | 55.54 | 44.28 | -20.3% | 118.21 | 88.43 | -25.2% |
-| 4,096 attribute, distinct widths | 56.18 | 50.14 | -10.8% | 84.57 | 76.54 | -9.5% | 168.15 | 146.66 | -12.8% |
-| 4,096 native, one width | 48.43 | 22.42 | -53.7% | 70.62 | 42.92 | -39.2% | 46.17 | 42.56 | -7.8% |
-| 4,096 native, distinct widths | 72.12 | 46.17 | -36.0% | 94.90 | 68.01 | -28.3% | 58.95 | 50.75 | -13.9% |
+| 4,096 typed, one width | 37.04 | 22.42 | -39.5% | 62.21 | 37.65 | -39.5% | 29.43 | 28.35 | -3.7% |
+| 4,096 typed, distinct widths | 61.01 | 49.12 | -19.5% | 91.69 | 69.66 | -24.0% | 71.68 | 51.67 | -27.9% |
+| 4,096 attribute, one width | 32.39 | 23.15 | -28.5% | 49.15 | 39.12 | -20.4% | 108.35 | 79.62 | -26.5% |
+| 4,096 attribute, distinct widths | 56.18 | 50.14 | -10.8% | 78.32 | 71.54 | -8.7% | 157.80 | 138.03 | -12.5% |
+| 4,096 native, one width | 48.43 | 22.42 | -53.7% | 64.10 | 37.73 | -41.1% | 34.91 | 27.93 | -20.0% |
+| 4,096 native, distinct widths | 72.12 | 46.17 | -36.0% | 88.33 | 62.75 | -29.0% | 42.34 | 36.93 | -12.8% |
 
-The time to set the widths alone fell in all six cases. The whole
-frame for repeated typed values was almost unchanged at 39.63 to
-39.70 ms. Each other frame time fell.
+Frame times fell by 3.7% to 27.9% across these six cases. Each
+process also timed the width setters alone. The largest relative
+saving there came from changing distinct typed widths. Each row
+still owns its own width. Other fields can share their values.
 
 | Input | Set one width on all rows, ms | Set distinct widths, ms |
 | --- | ---: | ---: |
-| Typed | 9.87 → 8.71 | 47.58 → 29.11 |
-| Style attribute | 87.68 → 57.52 | 131.21 → 111.94 |
-| Native | 14.09 → 10.18 | 17.67 → 15.16 |
+| Typed | 9.92 → 8.80 | 46.31 → 26.49 |
+| Style attribute | 86.92 → 58.59 | 132.65 → 114.26 |
+| Native | 13.41 → 8.81 | 15.70 → 13.07 |
 
-The largest reduction in live bytes came from
-sharing identical native styles. Repeated attribute text showed the
-largest reduction in allocation and reallocation calls through the last
-edit, from 1,775,813 to 809,258. The same count for distinct attributes
-fell from 2,189,591 to 1,992,996.
+The largest reduction in live bytes came from sharing identical native
+styles. Repeated attribute text used 1,480,708 → 514,153
+allocation and reallocation calls through the last edit. The same
+count for distinct attributes was 1,894,486 → 1,697,891.
 
-For an interaction check I ran six pairs of the engine's
-`crates/div-engine/examples/v02_perf.rs` with the latency sample extended
-to all 10,000 measured interactions. The median rate rose from 8,380 to
-8,473 interactions per second. The p95 fell from 0.190 to 0.175 ms.
-The 100-animation test rose from 504 to 720 frames per second. These
-are headless software throughput measures. They do not measure screen
-refresh or input latency through a window manager.
+For an interaction check I ran 18 process pairs using the engine's
+`crates/div-engine/examples/v02_perf.rs` as an ordinary binary, sampling
+latency for all 10,000 measured interactions. The median rate went
+from 8,475 to 8,369 interactions per second and p95 from
+0.1825 to 0.1870 ms. The 100-animation test went from
+520 to 733 frames per second. These are headless software
+throughput measures. They do not measure screen refresh or input latency
+through a window manager.
+
+A single opacity change was a small regression. Throughput fell by
+1.25% and was lower in 16 of 18 pairs. The initial six pairs put
+p95 at 0.159 → 0.181 ms. The next 12 pairs put it at 0.187 ms
+on both builds. The process p95s ranged from 0.128 to 0.252 ms
+before and from 0.138 to 0.254 ms afterwards. The 100-animation
+case improved in all 18 pairs.
 
 The list medians below changed by less than 0.06 ms. Tail times moved
 in both directions. At 100% scale the styled list's p95 rose by 0.133 ms.
@@ -175,21 +189,31 @@ median cycle of each process and include the comparison probe.
 
 | Rows | Mounted live MB | Empty live MB | Mounted private MB | Empty private MB |
 | --- |  ---: | ---: | ---: | ---: |
-| 8,192 plain | 49.09 → 43.96 | 22.65 → 13.82 | 69.36 → 67.06 | 61.34 → 59.07 |
-| 2,048 with text | 33.05 → 30.48 | 16.43 → 11.17 | 57.58 → 55.43 | 57.66 → 55.52 |
-| 4,096 distinct styles | 76.16 → 54.24 | 38.39 → 7.97 | 102.93 → 69.96 | 102.93 → 72.28 |
-| 2,048 clipped and rotated | 41.48 → 38.92 | 16.22 → 10.97 | 72.18 → 70.96 | 72.33 → 71.07 |
+| 8,192 plain | 49.09 → 43.96 | 22.65 → 13.82 | 69.13 → 66.33 | 61.21 → 58.23 |
+| 2,048 with text | 33.05 → 30.48 | 16.43 → 11.17 | 49.13 → 46.47 | 49.18 → 46.52 |
+| 4,096 distinct styles | 76.16 → 54.24 | 38.39 → 7.97 | 96.83 → 64.83 | 96.83 → 63.58 |
+| 2,048 clipped and rotated | 41.48 → 38.92 | 16.22 → 10.97 | 63.72 → 61.13 | 63.76 → 61.19 |
 
 | Rows | Mount and scroll, ms | Remove and draw once, ms | After dropping both, live MB |
 | --- |  ---: | ---: | ---: |
-| 8,192 plain | 103.72 → 101.70 | 12.82 → 11.15 | 0.03 → 0.03 |
-| 2,048 with text | 111.89 → 117.69 | 10.88 → 9.32 | 0.03 → 0.03 |
-| 4,096 distinct styles | 347.25 → 211.97 | 9.51 → 10.09 | 0.03 → 0.03 |
-| 2,048 clipped and rotated | 173.28 → 175.93 | 12.91 → 11.54 | 0.10 → 0.10 |
+| 8,192 plain | 76.28 → 78.12 | 13.50 → 10.68 | 0.03 → 0.03 |
+| 2,048 with text | 61.61 → 66.53 | 9.10 → 8.65 | 0.03 → 0.03 |
+| 4,096 distinct styles | 326.80 → 194.91 | 9.11 → 9.98 | 0.03 → 0.03 |
+| 2,048 clipped and rotated | 118.72 → 121.88 | 13.33 → 10.88 | 0.10 → 0.10 |
 
 The allocator can keep freed blocks. Live bytes show what Rust still
 owns. A reduction in live bytes need not reduce the private working set
 by the same amount.
+
+Mounting and scrolling the list with distinct styles took 132 ms
+less, while removing it and drawing the empty page took 0.87 ms
+longer. The other three lists took 2.4% to 8.0% longer to mount
+and scroll. Their removal times fell by 5.0% to 20.9%.
+
+We also ran 8 pairs of processes with 12 cycles each for the 2,048
+clipped and rotated rows. After the last empty frame, Rust held
+16.22 → 10.97 MB (-32.4%) and the private working set was
+58.14 → 56.52 MB (-2.8%).
 
 ### Lists
 
