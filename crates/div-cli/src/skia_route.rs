@@ -80,10 +80,15 @@ fn used_in(metadata: &Value) -> Used {
         },
         wanted: Wanted {
             features,
-            revision: package["source"]
-                .as_str()
-                .filter(|source| source.starts_with("git+"))
-                .and_then(|source| Some(source.rsplit_once('#')?.1.to_owned())),
+            revision: match package["source"].as_str() {
+                Some("registry+https://github.com/rust-lang/crates.io-index") => package["version"]
+                    .as_str()
+                    .map(|v| format!("crates.io:{v}")),
+                Some(source) if source.starts_with("git+") => {
+                    source.rsplit_once('#').map(|(_, rev)| rev.to_owned())
+                }
+                _ => None,
+            },
         },
         folder: path(&package["manifest_path"])
             .parent()
@@ -233,8 +238,7 @@ fn finished(plan: &Plan, used: &Used) -> Result<String, String> {
     let lock = Lock::read()?;
     let archive = lock.find(&target, &used.wanted)?;
     fits(archive)?;
-    archive.fetch(&archive::store(&used.folder)?)?;
-    Ok(archive.local_address())
+    archive.install(&used.folder)
 }
 
 /// Whether a finished Skia may be used, as far as the app's and the user's
@@ -447,6 +451,20 @@ mod tests {
             "resolve": { "nodes": [{ "id": "app", "features": [] }] },
         });
         assert_eq!(used_in(&other), Used::default());
+    }
+
+    #[test]
+    fn registry_identity_is_scoped_to_the_official_index() {
+        let mut data = metadata(&["pdf"]);
+        data["packages"][0]["version"] = "0.97.2".into();
+        data["packages"][0]["source"] =
+            "registry+https://github.com/rust-lang/crates.io-index".into();
+        assert_eq!(
+            used_in(&data).wanted.revision.as_deref(),
+            Some("crates.io:0.97.2")
+        );
+        data["packages"][0]["source"] = "registry+https://example.com/other".into();
+        assert_eq!(used_in(&data).wanted.revision, None);
     }
 
     #[test]

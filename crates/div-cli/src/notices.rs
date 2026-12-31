@@ -28,7 +28,7 @@ const DIV_REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
 /// The licence texts without a copyright line of their own. A package that
 /// declares one of these and carries no licence file gets this copy.
-const APACHE_2_0: &str = include_str!("../../../LICENSE");
+const APACHE_2_0: &str = include_str!("../LICENSE");
 const MIT: &str = include_str!("licences/MIT.txt");
 
 const RULE: &str = "==============================================================================";

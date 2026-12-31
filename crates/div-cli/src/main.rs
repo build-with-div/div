@@ -42,7 +42,7 @@ fn main() -> ExitCode {
             println!("{}", args::USAGE);
             Ok(())
         }
-        Command::CommandHelp(usage) => {
+        Command::Usage(usage) => {
             println!("{usage}");
             Ok(())
         }

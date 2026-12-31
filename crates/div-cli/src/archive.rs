@@ -17,7 +17,10 @@ use serde_json::Value;
 
 use crate::sha256;
 
+#[cfg(div_checkout)]
 const LOCK: &str = include_str!("../../../skia-archives.lock");
+#[cfg(not(div_checkout))]
+const LOCK: &str = include_str!("../skia-archives.lock");
 
 /// Another lock file, to try archives before they are published. Only its
 /// addresses may be files or this machine's own server.
@@ -54,7 +57,7 @@ pub struct Archive {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wanted {
     pub features: Vec<String>,
-    /// The commit of rust-skia, if it comes from Git.
+    /// A Git revision or an exact binding version prefixed by `crates.io:`.
     pub revision: Option<String>,
 }
 
@@ -130,7 +133,13 @@ fn parse(text: &str, replaced: bool) -> Result<Lock, String> {
             .map(str::to_owned)
             .ok_or_else(|| format!("no text for `{name}`"))
     };
-    let revision = word(&lock, "rust_skia")?;
+    // A published crate and a Git checkout are different native inputs,
+    // even if they advertise the same package version.
+    let revision = match &lock["skia_bindings"] {
+        Value::Null => word(&lock, "rust_skia")?,
+        Value::String(version) if !version.is_empty() => format!("crates.io:{version}"),
+        _ => return Err("invalid skia_bindings version".into()),
+    };
     let entries = lock["archives"].as_array().ok_or("no list `archives`")?;
     let archives = entries
         .iter()
@@ -251,17 +260,22 @@ impl Archive {
         self.sha256.as_deref().map_or("", |digest| &digest[..16])
     }
 
-    /// The address that rust-skia's build script gets. It runs in the folder
-    /// of `skia-bindings`, five below Cargo's home folder, and reads a name
-    /// that does not start at the root from there. So the project's file has
-    /// nobody's home folder in it and works for everyone who has the archive.
+    /// The address that rust-skia's build script gets, relative to the
+    /// binding package. No user's home folder goes into a shared project.
     /// rust-skia fills in `{key}`: if it needs another Skia than this one, it
     /// finds no file.
-    pub fn local_address(&self) -> String {
+    fn local_address(&self, depth: usize) -> String {
         format!(
-            "file://../../../../../{STORE}/{}/skia-binaries-{{key}}.tar.gz",
+            "file://{}{STORE}/{}/skia-binaries-{{key}}.tar.gz",
+            "../".repeat(depth),
             self.id()
         )
+    }
+
+    pub fn install(&self, folder: &Path) -> Result<String, String> {
+        let (path, depth) = store(folder)?;
+        self.fetch(&path)?;
+        Ok(self.local_address(depth))
     }
 
     /// Have the archive in `store`, downloading it if it is not there or is
@@ -333,14 +347,25 @@ fn download(address: &str, file: &Path) -> Result<(), String> {
 
 /// Where the archives go so that `local_address` finds them, for a
 /// `skia-bindings` in `folder`.
-pub fn store(folder: &Path) -> Result<PathBuf, String> {
-    let checkouts = folder.ancestors().nth(3);
-    if !checkouts.is_some_and(|path| path.ends_with("git/checkouts")) {
+fn store(folder: &Path) -> Result<(PathBuf, usize), String> {
+    let depth = if folder
+        .ancestors()
+        .nth(3)
+        .is_some_and(|path| path.ends_with("git/checkouts"))
+    {
+        5
+    } else if folder
+        .ancestors()
+        .nth(2)
+        .is_some_and(|path| path.ends_with("registry/src"))
+    {
+        4
+    } else {
         return Err(format!(
-            "rust-skia is not where Cargo keeps Git dependencies, but in {}",
+            "rust-skia is outside Cargo's registry and Git caches in {}",
             folder.display()
         ));
-    }
+    };
     // `..` leaves a link's target on Unix, and the link itself on Windows.
     let real = if cfg!(windows) {
         folder.to_path_buf()
@@ -350,8 +375,8 @@ pub fn store(folder: &Path) -> Result<PathBuf, String> {
             .map_err(|error| format!("{} cannot be read: {error}", folder.display()))?
     };
     real.ancestors()
-        .nth(5)
-        .map(|home| home.join(STORE))
+        .nth(depth)
+        .map(|home| (home.join(STORE), depth))
         .ok_or_else(|| format!("{} is too near the root", real.display()))
 }
 
@@ -421,6 +446,23 @@ mod tests {
                 assert_eq!(needs.is_some(), archive.sha256.is_some(), "{target}");
             }
         }
+    }
+
+    #[test]
+    fn registry_archives_require_the_matching_published_bindings() {
+        let text = lock_with(
+            "https://example.com/skia-binaries-a.tar.gz",
+            &"1".repeat(64),
+        );
+        let mut data: Value = serde_json::from_str(&text).unwrap();
+        data["skia_bindings"] = "0.97.2".into();
+        let lock = parse(&data.to_string(), false).unwrap();
+        let get = |id| lock.find(LINUX, &wanted(&["gl", "pdf"], id)).is_ok();
+        assert!(get("crates.io:0.97.2"));
+        assert!(!get("crates.io:0.97.1"));
+        assert!(!get(REVISION));
+        data["skia_bindings"] = "".into();
+        assert!(parse(&data.to_string(), false).is_err());
     }
 
     #[test]
@@ -546,7 +588,7 @@ mod tests {
         let home = std::env::temp_dir().join(format!("div-cli-store-{}", std::process::id()));
         let folder = home.join("git/checkouts/rust-skia-1/abc/skia-bindings");
         fs::create_dir_all(&folder).unwrap();
-        let found = store(&folder).unwrap();
+        let (found, depth) = store(&folder).unwrap();
         fs::create_dir_all(&found).unwrap();
         fs::write(found.join("here"), "").unwrap();
         // As the build script reads it, from its own folder.
@@ -555,11 +597,23 @@ mod tests {
             &lock_with("https://a/skia-binaries-a.tar.gz", &"0".repeat(64)),
             false,
         );
-        let address = lock.unwrap().archives[0].local_address();
+        let lock = lock.unwrap();
+        let address = lock.archives[0].local_address(depth);
         assert_eq!(
             address,
             "file://../../../../../div-skia/0000000000000000/skia-binaries-{key}.tar.gz"
         );
+        let registry = home.join("registry/src/index.crates.io-123/skia-bindings-0.97.2");
+        fs::create_dir_all(&registry).unwrap();
+        let (cache, depth) = store(&registry).unwrap();
+        assert_eq!(cache, found);
+        assert_eq!(depth, 4);
+        assert!(registry.join("../../../../div-skia/here").is_file());
+        assert_eq!(
+            lock.archives[0].local_address(depth),
+            "file://../../../../div-skia/0000000000000000/skia-binaries-{key}.tar.gz"
+        );
         assert!(store(&home.join("vendor/skia-bindings")).is_err());
+        fs::remove_dir_all(home).unwrap();
     }
 }

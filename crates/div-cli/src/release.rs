@@ -18,8 +18,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     if skia.kind == Skia::WithIcu {
         return Err(
             "this app builds Skia with ICU, as older versions of Div do, and this `div` has no licence text for ICU; \
-             move the app to a newer Div, or package it with the `div` of its own version: \
-             `cargo install --locked --git https://github.com/build-with-div/div --rev <the rev in its Cargo.toml> div-cli`"
+             use a matching older CLI or update the app to a release without ICU"
                 .into(),
         );
     }
@@ -79,8 +78,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         if !options.allow_incomplete_notices {
             return Err(format!(
                 "{file} lacks the licence text of {names}; build where their sources are, or pass --allow-incomplete-notices and add the texts before you ship"
-            )
-            .into());
+            ));
         }
         eprintln!("div: warning: {file} lacks the licence text of {names}; add it before you ship");
     }

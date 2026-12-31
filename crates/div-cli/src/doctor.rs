@@ -69,7 +69,6 @@ fn checks() -> Vec<Check> {
     let mut checks = vec![
         Check::required("system", crate::host::system()),
         Check::required("rustc", rustc()),
-        Check::required("git", version_of("git", &["--version"], how_to_get("git"))),
         // Either way an app gets its Skia.
         Check::required(
             "skia",
@@ -79,6 +78,12 @@ fn checks() -> Vec<Check> {
             }),
         ),
     ];
+    if compiled || cfg!(div_checkout) {
+        checks.push(Check::required(
+            "git",
+            version_of("git", &["--version"], how_to_get("git")),
+        ));
+    }
     if compiled {
         checks.extend(skia_tools());
     }
