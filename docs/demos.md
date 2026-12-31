@@ -1,8 +1,9 @@
 # Demos
 
 The programs in `examples/rust` show what an app made with Div looks like and
-does. Everything on screen is drawn by Div, on the processor: there is no web
-view and no JavaScript.
+does. Div draws each window on the processor first. It can switch to
+[Vulkan](../site/src/content/docs/docs/rendering.md#window-drawing) on a
+compatible graphics card. The apps use no web view or JavaScript.
 
 ## How to start one
 
@@ -13,8 +14,9 @@ what else that needs. The programs are not signed, so Windows may warn before
 it starts one. Delete the folder to remove them. The notes and settings
 programs also keep a folder in your own data folder; the README names it.
 
-Every demo can also be built from source. You need a copy of this repository
-and the tools that [Development](DEVELOPMENT.md) lists. Then
+Every demo can also be built from source, including on
+[Windows 11 and Linux ARM64](../README.md#build-on-arm64). You need a copy
+of this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
 one command, in the repository's folder, builds a demo and starts it. Name the
 demo and your system's window feature:
 

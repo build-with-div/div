@@ -7,10 +7,28 @@ use std::process::{Command, Stdio};
 
 pub type CheckResult = std::result::Result<String, String>;
 
-/// Whether Div builds and runs on this system at all. The program was compiled
-/// by the Rust that will compile the app, so its own target is the app's.
+/// Windows on ARM can run an x64 copy of `div` with native ARM64 Cargo, or
+/// the reverse. Choose the same native profile as Skia's archive lookup.
+pub fn architecture() -> &'static str {
+    native_arch(std::env::consts::OS, crate::cargo::host().as_deref().ok())
+        .unwrap_or(std::env::consts::ARCH)
+}
+
+fn native_arch(os: &str, host: Option<&str>) -> Option<&'static str> {
+    match (os, host?) {
+        ("windows", "aarch64-pc-windows-msvc") | ("linux", "aarch64-unknown-linux-gnu") => {
+            Some("aarch64")
+        }
+        ("windows", "x86_64-pc-windows-msvc") | ("linux", "x86_64-unknown-linux-gnu") => {
+            Some("x86_64")
+        }
+        _ => None,
+    }
+}
+
+/// Whether Div builds and runs on this system at all.
 pub fn system() -> CheckResult {
-    system_result(std::env::consts::OS, std::env::consts::ARCH)
+    system_result(std::env::consts::OS, architecture())
 }
 
 fn system_result(os: &str, arch: &str) -> CheckResult {
@@ -310,6 +328,28 @@ fn disk_result(bytes: u64, compiled: bool) -> CheckResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cargo_selects_the_apps_architecture() {
+        for (os, suffix) in [
+            ("windows", "pc-windows-msvc"),
+            ("linux", "unknown-linux-gnu"),
+        ] {
+            for arch in ["aarch64", "x86_64"] {
+                let host = format!("{arch}-{suffix}");
+                let selected = native_arch(os, Some(&host)).unwrap();
+                assert_eq!(selected, arch);
+                let flags = crate::skia::gn_args_on(os, selected);
+                assert_eq!(flags.contains("-msse3"), arch == "x86_64");
+            }
+        }
+        assert_eq!(
+            native_arch("windows", Some("aarch64-unknown-linux-gnu")),
+            None
+        );
+        assert_eq!(native_arch("linux", Some("aarch64-apple-darwin")), None);
+        assert_eq!(native_arch("windows", None), None);
+    }
 
     #[test]
     fn systems_without_a_div_are_told_before_a_long_build() {

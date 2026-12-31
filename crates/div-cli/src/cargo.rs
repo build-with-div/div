@@ -124,10 +124,20 @@ pub fn compiles_in(metadata: &Value) -> PathBuf {
 
 /// The target that Cargo compiles for unless told otherwise.
 pub fn host() -> Result<String> {
+    // Metadata, Skia selection, doctor and the output directory must agree
+    // even when the CLI and Cargo are built for different architectures.
+    static HOST: std::sync::LazyLock<Result<String>> = std::sync::LazyLock::new(read_host);
+    HOST.clone()
+}
+
+fn read_host() -> Result<String> {
     let version = command()
         .arg("-vV")
         .output()
         .map_err(|error| format!("cannot run cargo: {error}"))?;
+    if !version.status.success() {
+        return Err(format!("cargo -vV failed with {}", version.status));
+    }
     String::from_utf8_lossy(&version.stdout)
         .lines()
         .find_map(|line| line.strip_prefix("host: "))

@@ -6,7 +6,7 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
-use div::{StylePreset, StyleSheet};
+use div::{StylePreset, StyleSheet, WindowOptions};
 
 #[path = "support/picture_difference.rs"]
 mod picture_difference;
@@ -16,11 +16,12 @@ use picture_difference::difference;
 /// the start, `fresh`. Both pages are drawn again, and a third is made, only
 /// to tell a repaint that is missing from a drawing that is not always the
 /// same: what they show does not change that the test fails.
-fn explain(
+fn explain<T>(
     before: &[u8],
-    (changed, after): (&TestApp, &[u8]),
-    (new, fresh): (&TestApp, &[u8]),
-    another: &TestApp,
+    (changed, after): (&T, &[u8]),
+    (new, fresh): (&T, &[u8]),
+    another: &T,
+    draw: fn(&T) -> Vec<u8>,
 ) -> String {
     let compare = |what: &str, expected: &[u8], actual: &[u8]| {
         let text = difference(expected, actual, before);
@@ -28,17 +29,9 @@ fn explain(
     };
     [
         compare("the changed page and the new one", fresh, after),
-        compare(
-            "the changed page, drawn again",
-            after,
-            &changed.render_png(),
-        ),
-        compare("the new page, drawn again", fresh, &new.render_png()),
-        compare(
-            "the new page and another new one",
-            fresh,
-            &another.render_png(),
-        ),
+        compare("the changed page, drawn again", after, &draw(changed)),
+        compare("the new page, drawn again", fresh, &draw(new)),
+        compare("the new page and another new one", fresh, &draw(another)),
     ]
     .concat()
 }
@@ -105,7 +98,13 @@ fn a_new_text_paint_shows_in_the_next_frame() {
                     assert_ne!(before, fresh, "{change} on {id} changes nothing");
                     if after != fresh {
                         let another = page(preset, display, change, Some(id));
-                        let why = explain(&before, (&ui, &after), (&new, &fresh), &another);
+                        let why = explain(
+                            &before,
+                            (&ui, &after),
+                            (&new, &fresh),
+                            &another,
+                            TestApp::render_png,
+                        );
                         stale.push(format!("{name}, {display}: {change} on {id}{why}"));
                     }
                     element.remove_class("on").unwrap();
@@ -246,7 +245,14 @@ const PLACES: &[Place] = &[
 
 #[test]
 fn a_text_with_a_style_from_layout_takes_its_new_paint() {
+    fn draw(app: &App) -> Vec<u8> {
+        let document = app.document();
+        document.begin_frame(0.0).unwrap();
+        document.render_to_png_buffer().unwrap()
+    }
+
     let mut stale = Vec::new();
+    let viewport = ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap();
     let changes = CHANGES.iter().copied().chain([
         "scrollbar-color: rgb(255, 0, 0) rgb(0, 0, 255)",
         "text-overflow: ellipsis",
@@ -260,28 +266,41 @@ fn a_text_with_a_style_from_layout_takes_its_new_paint() {
                      p {{ text-decoration: overline }} .on {{ {change} }}"
                 ));
                 assert!(report.is_empty(), "{report}");
+                // On Windows even the untouched italic letters outside the
+                // span have differed between pages. Give each pair the same
+                // system font instances but independent documents and layouts.
+                let fonts = FontCollection::system();
                 let mounted = |on: Option<&'static str>| {
-                    let ui = TestApp::new(LogicalSize::new(200.0, 100.0));
-                    ui.document().adopt_stylesheet(&sheet).unwrap();
+                    let document = Document::with_font_collection(viewport, fonts.clone()).unwrap();
+                    document.adopt_stylesheet(&sheet).unwrap();
+                    let mut app = App::from_document(document, WindowOptions::default()).unwrap();
                     let class = move |id| if on == Some(id) { "on" } else { "" };
-                    ui.mount(move || view(class("main"), class("p")))
+                    app.mount(move || view(class("main"), class("p"))).unwrap();
+                    app
                 };
                 let ui = mounted(None);
-                let before = ui.render_png();
-                ui.by_id(on).add_class("on").unwrap();
-                let after = ui.render_png();
-                if change == CHANGES[0] {
+                let before = draw(&ui);
+                let element = ui.document().element_by_id(on).unwrap().unwrap();
+                element.add_class("on").unwrap();
+                let after = draw(&ui);
+                if change == CHANGES[0] || change == CHANGES[1] {
                     assert_ne!(before, after, "{name}: a color on {on} shows nothing");
                 }
+                // The fresh page must shape its own text even with the same fonts.
+                fonts.set_shape_cache_limit(0);
                 let new = mounted(Some(on));
-                let fresh = new.render_png();
+                let fresh = draw(&new);
                 if after != fresh {
                     let another = mounted(Some(on));
-                    let why = explain(&before, (&ui, &after), (&new, &fresh), &another);
+                    let why = explain(&before, (&ui, &after), (&new, &fresh), &another, draw);
                     stale.push(format!(
                         "{name}: {change} on {on} (changed: {}){why}",
                         after != before
                     ));
+                }
+                element.remove_class("on").unwrap();
+                if let Some(why) = difference(&before, &draw(&ui), &after) {
+                    stale.push(format!("{name}: no {change} on {on} again\n    {why}"));
                 }
             }
         }
@@ -316,7 +335,13 @@ fn a_difference_names_its_box_and_its_pixels() {
     let drawn = difference(&red, &blue, &black).unwrap();
     assert!(drawn.contains("; 0 of them are as before"), "{drawn}");
 
-    let why = explain(&black, (&old, &black), (&new, &red), &square("#f00"));
+    let why = explain(
+        &black,
+        (&old, &black),
+        (&new, &red),
+        &square("#f00"),
+        TestApp::render_png,
+    );
     let lines: Vec<_> = why.trim_start().lines().map(str::trim).collect();
     assert!(lines[0].starts_with("the changed page and the new one: 8 pixels differ"));
     assert_eq!(

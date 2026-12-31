@@ -4,6 +4,26 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Windows CLI and text tests, 31 December 2026
+
+The [CLI icon test](../2026-12-30-arm64.md#running-the-x64-cli-tests-on-windows-on-arm)
+now waits for Windows to release the executable after an emulated x64
+process exits. All 114 CLI tests passed on Windows on ARM under emulation.
+
+The [first-line comparison](../2026-12-30-arm64.md#comparing-text-paint-on-windows-and-linux)
+now uses the same system font instances in each pair of independent pages.
+The test also checks the frame after removing the style in all 330 cases.
+The Windows x64 difference between independent font resolutions remains
+unexplained.
+
+## Windows and Linux ARM64, 30 December 2026
+
+The [native ARM64 checks](../2026-12-30-arm64.md) cover the CLI, generated
+apps, Rust desktop windows and C and C++ consumers. The SDK packers check
+the native library type and the shadow comparison now checks all four
+scales. See the [packaging record](../2026-12-30-arm64-packaging.md) for
+the demo downloads, Skia and clean installs.
+
 ## Plan for alpha.1
 
 The order and verification of each PR are in

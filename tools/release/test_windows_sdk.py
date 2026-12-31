@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
+
+from tools.release.test_demo_arch import arm_program
+from tools.release.test_package_demos import windows_program
 
 
 MODULE_PATH = Path(__file__).with_name("build_v02_windows.py")
@@ -15,6 +20,30 @@ SPEC.loader.exec_module(sdk)
 
 
 class WindowsSdkTests(unittest.TestCase):
+    def test_windows_sdk_target_reaches_cargo_and_the_staged_files(self) -> None:
+        for arch, program in (("x86_64", windows_program()), ("aarch64", arm_program("windows"))):
+            target = f"{arch}-pc-windows-msvc"
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                with mock.patch.dict(sdk.os.environ, CARGO_TARGET_DIR=str(root)), mock.patch.object(sdk.common, "run") as run:
+                    library = sdk.build_libraries(target, 1700000000)
+                    self.assertEqual(library, root / target / "release")
+                    command = run.call_args.args[0]
+                    self.assertEqual(command[command.index("--target") + 1], target)
+                library.mkdir(parents=True)
+                (library / "div_ffi.dll").write_bytes(program)
+                (library / "div_ffi.dll.lib").write_bytes(b"lib")
+                stage = root / "stage"
+                sdk.stage_sdk(stage, target, library, {"packages": []}, 1700000000, "a" * 40)
+                share = stage / "share/divui"
+                self.assertEqual(json.loads((share / "BUILD-METADATA.json").read_text())["target"], target)
+                self.assertIn(target, json.loads((share / "divui.spdx.json").read_text())["name"])
+                self.assertIn(target, (stage / "lib/cmake/DivUi/DivUiConfig.cmake").read_text())
+                other = "x86_64" if arch == "aarch64" else "aarch64"
+                with self.assertRaisesRegex(SystemExit, f"built for {arch}"):
+                    sdk.stage_sdk(root / "wrong", f"{other}-pc-windows-msvc", library, {}, 1700000000, "a" * 40)
+                self.assertFalse((root / "wrong").exists())
+
     def test_zip_is_byte_identical_sorted_and_time_normalized(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

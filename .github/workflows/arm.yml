@@ -2,6 +2,47 @@ name: ARM64
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/arm.yml
+      - .github/workflows/release.yml
+      - .github/workflows/demo-package.yml
+      - .github/workflows/skia-archives.yml
+      - .github/workflows/install-flow.yml
+      - .github/actions/windows-skia/**
+      - .cargo/config.toml
+      - Cargo.toml
+      - Cargo.lock
+      - skia-archives.lock
+      - crates/div-canvas/tests/chromium_traces.rs
+      - crates/div-canvas/tests/filter_traces.rs
+      - crates/div-cli/**
+      - crates/div-ffi/**
+      - crates/div-platform/**
+      - crates/divui/Cargo.toml
+      - crates/divui/tests/compile_messages.rs
+      - crates/divui/tests/emphasis_marks_oracle.rs
+      - crates/divui/tests/everyday_css_paint.rs
+      - crates/divui/tests/panel_raster.rs
+      - crates/divui/tests/popup_windows.rs
+      - crates/divui/tests/text_paint_change.rs
+      - crates/divui/tests/support/paint_cpu.rs
+      - crates/divui/tests/support/recorded_fonts.rs
+      - crates/divui/tests/x11_focus.rs
+      - crates/**/tests/**/arm*.rs
+      - tools/ci/cargo_test_report.py
+      - tools/ci/msvc_toolset.py
+      - tools/ffi/verify_*.py
+      - tools/framework/check_install_flow.py
+      - tools/framework/check_live_css.py
+      - tools/native_target.py
+      - tools/platform/**
+      - tools/release/build_v02_*.py
+      - tools/release/demo_arch.py
+      - tools/release/package_demos.py
+      - tools/release/skia_archives.py
+      - tools/skia_prebuilt.py
 
 permissions:
   contents: read
@@ -20,9 +61,11 @@ jobs:
           - os: ubuntu-24.04-arm
             host: aarch64-unknown-linux-gnu
             flag: -O2
+            system: linux
           - os: windows-11-arm
             host: aarch64-pc-windows-msvc
             flag: /clang:-ffp-contract=off
+            system: windows
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
     env:
@@ -42,15 +85,10 @@ jobs:
         "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing",
         "${{ matrix.flag }}" ]
       SKIA_NINJA_COMMAND: ninja
-      # One list for the build and the tests, so that Cargo resolves the same
-      # features for both and compiles Skia once.
+      # Test all members, including the CLI, desktop examples and WPT translations.
       PACKAGES: >-
-        --package div-geometry --package div-style --package div-dom
-        --package div-text --package div-layout --package div-paint
-        --package div-svg --package div-canvas --package div-compositor
-        --package div-engine --package div-macros --package div-platform
-        --package divui --package div-cli
-        --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
+        --workspace
+        --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing,divui/live-css,div-ffi/${{ matrix.system }}
     defaults:
       run:
         shell: bash
@@ -70,27 +108,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            build-essential clang libclang-18-dev libfontconfig1-dev \
+            build-essential clang lld libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libegl-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
-            fonts-dejavu-core fonts-dejavu-mono pkg-config
+            fonts-dejavu-core fonts-dejavu-mono pkg-config xvfb xauth dbus-daemon \
+            openbox x11-utils xdotool \
+            libxkbcommon-x11-0 libxcursor1 libxi6 libgl1-mesa-dri libegl-mesa0 libglx-mesa0
           printf '%s\n' CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++ >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
           dpkg-query -W libfreetype6 fonts-dejavu-core
 
-      - name: Configure the Windows ARM64 build tools
+      - name: Install Ninja
         if: runner.os == 'Windows'
-        run: |
-          python -m pip install ninja==1.13.0
-          llvm="/c/Program Files/LLVM"
-          test -f "$llvm/bin/libclang.dll"
-          echo "LIBCLANG_PATH=$(cygpath -w "$llvm/bin")" >> "$GITHUB_ENV"
-          echo "LLVM_HOME=$(cygpath -m "$llvm")" >> "$GITHUB_ENV"
-          cygpath -w "$llvm/bin" >> "$GITHUB_PATH"
+        run: python -m pip install ninja==1.13.0
 
-      - name: Check the demo packer and test report
+      - uses: ./.github/actions/windows-skia
+        if: runner.os == 'Windows'
+
+      - name: Test packaging, install checks and test reports
         run: >-
           python -m unittest tools.release.test_package_demos tools.release.test_demo_arch
+          tools.release.test_v02_packaging tools.release.test_windows_sdk
+          tools.release.test_skia_archives tools.ci.test_msvc_toolset
           tools.ci.test_cargo_test_report tools.framework.test_check_install_flow
 
       - name: Select native Rust and record the toolchain
@@ -101,15 +140,23 @@ jobs:
           { rustc -vV; clang --version; ninja --version; df -h .; } | tee out/arm/machine.txt
           tr -d '\r' < out/arm/machine.txt | grep -Fx 'host: ${{ matrix.host }}'
 
+      # A single rustc compiling pixel-compare used over 11 GiB on ARM64.
+      # Prepare the other tests and examples in parallel. The next step
+      # builds this last test on its own and runs every workspace member.
       - name: Build the crates and their tests
         run: |
           set -o pipefail
-          cargo build --locked --keep-going --tests $PACKAGES 2>&1 | tee out/arm/build.log
+          cargo build --locked --keep-going --tests --examples $PACKAGES --exclude pixel-compare \
+            2>&1 | tee out/arm/build.log
 
       - name: Run the tests
         run: |
           set -o pipefail
-          cargo test --locked --no-fail-fast $PACKAGES 2>&1 | tee out/arm/test.log
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # The window-state test uses a desktop of its own on this runner.
+            export DIV_REQUIRE_DISPLAY=1 DIV_WINDOW_STATE=all
+          fi
+          cargo test --locked --jobs 1 --no-fail-fast $PACKAGES 2>&1 | tee out/arm/test.log
 
       - name: List failures by crate
         if: always() && hashFiles('out/arm/test.log') != ''
@@ -117,6 +164,89 @@ jobs:
           set -o pipefail
           python tools/ci/cargo_test_report.py out/arm/test.log \
             | tee out/arm/failures.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require a display and session bus for Linux desktop tests
+        if: "!cancelled() && runner.os == 'Linux' && hashFiles('out/arm/test.log') != ''"
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 \
+            cargo test --locked $PACKAGES --test clipboard --test wake --test no_display
+          for backend in software opengl; do
+            xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 DIV_BACKEND="$backend" \
+              cargo test --locked $PACKAGES --test multi_window
+          done
+          DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
+            cargo test --locked $PACKAGES --test dialog_portal --test notification_service
+          DIV_X11_INPUT=1 xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+            cargo test --locked $PACKAGES --test x11_focus --test popup_windows
+
+      - name: Build the native workspace, including the examples and C library
+        id: native
+        if: "!cancelled() && hashFiles('out/arm/test.log') != ''"
+        run: cargo build --locked --workspace --jobs 2 --features ${{ matrix.system }}
+
+      - name: Exercise Rust, C and C++ windows on the native desktop
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        timeout-minutes: 15
+        run: |
+          display=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            display=(xvfb-run --auto-servernum)
+            library=target/debug/libdiv_ffi.so
+            protocol=x11
+          else
+            library=target/debug/div_ffi.dll
+            protocol=win32
+            export CFLAGS="--target=${{ matrix.host }}" CXXFLAGS="--target=${{ matrix.host }}"
+          fi
+          smoke() {
+            DIV_RENDERER=processor DIV_SMOKE_EXIT=1 "${display[@]}" timeout 120 "target/debug/$1"
+          }
+          for app in hello multi-window tasks dialogs menus tray; do smoke "$app"; done
+          smoke clipboard | grep -F 'Ok("Div clipboard example")'
+          # These examples talk to a server in their own process.
+          smoke fetch | grep -F 'fetch: 200'
+          smoke live-chat | grep -F 'live-chat: hello came back'
+          python tools/ffi/verify_abi.py --library "$library"
+          "${display[@]}" python tools/ffi/verify_native_window.py --library "$library" \
+            --protocol "$protocol" --backend software --report out/arm/native.json
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            for backend in software opengl; do
+              LIBGL_ALWAYS_SOFTWARE=1 "${display[@]}" tools/platform/x11_window_manager.sh \
+                python tools/ffi/verify_native_window.py --library "$library" --protocol x11 \
+                --backend "$backend" --require-active-window --report "out/arm/active-$backend.json"
+            done
+          fi
+
+      - name: Drive the Win32 accessibility example through UI Automation
+        if: "!cancelled() && runner.os == 'Windows' && steps.native.outcome == 'success'"
+        timeout-minutes: 10
+        run: |
+          DIV_BACKEND=software pwsh -NoProfile -File tools/platform/verify_windows_uia.ps1 \
+            -Executable "$PWD/target/debug/accessibility.exe" -TimeoutSeconds 120
+          pwsh -NoProfile -File tools/platform/verify_windows_uia.ps1 \
+            -Executable "$PWD/target/debug/accessibility.exe" -TimeoutSeconds 120
+
+      - name: Check software presentation and recovery on native surfaces
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        timeout-minutes: 15
+        run: |
+          display=()
+          export DIV_T2_EXPECT=software,auto-creation
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            display=(xvfb-run --auto-servernum)
+            export DIV_T2_EXPECT=software,opengl,auto-runtime LIBGL_ALWAYS_SOFTWARE=1
+          fi
+          "${display[@]}" cargo test --locked --package div-platform --features ${{ matrix.system }} --lib \
+            present_tests -- --ignored --nocapture
+
+      - name: Link and run a C consumer of the unpacked Windows ARM64 SDK
+        if: "!cancelled() && runner.os == 'Windows' && steps.native.outcome == 'success'"
+        run: >-
+          python tools/release/build_v02_windows.py --target ${{ matrix.host }}
+          --library-dir target/debug --output "$RUNNER_TEMP/sdk" --smoke
 
       - name: Build a generated app with its own Skia configuration
         if: always() && hashFiles('out/arm/test.log') != ''

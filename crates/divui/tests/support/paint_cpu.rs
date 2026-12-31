@@ -1,10 +1,10 @@
-//! The x86 reciprocal instruction has no ARM64 recording. Keep comparing
-//! all pictures without a CPU-specific entry, including the other blends.
+//! The x86 reciprocal instruction has no ARM64 counterpart. Compare all
+//! the pictures on Windows and Linux using their measured ARM64 differences.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-pub fn unrecorded(gaps: &Value) -> BTreeSet<&str> {
+pub fn rcpps_blends(gaps: &Value) -> BTreeSet<&str> {
     gaps.as_array()
         .unwrap()
         .iter()
@@ -18,8 +18,47 @@ pub fn unrecorded(gaps: &Value) -> BTreeSet<&str> {
 fn only_the_two_recorded_blends_depend_on_rcpps() {
     let gaps = super::read(&std::path::Path::new(super::FIXTURE).join("div-gaps.json"));
     assert_eq!(
-        unrecorded(&gaps),
+        rcpps_blends(&gaps),
         BTreeSet::from(["blend-color", "blend-color-burn"])
+    );
+}
+
+/// These two gradients differ on short diagonals. In addition to the totals
+/// below, check every changed (row, column, RGBA channel, Chrome, Div) tuple.
+pub fn check_arm_blend(name: &str, chrome: &[u8], div: &[u8]) {
+    if !cfg!(all(
+        target_arch = "aarch64",
+        any(windows, target_os = "linux")
+    )) {
+        return;
+    }
+    let mut expected: Vec<_> = match name {
+        "blend-color" => (15..=31).map(|y| (y, y + 48, 2, 170, 171)).collect(),
+        "blend-color-burn" => (16..=64)
+            .step_by(2)
+            .map(|y| (y, y + 15, 1, 28, 27))
+            .chain(
+                (42..=84)
+                    .filter(|y| !matches!(y, 46 | 54 | 62 | 70 | 78))
+                    .map(|y| (y, y - 22, 1, 28, 27)),
+            )
+            .collect(),
+        _ => return,
+    };
+    expected.sort_unstable();
+    assert_eq!(chrome.len(), div.len(), "{name}: byte count");
+    let differences: Vec<_> = chrome
+        .iter()
+        .zip(div)
+        .enumerate()
+        .filter_map(|(i, (&a, &b))| {
+            let pixel = i / 4;
+            (a != b).then_some((pixel / super::WIDTH, pixel % super::WIDTH, i % 4, a, b))
+        })
+        .collect();
+    assert_eq!(
+        differences, expected,
+        "{name}: ARM64 differences from Chrome"
     );
 }
 
@@ -41,6 +80,10 @@ pub fn arm_samples(expected: &mut std::collections::BTreeMap<String, (u64, u64)>
         ("filter-drop-shadow", 115, 1),
     ] {
         expected.insert(name.into(), (pixels, max));
+    }
+    if cfg!(any(windows, target_os = "linux")) {
+        expected.insert("blend-color".into(), (17, 1));
+        expected.insert("blend-color-burn".into(), (63, 1));
     }
     if cfg!(windows) {
         expected.insert("radial-longer-hue".into(), (8, 1));

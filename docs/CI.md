@@ -249,6 +249,37 @@ gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
 
 The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 
+## ARM64
+
+`.github/workflows/arm.yml` runs on native Windows 11 ARM64 (MSVC) and
+Ubuntu 24.04 ARM64 (glibc). It checks the Rust host and tests the workspace,
+including the desktop examples, CLI, C ABI and WPT translations. It builds
+the other tests first so the large `pixel-compare` test can compile on its
+own. The logs and failure summary are artifacts even on failure.
+
+Each runner builds the workspace with the native desktop feature. Nine Rust
+examples exercise windows, background tasks, menus, dialogs, the tray,
+clipboard and local HTTP and WebSocket servers. The same jobs check the C
+exports, build and run the C and C++ examples and open windows using the
+software backend. A presentation test checks the first software frame on each system.
+On Linux, Xvfb and Mesa also exercise OpenGL presentation and recovery
+from a failed present. The multi-window test exercises both backends.
+Separate tests cover the clipboard, wake and display errors. File dialogs
+and notifications use a private D-Bus session. Openbox provides focus for
+typing, switching windows, popups
+and the C and C++ windows. On a private desktop Windows tests window
+resizing, maximizing, fullscreen and restoring the previous size. It drives
+the accessibility example through UI Automation with both software and
+automatic backend selection, unpacks a test SDK into a temporary directory
+and runs a CMake consumer. A new Rust app must select the Skia
+profile for its host, build and draw a first frame. A separate check exercises
+`div dev` and live CSS changes.
+
+This runs for pull requests touching the paths listed in the workflow,
+including native platform code, the CLI, the C ABI and build inputs. It is
+also available by hand with `gh workflow run arm.yml --ref main`. The
+workflow does not measure Chrome fidelity or qualify a release.
+
 ## macOS
 
 `.github/workflows/macos.yml` is started by hand only and is no required check.
@@ -289,18 +320,17 @@ that result. See the [renderer contract](renderer/contract.md).
 
 ## SDK workflow
 
-`.github/workflows/release.yml` builds the unpublished SDK for C and C++. It is
-started by hand only; no tag starts a workflow. For both supported architectures
-it:
+`.github/workflows/release.yml` builds the unpublished Linux SDK for C and
+C++. Start it by hand. Both x64 and ARM64 go through the same steps.
 
-1. verifies source contracts and crates.io package contents;
-2. builds the SDK twice with a fixed source epoch and compares hashes;
-3. builds `.deb` and `.rpm` packages in Ubuntu/Fedora environments;
-4. installs each package and compiles/runs the packaged C example; Debian
-   consumers also open native C/C++ windows on X11 software/GL and XWayland
-   software;
-5. uploads checksums, SBOM, provenance, detached symbols, and artifacts;
-6. produces keyless signatures and GitHub attestations when it is started on a
+1. Verify source contracts and crates.io package contents.
+2. Build the SDK twice with a fixed source epoch and compare hashes.
+3. Build `.deb` and `.rpm` packages.
+4. Install each package on Ubuntu or Fedora and compile and run the packaged
+   C example. Debian consumers also open C and C++ windows on X11 (software
+   and OpenGL) and XWayland (software).
+5. Upload checksums, SBOM, provenance, detached symbols and artifacts.
+6. Produce keyless signatures and GitHub attestations when started on a
    `v0.2.` tag.
 
 The workflow does not publish crates.io packages automatically. Compatible

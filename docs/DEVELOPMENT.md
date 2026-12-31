@@ -40,11 +40,14 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
   and OpenGL headers for building rust-skia.
 - On Linux UI builds: X11, xkbcommon, EGL/GLX, and related development
   packages.
+- On x64 and ARM64 Linux, `div-ffi` uses Rustup's LLD linker. Install system LLD
+  if your Rust distribution omits it. The Linux C and C++ verification
+  scripts also use system LLD.
 
 Ubuntu-family setup:
 
 ```bash
-sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
+sudo apt-get install build-essential clang lld libclang-dev ninja-build pkg-config \
   python3 libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
   libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libxcursor1 libxi6
@@ -83,10 +86,14 @@ cargo run --locked --package hello
 cargo run --locked --package hello --features linux
 ```
 
-Headless is the default: Linux window dependencies are behind the `linux`
-feature. Set `DIV_BACKEND=software` or `DIV_BACKEND=opengl` to force native
-presentation. `Auto` attempts OpenGL and reports/falls back to software without
-changing engine or scene semantics.
+The `hello` example is headless by default. With the `linux` feature it
+opens a window. The example accepts `DIV_BACKEND=software` or
+`DIV_BACKEND=opengl` to select how it displays processor-drawn frames.
+Across Div apps on Windows and Linux, `DIV_RENDERER=processor` keeps a
+window on the processor. Use `DIV_RENDERER=vulkan` to request Vulkan
+after the first software frame. See [window drawing](../site/src/content/docs/docs/rendering.md#window-drawing)
+for automatic selection and fallback.
+
 Tests that compare with a recording of Chromium need the DejaVu fonts it was
 made with, on Ubuntu the packages `fonts-dejavu-core` and `fonts-dejavu-mono`,
 and use no other font of the machine; a test says so when they are missing.
@@ -172,6 +179,8 @@ Chromium WPT sparse checkout with `git -c core.autocrlf=false`.
 
 ```powershell
 $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+$env:Path = "$env:LIBCLANG_PATH;$env:Path"
+$env:CARGO_TARGET_DIR = "$PWD\out\cargo-win"
 $env:FORCE_SKIA_BUILD = "1"
 $env:SKIA_NINJA_COMMAND = "ninja"
 $env:RUST_MIN_STACK = "4194304"
@@ -180,7 +189,7 @@ $env:SKIA_GN_ARGS = python tools/release/skia_archives.py flags
 cargo build --workspace --locked
 cargo test --workspace --locked
 cargo build --locked --package div-ffi
-python tools\ffi\verify_abi.py --library <target>\debug\div_ffi.dll
+python tools\ffi\verify_abi.py --library "$env:CARGO_TARGET_DIR\debug\div_ffi.dll"
 python tools\ci\check_platform_scoped_tests.py
 ```
 

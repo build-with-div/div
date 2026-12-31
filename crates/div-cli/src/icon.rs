@@ -257,6 +257,7 @@ mod tests {
     fn windows_finds_the_icon_in_the_executable() {
         use std::ffi::c_void;
         use std::os::windows::ffi::OsStrExt;
+        use std::time::{Duration, Instant};
         #[link(name = "shell32")]
         extern "system" {
             fn ExtractIconExW(
@@ -290,7 +291,19 @@ mod tests {
             ExtractIconExW(wide_ico.as_ptr(), -1, none, none, 0)
         };
         let runs = std::process::Command::new(&copy).arg("--list").output();
-        fs::remove_dir_all(&folder).unwrap();
+        // On Windows on ARM an emulated x64 image can stay mapped briefly
+        // after the child exits. Wait only for that file, then clean up.
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while let Err(error) = fs::remove_file(&copy) {
+            assert!(
+                crate::dev::in_use(&error) && Instant::now() < deadline,
+                "cannot remove {}: {error}",
+                copy.display()
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        fs::remove_file(ico).unwrap();
+        fs::remove_dir(&folder).unwrap();
         assert_eq!((before, after, in_file), (0, 1, 1));
         assert!(runs.unwrap().status.success());
     }

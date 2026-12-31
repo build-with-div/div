@@ -94,7 +94,7 @@ const SYSTEMS: [&str; 3] = ["linux", "windows", "macos"];
 /// `.cargo/config.toml` for an app created on `os` (`std::env::consts::OS`)
 /// that compiles Skia from source.
 pub fn cargo_config(os: &str) -> String {
-    source_config(os, std::env::consts::ARCH)
+    source_config(os, crate::host::architecture())
 }
 
 fn source_config(os: &str, arch: &str) -> String {
@@ -121,7 +121,7 @@ fn source_config(os: &str, arch: &str) -> String {
 /// archive; the Linux compilers do not, because then a system without clang
 /// would lack them for other crates.
 pub fn finished_config(os: &str, address: &str) -> String {
-    archive_config(os, std::env::consts::ARCH, address)
+    archive_config(os, crate::host::architecture(), address)
 }
 
 fn archive_config(os: &str, arch: &str, address: &str) -> String {
@@ -139,7 +139,7 @@ fn archive_config(os: &str, arch: &str, address: &str) -> String {
         ("FORCE_SKIA_BINARIES_DOWNLOAD", "1"),
         ("SKIA_BINARIES_URL", address),
         ("RUST_MIN_STACK", "4194304"),
-        ("SKIA_GN_ARGS", arm::profile(os, arch)[0].1),
+        ("SKIA_GN_ARGS", gn_args_on(os, arch)),
     ] {
         debug_assert!(!value.contains('\''));
         config.push_str(&format!("{name} = '{value}'\n"));
@@ -147,9 +147,9 @@ fn archive_config(os: &str, arch: &str, address: &str) -> String {
     config
 }
 
-/// Skia's options for `os`.
-pub fn gn_args_on(os: &str) -> &'static str {
-    arm::profile(os, std::env::consts::ARCH)[0].1
+/// Skia's options for one native build.
+pub fn gn_args_on(os: &str, arch: &str) -> &'static str {
+    arm::profile(os, arch)[0].1
 }
 
 /// Whether `text` is a file as `div` writes it, for any system and archive.

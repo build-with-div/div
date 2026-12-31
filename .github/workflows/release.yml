@@ -97,9 +97,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             binutils build-essential clang cmake dpkg-dev libclang-18-dev \
             libfontconfig1-dev libfreetype-dev libgl1-mesa-dev ninja-build \
-            pkg-config python3 rpm libx11-dev libx11-xcb-dev \
+            pkg-config python3 rpm libx11-dev libx11-xcb-dev libxcursor1 libxi6 \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri \
-            weston xwayland xvfb
+            libegl-mesa0 libglx-mesa0 weston xauth xwayland xvfb
           rustup toolchain install 1.87.0 --profile minimal
           rustup default 1.87.0
       - name: Install the pinned dependency audit tool separately from the MSRV
@@ -143,7 +143,7 @@ jobs:
             $(pkg-config --cflags --libs divui) -o "$RUNNER_TEMP/divui-c-hello"
           LD_LIBRARY_PATH=/usr/lib "$RUNNER_TEMP/divui-c-hello"
           cmake -S /usr/share/divui/examples/c -B "$RUNNER_TEMP/cmake-consumer" \
-            -DOpenUI_DIR=/usr/lib/cmake/DivUi
+            -DDivUi_DIR=/usr/lib/cmake/DivUi
           cmake --build "$RUNNER_TEMP/cmake-consumer"
           LD_LIBRARY_PATH=/usr/lib "$RUNNER_TEMP/cmake-consumer/divui_hello"
       - name: Run packaged native C and C++ windows
@@ -215,12 +215,18 @@ jobs:
           name: divui-${{ matrix.target }}
           path: dist
       - name: Install RPM and run packaged C example
+        # This container has GCC. The SDK build uses Clang on Ubuntu.
+        env:
+          CC: gcc
+          CXX: g++
         run: |
           dnf install --assumeyes cmake gcc gcc-c++ pkgconf-pkg-config dist/*.rpm
-          cc /usr/share/divui/examples/c/hello.c \
+          # The SDK installs under lib, even on systems that search lib64.
+          export PKG_CONFIG_PATH=/usr/lib/pkgconfig
+          "$CC" /usr/share/divui/examples/c/hello.c \
             $(pkg-config --cflags --libs divui) -o /tmp/divui-c-hello
           LD_LIBRARY_PATH=/usr/lib /tmp/divui-c-hello
           cmake -S /usr/share/divui/examples/c -B /tmp/cmake-consumer \
-            -DOpenUI_DIR=/usr/lib/cmake/DivUi
+            -DDivUi_DIR=/usr/lib/cmake/DivUi
           cmake --build /tmp/cmake-consumer
           LD_LIBRARY_PATH=/usr/lib /tmp/cmake-consumer/divui_hello

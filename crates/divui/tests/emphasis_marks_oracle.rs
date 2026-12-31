@@ -6,6 +6,11 @@
 //! first and last pixel column of every mark; here Div's own picture is
 //! counted the same way.
 
+// The embedded fonts do not cover every sequence. Use the same fallback
+// fonts as the Linux captures even on a desktop with other fonts installed.
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{Bitmap, EngineOptions, RasterConfiguration, StylePreset};
 use serde_json::Value;

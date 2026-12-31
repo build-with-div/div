@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a deterministic Div v0.2 Windows x64 MSVC SDK archive.
+"""Build a deterministic Div v0.2 Windows x64 or ARM64 MSVC SDK archive.
 
 The archive holds the C headers, the `div_ffi.dll` runtime with its import
 library and PDB, a relocatable CMake package, the C and Rust examples, the
@@ -23,23 +23,25 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_v02_linux as common  # noqa: E402
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools import native_target  # noqa: E402
+from tools.release import build_v02_linux as common  # noqa: E402
 
 ROOT = common.ROOT
 RUST = common.RUST
 VERSION = common.VERSION
-TARGET = "x86_64-pc-windows-msvc"
+SUPPORTED_TARGETS = [native_target.target("windows", arch) for arch in native_target.ARCHES]
 RUST_EXAMPLES = ("hello", "counter", "todo", "dashboard", "accessibility")
 
 
-def build_libraries(epoch: int) -> Path:
+def build_libraries(target: str, epoch: int) -> Path:
     env = dict(os.environ)
     env["SOURCE_DATE_EPOCH"] = str(epoch)
     env.setdefault("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "1")
     env.setdefault("CARGO_PROFILE_RELEASE_LTO", "thin")
     common.run(
-        ["cargo", "build", "--release", "--locked", "--target", TARGET,
+        ["cargo", "build", "--release", "--locked", "--target", target,
          "--package", "div-ffi", "--features", "windows"],
         cwd=RUST,
         env=env,
@@ -47,7 +49,7 @@ def build_libraries(epoch: int) -> Path:
     target_root = Path(env.get("CARGO_TARGET_DIR", RUST / "target"))
     if not target_root.is_absolute():
         target_root = RUST / target_root
-    return target_root / TARGET / "release"
+    return target_root / target / "release"
 
 
 def locate_libraries(library_dir: Path) -> tuple[Path, Path, Path | None]:
@@ -60,8 +62,9 @@ def locate_libraries(library_dir: Path) -> tuple[Path, Path, Path | None]:
     return dll, import_library, pdb if pdb.is_file() else None
 
 
-def stage_sdk(stage: Path, library_dir: Path, metadata: dict, epoch: int, revision: str) -> None:
+def stage_sdk(stage: Path, target: str, library_dir: Path, metadata: dict, epoch: int, revision: str) -> None:
     dll, import_library, pdb = locate_libraries(library_dir)
+    common.check_library_target(dll, "windows", target)
     backports = common.dependency_backports(metadata)
     include = stage / "include/divui"
     bin_dir = stage / "bin"
@@ -82,7 +85,7 @@ def stage_sdk(stage: Path, library_dir: Path, metadata: dict, epoch: int, revisi
 
     common.write_text(
         lib / "cmake/DivUi/DivUiConfig.cmake",
-        f"""# Div {VERSION} relocatable package configuration (Windows x64 MSVC).
+        f"""# Div {VERSION} relocatable package configuration ({target}).
 get_filename_component(_OPENUI_PREFIX "${{CMAKE_CURRENT_LIST_DIR}}/../../.." ABSOLUTE)
 add_library(DivUi::DivUi SHARED IMPORTED)
 set_target_properties(DivUi::DivUi PROPERTIES
@@ -153,7 +156,7 @@ divui = "={common.CRATE_VERSION}"
                 "release_qualification": False,
                 "revision": revision,
                 "source_date_epoch": epoch,
-                "target": TARGET,
+                "target": target,
                 "version": VERSION,
             },
             indent=2,
@@ -162,7 +165,7 @@ divui = "={common.CRATE_VERSION}"
     )
     common.write_text(
         share / "divui.spdx.json",
-        json.dumps(common.make_sbom(metadata, TARGET, revision, epoch), indent=2, sort_keys=True) + "\n",
+        json.dumps(common.make_sbom(metadata, target, revision, epoch), indent=2, sort_keys=True) + "\n",
     )
 
 
@@ -187,7 +190,7 @@ def deterministic_zip(source: Path, output: Path, top_level: str, epoch: int) ->
             archive.writestr(info, path.read_bytes(), compresslevel=9)
 
 
-def smoke(archive: Path) -> None:
+def smoke(archive: Path, target: str) -> None:
     """Build and run the hello C example against the extracted SDK."""
     cmake = shutil.which("cmake")
     if cmake is None:
@@ -216,15 +219,18 @@ add_custom_command(TARGET hello POST_BUILD
         )
         build = root / "build"
         common.run([cmake, "-S", str(project), "-B", str(build), "-G", "Ninja",
-                    "-DCMAKE_C_COMPILER=clang-cl", f"-DCMAKE_PREFIX_PATH={prefix}",
+                    "-DCMAKE_C_COMPILER=clang-cl", f"-DCMAKE_C_COMPILER_TARGET={target}",
+                    f"-DCMAKE_PREFIX_PATH={prefix}",
                     "-DCMAKE_BUILD_TYPE=Release"])
         common.run([cmake, "--build", str(build)])
+        common.check_library_target(build / "hello.exe", "windows", target)
         output = common.run([str(build / "hello.exe")], cwd=build)
         print(f"sdk smoke: hello.exe ran from the extracted archive ({len(output)} bytes of output)")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--target", choices=SUPPORTED_TARGETS, help="Rust target (default: native)")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--library-dir", type=Path, help="use a prebuilt div-ffi DLL directory")
     parser.add_argument("--source-date-epoch", type=int)
@@ -233,7 +239,8 @@ def main() -> None:
                         help="allow a local archive from an uncommitted tree")
     args = parser.parse_args()
 
-    metadata = common.verify_source()
+    target = common.sdk_target("windows", args.target)
+    metadata = common.verify_source("windows")
     dirty = bool(common.run(["git", "status", "--porcelain"], echo_output=False).strip())
     if dirty and not args.allow_dirty:
         raise SystemExit("SDK archives require a clean worktree (or --allow-dirty for local testing)")
@@ -241,16 +248,16 @@ def main() -> None:
     revision = common.git_revision()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    library_dir = args.library_dir.resolve() if args.library_dir else build_libraries(epoch)
-    archive = output / f"divui-sdk-{VERSION}-{TARGET}.zip"
+    library_dir = args.library_dir.resolve() if args.library_dir else build_libraries(target, epoch)
+    archive = output / f"divui-sdk-{VERSION}-{target}.zip"
     with tempfile.TemporaryDirectory(prefix="divui-sdk-") as temporary:
         stage = Path(temporary) / "sdk"
-        stage_sdk(stage, library_dir, metadata, epoch, revision)
-        deterministic_zip(stage, archive, f"divui-sdk-{VERSION}-{TARGET}", epoch)
+        stage_sdk(stage, target, library_dir, metadata, epoch, revision)
+        deterministic_zip(stage, archive, f"divui-sdk-{VERSION}-{target}", epoch)
     common.write_text(archive.with_suffix(".zip.sha256"), f"{common.sha256(archive)}  {archive.name}\n")
     print(f"artifact: {archive} sha256={common.sha256(archive)}")
     if args.smoke:
-        smoke(archive)
+        smoke(archive, target)
 
 
 if __name__ == "__main__":
