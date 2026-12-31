@@ -158,6 +158,12 @@ python tools/accountability/audit.py --repository-only
 python tools/licensing/generate_notices.py --check
 ```
 
+The first CI run of `python tools/qualification/generate_renderer_contract.py --check`
+found the new raster file missing from the style inventory. Regenerating
+`style_inventory()` with that tool added the file to 17 consumer lists.
+All 342 field classifications are unchanged. The full contract check
+uses the pinned Acorn parser and WPT checkout on CI.
+
 The commands used `CARGO_TARGET_DIR=out/cargo-lean` and a 4 MiB Rust
 thread stack on this host. For `rest_pages`, use `DIV_REST_BASE` on the old binary and
 `DIV_REST_COMPARE` on the new binary pointed at the same output directory.
