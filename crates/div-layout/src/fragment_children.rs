@@ -66,6 +66,15 @@ impl FragmentChildren {
         Arc::unwrap_or_clone(self.0).fragments
     }
 
+    // The overflow pass only changes transforms and scroll areas. As in
+    // settle, leave its other facts intact. A shared list is read first.
+    pub(crate) fn private_for_overflow(&mut self) -> Option<&mut [Fragment]> {
+        let list = Arc::get_mut(&mut self.0)?;
+        list.contents = OnceLock::new();
+        list.settled = 0;
+        Some(&mut list.fragments)
+    }
+
     /// Whether both are the same list, not only equal ones.
     pub fn shares_with(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
