@@ -667,6 +667,7 @@ dependencies = [
 name = "div-components"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "autocfg",
  "divui",
 ]
 

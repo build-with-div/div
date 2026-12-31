@@ -7,11 +7,15 @@ reproduction also failed with Rust 1.88.0 and 1.89.0. Making the value
 static compiled with Rust 1.87.0.
 
 The component build script probes that expression with autocfg 1.5.0
-(MIT or Apache-2.0, already in the lockfile). The existing constant remains
+(MIT or Apache-2.0, already in the workspace lockfile). The existing constant remains
 available on compilers that accept it. Other compilers expose a static
 with the same name and type. The preset is Copy. Call sites continue to
 pass `div_components::PRESET` by value. Do not put a preset with lazy
 sheets in a constant on those older compilers.
+
+The separate website showcase already locks autocfg 1.5.1. The build
+requirement accepts the 1.5 series so both lockfiles keep their audited
+versions. Each lock gains only the dependency edge for div-components.
 
 ## Checks
 
@@ -19,7 +23,11 @@ On this branch at `221b0de4`, Rust 1.87.0 also passed all 273 unit
 tests with the checkout's locked Skia archive on Linux ARM64. The first
 CI run flagged the generated hash of the workspace lock. Regenerating
 with `python tools/release/generate_v02_contract.py` changed that hash
-alone. The check with `--check` then reported zero drift.
+alone. The check with `--check` then reported zero drift. The subsequent
+dependency check flagged the missing edge in the separate showcase lock.
+With both edges present, `python tools/licensing/check_dependency_licences.py`
+on Windows returned zero errors. The 27 existing pending decisions did
+not change.
 
 On the working branch, `cargo fmt -p div-components -- --check`,
 `git diff --check` and `cargo metadata --locked --all-features --offline
