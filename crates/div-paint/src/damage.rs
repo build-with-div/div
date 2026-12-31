@@ -591,6 +591,9 @@ struct Observer {
     /// picture is drawn, so that clip bounds nothing.
     base_clip: Option<Rect>,
     overlay: bool,
+    // Keep the control draws separate. Their chunk alone can span
+    // the whole window when there is a bar on each axis.
+    overlay_ink: Vec<Rect>,
     levels: Vec<Level>,
     /// The open layers with an image filter, outermost first.
     filters: Vec<OpenFilter>,
@@ -668,6 +671,7 @@ impl<'a> ChunkScope<'a> {
                 base_save_count: canvas.save_count(),
                 base_clip: None,
                 overlay,
+                overlay_ink: Vec::new(),
                 levels: vec![Level {
                     layer: None,
                     state: 0,
@@ -714,15 +718,27 @@ impl<'a> ChunkScope<'a> {
 
     /// The chunks observed so far.
     pub(crate) fn finish(self) -> PaintChunks {
+        self.finish_with_ink().0
+    }
+
+    pub(crate) fn finish_with_ink(self) -> (PaintChunks, Vec<Rect>) {
+        let mut ink = Vec::new();
         let mut result = PaintChunks::default();
         with_observer(self.canvas, |observer| {
             observer.close();
             if observer.canvas_depth(self.canvas) != Some(0) {
                 observer.chunks.complete = false;
             }
+            if observer.overlay {
+                if observer.chunks.complete {
+                    ink = std::mem::take(&mut observer.overlay_ink);
+                } else {
+                    ink.push(UNBOUNDED);
+                }
+            }
             result = std::mem::take(&mut observer.chunks);
         });
-        result
+        (result, ink)
     }
 }
 
@@ -964,6 +980,9 @@ impl Observer {
                 ..chunk.owner
             };
             let occurrence = self.occurrences.entry(owner).or_insert(0);
+            if self.overlay {
+                self.overlay_ink.push(bounds);
+            }
             self.chunks.chunks.push(PaintChunk {
                 owner,
                 occurrence: *occurrence,
@@ -1674,6 +1693,9 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
         let uniform = (top.spread.is_none() && canvas.is_clip_rect())
             .then(|| uniform_cover(draw, &matrix, clip))
             .flatten();
+        if observer.overlay {
+            observer.overlay_ink.push(bounds);
+        }
         let owner = observer.owner();
         match &mut observer.open {
             Some(chunk) if chunk.owner == owner => {

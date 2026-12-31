@@ -83,7 +83,7 @@ pub use painter::{
     OverflowClipContourPurpose, OverflowClipGeometry, ScrollBar,
 };
 #[doc(hidden)]
-pub use partial_raster::{RasterUpdate, RetainedRaster};
+pub use partial_raster::{FrameRaster, RasterUpdate, RetainedRaster};
 #[doc(hidden)]
 pub use recording_reuse::{
     FullRecordReason, NotComparable, RecordingChanges, RecordingReuse, RecordingReuseMode,

@@ -18,7 +18,7 @@ use std::ffi::CStr;
 pub struct GaneshGlCompositor {
     // Field order is intentional: recordings must be destroyed before Ganesh,
     // and Ganesh must be destroyed before EGL.
-    last_frame: Option<CachedFrame>,
+    last_frame: Option<CachedFrame<Frame>>,
     direct_context: gpu::DirectContext,
     _gl_context: PossiblyCurrentContext,
     identity: RasterBackendIdentity,
@@ -190,7 +190,8 @@ impl GaneshGlCompositor {
         if let Some(frame) = self
             .last_frame
             .as_ref()
-            .and_then(|cached| cached.frame_for(scene))
+            .filter(|cached| cached.matches(scene))
+            .map(|cached| cached.raster.clone())
         {
             self.stats.reused += 1;
             return Ok(frame);
