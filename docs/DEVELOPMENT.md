@@ -109,6 +109,40 @@ The public Rust graph is versioned together, at the workspace's version.
 Internal dependencies must keep that exact version, `version = "=X.Y.Z"`, plus
 `path`, so local work and crates.io packages resolve the same graph.
 
+## Interactive development
+
+For a Div workspace example with scrolling or animation, try the
+`dev-ui` profile after setting up the platform build. On Windows use
+
+```powershell
+cargo run --locked --profile dev-ui -p components-gallery --features windows
+```
+
+On Linux change the feature to `linux`. The example and component
+code keep full debugging information. The framework and its dependencies
+are optimized and retain file and line numbers in backtraces. Debug
+assertions and overflow checks stay enabled. The first build takes
+longer and uses a separate Cargo output directory. Subsequent edits
+to the example reuse the compiled dependencies. To save disk space,
+Div and external libraries skip the incremental compilation cache.
+Examples and components still use it. When changing Div itself, use
+the ordinary development profile for faster rebuilds.
+
+Projects created with `div new` already optimize dependencies for
+`div dev` and `cargo run`. When adding Div to an existing project,
+copy the profile tables from the
+[minimal application template](../crates/div-cli/templates/minimal/Cargo.toml.tmpl)
+into the root manifest of your Cargo workspace. Merge any settings you
+already have. Cargo's `"*"` override covers dependencies outside the
+workspace. Div's own workspace lists its member crates explicitly in
+`dev-ui` for that reason.
+
+To compare the shipped build, use `cargo run --release`. On Windows or
+Linux, setting `DIV_RENDERER=processor` for one run can also help
+separate software and Vulkan presentation costs. Check animation and
+scrolling in both modes. A busy animation can affect input handling even
+when its element is outside the viewport.
+
 ## Generated contracts
 
 Never hand-edit generated style, ABI, migration, or closure artifacts.

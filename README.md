@@ -108,9 +108,13 @@ cargo run --locked --package hello --features windows # a window on Windows
 cargo run --locked --package hello --features linux   # a window on Linux
 ```
 
-[The demos](docs/demos.md) are larger, and start the same way. To change Div
-itself, read [the development guide](docs/DEVELOPMENT.md); it has the settings
-that the tests need.
+For scrolling and animation in [the demos](docs/demos.md), add
+`--profile dev-ui` to `cargo run`. This [development profile](docs/DEVELOPMENT.md#interactive-development)
+optimizes Div and keeps full debug information for the example.
+Apps created with `div new` already optimize their dependencies.
+
+See [the development guide](docs/DEVELOPMENT.md) for the settings
+needed to test changes to Div.
 
 ## Learn Div
 
