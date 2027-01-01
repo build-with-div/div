@@ -1,8 +1,7 @@
-//! The pace of windows whose presenter does not wait for the display.
-//!
-//! OpenGL's swap interval holds a window at the display's rate. The software
-//! presenter returns as soon as the pixels are copied, so an animation would
-//! draw as fast as the processor allows.
+//! Schedule frames on the display clock. A software presenter can finish
+//! well before the next refresh. A Windows Vulkan window that submits
+//! continuously can instead spend that time waiting for a free image.
+//! In both cases the event loop can handle input while it waits.
 
 use std::time::{Duration, Instant};
 
@@ -39,6 +38,16 @@ impl FramePacer {
             _ => now,
         };
         self.next = Some(due + interval);
+    }
+
+    /// A full FIFO can hold the window thread until the next frame is
+    /// already due. Leave one millisecond for queued messages in that
+    /// case. A prompt present keeps the original display deadline.
+    #[cfg(any(test, all(windows, feature = "vulkan")))]
+    pub(crate) fn after_vulkan_present(&mut self, now: Instant) {
+        if let Some(next) = &mut self.next {
+            *next = (*next).max(now + Duration::from_millis(1));
+        }
     }
 
     /// When the next frame is due, or none if it is already.
@@ -83,6 +92,35 @@ mod tests {
                 assert!((frames..=frames + 1).contains(&drawn), "{rate}: {drawn}");
             }
         }
+    }
+
+    #[test]
+    fn a_prompt_present_keeps_the_refresh_deadline() {
+        let start = Instant::now();
+        for rate in [60_000, 144_000, 240_000] {
+            let mut pacer = FramePacer::default();
+            let interval = frame_interval(Some(rate));
+            pacer.start(start, interval);
+            let finish = start + 2 * MS;
+            pacer.after_vulkan_present(finish);
+            assert_eq!(pacer.wait(finish), Some(start + interval));
+        }
+    }
+
+    #[test]
+    fn a_blocking_present_leaves_time_for_input_then_resumes_pacing() {
+        let start = Instant::now();
+        let mut pacer = FramePacer::default();
+        let interval = frame_interval(Some(60_000));
+        pacer.start(start, interval);
+        let finish = start + interval + MS;
+        pacer.after_vulkan_present(finish);
+        let next = finish + MS;
+        assert_eq!(pacer.wait(finish), Some(next));
+        assert_eq!(pacer.wait(next), None);
+        pacer.start(next, interval);
+        pacer.after_vulkan_present(next + MS);
+        assert_eq!(pacer.wait(next + MS), Some(next + interval));
     }
 
     #[test]

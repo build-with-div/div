@@ -4,6 +4,15 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Input during Windows Vulkan animation, 1 January 2027
+
+Pace Vulkan animation in the event loop on Windows. In a local
+60 Hz gallery that requested Vulkan, median move response fell from
+50.1 to 1.7 ms and wheel-to-presentation time fell from 23.3 to
+14.1 ms. The app still reported about 60 presentations per second.
+See the
+[method, build settings and limits](../2027-01-01-windows-pacing.md).
+
 ## 1 January 2027 UTC — Post-merge checks
 
 [The first main CI run of 2027](../2027-01-01-framework-ci.md) exposed a

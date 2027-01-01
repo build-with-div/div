@@ -171,6 +171,8 @@ impl WindowState {
                     }))?;
                 }
                 self.presented(time)?;
+                #[cfg(windows)]
+                self.pacer.after_vulkan_present(std::time::Instant::now());
             }
             Some(WindowDrawing::Unchanged) => {}
             Some(WindowDrawing::Direct(WindowFrame::Retry)) => {
