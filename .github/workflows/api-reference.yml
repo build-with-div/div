@@ -5,6 +5,7 @@ name: api-reference
 # item that links to a private one. The pages are an artifact of the run.
 
 on:
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -30,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: api-reference-${{ github.ref }}
+  group: api-reference-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

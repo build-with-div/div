@@ -6,6 +6,13 @@ The [download page](../2027-01-01-registry-assets.md) accepts only the five
 matching assets on one Div GitHub release. Pages no longer copies native
 binaries. The empty manifest and the coming-soon cover stay in place.
 
+## 1 January 2027 — Rust API and alpha instructions
+
+The [full preview](../2027-01-01-alpha-guides.md) includes the generated
+framework, component and macro references. The guides explain the Cargo
+installation plan, optional native downloads and current testing status.
+The public cover is unchanged.
+
 ## 31 December 2026 — Install the CLI with Cargo
 
 The [install page and checks](../2026-12-31-registry-downloads.md) use

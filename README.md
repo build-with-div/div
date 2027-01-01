@@ -8,10 +8,10 @@ Div does the layout and the drawing itself, with the Skia graphics library.
 Whole pages are compared with Chrome for Testing 147.0.7727.50, pixel by pixel,
 so a design made for the web can be carried over and checked.
 
-Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-is its first version, and the API will change. Apps run on Windows and on Linux
-(X11, including XWayland on Wayland desktops), on x64 and on ARM64.
-[macOS](docs/macos.md) is next.
+Div is preparing its [first alpha](CHANGELOG.md#010-alpha1). The API may
+change. The targets are Windows and Linux (X11, including XWayland) on
+x64 and ARM64, and [macOS on Apple Silicon](docs/macos.md). The Mac
+runtime is experimental.
 [Status](docs/status.md) says what works, what is measured and what is missing,
 and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
 how it differs from other Rust UI frameworks.
@@ -63,7 +63,7 @@ This one is `markdown`, an editor with the finished page beside the text.
 The first alpha is in preparation. After publication, install the
 `div` command from crates.io with Cargo. It builds the CLI locally.
 New apps use the matching `divui` crate. The first app build can use
-a verified Skia download or compile Skia from source.
+a verified Skia library from GitHub Releases or compile Skia from source.
 
 ```bash
 cargo install --locked --version =0.1.0-alpha.1 div-cli
@@ -101,7 +101,7 @@ They need a copy of this repository. The first one compiles Skia from source, so
 they also need [the tools for that](site/src/content/docs/docs/getting-started.md#compiling-skia-yourself):
 
 ```bash
-git clone --branch v0.1.0-alpha.1 https://github.com/build-with-div/div
+git clone https://github.com/build-with-div/div
 cd div
 cargo run --locked --package hello                    # no window: writes hello.png
 cargo run --locked --package hello --features windows # a window on Windows
@@ -141,7 +141,7 @@ The documentation website is not public yet. Until it is, read its pages here:
 
 On GitHub these pages do not show the code they include, so open the named
 files beside them, and their links to other pages lead nowhere: come back to
-this list. For the Rust interface, run `cargo doc --open` in your app.
+this list. The [Rust API guide](site/src/content/docs/reference/rust.mdx) explains how to open the reference for your app with `cargo doc --open`.
 
 From C or C++, start with [the C ABI](crates/div-ffi/README.md#quick-start).
 

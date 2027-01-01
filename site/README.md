@@ -38,6 +38,18 @@ after checking the SHA-256 recorded in `scripts/assets.json`. When `brand/build.
 changes an asset, update its digest there. `public/site.webmanifest` is
 written by hand.
 
+## Rust API reference
+
+The site job builds rustdoc through the reusable API workflow, then
+passes that run's extracted `api-reference` artifact to the site build.
+To reproduce it locally, run the [Cargo command](../docs/CI.md#api-reference)
+in the repository root and set `DIV_RUSTDOC` to the absolute path to
+`target/doc` when running `npm run build` in `site`. The build checks
+the links at `/reference/rust/` and copies rustdoc to `dist/api/` after
+Pagefind finishes. Without this variable the guide shows the local
+Cargo command only. A manual site run retains a `site-preview` artifact
+for seven days. Neither the reference nor the preview goes into the cover.
+
 ## Publishing
 
 GitHub Pages publishes one directory, named by `PAGES_DIR` in

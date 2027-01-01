@@ -2,9 +2,15 @@
 
 ## 0.1.0-alpha.1
 
-The first public version: a [GitHub release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-with eleven demo programs for Windows and Linux, and the `div` command to install
-from its tag. Nothing is on crates.io. This section covers everything since the
+The first alpha is in preparation. After publication, install the `div`
+command from crates.io with `cargo install --locked --version =0.1.0-alpha.1 div-cli`.
+Cargo builds the CLI locally. New apps use `divui` (imported as `div`),
+with optional `div-components`. On the first app build the CLI can download
+a compatible Skia library from Div’s GitHub Releases, verify its SHA-256
+digest and reuse it. The [installation guide](site/src/content/docs/docs/getting-started.md)
+also covers building Skia from source.
+
+This section covers everything since the
 import into this repository on 11 November 2026, and "before" means the state at
 that import. Each change has a record in [`docs/progress`](docs/progress).
 

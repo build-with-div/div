@@ -85,9 +85,9 @@ you build.
 
 ## Platforms
 
-Windows and Linux are supported on `main`. macOS is not yet:
-its windows are written, and nobody has run them on a Mac. On Linux, Div
-opens X11 windows; on a Wayland desktop they need XWayland. At fractional
+Div opens native windows on Windows and Linux. The experimental Apple
+Silicon runtime also opens and draws windows in automated tests.
+On Linux, Div opens X11 windows. On a Wayland desktop they need XWayland. At fractional
 display scales such a desktop may scale them itself, so they can look less
 sharp. On Linux the menu bar is drawn by Div inside the window; on
 Windows it is the native menu bar.

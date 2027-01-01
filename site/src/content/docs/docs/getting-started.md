@@ -13,8 +13,9 @@ The alpha targets Windows and Linux on x64 and ARM64, and macOS on Apple
 Silicon. Install [Rust](https://rustup.rs) 1.87 or later and the tools for
 your platform. Allow about 8 GB of disk space for building an app.
 
-The CLI checks the SHA-256 digest of the Skia archive it downloads from
-div.build. If no compatible archive is available, the CLI explains why and
+On the first app build the CLI can download a Skia library from Div’s
+GitHub Releases. It verifies the archive against the SHA-256 digest built
+into the CLI. If no compatible archive is available, the CLI explains why and
 prepares a [source build](#compiling-skia-yourself).
 
 ### Windows

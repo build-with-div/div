@@ -3,10 +3,10 @@ import SitePage from '../layouts/SitePage.astro';
 import DemoGallery from '../components/DemoGallery.astro';
 import Icon from '../components/Icon.astro';
 import { apps, examples } from '../data/demos.mjs';
-import { repo, version } from '../lib/site';
+import { repo } from '../lib/site';
 import '../styles/blueprint.css';
 
-const description = 'See desktop apps built with Div, download the demos for Windows and Linux, and explore the Rust source for each example.';
+const description = 'Explore desktop apps built with Div and the Rust source for each example.';
 ---
 
 <SitePage title="Demo apps — Div" description={description} path="demos/">
@@ -14,10 +14,9 @@ const description = 'See desktop apps built with Div, download the demos for Win
     <div class="container intro">
       <div>
         <h1>Demo apps</h1>
-        <p>Explore {apps.length} native apps built with Div. Download the set for Windows or Linux, or open the Rust source for any app.</p>
+        <p>Explore {apps.length} native apps built with Div. Open the Rust source or build an example locally.</p>
       </div>
       <div class="actions">
-        <a href={`${repo}/releases/tag/v${version}`}><Icon name="download" size={17} />Download demos</a>
         <a href={`${repo}/blob/main/docs/demos.md#how-to-start-one`}>Build from source</a>
       </div>
     </div>
