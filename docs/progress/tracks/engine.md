@@ -6,14 +6,16 @@ Results here are from this branch's tests unless marked otherwise.
 
 ## Repeated rows and retained layout, 1 January 2027
 
-On Windows ARM64 a 2,000-row list with the component preset kept
-39.8 MB of Rust allocations after the first draw, down from 58.6 MB.
-Private resident memory fell from 70.8 to 52.0 MB. In 12 pairs of
-ordinary release builds the first bitmap took a median of 296 ms,
-down from 347 ms. On a repeated scrolling test, the median rose by
-25 µs and p95 by 212 µs. The pre-integration run matched all 28,224
-local software comparisons. The four known differences between
-Vulkan and software remain. [Measurements, scope and commands](../2027-01-01-list-storage.md).
+With the component preset, 2,000 rows kept 39.8 MB of
+live Rust allocations after their first draw, down from 58.6 MB.
+Private resident memory fell from 71.0 to 51.9 MB.
+First draw measured 280 ms compared with 320 ms previously.
+At 100% scale, median scroll time went from 0.898 to 0.933 ms
+and p95 from 1.865 to 1.778 ms. Scrolling results varied. With
+5,000 basic rows at 150% scale, p95 rose from 1.35 to 1.57 ms.
+All 28,224 local software comparisons matched. The known differences
+between Vulkan and software remain.
+[Measurements, scope and commands](../2027-01-01-list-storage.md).
 
 ## Table backgrounds and curved edges during scrolling, 1 January 2027
 

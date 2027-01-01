@@ -50,15 +50,12 @@ impl FontFallbackList {
         collection: Arc<FontCollection>,
     ) -> Self {
         // An aspect found for another list says nothing about this one.
-        let mut description = std::borrow::Cow::Borrowed(description);
-        if description.resolved_from_font_aspect.is_some() {
-            description.to_mut().resolved_from_font_aspect = None;
-        }
+        let mut description = description.clone();
+        description.resolved_from_font_aspect = None;
         let mut matched = MatchedFonts::resolve(&collection, &description);
         if description.size_adjust == FontSizeAdjust::FromFont {
             let primary = matched.fonts.first().cloned();
-            description.to_mut().resolved_from_font_aspect =
-                primary.as_deref().and_then(aspect_value);
+            description.resolved_from_font_aspect = primary.as_deref().and_then(aspect_value);
             if description.resolved_from_font_aspect.is_some() {
                 matched = MatchedFonts::resolve(&collection, &description);
                 if let (Some(resized), Some(primary)) = (matched.fonts.first_mut(), primary) {
@@ -167,10 +164,12 @@ struct MatchedFonts {
 
 impl MatchedFonts {
     fn resolve(collection: &FontCollection, description: &FontDescription) -> Self {
-        let mut fonts = Vec::new();
-        for family in &description.family.families {
-            append_family_faces(collection, family, description, &mut fonts);
-        }
+        let fonts = description
+            .family
+            .families
+            .iter()
+            .flat_map(|family| family_faces(collection, family, description))
+            .collect();
         Self::from_tried_order(fonts, || default_font(collection, description))
     }
 
@@ -218,18 +217,16 @@ fn default_font(
 /// one registered and finds another only by a character it has a glyph for. So
 /// this has the face the family resolves to and, when that one's range excludes
 /// the space, the face with the space. Any other face is missing.
-fn append_family_faces(
+fn family_faces(
     collection: &FontCollection,
     family: &FontFamily,
     description: &FontDescription,
-    faces: &mut Vec<Arc<FontPlatformData>>,
-) {
+) -> Vec<Arc<FontPlatformData>> {
     let Some(face) = collection.resolve_family(family_name(family), description) else {
-        return;
+        return Vec::new();
     };
     if in_unicode_range(&face, ' ') {
-        faces.push(face);
-        return;
+        return vec![face];
     }
     let mut family_only = description.clone();
     family_only.family = FontFamilyList {
@@ -238,10 +235,9 @@ fn append_family_faces(
     let with_space = collection
         .fallback_for_character(' ', &family_only)
         .filter(|candidate| in_one_composite_font(&face, candidate));
-    let start = faces.len();
-    faces.push(face);
-    faces.extend(with_space);
-    last_defined_first(&mut faces[start..]);
+    let mut faces: Vec<_> = [face].into_iter().chain(with_space).collect();
+    last_defined_first(&mut faces);
+    faces
 }
 
 /// Orders the faces of a composite font as a character checks them: the last
