@@ -4,6 +4,14 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Storage for measured virtual rows, 1 January 2027
+
+After measuring 500,000 rows at the estimate, the height index
+used 4.80 MB of Rust allocations, down from 24.48 MB. Variable
+heights used 8.81 MB, down from 24.49 MB. Sparse measurements used
+the same memory. Writing every 31st row took about 1.7% longer.
+These Windows ARM64 measurements isolate the index before integration. [Measurements and checks](../2027-01-01-measured-heights.md).
+
 ## Storage for signals, effects and scopes, 1 January 2027
 
 A list of 8,192 scopes with a signal and effect in each kept
