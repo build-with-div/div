@@ -102,19 +102,6 @@ jobs:
         working-directory: site
         run: npm run build
 
-      - name: Stage the verified Skia archives on the Div domain
-        working-directory: site
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if node --input-type=module -e "import rows from './src/data/downloads.json' with { type: 'json' }; process.exit(rows.length === 0 ? 0 : 1)"; then
-            exit 0
-          fi
-          version=$(node --input-type=module -e "import { version } from './src/lib/project.mjs'; console.log(version)")
-          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/binaries" \
-            --pattern "skia-binaries-*.tar.gz"
-          node scripts/stage-downloads.mjs "$RUNNER_TEMP/binaries"
-
       - name: Build the coming-soon cover
         working-directory: site
         run: npm run build:cover

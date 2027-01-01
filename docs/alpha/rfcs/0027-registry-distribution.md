@@ -30,12 +30,14 @@ Install the CLI from its published Rust source with
 `cargo install --locked --version =0.1.0-alpha.1 div-cli`. The alpha
 does not distribute CLI executables. Keep GitHub as a contributor path.
 
-Offer optional Skia downloads on Div infrastructure for Windows and Linux
+Host optional Skia downloads on Div's GitHub Releases for Windows and Linux
 on x64 and ARM64, and macOS on Apple Silicon. Identify native archives by
 binding source, version, target, options and features. Verify their digest
 and runtime compatibility before use. A supported app using a compatible
-archive must build without fetching Div from GitHub or compiling Skia.
-Keep source builds available. Test all five targets before release.
+archive must build without fetching Div source from GitHub or compiling Skia.
+Use a separate, versioned Skia tag for the exact tested archives. Keep the
+same URLs in the CLI and the website. Keep source builds available. Test
+all five targets before release.
 
 ## Affected tracks
 

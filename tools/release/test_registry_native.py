@@ -82,12 +82,13 @@ class RegistryTests(unittest.TestCase):
             for host in reg.TARGETS:
                 path, meta = self.archive(Path(d), host)
                 runs.append((path, meta))
-            base = "https://div.build/downloads"
+            base = downloads.BASE
             targets = set(reg.TARGETS)
             lock = reg.lock_data(runs, base, targets)
             self.assertEqual(len(lock["archives"]), 5)
             self.assertEqual(lock["skia_bindings"], reg.crates.SKIA)
-            self.assertNotIn("github.com", json.dumps(lock))
+            self.assertEqual({a["url"] for a in lock["archives"]},
+                             {downloads.BASE + "/" + path.name for path, _ in runs})
             for invalid in (runs[:-1], runs + [runs[0]]):
                 with self.assertRaises(ValueError):
                     reg.lock_data(invalid, base, targets)
@@ -117,7 +118,28 @@ class RegistryTests(unittest.TestCase):
                 self.assertTrue(all(set(row) == {"target", "skia"} for row in manifest))
                 lock = json.loads((root / "accepted/skia-archives.lock").read_bytes())
                 self.assertEqual(len(lock["archives"]), 5)
-                self.assertTrue(all(a["url"].startswith("https://div.build/downloads/") for a in lock["archives"]))
+                files = root / "accepted/assets"
+                self.assertEqual(len(list(files.iterdir())), 11)
+                self.assertEqual(json.loads((root / "accepted/source.json").read_bytes()),
+                                 {"commit": "a" * 40, "tag": downloads.TAG})
+                lines = []
+                for entry, record in zip(lock["archives"], manifest, strict=True):
+                    asset = record["skia"]
+                    self.assertEqual(entry["url"], downloads.BASE + "/" + asset["name"])
+                    self.assertEqual(entry["url"], asset["url"])
+                    self.assertEqual(entry["target"], record["target"])
+                    self.assertEqual(hashlib.sha256((files / asset["name"]).read_bytes()).hexdigest(),
+                                     entry["sha256"])
+                    lines.append(f'{entry["sha256"]}  {asset["name"]}\n')
+                    self.assertEqual((files / (asset["name"] + ".sha256")).read_bytes(), lines[-1].encode())
+                self.assertEqual((files / "SHA256SUMS").read_bytes(), "".join(lines).encode())
+                receipt = (root / "accepted/receipt.sha256").read_text().splitlines()
+                self.assertEqual(len(receipt), 14)
+                for line in receipt:
+                    digest, name = line.split("  ")
+                    self.assertEqual(digest, hashlib.sha256((root / "accepted" / name).read_bytes()).hexdigest())
+                with self.assertRaisesRegex(ValueError, "producer commit"):
+                    downloads.assemble(root, root, root / "wrong", commit="b" * 40)
                 for invalid in [dict(frames={}), dict(downloads=0), dict(installs=1), dict(cli="wrong"),
                                 dict(frames={t: {"sha256": "a" * 64} for t in reg.native.TEMPLATES}),
                                 dict(sha256="0" * 64), dict(commit="wrong")]:

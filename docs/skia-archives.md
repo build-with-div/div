@@ -1,5 +1,9 @@
 # The finished Skia
 
+This page covers the developer checkout. For the crates.io build, follow
+the [five-host registry procedure](registry-distribution.md#rehearse-the-github-release).
+The binding, native lock and release tag differ.
+
 New projects install a compiled Skia when the lock file has a published archive
 that fits. Until then they compile it from source. This page is for people who work on Div.
 [`div skia`](../site/src/content/docs/docs/services/cli.mdx) describes what a user

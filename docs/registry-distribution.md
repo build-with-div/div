@@ -92,11 +92,41 @@ installed CLI version and the binding features for each template.
 Review native notices, compiler requirements, the D4 comparison and
 the macOS desktop checks before promoting the optional downloads.
 
-Review the generated files together. The native lock belongs in
+## Rehearse the GitHub Release
+
+Use **Skia release** (`.github/workflows/skia-release.yml`) with the numeric
+ID of a completed five-host registry run and **dry-run**. Pass the run ID in `RUN_ID`.
+
+```sh
+gh workflow run skia-release.yml --ref main -f run="$RUN_ID" -f operation=dry-run
+```
+
+Download the `skia-review` artifact. Compare the producer commit and tag in
+`source.json`, the five archives, individual checksum files, `SHA256SUMS`,
+the CLI lock and the website manifest. Run `sha256sum -c receipt.sha256`
+from the artifact root. Compare `sha256sum receipt.sha256` with the job
+summary. The receipt identifies these exact files, including the producer.
+A rebuild can produce different bytes. Review again if anything changes.
+
+### Stop for release approval
+
+Before the first upload, configure the GitHub environment `skia-release`
+with a required reviewer and deployments restricted to main. After approval,
+select **publish** on main with the same successful main producer run ID
+and approved receipt hash. The workflow verifies the original artifacts,
+refuses to reuse an existing tag and creates a separate GitHub prerelease
+with just the five archives and six checksum files. Inspect a failed upload
+for a draft or a reserved tag before retrying. Never replace published bytes.
+The independent tag is `skia-<binding version>-<build number>`. Increase
+the number in `tools/release/registry_downloads.py` when a new native set is
+needed. Div releases with unchanged native inputs may reuse the tested set.
+
+Once the files are public, the native lock belongs in
 `crates/div-cli/skia-archives.lock` and the matching `downloads.json` in
 `site/src/data/`. Keep the checkout's root lock intact. Check both files
-against the reviewed outputs before packaging. Stage only the five Skia
-archives, verify their public URLs and digests, and test the packaged
+against the reviewed outputs before packaging. The site links straight to
+the same versioned GitHub assets. Verify their public URLs and digests,
+then test the packaged
 CLI with its embedded lock and no `DIV_SKIA_LOCK` override before publishing.
 If no compatible archive exists, the CLI prepares a source build.
 Explicitly requesting `skia = "source"` in `[package.metadata.div]`
