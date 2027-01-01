@@ -4,6 +4,14 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## 1 January 2027 UTC — Post-merge checks
+
+[The first main CI run of 2027](../2027-01-01-framework-ci.md) exposed a
+new zbus advisory and a year-dependent date-field comparison on Linux
+and Windows. Update only the two related packages. Preserve the Chromium
+recordings and every comparison, including the values on emitted events.
+The runtime date implementation is unchanged.
+
 ## Windows software presentation, 31 December 2026
 
 A large Win32 window converts and presents its software frame in
