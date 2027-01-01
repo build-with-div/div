@@ -13,8 +13,8 @@ program: no browser inside, no JavaScript.
   container queries, layers, transitions, keyframes and scroll animations. A style
   sheet is a normal `.css` file, and a mistake in it stops the build and names the
   line.
-- **Designs that come out as drawn.** Div is checked against Chrome, pixel by pixel
-  and without tolerance: 26,630 of 27,932 pictures of web test pages are identical.
+- **Rendering you can check.** See [which web tests match Chrome](/features/#chrome)
+  pixel for pixel at four display scales.
 - **A finished look on day one.** Buttons, forms, dialogs, menus, tables, toasts, a
   command palette and more: 46 components after the designs of shadcn/ui, light and
   dark, and yours to restyle.
@@ -94,18 +94,15 @@ shows how a page moves over, piece by piece.
 ### What does "checked against Chrome" mean?
 
 The same page is drawn by Div and by Chrome 147, and every pixel is compared at four
-display scales. On 29 December 2026, 22,931 of 23,728 pictures of 5,932 CSS pages
-were identical, and 3,699 of 4,204 for CSS grid
-([record](https://github.com/build-with-div/div/blob/main/docs/progress/2026-12-29-comparison.md)).
-The pages come from the web's own tests.
-[Status](https://github.com/build-with-div/div/blob/main/docs/status.md#measured-against-chrome)
-has every number, also those of the components.
+display scales. The [results](/features/#chrome) show how many pictures match
+in the main CSS suite, Grid and HTML dialog tests, and in separate component
+comparisons. You can also look up [one CSS property](/reference/support/#by-property)
+to see how many test pages use it and how often those pictures match.
 
 ### How much of HTML and CSS is there?
 
-The [feature list](https://github.com/build-with-div/div/blob/main/site/src/data/features.mjs)
-gives a state for each of 1,585 features. On 29 December 2026, 1,209 of them work and
-128 more work partly.
+The [feature list](/features/) shows which features work, which have limits
+and which are still missing. Search for a property or element to see its state.
 
 ### Which components are there?
 

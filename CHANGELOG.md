@@ -10,6 +10,10 @@ a compatible Skia library from Div’s GitHub Releases, verify its SHA-256
 digest and reuse it. The [installation guide](site/src/content/docs/docs/getting-started.md)
 also covers building Skia from source.
 
+The [comparison with Chrome](docs/progress/2027-01-01-chrome-comparison.md)
+covers the main CSS suite, Grid and HTML dialogs. The [platform checks and
+limits](docs/status.md) describe the evidence behind this preview.
+
 This section covers everything since the
 import into this repository on 11 November 2026, and "before" means the state at
 that import. Each change has a record in [`docs/progress`](docs/progress).

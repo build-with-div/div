@@ -8,13 +8,16 @@ import '../styles/blueprint.css';
 import '../styles/features.css';
 import { left, leftOut } from '../data/features.mjs';
 import properties from '../data/properties.json';
-import measurements from '../data/measurements.json';
+import componentMeasurements from '../data/measurements.json';
+import support from '../data/support.json';
+import { webMeasurements } from '../lib/measurements.mjs';
 import componentsPage from '../content/docs/components.mdx?raw';
 import { areas, count, total } from '../lib/feature-list';
 import { states } from '../lib/features.mjs';
 import { pageOf } from '../lib/element-pages.mjs';
 import { base, repo } from '../lib/site';
 
+const measurements = [...webMeasurements(support), ...componentMeasurements];
 const number = (value: number) => value.toLocaleString('en-US');
 const day = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

@@ -80,8 +80,8 @@ each at least 4.5:1.
 ## Screenshots
 
 Every app image on the site is drawn by Div, headless, and committed in
-`src/assets/showcase/` as rendered. The site's build only reads them, so
-site CI never builds Rust or Skia.
+`src/assets/showcase/` as rendered. The site's build only reads them.
+The separate Rust job builds the API reference.
 
 | Path | What it is |
 | --- | --- |
@@ -161,7 +161,8 @@ python3 site/tools/style-table/generate.py
 | File | What it holds |
 | --- | --- |
 | `src/data/features.mjs` | Everything written by hand: areas, groups, names, states, notes. HTML elements, CSS properties and components come from the generated tables, so only their groups and their exceptions are here |
-| `src/data/measurements.json` | The numbers under "How close it looks to Chrome", each with its date and commit |
+| `src/data/support.json` | The [checked browser measurements](../docs/progress/2027-01-01-chrome-comparison.md) used for the support tables and summed by `src/lib/measurements.mjs` for the feature page |
+| `src/data/measurements.json` | The separate shadcn/ui component comparisons, each with its date and commit |
 | `src/lib/features.mjs` | Joins the list with the generated tables, checks it and counts. No count is typed anywhere |
 
 To change a feature's state, move its name to another list of its group

@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install the divui CLI, create an app, run it, change it and build it.
+description: Install the Div CLI, create an app, run it, change it and build it.
 ---
 
 Use the [Div CLI](/downloads/) to create, run and package a desktop app.

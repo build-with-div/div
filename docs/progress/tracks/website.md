@@ -11,7 +11,8 @@ binaries. The empty manifest and the coming-soon cover stay in place.
 The [full preview](../2027-01-01-alpha-guides.md) includes the generated
 framework, component and macro references. The guides explain the Cargo
 installation plan, optional native downloads and current testing status.
-The public cover is unchanged.
+The [browser measurements](../2027-01-01-chrome-comparison.md) feed both
+the feature page and the per-property tables. The public cover is unchanged.
 
 ## 31 December 2026 — Install the CLI with Cargo
 

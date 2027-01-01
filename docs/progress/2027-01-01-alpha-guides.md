@@ -24,6 +24,16 @@ passed 31 tests in `site`. `npm run check-reference` passed, and
 three generated API roots and search files are present only in the full
 build with rustdoc. `npm run build:cover` produced no API directory.
 
+The final preview uses the [1 January measurements](2027-01-01-chrome-comparison.md).
+Two more tests check that the feature page takes its web counts from the
+same source as the CSS tables, and that incomplete profiles fail the build.
+The component figures use the [December comparison](2026-12-29-popup-text.md#component-comparisons).
+
+On the rebased preview with these counts, 33 tests passed and the reference
+and guide checks passed again. The local production build had 80 pages.
+A link check resolved all 7,246 internal links and fragments across the
+guide, site and API entry points. The cover still contained no API directory.
+
 ## Sources
 
 Original website integration, tests and documentation. The generated
