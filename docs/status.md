@@ -1,7 +1,7 @@
 # Status
 
-A short snapshot of the repository on 30 December 2026, for the first public
-version, 0.1.0-alpha.1. The
+A snapshot of the work towards 0.1.0-alpha.1 on 1 January 2027.
+Publication is pending. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
@@ -14,7 +14,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes, anchor positioning and a top layer. Pages for printing, as a PDF file or pictures ([RFC 0024](alpha/rfcs/0024-printing-and-pdf.md)). Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
 | Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, `<video>` for frames that the app decodes, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, long lists with elements only for the rows in sight, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
-| Platforms | Linux (X11, XWayland on Wayland desktops, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation), both on x64 and [ARM64](progress/2026-12-30-arm64.md). ARM64 is newer: its tests pass, and the [demos, the finished Skia and new projects](progress/2026-12-30-arm64-packaging.md) are built and tried on ARM64 machines, but the pages have not been compared with Chrome there. [macOS](macos.md) is next. A virtual M1 running macOS 15.8.3 passed 12,457 tests and failed 5. The [window, wake and clipboard checks](macos-windows.md) passed. |
+| Platforms | Linux (X11, XWayland on Wayland desktops, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation), both on x64 and [ARM64](progress/2026-12-30-arm64.md). ARM64 is newer: its tests pass, and the [demos, the finished Skia and new projects](progress/2026-12-30-arm64-packaging.md) are built and tried on ARM64 machines, but the pages have not been compared with Chrome there. [macOS on Apple Silicon](macos.md) is also an alpha target. The [five-host rehearsal](https://github.com/build-with-div/div/actions/runs/53098672504) tested all three app templates on each platform. Real Mac desktop acceptance is still open. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip. They follow the page's theme through custom properties. The [component prelude](progress/2026-12-29-everyday.md#dialog-imports) provides styled tags and state types. Controls [create their own state](progress/2026-12-29-everyday.md) when the app omits it. Debug builds warn about [missing change callbacks](progress/2026-12-29-everyday.md#controlled-properties). Text fields can [bind a signal](progress/2026-12-29-everyday.md#text-properties) with `value`. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart; a changed CSS file shows in the running app without either), `div build` (with third-party notices), `div skia` (a finished Skia, or why it is compiled) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
@@ -28,8 +28,9 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 
 | What | Before | Latest |
 | --- | --- | --- |
-| Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `41718981`, 29 December 2026: 5,882, 5,590, 5,690 and 5,769 exact; **22,931 of 23,728** together ([record](progress/2026-12-29-comparison.md)) |
-| CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
+| Census, 5,932 pages in ten CSS areas | [29 December 2026](progress/2026-12-29-comparison.md), 22,931 of 23,728 | [1 January 2027](progress/2027-01-01-chrome-comparison.md), `37167f8a`, **22,838 of 23,728** exact |
+| CSS Grid coverage | 29 December, 3,699 of 4,204 on 1,051 pages | **3,699 of 4,212** on 1,053 pages |
+| HTML dialog coverage, 71 pages | Outside the December summary | **234 of 284** |
 | Components at rest against shadcn/ui: 84 pages with nine simple components and the fonts | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
 | Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | 29 December 2026, **660 of 920** exact, 56 pictures closer ([record](progress/2026-12-29-popup-text.md#component-comparisons)) |
 | Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **97 of 160** exact, 76 pictures closer |
@@ -52,17 +53,15 @@ What the three rows about components cover:
   The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
   at four scales on Windows and Linux at `bbf779465`.
 
-The per-area numbers on the site's support page, from
-[`support.json`](../site/src/data/support.json), are older than most of the
-work this page describes, above all layout in device pixels, which was written
-for the scales above 1. 48 pictures on 20 pages were exact on 10 December and
-are not now. 46 of them show Div's own sign for a broken image.
+The [paired January run](progress/2027-01-01-chrome-comparison.md) produced
+identical Div pixels on the December revision and the January revision.
+Both scored 93 fewer exact pictures in the main suite than the historical
+December measurement. The reason remains open. The [site tables](../site/src/data/support.json)
+use the new captures. These split runs are diagnostic. The exact renderer
+gate still reports differences and unassigned cases.
 
-The whole test suites last ran on 30 December 2026, at `10abb099`: 12,740
-tests passed on Linux and 12,694 on Windows, and none failed.
-
-The components were measured before the last features of 0.1.0-alpha.1 were
-merged. The census and CSS Grid numbers include most of them.
+The component comparisons above are the December runs. The January
+measurements cover web test pages only.
 
 ## Known limits
 

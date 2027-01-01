@@ -5,7 +5,18 @@ Windows, menus and dialogs have
 [a page of their own](macos-windows.md). The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**macOS is next and remains experimental.** On 29 December 2026 the
+**Apple Silicon is an alpha target. Desktop integration remains experimental.**
+The [hosted M1 rerun at `81592854`](https://github.com/build-with-div/div/actions/runs/53005339391)
+passed 12,499 tests, with 38 ignored and no failures. The
+[five-host rehearsal](https://github.com/build-with-div/div/actions/runs/53098672504)
+also installed the CLI with Cargo and built all three templates on Apple Silicon.
+Before release, check real windows, text input, clipboard, display scaling,
+menus, dialogs, reopening the app and its packaged build on a MacBook.
+A Linux browser comparison cannot establish rendering parity on macOS.
+
+### Earlier runs
+
+On 29 December 2026 the
 [macOS workflow](CI.md#macos) ran on a virtual Apple M1 with macOS 15.8.3.
 The framework suite passed 12,305 tests and failed 84. The default app
 passed another four tests and drew its first frame. The `hello` example
@@ -17,8 +28,7 @@ On 31 December [main at 74f9f146](https://github.com/build-with-div/div/actions/
 passed 12,495 tests, failed four and ignored 38 on macOS 15.8.3.
 The default app and the hello example both rendered. The
 [Mac fidelity checks](progress/2026-12-31-mac-fidelity.md) describe
-the remaining differences. This run does not establish desktop release
-readiness or parity with Chrome on a Mac.
+the four differences and how the tests changed.
 
 ## What is meant to work
 

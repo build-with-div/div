@@ -1,5 +1,5 @@
 ---
-// Counts of comparisons with Chrome, written by tools/site/support_matrix.py.
+// Counts from tools/site/paired_support.py via tools/site/support_matrix.py.
 import data from '../data/support.json';
 
 interface Props {
@@ -10,7 +10,7 @@ const properties = Object.entries(data.properties as Record<string, number[]>);
 ---
 
 <p>
-  Measured {data.date} at commit <code>{data.commit.slice(0, 10)}</code>, on Linux.
+  Measured {data.date} at commit <a href={`https://github.com/build-with-div/div/commit/${data.commit}`}><code>{data.commit.slice(0, 10)}</code></a> on Linux x64.
 </p>
 
 {by === 'area' ? (

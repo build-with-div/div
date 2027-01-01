@@ -7,20 +7,19 @@ import SupportTable from '../../../components/SupportTable.astro';
 
 Each comparison draws one web-platform test page in Div and in Chrome
 147.0.7727.50 at one screen size and scale. It is **exact** only when every
-pixel is equal; there is no tolerance. The counts say nothing about pages
-that are not in the suites.
+pixel is equal. The [suite totals](/features/#chrome) and tables below use the
+same Linux x64 run at 1×, 1.25×, 1.5× and 2×. Each scale has a different
+viewport size. Results on other systems can differ.
 
 - A property that merely compiles is not shown to work. "Not measured" means
   no comparison writes it.
 - A page that writes a property may differ from Chrome for another reason,
   and may be exact although the property has no visible effect on it.
-- These counts are older than the first version. On 10 December many more
-  comparisons differed at the scales above 1x than at 1x. On 29 December, over
-  the same pages and all four scales, 22,931 of 23,728 were exact, and 3,699 of
-  4,204 for CSS grid
-  ([record](https://github.com/build-with-div/div/blob/main/docs/progress/2026-12-29-comparison.md)).
-- The test pages give Chrome the same fonts as Div, and are built from the
-  engine directly: they do not measure `view!` or `stylesheet!`.
+- The test pages give Chrome the same fonts as Div. They exercise the
+  engine directly, without `view!` or `stylesheet!`.
+- The [comparison record](https://github.com/build-with-div/div/blob/main/docs/progress/2027-01-01-chrome-comparison.md)
+  explains how the tests were split across machines, which pictures still
+  differ and why historical results need a separate comparison.
 
 ## By CSS area
 

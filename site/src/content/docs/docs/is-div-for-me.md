@@ -13,8 +13,8 @@ program: no browser inside, no JavaScript.
   container queries, layers, transitions, keyframes and scroll animations. A style
   sheet is a normal `.css` file, and a mistake in it stops the build and names the
   line.
-- **Designs that come out as drawn.** Div is checked against Chrome, pixel by pixel
-  and without tolerance: 26,630 of 27,932 pictures of web test pages are identical.
+- **Rendering you can check.** See [which web tests match Chrome](/features/#chrome)
+  pixel for pixel at four display scales.
 - **A finished look on day one.** Buttons, forms, dialogs, menus, tables, toasts, a
   command palette and more: 46 components after the designs of shadcn/ui, light and
   dark, and yours to restyle.
@@ -32,9 +32,8 @@ program: no browser inside, no JavaScript.
 
 This is the first alpha, made to be tried and to hear what you think.
 
-- **Platforms:** Windows and Linux today, on x64 and on ARM64. macOS is next, and
-  it is close: Div already opens windows on a Mac, and of about 12,500 tests five
-  fail on an Apple M1.
+- The alpha targets Windows and Linux on x64 and ARM64, and macOS on Apple
+  Silicon. Automated tests run on a Mac. Desktop integration is still in testing.
 - **API:** it will still change between alphas, so a product that ships this month
   should wait for a later version.
 
@@ -50,7 +49,7 @@ linked here. All of these projects change quickly.
 
 | | Runs on | Licence | How you write the interface |
 | --- | --- | --- | --- |
-| **Div** 0.1.0-alpha.1 | Windows and Linux; macOS is next | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
+| **Div** 0.1.0-alpha.1 | Windows, Linux and experimental macOS on Apple Silicon | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
 | [zgui](https://github.com/zortax/zgui) 0.1.0 | Windows, macOS, Linux (Wayland and X11), browser | Apache-2.0 | `view!` in Rust with its own small set of elements, and CSS |
 | [Blitz](https://github.com/DioxusLabs/blitz) 0.3 beta, with Dioxus Native | Windows, macOS, Linux, Android | MIT or Apache-2.0 | HTML and CSS; with Dioxus as `rsx!` in Rust |
 | [GPUI](https://github.com/zed-industries/gpui) 0.3.0 | macOS, Windows, Linux, FreeBSD, browser; iOS as an experiment | Apache-2.0 | Elements in Rust, styled by [method calls](https://gpui.rs/docs/concepts/views-elements/) |
@@ -95,18 +94,15 @@ shows how a page moves over, piece by piece.
 ### What does "checked against Chrome" mean?
 
 The same page is drawn by Div and by Chrome 147, and every pixel is compared at four
-display scales. On 29 December 2026, 22,931 of 23,728 pictures of 5,932 CSS pages
-were identical, and 3,699 of 4,204 for CSS grid
-([record](https://github.com/build-with-div/div/blob/main/docs/progress/2026-12-29-comparison.md)).
-The pages come from the web's own tests.
-[Status](https://github.com/build-with-div/div/blob/main/docs/status.md#measured-against-chrome)
-has every number, also those of the components.
+display scales. The [results](/features/#chrome) show how many pictures match
+in the main CSS suite, Grid and HTML dialog tests, and in separate component
+comparisons. You can also look up [one CSS property](/reference/support/#by-property)
+to see how many test pages use it and how often those pictures match.
 
 ### How much of HTML and CSS is there?
 
-The [feature list](https://github.com/build-with-div/div/blob/main/site/src/data/features.mjs)
-gives a state for each of 1,585 features. On 29 December 2026, 1,209 of them work and
-128 more work partly.
+The [feature list](/features/) shows which features work, which have limits
+and which are still missing. Search for a property or element to see its state.
 
 ### Which components are there?
 
@@ -146,17 +142,18 @@ and other projects under their own permissive licences.
 [NOTICE](https://github.com/build-with-div/div/blob/main/NOTICE) names every ported
 file, and `div build` puts the notices next to your app.
 
-### Why is it not on crates.io?
+### How do I install Div?
 
-Not yet: the alpha comes from
-[GitHub](https://github.com/build-with-div/div#start-an-app). The `div` command makes
-projects that use the same version.
+The [install page](/downloads/) shows the release status and Cargo command.
+Cargo builds `div-cli` locally. The `div` command creates a project with
+the matching `divui` version. For development before publication, use
+the [checkout instructions](https://github.com/build-with-div/div#start-an-app).
 
-### Windows warns me about the demos. Are they safe?
+### How do I try the demos?
 
-The programs aren't signed yet, so Windows doesn't know them. Compare the checksum
-beside the download, or build the demos yourself: all of their source is in the
-repository.
+The [demo gallery](/demos/) links to the Rust source for each example.
+Follow the [build instructions](https://github.com/build-with-div/div/blob/main/docs/demos.md#how-to-start-one)
+to run a demo on Windows or Linux.
 
 ### Can I use it from C or C++?
 
