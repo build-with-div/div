@@ -533,6 +533,9 @@ impl Engine {
         ids: &[&str],
         excluded: &[NodeHandle],
     ) -> Result<(), EngineError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
         let mut candidates: Vec<_> = self.radio_associations.keys().copied().collect();
         candidates.sort_unstable();
         for id in ids.iter().filter(|id| !id.is_empty()) {
@@ -554,6 +557,11 @@ impl Engine {
     }
 
     fn radio_tree_change(&mut self, node: NodeId, inserting: bool) -> Result<(), EngineError> {
+        // No control can become a radio during a tree walk. There are
+        // also no existing form associations to update for an ID change.
+        if self.controls.is_empty() && self.radio_associations.is_empty() {
+            return Ok(());
+        }
         let mut handles = Vec::new();
         let mut ids = Vec::new();
         let mut stack = vec![node];
@@ -570,13 +578,9 @@ impl Engine {
                     ids.push(id.to_owned());
                 }
             }
-            stack.extend(
-                self.document
-                    .children(node)
-                    .collect::<Vec<_>>()
-                    .into_iter()
-                    .rev(),
-            );
+            let start = stack.len();
+            stack.extend(self.document.children(node));
+            stack[start..].reverse();
         }
         let ids: Vec<_> = ids.iter().map(String::as_str).collect();
         if inserting {
@@ -624,6 +628,34 @@ mod tests {
         engine.remove(input).unwrap();
         assert_eq!(engine.associated_form(input), Err(EngineError::StaleHandle));
     }
+    #[test]
+    fn inserting_nested_siblings_in_order_keeps_the_last_checked_radio() {
+        let mut app =
+            Engine::new(ViewportMetrics::from_logical_size(80., 80., 1.).unwrap()).unwrap();
+        let group = app.create_element(ElementTag::Div).unwrap();
+        let row = app.create_element(ElementTag::Div).unwrap();
+        app.append_child(group, row).unwrap();
+        assert!(app.controls.is_empty() && app.radio_associations.is_empty());
+        let mut radios = Vec::new();
+        for parent in [row, row, group] {
+            let radio = app.create_element(ElementTag::Input).unwrap();
+            app.set_attribute(radio, "name", "choice").unwrap();
+            app.set_attribute(radio, "type", "radio").unwrap();
+            app.set_checked(radio, true).unwrap();
+            app.append_child(parent, radio).unwrap();
+            radios.push(radio);
+        }
+        app.append_child(app.root(), group).unwrap();
+        assert_eq!(app.radio_associations.len(), 3);
+        assert_eq!(
+            radios
+                .into_iter()
+                .map(|handle| app.controls[&handle.index].checked)
+                .collect::<Vec<_>>(),
+            [false, false, true]
+        );
+    }
+
     #[test]
     fn removing_and_reusing_native_slots_drops_radio_registration() {
         let mut engine =

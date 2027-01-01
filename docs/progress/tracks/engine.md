@@ -4,6 +4,17 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Repeated rows and retained layout, 1 January 2027
+
+On Windows ARM64 a 2,000-row list with the component preset kept
+39.8 MB of Rust allocations after the first draw, down from 58.6 MB.
+Private resident memory fell from 70.8 to 52.0 MB. In 12 pairs of
+ordinary release builds the first bitmap took a median of 296 ms,
+down from 347 ms. On a repeated scrolling test, the median rose by
+25 µs and p95 by 212 µs. The pre-integration run matched all 28,224
+local software comparisons. The four known differences between
+Vulkan and software remain. [Measurements, scope and commands](../2027-01-01-list-storage.md).
+
 ## Table backgrounds and curved edges during scrolling, 1 January 2027
 
 Painting a table row background could invalidate a whole window on
