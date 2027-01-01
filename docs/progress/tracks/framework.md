@@ -4,6 +4,14 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Interactive development, 1 January 2027
+
+Run workspace examples with `--profile dev-ui` to optimize Div while
+keeping the example and components debuggable. The default profiles
+are unchanged. The Windows components gallery opened and all 11
+headless frame checks passed. See the
+[build and disk measurements](../2027-01-01-interactive-development.md).
+
 ## Input during Windows Vulkan animation, 1 January 2027
 
 Pace Vulkan animation in the event loop on Windows. In a local
