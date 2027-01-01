@@ -168,7 +168,7 @@ pub(super) enum Visit {
 pub(crate) struct CssAnimations {
     /// The elements whose style changed since the last style change event,
     /// with the style before the change; `None` when there was none.
-    changed: HashMap<NodeHandle, Option<Box<ComputedStyle>>>,
+    changed: HashMap<NodeHandle, Option<ComputedStyle>>,
     elements: HashMap<NodeHandle, ElementEffects>,
     events: Vec<CssAnimationEvent>,
     between_frames: bool,
@@ -267,9 +267,9 @@ impl Engine {
             return;
         }
         let rendered = !slot.unrendered;
-        css.changed.entry(handle).or_insert_with(|| {
-            rendered.then(|| Box::new(self.document.node(node).computed_style().clone()))
-        });
+        css.changed
+            .entry(handle)
+            .or_insert_with(|| rendered.then(|| self.document.node(node).computed_style().clone()));
     }
 
     /// Look at `node` and its descendants in the next style change event.
@@ -648,8 +648,7 @@ impl Engine {
         let _answers = self.tree_answers.keep();
         // Ancestors first: a descendant inherits from the style its
         // ancestor has once that one's effects have started.
-        let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>> =
-            BTreeMap::new();
+        let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<ComputedStyle>)>> = BTreeMap::new();
         let mut touched = Vec::with_capacity(self.css_animations.changed.len());
         let mut backdrops = Vec::new();
         let result = self.settle_css_queue(&mut queue, &mut touched, &mut backdrops);
@@ -666,9 +665,9 @@ impl Engine {
 
     fn settle_css_queue(
         &mut self,
-        queue: &mut BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>>,
+        queue: &mut BTreeMap<usize, Vec<(NodeHandle, Option<ComputedStyle>)>>,
         touched: &mut Vec<u32>,
-        backdrops: &mut Vec<(NodeHandle, Option<Box<ComputedStyle>>)>,
+        backdrops: &mut Vec<(NodeHandle, Option<ComputedStyle>)>,
     ) -> Result<(), EngineError> {
         loop {
             for (handle, before) in std::mem::take(&mut self.css_animations.changed) {
@@ -699,7 +698,7 @@ impl Engine {
             level.sort_by_key(|(handle, _)| handle.index);
             let mut restyled = Vec::new();
             for (handle, before) in level {
-                if self.settle_css_element(handle, before.as_deref())? {
+                if self.settle_css_element(handle, before.as_ref())? {
                     restyled.push(handle);
                 }
                 if self.resolve(handle).is_ok() {

@@ -1319,6 +1319,18 @@ pub fn compose_property_value(
 }
 
 pub fn value_matches_property(property: StyleProperty, value: &StyleValue) -> bool {
+    // These arms of apply_to_computed always succeed, independent of
+    // the value or the initial style. Avoid detaching all its fields.
+    use StyleProperty as P;
+    if matches!(
+        (property, value),
+        (
+            P::Opacity | P::FlexGrow | P::FlexShrink,
+            StyleValue::Number(_)
+        ) | (P::Color | P::BackgroundColor, StyleValue::Color(_))
+    ) {
+        return true;
+    }
     apply_to_computed(
         &mut ComputedStyle::initial(),
         property,
@@ -1777,6 +1789,35 @@ impl TimelineRange {
 mod tests {
     use super::*;
     use crate::TransformOperation;
+
+    #[test]
+    fn frequent_animation_values_match_the_full_property_check() {
+        use StyleProperty as P;
+        for property in [
+            P::Opacity,
+            P::FlexGrow,
+            P::FlexShrink,
+            P::Color,
+            P::BackgroundColor,
+        ] {
+            for value in [
+                StyleValue::Number(-1.0),
+                StyleValue::Number(0.5),
+                StyleValue::Number(2.0),
+                StyleValue::Color(Color::RED),
+                StyleValue::Color(Color::TRANSPARENT),
+            ] {
+                let accepted = apply_to_computed(
+                    &mut ComputedStyle::initial(),
+                    property,
+                    &value,
+                    (800.0, 600.0),
+                )
+                .is_ok();
+                assert_eq!(value_matches_property(property, &value), accepted);
+            }
+        }
+    }
 
     #[test]
     fn normalized_seconds_sampling_does_not_reimport_reflected_millisecond_timing() {
