@@ -1414,8 +1414,15 @@ impl WindowState {
         }
     }
 
-    /// Pace software animation while the window has no swap interval.
+    /// Wait for the next frame in the event loop so input can wake us.
     fn is_paced(&self) -> bool {
+        // A successful direct presentation releases the software presenter.
+        // Submitting another Vulkan frame immediately can block the window
+        // thread until the FIFO swapchain has a free image.
+        #[cfg(all(windows, feature = "vulkan"))]
+        if self.presenter.is_none() {
+            return true;
+        }
         #[cfg(target_os = "macos")]
         {
             matches!(self.presenter, Some(Presenter::Layer(_)))
