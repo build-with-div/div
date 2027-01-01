@@ -7,7 +7,7 @@ use div_geometry::RasterConfiguration;
 use div_style::{AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle};
 use std::{
     borrow::Cow,
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     sync::{Arc, LazyLock, Weak},
 };
@@ -32,7 +32,8 @@ pub(super) struct Reuse {
     attributes: HashMap<Box<str>, Weak<super::StyleAttribute>>,
     blocks: HashMap<u64, Weak<AuthoredStyleDeclarations>>,
     values: div_style::SharedDeclarationValues,
-    bases: RefCell<HashMap<Key, Arc<Base>>>,
+    bases: RefCell<HashMap<Key, Memo>>,
+    last_prune: Cell<u64>,
     pseudos: RefCell<HashMap<usize, Carried>>,
     changes: RefCell<HashMap<(usize, usize), Change>>,
 }
@@ -109,6 +110,7 @@ impl Reuse {
     // Rebuilding sheets and evaluating media both re-register properties.
     pub(super) fn clear(&mut self) {
         self.bases.get_mut().clear();
+        self.last_prune.set(0);
         self.pseudos.get_mut().clear();
     }
 }
@@ -153,6 +155,13 @@ struct Context {
     fonts: u64,
     root_font: f32,
     root: usize,
+}
+
+// A retained cascade can own a full computed style and the rest of
+// the declarations for a row that is no longer in the document.
+struct Memo {
+    base: Arc<Base>,
+    layout: Cell<u64>,
 }
 
 pub(crate) struct Base {
@@ -293,7 +302,8 @@ impl Engine {
             root: address(root),
         };
         let bases = &self.rule_set.reuse.bases;
-        if let Some(hit) = bases.borrow().get(&key).filter(|hit| {
+        if let Some(memo) = bases.borrow().get(&key).filter(|memo| {
+            let hit = &memo.base;
             let declarations = |a: &super::StyleAttribute, b: &super::StyleAttribute| {
                 a.normal == b.normal && a.important == b.important
             };
@@ -307,8 +317,9 @@ impl Engine {
         }) {
             // Container length tracking is sticky for the life of the rule
             // table. Image usage, in contrast, is collected repeatedly.
-            self.want_css_images(&hit.style);
-            return Ok(Some(hit.clone()));
+            memo.layout.set(self.stats.layouts);
+            self.want_css_images(&memo.base.style);
+            return Ok(Some(memo.base.clone()));
         }
         // With no sheet or attribute the slot already holds the live
         // field masks. Folding it as a fresh declaration block would
@@ -359,12 +370,39 @@ impl Engine {
         // never serve another lookup, even if the rules match again.
         // Drop its carried styles and the ancestors it keeps alive.
         let pseudos = &self.rule_set.reuse.pseudos;
+        // Long lists can replace just a few rows at a time and
+        // never hit the cleanup for a page replacement. On a miss,
+        // occasionally drop cascades that went unused for several
+        // layouts. Skip small tables and amortize each scan over
+        // several layouts. The hard limit still covers cases where
+        // layout never runs. Eviction only costs a fresh cascade.
+        const RECENT: u64 = 4;
+        const MINIMUM: usize = 48;
+        let now = self.stats.layouts;
+        let last = &self.rule_set.reuse.last_prune;
+        if map.len() >= MINIMUM && now.saturating_sub(last.get()) >= RECENT {
+            last.set(now);
+            let mut carried = pseudos.borrow_mut();
+            map.retain(|_, memo| {
+                if now.saturating_sub(memo.layout.get()) <= RECENT {
+                    return true;
+                }
+                carried.remove(&(Arc::as_ptr(&memo.base) as usize));
+                false
+            });
+        }
         if map.len() >= LIMIT {
             map.clear();
             pseudos.borrow_mut().clear();
         }
-        if let Some(old) = map.insert(key, entry.clone()) {
-            pseudos.borrow_mut().remove(&(Arc::as_ptr(&old) as usize));
+        let memo = Memo {
+            base: entry.clone(),
+            layout: Cell::new(now),
+        };
+        if let Some(old) = map.insert(key, memo) {
+            pseudos
+                .borrow_mut()
+                .remove(&(Arc::as_ptr(&old.base) as usize));
         }
         Ok(Some(entry))
     }
@@ -632,6 +670,66 @@ mod tests {
         engine.remove(page).unwrap();
         engine.scene().unwrap();
         assert!(attributes.iter().all(|w| w.upgrade().is_none()));
+    }
+
+    #[test]
+    fn successive_layouts_keep_active_bases_and_release_stale_pseudo_styles() {
+        use div_style::stylesheet::StyleSheet;
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(320., 200., 1.).unwrap()).unwrap();
+        let (sheet, report) = StyleSheet::from_css("::placeholder { font-size: 2rem }");
+        assert!(report.is_empty(), "{report}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let fixed = engine.create_native_element(ElementTag::Div).unwrap();
+        let row = engine.create_native_element(ElementTag::Div).unwrap();
+        for node in [fixed, row] {
+            engine.append_child(engine.root(), node).unwrap();
+        }
+        engine.set_attribute(fixed, "style", "width:110px").unwrap();
+        engine.set_attribute(row, "style", "width:1px").unwrap();
+        engine.scene().unwrap();
+
+        let resolve = |engine: &Engine, node: crate::NodeHandle, width: f32| {
+            let root = engine.computed_style(engine.root()).unwrap();
+            let base = engine
+                .shared_base(
+                    node.index,
+                    engine.resolve(node).unwrap(),
+                    root,
+                    root.font_size,
+                )
+                .unwrap()
+                .unwrap();
+            let style = engine
+                .shared_pseudos(
+                    node.index,
+                    base.style.clone(),
+                    root.font_size,
+                    engine.css_viewport(),
+                    Some(&base),
+                )
+                .unwrap();
+            assert_eq!(style.width.value(), width);
+            assert_eq!(
+                style.placeholder_style.as_ref().unwrap().font_size,
+                2. * root.font_size
+            );
+            Arc::downgrade(&base)
+        };
+        let hot = resolve(&engine, fixed, 110.);
+        let stale = resolve(&engine, row, 1.);
+        for width in 2..=100 {
+            engine
+                .set_attribute(row, "style", format!("width:{width}px"))
+                .unwrap();
+            engine.scene().unwrap();
+            assert!(hot.ptr_eq(&resolve(&engine, fixed, 110.)));
+            resolve(&engine, row, width as f32);
+        }
+        assert!(stale.upgrade().is_none());
+        engine.set_attribute(row, "style", "width:1px").unwrap();
+        engine.scene().unwrap();
+        assert!(!stale.ptr_eq(&resolve(&engine, row, 1.)));
     }
 
     #[test]

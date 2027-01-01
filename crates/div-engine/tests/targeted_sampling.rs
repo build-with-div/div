@@ -196,6 +196,23 @@ fn a_root_element_effect_restyles_every_tree() {
 }
 
 #[test]
+fn a_root_without_children_still_sets_the_rem_of_a_detached_element() {
+    let mut e = engine();
+    let node = e.create_native_element(ElementTag::Div).unwrap();
+    e.set_property(node, StyleProperty::FontSize, LengthValue::Rem(2.0).into())
+        .unwrap();
+    for px in [12.0, 19.0, 12.0] {
+        e.set_property(
+            e.root(),
+            StyleProperty::FontSize,
+            LengthValue::px(px).into(),
+        )
+        .unwrap();
+        assert_eq!(e.computed_style(node).unwrap().font_size, px * 2.0);
+    }
+}
+
+#[test]
 fn a_detached_target_restyles_its_own_tree() {
     let mut e = engine();
     let detached = e.create_native_element(ElementTag::Div).unwrap();

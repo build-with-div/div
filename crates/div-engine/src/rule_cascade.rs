@@ -2145,7 +2145,7 @@ impl Engine {
             return Ok(());
         }
         let updates = match leaf {
-            Some(update) => vec![update],
+            Some(update) => crate::authored_source::CascadeUpdates::One(update),
             None => self.prepare_native_cascade_roots(&roots)?,
         };
         let changed: Vec<_> = updates

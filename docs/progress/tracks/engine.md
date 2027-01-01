@@ -4,6 +4,16 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Style reuse and cache lifetime, 1 January 2027
+
+On a private Windows ARM64 build, the first scene for 2,000 rich
+rows took 270.0 ms compared with 363.5 ms before. Updating 100 animated
+bars took 444 allocation requests per update compared with 1944.
+For a virtual list, the count changed from 533 to 530. In a separate
+2,750-step virtual scroll the scene's peak live Rust memory fell
+from 6.95 to 2.29 MB after expiring stale styles.
+The [record](../2027-01-01-style-reuse.md) includes the scope, tradeoffs and checks.
+
 ## Repeated rows and retained layout, 1 January 2027
 
 With the component preset, 2,000 rows kept 39.8 MB of
