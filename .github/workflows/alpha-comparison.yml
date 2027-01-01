@@ -1,0 +1,140 @@
+name: Alpha Chrome comparison
+
+# A diagnostic report, separate from the renderer's zero-difference gate.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/alpha-comparison.yml
+      - tools/qualification/alpha_comparison.py
+      - tools/site/paired_support.py
+      - tools/site/test_paired_support.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-comparison-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    outputs:
+      candidate: ${{ steps.source.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: source
+        name: Identify the current base of the actual PR merge
+        run: |
+          revision=HEAD
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then revision=HEAD^1; fi
+          candidate=$(git rev-parse "$revision")
+          echo "Measuring $candidate" >> "$GITHUB_STEP_SUMMARY"
+          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.2.0
+      - run: python -m unittest tools.site.test_paired_support tools.site.test_support_matrix
+
+  measure:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_CODEGEN_UNITS: "256"
+      CARGO_BUILD_JOBS: "2"
+      CC: clang
+      CXX: clang++
+      CLANGCC: clang
+      CLANGCXX: clang++
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      FORCE_SKIA_BUILD: "1"
+      SKIA_NINJA_COMMAND: ninja
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      CANDIDATE: ${{ needs.checks.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check disk and memory
+        run: |
+          df -h .
+          free -h
+          python3 tools/qualification/census_lock.py disk --write-dir out
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare the pinned browser and native tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxkbcommon-dev ninja-build pkg-config fonts-dejavu-core fonts-dejavu-mono
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install Pillow==12.2.0
+          mkdir -p out/results
+          python -m tools.assistive.prepare chrome
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: dev
+      - name: Compare all four profiles on the two source revisions
+        run: |
+          export SKIA_GN_ARGS="$(python -c 'from tools.release.skia_archives import gn_args; print(gn_args("x86_64-unknown-linux-gnu"))')"
+          python tools/qualification/census_lock.py run --wait --write-dir out -- \
+            python tools/qualification/alpha_comparison.py --group ${{ matrix.group }} --candidate "$CANDIDATE"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: comparison-${{ matrix.group }}
+          path: |
+            out/reports/
+            !out/reports/*/build/pixel_compare
+            !out/reports/*/build/*.stdout
+          retention-days: 14
+
+  report:
+    needs: [checks, measure]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.2.0
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: comparison-*
+          path: out/measurements
+      - name: Verify the paired reports and flag every regression
+        env:
+          CANDIDATE: ${{ needs.checks.outputs.candidate }}
+        run: |
+          echo 'Diagnostic comparison only. Review the original exit codes and outstanding ownership errors in the artifacts.' >> "$GITHUB_STEP_SUMMARY"
+          python tools/site/paired_support.py --artifacts out/measurements \
+            --candidate "$CANDIDATE" --date "$(date -u +%F)" --output out/checked
+          cat out/checked/areas.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: checked-counts
+          path: out/checked
+          if-no-files-found: error
+          retention-days: 14
