@@ -4,6 +4,14 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Table backgrounds and curved edges during scrolling, 1 January 2027
+
+Painting a table row background could invalidate a whole window on
+every frame. Changing a nearby 40 × 20 box now leaves damage within
+42 × 22 pixels at unit scale. Scrolling across a clipped corner, a
+polygon or a curved SVG path also keeps each pixel equal to a fresh
+raster in the new tests. See [the checks and remaining differences](../2027-01-01-table-damage.md).
+
 ## Scrolling and damage, 31 December 2026
 
 The renderer reuses source order during a walk, skips clipped items

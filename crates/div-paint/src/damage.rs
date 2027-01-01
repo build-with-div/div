@@ -151,13 +151,15 @@ impl std::fmt::Debug for PaintChunks {
     }
 }
 
-/// A draw whose pixels can depend on where a clip cuts it. A clip that
+/// A draw or clip whose pixels can depend on where a clip cuts it. A clip that
 /// misses it, holds all of it or lies inside its solid inside changes none
 /// of its pixels (`tests/clip_edge_aa.rs` measures this on Skia).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ClipDependent {
     /// Ganesh can rasterize this edge in coordinates relative to a layer.
     pub(crate) layered: bool,
+    /// A curved edge whose coverage can depend on its origin.
+    pub(crate) curved: bool,
     /// All the draw can touch, clipped by nothing.
     pub(crate) bounds: Rect,
     /// Where it leaves every pixel solid or untouched, whatever the clip
@@ -189,6 +191,42 @@ impl ClipDependent {
     }
 }
 
+// The solid inside of a rounded rect: two pixels clear of its edges and
+// of its corners' squares.
+fn rounded_interior(rrect: &skia_safe::RRect) -> Rect {
+    let radius = rrect
+        .radii_ref()
+        .iter()
+        .fold(0.0f32, |most, corner| most.max(corner.x).max(corner.y));
+    let inside = rrect.rect().with_inset((radius + 2.0, radius + 2.0));
+    if inside.is_empty() {
+        Rect::new_empty()
+    } else {
+        inside
+    }
+}
+
+// The rasterizer rounds curved coverage at the destination. A whole
+// pixel shift can therefore change coverage even away from clip edges.
+fn has_corners(rect: &skia_safe::RRect) -> bool {
+    rect.radii_ref().iter().any(|r| r.x > 0.0 && r.y > 0.0)
+}
+
+fn curved_draw(draw: &OwnedDraw) -> bool {
+    match draw {
+        OwnedDraw::Path(path, _) => path.with_path(curved_path),
+        OwnedDraw::RRect(rect, _) => has_corners(rect),
+        OwnedDraw::DRRect(outer, inner, _) => has_corners(outer) || has_corners(inner),
+        OwnedDraw::RoundRect(_, x, y, _) => *x > 0.0 && *y > 0.0,
+        OwnedDraw::Circle(..) | OwnedDraw::Oval(..) => true,
+        _ => false,
+    }
+}
+
+fn curved_path(path: &skia_safe::Path) -> bool {
+    !skia_safe::PathSegmentMask::LINE.contains(path.segment_masks())
+}
+
 /// The part of `draw` its clip can change, or `None` when no clip changes
 /// its pixels inside the clip: a clear, a fill, text, or a plain rect on
 /// whole device pixels.
@@ -198,20 +236,6 @@ fn clip_dependent(draw: &OwnedDraw, matrix: &Matrix) -> Option<ClipDependent> {
             && paint.path_effect().is_none()
             && paint.image_filter().is_none()
             && paint.style() == PaintStyle::Fill
-    };
-    // The solid inside of a rounded rect: two pixels clear of its edges and
-    // of its corners' squares.
-    let solid = |rrect: &skia_safe::RRect| {
-        let radius = rrect
-            .radii_ref()
-            .iter()
-            .fold(0.0f32, |most, corner| most.max(corner.x).max(corner.y));
-        let inside = rrect.rect().with_inset((radius + 2.0, radius + 2.0));
-        if inside.is_empty() {
-            Rect::new_empty()
-        } else {
-            inside
-        }
     };
     let inside = match draw {
         OwnedDraw::Clear(_) | OwnedDraw::Color(..) => return None,
@@ -236,17 +260,18 @@ fn clip_dependent(draw: &OwnedDraw, matrix: &Matrix) -> Option<ClipDependent> {
                 inside
             }
         }
-        OwnedDraw::RRect(rrect, paint) if plain(paint) => solid(rrect),
+        OwnedDraw::RRect(rrect, paint) if plain(paint) => rounded_interior(rrect),
         OwnedDraw::RoundRect(rect, rx, ry, paint) if plain(paint) => {
-            solid(&skia_safe::RRect::new_rect_xy(rect.sorted(), *rx, *ry))
+            rounded_interior(&skia_safe::RRect::new_rect_xy(rect.sorted(), *rx, *ry))
         }
         // A border: its hole is untouched.
-        OwnedDraw::DRRect(_, inner, paint) if plain(paint) => solid(inner),
+        OwnedDraw::DRRect(_, inner, paint) if plain(paint) => rounded_interior(inner),
         _ => Rect::new_empty(),
     };
     let local = local_bounds(draw)?;
     ClipDependent {
         layered: false,
+        curved: curved_draw(draw),
         bounds: local,
         inside,
     }
@@ -843,6 +868,22 @@ pub(crate) fn concatenate(mut content: PaintChunks, overlay: Option<PaintChunks>
 impl Observer {
     fn canvas_depth(&self, canvas: &Canvas) -> Option<usize> {
         canvas.save_count().checked_sub(self.base_save_count)
+    }
+
+    // A solid fill can acquire a curved, antialiased edge solely from
+    // its clip. Moving only a slice of that edge has the same hazards
+    // as moving a rounded rectangle or path drawn directly.
+    fn note_clip_edge(&mut self, canvas: &Canvas, bounds: Rect, inside: Rect, curved: bool) {
+        let edge = ClipDependent {
+            bounds,
+            inside,
+            curved,
+            layered: self.in_layer(),
+        };
+        match edge.mapped(&canvas.local_to_device_as_3x3()) {
+            Some(edge) => self.chunks.dependent.push(edge),
+            None => self.chunks.clip_sensitive = true,
+        }
     }
 
     /// Whether a layer is open.
@@ -1591,6 +1632,14 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 };
             }
             ProgramOperation::ClipRRect(rrect, op, aa) => {
+                if *aa {
+                    observer.note_clip_edge(
+                        canvas,
+                        *rrect.rect(),
+                        rounded_interior(rrect),
+                        has_corners(rrect),
+                    );
+                }
                 23u8.hash(&mut h);
                 hash_rrect(rrect, &mut h);
                 hash_clip(*op, *aa, canvas, &mut h);
@@ -1600,7 +1649,17 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
             }
             ProgramOperation::ClipPath(path, op, aa) => {
                 24u8.hash(&mut h);
-                path.with_path(|path| path.serialize().as_bytes().hash(&mut h));
+                path.with_path(|path| {
+                    if *aa {
+                        observer.note_clip_edge(
+                            canvas,
+                            *path.bounds(),
+                            Rect::new_empty(),
+                            curved_path(path),
+                        );
+                    }
+                    path.serialize().as_bytes().hash(&mut h);
+                });
                 hash_clip(*op, *aa, canvas, &mut h);
                 let next = observer.levels.last_mut().expect("base level");
                 next.state = h.finish();
@@ -1734,6 +1793,7 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                         match clip_rect(canvas) {
                             Some(clip) => observer.chunks.dependent.push(ClipDependent {
                                 layered: observer.in_layer(),
+                                curved: curved_draw(draw),
                                 bounds: clip.with_outset((1.0, 1.0)),
                                 inside: Rect::new_empty(),
                             }),
