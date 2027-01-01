@@ -20,10 +20,21 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    outputs:
+      candidate: ${{ steps.source.outputs.candidate }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: source
+        name: Identify the current base of the actual PR merge
+        run: |
+          revision=HEAD
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then revision=HEAD^1; fi
+          candidate=$(git rev-parse "$revision")
+          echo "Measuring $candidate" >> "$GITHUB_STEP_SUMMARY"
+          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -53,7 +64,7 @@ jobs:
       SKIA_NINJA_COMMAND: ninja
       PYTHONUNBUFFERED: "1"
       PYTHONDONTWRITEBYTECODE: "1"
-      CANDIDATE: ${{ github.event.pull_request.base.sha || github.sha }}
+      CANDIDATE: ${{ needs.checks.outputs.candidate }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -98,7 +109,7 @@ jobs:
           retention-days: 14
 
   report:
-    needs: measure
+    needs: [checks, measure]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -114,7 +125,7 @@ jobs:
           path: out/measurements
       - name: Verify the paired reports and flag every regression
         env:
-          CANDIDATE: ${{ github.event.pull_request.base.sha || github.sha }}
+          CANDIDATE: ${{ needs.checks.outputs.candidate }}
         run: |
           echo 'Diagnostic comparison only. Review the original exit codes and outstanding ownership errors in the artifacts.' >> "$GITHUB_STEP_SUMMARY"
           python tools/site/paired_support.py --artifacts out/measurements \
