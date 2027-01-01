@@ -48,7 +48,8 @@ the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
 archived Open UI repository. Checked again on 30 December 2026: the notices
 stay, because the newest releases (`accesskit_unix` 0.24.2, `atspi` 0.30.0)
 still require `zbus` 5. The `zbus` 5 releases still get repairs: 5.19.2 of
-29 December 2026 has those of RUSTSEC-2026-0724 and RUSTSEC-2026-0741.
+29 December 2026 has those of RUSTSEC-2026-0724 and RUSTSEC-2026-0741, and
+5.19.3 has that of RUSTSEC-2026-0752.
 
 `cargo audit` compares only packages from crates.io with the advisories. It
 skips the crates under `vendor/`, so its pass says nothing about their code,
