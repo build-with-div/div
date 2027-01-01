@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import { downloads, targets } from '../src/lib/downloads.mjs';
-import { version } from '../src/lib/project.mjs';
-import { stage } from './stage-downloads.mjs';
 
+const base = 'https://github.com/build-with-div/div/releases/download/skia-0.97.2-1/';
 function file(name) {
-  return { name, bytes: name.length, sha256: createHash('sha256').update(name).digest('hex') };
+  return { name, url: base + name, bytes: name.length, sha256: createHash('sha256').update(name).digest('hex') };
 }
 const records = targets.map(([target]) => ({
   target,
@@ -34,20 +30,14 @@ test('no links until all five Skia archives have been approved', () => {
   }
 });
 
-test('a corrupt download prevents the entire rollout', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'div-download-test-'));
-  t.after(() => rmSync(dir, { recursive: true }));
-  const dest = join(dir, 'public');
-  const files = records.map(row => row.skia);
-  for (const f of files) writeFileSync(join(dir, f.name), f.name);
-  const last = files.at(-1);
-  writeFileSync(join(dir, last.name), 'x'.repeat(last.bytes));
-  assert.throws(() => stage(records, dir, dest), /differs/);
-  assert.equal(existsSync(dest), false);
-  writeFileSync(join(dir, last.name), last.name);
-  stage(records, dir, dest);
-  for (const f of files) {
-    assert.equal(readFileSync(join(dest, version, f.name), 'utf8'), f.name);
-    assert.equal(readFileSync(join(dest, version, f.name + '.sha256'), 'utf8'), `${f.sha256}  ${f.name}\n`);
+test('links must name a single pinned Div release and match the exact archive', () => {
+  const valid = records[1].skia.url;
+  for (const url of [undefined, valid.replace('github.com', 'example.org'),
+    valid.replace('/div/', '/repo/'), valid.replace('skia-0.97.2-1', 'latest'),
+    valid.replace('0.97.2-1', '0.97.2-2'), valid + '?other', records[2].skia.url]) {
+    const copy = structuredClone(records);
+    copy[1].skia.url = url;
+    assert.throws(() => downloads(copy), /GitHub release/);
   }
+  assert.equal(downloads(records)[1].skia.url, valid);
 });

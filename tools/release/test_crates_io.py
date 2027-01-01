@@ -41,6 +41,40 @@ class PublicationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     release.approved(self.review)
 
+    def test_github_downloads_require_matching_host_tag_name_and_public_bytes(self):
+        cli, site = self.review / "crates/div-cli", self.review / "site/src/data"
+        for directory in (site, cli):
+            directory.mkdir(parents=True)
+        native = release.registry_native
+        rows, items = [], []
+        for target in native.TARGETS:
+            name = f"skia-binaries-{native.REVISION[:20]}-{target}-pdf.tar.gz"
+            url = release.registry_downloads.address(name, target)
+            item = dict(url=url, bytes=2, sha256=hashlib.sha256(b"ok").hexdigest())
+            rows.append(dict(target=target, skia=dict(item, name=name)))
+            items.append(dict(item, target=target))
+        lock = dict(rust_skia=native.REVISION, skia_bindings=release.crates.SKIA, archives=items)
+        def save():
+            (cli / "skia-archives.lock").write_text(json.dumps(lock))
+            (site / "downloads.json").write_text(json.dumps(rows))
+        save()
+        with patch.object(release.crates, "ROOT", self.review), patch.object(release, "urlopen") as fetch:
+            fetch.side_effect = lambda *a, **k: io.BytesIO(b"ok")
+            release.check_downloads()
+            self.assertEqual([c.args[0].full_url for c in fetch.call_args_list],
+                             [item["url"] for item in items])
+            for payload in (b"", b"no", b"ok!"):
+                fetch.side_effect = lambda *a, **k: io.BytesIO(payload)
+                with self.assertRaisesRegex(ValueError, "public Skia archive"):
+                    release.check_downloads()
+            fetch.reset_mock()
+            for url in ("https://example.com/other", items[1]["url"], items[0]["url"] + "?other"):
+                rows[0]["skia"]["url"] = items[0]["url"] = url
+                save()
+                with self.assertRaisesRegex(ValueError, "records differ"):
+                    release.check_downloads()
+            fetch.assert_not_called()
+
     def test_unavailable_index_is_not_an_available_name(self):
         with patch.object(release, "urlopen") as request:
             request.side_effect = HTTPError("index", 404, "", {}, None)

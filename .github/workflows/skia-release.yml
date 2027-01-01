@@ -1,0 +1,119 @@
+name: Skia release
+
+# Reuse the tested bytes from skia-archives. No rebuilding in this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful skia-archives registry run ID
+        type: string
+        required: true
+      operation:
+        description: Prepare a review or publish its exact contents
+        type: choice
+        options: [dry-run, publish]
+        default: dry-run
+        required: true
+      receipt:
+        description: For publication only, approved SHA-256 of receipt.sha256
+        type: string
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      receipt: ${{ steps.review.outputs.receipt }}
+      tag: ${{ steps.review.outputs.tag }}
+      source: ${{ steps.review.outputs.source }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify source run, all five archives and all fifteen template results
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg op "$OPERATION" '
+            .event == "workflow_dispatch" and .conclusion == "success"
+            and .head_repository.full_name == $repo and .path == ".github/workflows/skia-archives.yml"
+            and ($op == "dry-run" or .head_branch == "main")
+          ' "$RUNNER_TEMP/run.json"
+          source=$(jq -r .head_sha "$RUNNER_TEMP/run.json")
+          gh run download "$RUN_ID" --pattern 'registry-skia-*' --dir "$RUNNER_TEMP/archives"
+          gh run download "$RUN_ID" --pattern 'registry-results-*' --dir "$RUNNER_TEMP/reports"
+          python tools/release/registry_downloads.py --commit "$source" \
+            --artifacts "$RUNNER_TEMP/archives" --reports "$RUNNER_TEMP/reports" \
+            --out "$RUNNER_TEMP/review"
+          tag=$(python -c 'from tools.release.registry_downloads import TAG; print(TAG)')
+          cd "$RUNNER_TEMP/review"
+          sha256sum -c receipt.sha256
+          receipt=$(sha256sum receipt.sha256 | cut -d' ' -f1)
+          printf 'receipt=%s\ntag=%s\nsource=%s\n' "$receipt" "$tag" "$source" >> "$GITHUB_OUTPUT"
+          printf '### %s\n\nProducer %s at %s\n\nReceipt SHA-256 `%s`\n\n' \
+            "$tag" "$RUN_ID" "$source" "$receipt" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' assets/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-review
+          path: ${{ runner.temp }}/review
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    needs: prepare
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'build-with-div/div' &&
+      github.ref == 'refs/heads/main' && inputs.operation == 'publish' &&
+      inputs.receipt != '' && inputs.receipt == needs.prepare.outputs.receipt
+    environment: skia-release
+    concurrency:
+      group: div-skia-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: skia-review
+          path: review
+      - name: Publish a new Skia prerelease without replacing any tag or asset
+        working-directory: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.receipt }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SOURCE: ${{ needs.prepare.outputs.source }}
+        run: |
+          set -euo pipefail
+          [[ $(sha256sum receipt.sha256 | cut -d' ' -f1) == "$EXPECTED" ]]
+          sha256sum -c receipt.sha256
+          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG"; then
+            echo "Tag already exists. Never replace published Skia assets." >&2
+            exit 1
+          else
+            [[ $? == 2 ]]
+          fi
+          mapfile -t files < <(awk '$2 ~ /^assets\// {print $2}' receipt.sha256)
+          [[ ${#files[@]} == 11 ]]
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE" \
+            --prerelease --latest=false --title "Div native libraries · $TAG" \
+            --notes "Optional Skia libraries for the Div CLI. Verify downloads against SHA256SUMS." \
+            "${files[@]}"

@@ -1,5 +1,11 @@
 # Website track progress
 
+## 1 January 2027 — Direct links to the tested Skia archives
+
+The [download page](../2027-01-01-registry-assets.md) accepts only the five
+matching assets on one Div GitHub release. Pages no longer copies native
+binaries. The empty manifest and the coming-soon cover stay in place.
+
 ## 31 December 2026 — Install the CLI with Cargo
 
 The [install page and checks](../2026-12-31-registry-downloads.md) use

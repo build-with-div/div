@@ -9,7 +9,6 @@ import manifest from '../data/downloads.json';
 import '../styles/blueprint.css';
 
 const files = downloads(manifest);
-const directory = `${base}downloads/${version}/`;
 const hosts = targets.map(([target, system, cpu]) => ({
   target, system, cpu, skia: files.find(f => f.target === target)?.skia
 }));
@@ -40,7 +39,7 @@ const hosts = targets.map(([target, system, cpu]) => ({
     <section>
       <h2>Optional Skia downloads</h2>
       <p>Skia draws your app. On the first build, <code>div</code> can download a compatible
-        library and verify its SHA-256 checksum. You don’t need to unpack anything by hand.
+        library from Div’s GitHub Releases and verify its SHA-256 checksum. You don’t need to unpack anything by hand.
         If no archive fits, Div prepares a <a href={`${base}docs/getting-started/#compiling-skia-yourself`}>source build</a>.</p>
       <ul>
         {hosts.map(({ target, system, cpu, skia }) => (
@@ -49,11 +48,11 @@ const hosts = targets.map(([target, system, cpu]) => ({
             <code>{target}</code>
             {skia ? (
               <div class="links">
-                <a class="file" href={directory + skia.name} download>
+                <a class="file" href={skia.url}>
                   <Icon name="download" size={16} /> Skia · {(skia.bytes / 1e6).toFixed(1)} MB
                   <span class="sr">{system} {cpu}</span>
                 </a>
-                <a href={directory + skia.name + '.sha256'} aria-label={`Skia SHA-256 for ${system} ${cpu}`}>SHA-256</a>
+                <a href={skia.url + '.sha256'} aria-label={`Skia SHA-256 for ${system} ${cpu}`}>SHA-256</a>
               </div>
             ) : <span class="status">In testing</span>}
           </li>
