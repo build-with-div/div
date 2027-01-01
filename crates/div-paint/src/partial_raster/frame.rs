@@ -93,6 +93,20 @@ impl FrameRaster {
         damage: &[IRect],
         shift: Option<(IRect, (i32, i32))>,
     ) -> Result<RasterUpdate, String> {
+        self.update_with_destinations(recording, damage, shift, None)
+    }
+
+    /// A vertical shift may touch only the destinations listed when
+    /// their union covers every change relative to the unmoved frame.
+    /// The damage argument still covers what needs to be rastered again.
+    #[doc(hidden)]
+    pub fn update_with_destinations(
+        &mut self,
+        recording: &RecordedPicture,
+        damage: &[IRect],
+        shift: Option<(IRect, (i32, i32))>,
+        destinations: Option<&[IRect]>,
+    ) -> Result<RasterUpdate, String> {
         if !self.partial
             || self.key != RasterKey::of(recording)
             || !Patches::of(recording)?.is_empty()
@@ -119,9 +133,25 @@ impl FrameRaster {
         let shift = shift.and_then(|(clip, delta)| {
             IRect::intersect(&clip, &IRect::from_wh(width, height)).map(|r| (r, delta))
         });
-        let (damage, _) = move_content(damage, shift, |kept, dx, dy| {
-            scroll(pixels, stride, kept, dx, dy)
+        let (mut damage, kept) = move_content(damage, shift, |kept, dx, dy| {
+            if let (Some(bounds), 0) = (destinations, dx) {
+                scroll_destinations(pixels, stride, kept, dy, bounds);
+            } else {
+                scroll(pixels, stride, kept, dx, dy)
+            }
         });
+        // The list of destinations bounds all changes from the
+        // unmoved scene. Outside it the pixels are already correct,
+        // even in the strip where a scroll had no source to copy.
+        if let (Some((_, (0, dy))), Some(bounds)) = (shift, destinations) {
+            if dy != 0
+                && kept.is_some()
+                && self.underlay.is_empty()
+                && recording.viewport_overlay.is_none()
+            {
+                trim_exposed(&mut damage, bounds);
+            }
+        }
         let drawn = with_surface(recording, pixels, ColorType::RGBA8888, |surface| {
             replay_damage(recording, surface, &damage)
         })?;
@@ -245,6 +275,62 @@ fn convert_order(pixels: &mut [u8], native: ColorType) {
     }
 }
 
+/// A vertical move appends one exposed strip. The scene may
+/// already have included that same rectangle in its damage.
+fn trim_exposed(damage: &mut Vec<IRect>, bounds: &[IRect]) {
+    let Some(&strip) = damage.last() else {
+        return;
+    };
+    if bounds.len() > 128 {
+        return;
+    }
+    damage.retain(|r| *r != strip);
+    damage.extend(bounds.iter().filter_map(|r| IRect::intersect(&strip, r)));
+}
+
+/// Visit rows in copy order. Two rectangles may overlap, so copying
+/// one complete rectangle at a time could overwrite the source rows
+/// for a later one. On a single row overlap just copies the same bytes.
+fn scroll_destinations(
+    pixels: &mut [u8],
+    stride: usize,
+    kept: IRect,
+    dy: i32,
+    destinations: &[IRect],
+) {
+    let mut spans = destinations
+        .iter()
+        .filter_map(|r| IRect::intersect(r, &kept))
+        .map(|r| {
+            let (first, end) = if dy > 0 {
+                (kept.bottom - r.bottom, kept.bottom - r.top)
+            } else {
+                (r.top - kept.top, r.bottom - kept.top)
+            };
+            (first, end, r.left as usize * 4, r.right as usize * 4)
+        })
+        .collect::<Vec<_>>();
+    spans.sort_unstable_by_key(|s| s.0);
+    let mut active = Vec::new();
+    let mut next = spans.into_iter().peekable();
+    for i in 0..kept.height() {
+        active.retain(|&(end, _, _)| i < end);
+        while let Some((_, end, x, right)) = next.next_if(|s| s.0 == i) {
+            active.push((end, x, right));
+        }
+        let y = if dy > 0 {
+            kept.bottom - i - 1
+        } else {
+            kept.top + i
+        };
+        let source = (y - dy) as usize * stride;
+        let target = y as usize * stride;
+        for &(_, x, right) in &active {
+            pixels.copy_within(source + x..source + right, target + x);
+        }
+    }
+}
+
 /// Move bottom-up for a downward scroll. copy_within handles horizontal
 /// overlap and a single move suffices for a full-width vertical scroll.
 fn scroll(pixels: &mut [u8], stride: usize, kept: IRect, dx: i32, dy: i32) {
@@ -326,6 +412,72 @@ mod tests {
         assert_eq!(update.tiles, Some(4));
         assert_eq!(update.pixels, Some(35 * 11));
         assert!(frame.pixels() == &expected);
+    }
+
+    #[test]
+    fn a_scroll_clips_the_exposed_strip_but_keeps_unrelated_damage() {
+        let clip = IRect::from_xywh(10, 8, 200, 120);
+        let outside = IRect::from_xywh(0, 0, 12, 6);
+        let other = IRect::from_xywh(16, 18, 4, 4);
+        let columns = [
+            IRect::from_xywh(5, 1, 30, 150),
+            IRect::from_xywh(190, 0, 40, 130),
+        ];
+        for (dy, y) in [(6, 8), (-6, 122)] {
+            let exposed = IRect::from_xywh(10, y, 200, 6);
+            let (mut damage, kept) = move_content(
+                &[outside, exposed, other],
+                Some((clip, (0, dy))),
+                |_, _, _| {},
+            );
+            assert!(kept.is_some());
+            assert_eq!(damage, [outside, exposed, other, exposed]);
+            let mut fallback = damage.clone();
+            trim_exposed(&mut fallback, &[columns[0]; 129]);
+            assert_eq!(fallback, damage);
+            trim_exposed(&mut damage, &columns);
+            assert_eq!(
+                damage,
+                [
+                    outside,
+                    other,
+                    IRect::from_xywh(10, y, 25, 6),
+                    IRect::from_xywh(190, y, 20, 6),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn overlapping_destinations_move_once_and_leave_the_gaps_alone() {
+        let stride = 16 * 4;
+        let source = (0..stride * 28)
+            .map(|i| (i * 13 + 5) as u8)
+            .collect::<Vec<_>>();
+        let a = IRect::from_xywh(2, 0, 5, 28);
+        let b = IRect::from_xywh(1, 10, 15, 3);
+        let c = IRect::from_xywh(11, 7, 3, 14);
+        let kept = IRect::from_xywh(3, 5, 10, 18);
+        for dy in [-5, -1, 1, 5] {
+            for rects in [[a, b, c], [c, b, a], [b, b, a]] {
+                let mut pixels = source.clone();
+                scroll_destinations(&mut pixels, stride, kept, dy, &rects);
+                for y in 0..28 {
+                    for x in 0..16 {
+                        let inside =
+                            |r: &IRect| x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+                        let from = if inside(&kept) && rects.iter().any(inside) {
+                            y - dy
+                        } else {
+                            y
+                        };
+                        let start = from as usize * stride + x as usize * 4;
+                        let pixel = y as usize * stride + x as usize * 4;
+                        assert_eq!(pixels[pixel..pixel + 4], source[start..start + 4]);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

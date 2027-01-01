@@ -691,3 +691,64 @@ fn narrow_scroll_damage_updates_the_displayed_image() {
         }
     }
 }
+
+/// Only the text moves here. The window copies just the listed damage
+/// while the compositor keeps an independent copy for the next scroll.
+#[test]
+fn text_scrolling_moves_in_both_directions_across_tile_boundaries() {
+    let vp = ViewportMetrics::from_logical_size(945., 710., 1.).unwrap();
+    let mut engine =
+        Engine::new_with_font_collection(vp, div_engine::FontCollection::deterministic_test())
+            .unwrap();
+    let root = engine.root();
+    let port = block(&mut engine, root, 920., 640., Color::WHITE);
+    engine
+        .set_renderer_style(port, RendererStyleValue::OverflowY(Overflow::Auto))
+        .unwrap();
+    let mut rows = Vec::new();
+    for i in 0..46 {
+        let row = engine.create_native_element(ElementTag::Div).unwrap();
+        engine
+            .set_attribute(row, "style", "height:32px;line-height:24px;font-size:16px")
+            .unwrap();
+        let text = engine.create_text(format!("Item {i}")).unwrap();
+        engine.append_child(row, text).unwrap();
+        engine.append_child(port, row).unwrap();
+        rows.push(row);
+    }
+    let mut retained = SoftwareCompositor::default();
+    let mut prev = engine.scene().unwrap();
+    let mut shown = retained.render(&prev).unwrap();
+    let mut position = 0;
+    for y in [1, 18, 35, 84, 211, 258, 226, 113, 37, 0] {
+        engine.scroll_to(port, 0., f64::from(y)).unwrap();
+        if y == 35 {
+            engine
+                .set_renderer_style(rows[8], RendererStyleValue::Color(Color::RED))
+                .unwrap();
+        }
+        let scene = engine.scene().unwrap();
+        let (_, shift) = scene.physical_damage_and_shift_since(&prev);
+        let frame = retained.render(&scene).unwrap();
+        let expected = full(&scene);
+        assert_same(&frame, &expected, "text scroll");
+        assert!(present(&mut shown, &retained, &frame));
+        assert_same(&shown, &expected, "presented text scroll");
+        assert_eq!(
+            shift.map(|s| (s.dx, s.dy)),
+            Some((0, position - y)),
+            "offset {y}"
+        );
+        if y == 18 {
+            let area: u64 = retained
+                .last_render_damage()
+                .unwrap()
+                .iter()
+                .map(|r| u64::from(r.width) * u64::from(r.height))
+                .sum();
+            assert!(area > 0 && area < u64::from(frame.width) * u64::from(frame.height) / 2);
+        }
+        prev = scene;
+        position = y;
+    }
+}

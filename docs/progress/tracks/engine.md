@@ -4,6 +4,16 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Vertical scrolling across tile edges, 1 January 2027
+
+On a private Windows ARM64 build, software drawing at 4K went
+from 2.638 to 0.817 ms for a scrolling table and from 2.485 to
+0.790 ms for a virtual list. The full software window process used
+5.86 ms of CPU per virtual list update, compared with 8.30 ms
+previously. Timings are medians. Automatic backend choice can
+change the cost of the same updates.
+The [record](../2027-01-01-tiled-scroll.md) includes the scope, tradeoffs and checks.
+
 ## Style reuse and cache lifetime, 1 January 2027
 
 On a private Windows ARM64 build, the first scene for 2,000 rich

@@ -258,6 +258,10 @@ fn replay_damage(
             // clip can change Skia's antialiasing inside the region.
             let mut bounds = None;
             for part in damage {
+                // Most changes are far from this tile on a large surface.
+                if !overlaps(part, &tile) {
+                    continue;
+                }
                 let Some(inside) = IRect::intersect(part, &tile) else {
                     continue;
                 };
@@ -266,26 +270,51 @@ fn replay_damage(
                 }
                 bounds = Some(bounds.map_or(inside, |old| IRect::join(&old, &inside)));
             }
-            let clip = bounds?;
-            let holds = |outer: &IRect, inner: &IRect| {
-                outer.left <= inner.left
-                    && outer.top <= inner.top
-                    && inner.right <= outer.right
-                    && inner.bottom <= outer.bottom
-            };
-            let cuts = |(bounds, inside): &(IRect, IRect)| {
-                overlaps(&clip, bounds)
-                    && !holds(&clip, bounds)
-                    && !(!inside.is_empty() && holds(inside, &clip))
-            };
-            Some(if dependent.iter().any(cuts) {
-                TileClip::Whole
-            } else {
-                TileClip::Part(clip)
-            })
+            Some(enclose(tile, bounds?, &dependent))
         })?
     };
     Ok(drawn)
+}
+
+/// Keep the complete edges of a clip-sensitive draw. A whole tile
+/// includes its bleed pixels, even when those pixels lie beyond the
+/// visible part of the last tile. Include the same pixels in the
+/// replay but write back only the part this tile owns.
+///
+/// Enlarging the clip can touch another draw. Bound the search and
+/// fall back to the original complete tile if the edges still change.
+fn enclose(tile: IRect, mut clip: IRect, dependent: &[(IRect, IRect)]) -> TileClip {
+    if dependent.is_empty() {
+        return TileClip::Part(clip);
+    }
+    let holds = |outer: &IRect, inner: &IRect| {
+        outer.left <= inner.left
+            && outer.top <= inner.top
+            && inner.right <= outer.right
+            && inner.bottom <= outer.bottom
+    };
+    let full = crate::render::raster_tile_bounds(tile);
+    for _ in 0..3 {
+        let old = clip;
+        for (bounds, inside) in dependent {
+            if !overlaps(&clip, bounds)
+                || holds(&clip, bounds)
+                || (!inside.is_empty() && holds(inside, &clip))
+            {
+                continue;
+            }
+            if let Some(region) = IRect::intersect(&full, bounds) {
+                clip = IRect::join(&clip, &region);
+                if holds(&clip, &tile) {
+                    return TileClip::Whole;
+                }
+            }
+        }
+        if old == clip {
+            return TileClip::Part(clip);
+        }
+    }
+    TileClip::Whole
 }
 
 fn report_update(
@@ -393,4 +422,36 @@ fn a_scroll_clip_inside_a_replayed_tile_is_reported_only_once() {
             assert_eq!(times, usize::from(overlaps(&tile, &pixel)));
         }
     }
+}
+
+#[test]
+fn a_partial_replay_includes_the_bleed_but_stops_at_the_next_tile() {
+    let tile = IRect::from_ltrb(0, 255, 255, 509);
+    let corner = IRect::from_ltrb(15, 242, 69, 296);
+    let patch = IRect::from_ltrb(23, 260, 50, 280);
+    let sensitive = (corner, IRect::default());
+    let clipped = |dependencies: &[(IRect, IRect)]| match enclose(tile, patch, dependencies) {
+        TileClip::Part(actual) => actual,
+        TileClip::Whole => panic!("expected a single bounded rectangle"),
+    };
+    assert_eq!(clipped(&[sensitive]), IRect::from_ltrb(15, 254, 69, 296));
+    assert_eq!(clipped(&[(corner, patch)]), patch);
+    let near = IRect::from_ltrb(65, 288, 91, 330);
+    assert_eq!(
+        clipped(&[(near, IRect::default()), sensitive]),
+        IRect::from_ltrb(15, 254, 91, 330)
+    );
+    let far = IRect::from_ltrb(90, 320, 120, 365);
+    assert!(matches!(
+        enclose(
+            tile,
+            patch,
+            &[(far, IRect::default()), (near, IRect::default()), sensitive]
+        ),
+        TileClip::Whole
+    ));
+    assert!(matches!(
+        enclose(tile, patch, &[(tile, IRect::default())]),
+        TileClip::Whole
+    ));
 }

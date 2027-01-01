@@ -939,12 +939,23 @@ fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
     first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
 }
 
-/// The tile's bleed pixels are drawn for a whole tile. A partial
-/// replay clips to the union's bounds, even when they span the visible
-/// tile, preserving the same clip as the original damage selection.
+/// A partial replay can include the bleed around the visible tile.
+/// Only the visible intersection belongs to the final frame.
 pub(crate) enum TileClip {
     Whole,
     Part(IRect),
+}
+
+/// The original surface, including its one-pixel margins. The first
+/// tile on each axis starts at zero and has no leading margin.
+pub(crate) fn raster_tile_bounds(visible: IRect) -> IRect {
+    let origin = |edge: i32| (edge - 1).max(0);
+    IRect::from_xywh(
+        origin(visible.left),
+        origin(visible.top),
+        RASTER_TILE_SIZE_PX,
+        RASTER_TILE_SIZE_PX,
+    )
 }
 
 /// Replays the document content tile by tile into `surface`. Every
@@ -985,8 +996,10 @@ pub(crate) fn replay_tiles(
             let (bounds, region) = match select(visible) {
                 None => continue,
                 Some(TileClip::Whole) => (visible, None),
-                Some(TileClip::Part(bounds)) => {
-                    (bounds, Some(skia_safe::Region::from_rect(bounds)))
+                Some(TileClip::Part(clip)) => {
+                    let bounds =
+                        IRect::intersect(&clip, &visible).expect("selected inside the tile");
+                    (bounds, Some(clip))
                 }
             };
             // The tile is rastered as it always is: the same tile origin,
@@ -996,8 +1009,8 @@ pub(crate) fn replay_tiles(
             // bounding-box hierarchy skips draws outside the clip.
             let canvas = tile.canvas();
             canvas.save();
-            if let Some(region) = &region {
-                let mut tile_region = region.clone();
+            if let Some(clip) = region {
+                let mut tile_region = skia_safe::Region::from_rect(clip);
                 tile_region.translate((-tile_x, -tile_y));
                 canvas.clip_region(&tile_region, ClipOp::Intersect);
             }
@@ -1039,8 +1052,8 @@ pub(crate) fn replay_tiles(
             );
             let target = surface.canvas();
             target.save();
-            if let Some(region) = &region {
-                target.clip_region(region, ClipOp::Intersect);
+            if region.is_some() {
+                target.clip_region(&skia_safe::Region::from_rect(bounds), ClipOp::Intersect);
             } else {
                 target.clip_irect(visible, ClipOp::Intersect);
             }
