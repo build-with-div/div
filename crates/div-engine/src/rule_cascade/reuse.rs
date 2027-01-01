@@ -52,6 +52,8 @@ impl std::ops::Deref for StoredDeclarations {
 }
 
 impl StoredDeclarations {
+    pub(crate) const EMPTY: Self = Self(None);
+
     pub(crate) fn editable(&self) -> AuthoredStyleDeclarations {
         (**self).clone()
     }
@@ -702,6 +704,43 @@ mod tests {
         assert!(second.declarations.is_some());
         assert_eq!(second.cascade().declarations.contributions().len(), 2);
         assert_eq!(first.cascade().declarations.contributions().len(), 1);
+    }
+
+    #[test]
+    fn validation_tracks_the_property_value_and_last_live_owner() {
+        use div_style::StyleValue;
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(320., 200., 1.).unwrap()).unwrap();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        let key = StyleProperty::ScrollPaddingTop;
+        let valid = StyleValue::Length(LengthValue::px(8.0));
+        let held = engine
+            .staged_authored_property(node, key, valid.clone())
+            .unwrap()
+            .unwrap();
+        assert!(engine.rule_set.inline_values().repeats(key, &valid));
+        for (property, value) in [
+            (StyleProperty::Color, valid.clone()),
+            (key, StyleValue::Length(LengthValue::px(-2.))),
+            (key, StyleValue::Length(LengthValue::px(f32::NAN))),
+        ] {
+            assert!(!engine.rule_set.inline_values().repeats(property, &value));
+            assert!(!div_style::value_matches_property(property, &value));
+            assert!(matches!(
+                engine.staged_authored_property(node, property, value),
+                Err(EngineError::PropertyType { .. })
+            ));
+        }
+        assert!(engine.rule_set.inline_values().repeats(key, &valid));
+        let another = engine
+            .staged_authored_property(node, key, valid.clone())
+            .unwrap()
+            .unwrap();
+        assert_eq!(held, another);
+        drop(held);
+        assert!(engine.rule_set.inline_values().repeats(key, &valid));
+        drop(another);
+        assert!(!engine.rule_set.inline_values().repeats(key, &valid));
     }
 
     #[test]

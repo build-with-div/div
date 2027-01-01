@@ -638,12 +638,19 @@ impl Engine {
         value: StyleValue,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         self.resolve(handle)?;
-        if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
+        // Both the attribute parser and this setter run the same
+        // context-free check before publishing to the document's table.
+        // Repeating a checked value need not construct a temporary style.
+        let values = self.rule_set.inline_values();
+        if !is_cascade_value(&value)
+            && !values.repeats(property, &value)
+            && !div_style::value_matches_property(property, &value)
+        {
             return Err(EngineError::PropertyType { property });
         }
         self.slots[handle.index as usize]
             .authored
-            .try_with_validated(self.rule_set.inline_values(), property, value)
+            .try_with_validated(values, property, value)
             .map_err(|_| EngineError::AllocationFailure)
     }
 }

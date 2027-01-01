@@ -62,9 +62,11 @@ enum IntrinsicValue {
     MinMax(MinMaxSizes),
 }
 
+mod compact;
+
 struct KeptLayout {
-    space: SpaceKey,
-    fragment: Fragment,
+    space: std::sync::Arc<SpaceKey>,
+    fragment: compact::Saved,
     /// The last pass that used it.
     used: u64,
 }
@@ -104,6 +106,7 @@ pub struct LayoutCacheStats {
 #[derive(Default)]
 struct Results {
     boxes: Vec<Option<Box<BoxResults>>>,
+    geometry: compact::Boxes,
     /// Boxes with results inside a fragmentainer, for this pass only.
     in_columns: Vec<NodeId>,
     /// The identity of the document they are of.
@@ -388,10 +391,10 @@ pub(crate) fn layout(
     let found = with_results(|results| {
         let pass = results.pass;
         let found = results.boxes.get_mut(node.index())?.as_mut()?;
-        let kept = found.layouts.iter_mut().find(|kept| kept.space == key)?;
+        let kept = found.layouts.iter_mut().find(|kept| *kept.space == key)?;
         kept.used = pass;
         results.stats.reused += 1;
-        Some(kept.fragment.clone())
+        Some(kept.fragment.restore())
     });
     if let Some(fragment) = found.flatten() {
         return fragment;
@@ -408,6 +411,13 @@ pub(crate) fn layout(
     }
     with_results(|results| {
         results.stats.laid_out += 1;
+        if !is_fragmented {
+            if let Some(Some(entry)) = results.boxes.get(node.index()) {
+                compact::share_line(&mut fragment, &entry.layouts);
+            }
+        }
+        let saved = results.geometry.save(&fragment);
+        let constraints = results.geometry.space(key, space);
         let pass = results.pass;
         let kept = results.of(node);
         let first_time = kept.passes[0] != pass;
@@ -419,12 +429,12 @@ pub(crate) fn layout(
             kept.layouts.retain(|kept| kept.used >= last);
         }
         if kept.layouts.len() < 8 {
-            // Most boxes have two or three, and each holds a whole fragment.
+            // Most boxes have only two or three different spaces.
             kept.layouts.reserve_exact(1);
         }
         kept.layouts.push(KeptLayout {
-            space: key,
-            fragment: fragment.clone(),
+            space: constraints,
+            fragment: saved,
             used: pass,
         });
         if is_fragmented {
@@ -582,6 +592,7 @@ impl LayoutCache {
             if let Some(active) = ACTIVE.take() {
                 *results = active.results;
                 results.drop_in_columns();
+                results.geometry.clear();
             }
             fragment
         };

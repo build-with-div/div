@@ -181,6 +181,11 @@ impl DerefMut for FragmentChildren {
 
 impl From<Vec<Fragment>> for FragmentChildren {
     fn from(children: Vec<Fragment>) -> Self {
+        // Reuse the same list as new() for empty collections. A
+        // caller that reserved space keeps the supplied buffer.
+        if children.capacity() == 0 {
+            return Self::new();
+        }
         Self(Arc::new(List {
             fragments: children,
             ..List::default()
@@ -225,4 +230,20 @@ impl<'a> IntoIterator for &'a mut FragmentChildren {
     fn into_iter(self) -> Self::IntoIter {
         self.iter_mut()
     }
+}
+
+#[test]
+fn collecting_no_children_keeps_the_shared_empty_list() {
+    let mut a: FragmentChildren = std::iter::empty().collect();
+    let b = FragmentChildren::new();
+    assert!(a.shares_with(&b));
+    let spare = FragmentChildren::from(Vec::with_capacity(8));
+    assert!(spare.capacity() >= 8);
+    assert!(!spare.shares_with(&b));
+    a.push(Fragment::new_box(
+        div_dom::NodeId::NONE,
+        div_geometry::PhysicalSize::zero(),
+    ));
+    assert!(b.is_empty());
+    assert!(!a.shares_with(&b));
 }

@@ -469,7 +469,7 @@ pub struct NodeData {
     pub replaced: Option<ReplacedContent>,
     /// `replaced` with its natural size in CSS pixels, kept only where it
     /// differs.
-    pub(crate) natural: Option<ReplacedContent>,
+    pub(crate) natural: Option<Box<ReplacedContent>>,
     /// Original encoded HTML for a statically lowered embedded document.
     /// Its generated child viewport supplies layout and paint without a live
     /// browsing context or script runtime.
@@ -855,7 +855,7 @@ impl Document {
             let natural = if css_pixels {
                 node.replaced
             } else {
-                node.natural
+                node.natural.as_deref().copied()
             };
             let style = match node.computed.take() {
                 Some(style) => style,
@@ -905,7 +905,13 @@ impl Document {
         self.image_resources.shown(used);
         let node = &mut self.nodes[node.index()];
         let previous = std::mem::replace(&mut node.replaced, used);
-        node.natural = natural;
+        // Only a replaced element at a non-unit zoom needs a second,
+        // unscaled size. Keep the allocation across zoom changes.
+        if let Some(value) = natural {
+            **node.natural.get_or_insert_with(|| Box::new(value)) = value;
+        } else {
+            node.natural = None;
+        }
         self.image_resources.hidden(previous);
     }
 
@@ -2113,6 +2119,7 @@ mod tests {
         assert_eq!(doc.node(image).replaced, Some(size(72.)));
         assert_eq!(doc.node(image).computed_style().width, px(84.));
         assert_eq!(doc.node(image).style.width, px(126.));
+        assert_eq!(doc.node(image).natural.as_deref(), Some(&size(48.)));
         let mut first = doc.clone();
         doc.update_computed_style(image, |s| s.width = px(26.));
         doc.set_replaced_content(image, Some(size(12.)));
@@ -2121,6 +2128,8 @@ mod tests {
         assert_eq!(doc.node(image).computed_style().width, px(26.));
         assert_eq!(doc.node(image).style.width, px(52.));
         assert_eq!(doc.node(image).replaced, Some(size(24.)));
+        assert_eq!(doc.node(image).natural.as_deref(), Some(&size(12.)));
+        assert_eq!(first.node(image).natural.as_deref(), Some(&size(48.)));
         doc.set_replaced_content(image, None);
         assert!(doc.node(image).natural.is_none());
         doc.set_zoom(doc.raster_configuration(), 1.);
