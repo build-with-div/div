@@ -62,7 +62,11 @@ impl UserSpace {
 
 fn clip_of(doc: &Document, node: NodeId, viewport: Viewport) -> Option<ClipPath> {
     let source = Source { doc };
-    Painter::new(source).clip_path(&source.style(node).clip_path, viewport, &mut Vec::new())
+    let reference = &source.style(node).clip_path;
+    // Without a fragment to look up there is no clipPath. Skip the
+    // traversal state and the reference budget in this common case.
+    reference.fragment()?;
+    Painter::new(source).clip_path(reference, viewport, &mut Vec::new())
 }
 
 /// Whether the box is a `foreignObject`'s, whose effects are painted around

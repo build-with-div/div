@@ -98,7 +98,7 @@ pub(crate) struct Moves {
     pub(crate) drawing: u64,
     pub(crate) clip: Rect,
     pub(crate) translation: (f32, f32),
-    /// A single solid fill in a nested scrolling box, recorded at unit scale.
+    /// A single flat draw in a nested scrolling box, recorded at unit scale.
     fill: bool,
 }
 
@@ -495,7 +495,7 @@ impl PaintChunks {
         }
         shift.filter(|shift| {
             // Moving an entire surface for a single small change costs more
-            // than drawing the damage. Require repeated wide moving items.
+            // than drawing the damage. Require repeated moving items.
             (!shift.fill || fills >= 3)
                 && shift.clip.is_finite()
                 && shift.clip != UNBOUNDED
@@ -505,23 +505,24 @@ impl PaintChunks {
     }
 }
 
+fn flat_paint(paint: &Paint) -> bool {
+    paint.style() == PaintStyle::Fill
+        && paint.shader().is_none()
+        && paint.color_filter().is_none()
+        && paint.image_filter().is_none()
+        && paint.mask_filter().is_none()
+        && paint.path_effect().is_none()
+        && paint.blender().is_none()
+        && !paint.is_dither()
+}
+
 /// The rect over which `draw` changes every pixel the same way: a solid
 /// fill without effects, mapped by a matrix that keeps rects rects, and
 /// clipped by a rectangular clip. Anti-aliased edges lie on its border.
 fn uniform_cover(draw: &OwnedDraw, matrix: &Matrix, clip: Rect) -> Option<Rect> {
-    let plain = |paint: &Paint| {
-        paint.style() == PaintStyle::Fill
-            && paint.shader().is_none()
-            && paint.color_filter().is_none()
-            && paint.image_filter().is_none()
-            && paint.mask_filter().is_none()
-            && paint.path_effect().is_none()
-            && paint.blender().is_none()
-            && !paint.is_dither()
-    };
     let mut cover = match draw {
         OwnedDraw::Clear(_) | OwnedDraw::Color(..) => clip,
-        OwnedDraw::Rect(rect, paint) if plain(paint) && matrix.rect_stays_rect() => {
+        OwnedDraw::Rect(rect, paint) if flat_paint(paint) && matrix.rect_stays_rect() => {
             matrix.map_rect(rect.sorted()).0
         }
         _ => return None,
@@ -533,12 +534,13 @@ fn is_identity_transform(matrix: &Matrix) -> bool {
     matrix.is_translate() && matrix.translate_x() == 0. && matrix.translate_y() == 0.
 }
 
-/// The translation of one wide, flat fill. The bounds, paint and clip
-/// identify the drawing in unscrolled coordinates. Only a fully aligned
-/// fill under the actual scroll transform is eligible. A text run, a
-/// transform or another draw on the same chunk takes the damage path.
-fn moving_fill(
-    observer: &Observer,
+/// Only straight vertical motion of the actual scroll contents at unit
+/// scale, under a hard clip, with a single unfiltered operation. The
+/// identity includes the original geometry, paint and text blob.
+/// Keep text baselines on the whole or half pixel grid on both sides
+/// of the move. Leave subpixel changes to normal damage tracking.
+fn moving_draw(
+    observer: &mut Observer,
     scroll: ScrollClip,
     draw: &OwnedDraw,
     matrix: &Matrix,
@@ -547,27 +549,31 @@ fn moving_fill(
     let ScrollClip::Scrolled(translation) = scroll else {
         return None;
     };
-    let OwnedDraw::Rect(rect, paint) = draw else {
-        return None;
-    };
     let clip = if clip == UNBOUNDED {
         observer.base_clip?
     } else {
         clip
     };
+    let whole = |v: f32| v.abs() <= 1_000_000. && v == v.round();
     if !matrix.is_translate()
         || (matrix.translate_x(), matrix.translate_y()) != translation
-        || rect.width() < clip.width() * 0.5
-        || [rect.left, rect.right, rect.top, rect.bottom, translation.1]
-            .into_iter()
-            .any(|v| !(v.abs() <= 1_000_000. && v == v.round()))
+        || !whole(translation.1)
     {
         return None;
     }
+    let aligned = |v: f32| whole(v * 2.0);
+    match draw {
+        OwnedDraw::Rect(r, p)
+            if r.width() >= clip.width() * 0.5
+                && flat_paint(p)
+                && [r.left, r.right, r.top, r.bottom].into_iter().all(whole) => {}
+        OwnedDraw::TextBlob(_, point, p)
+            if aligned(point.y) && point.x.is_finite() && flat_paint(p) => {}
+        _ => return None,
+    }
     let mut h = DefaultHasher::new();
     observer.top().state.hash(&mut h);
-    hash_rect(rect, &mut h);
-    hash_paint(paint, &mut h);
+    hash_draw(observer, draw, &mut h);
     Some(Moves {
         drawing: h.finish(),
         translation,
@@ -624,7 +630,7 @@ fn longest_increasing(kept: &[(usize, usize)]) -> Vec<bool> {
     member
 }
 
-/// A simple element scroll can move flat fills without recording a
+/// A simple element scroll can move flat draws without recording a
 /// separate picture. Its clip and transform must be exact in device pixels.
 #[derive(Clone, Copy)]
 enum ScrollClip {
@@ -1856,7 +1862,8 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
         hash_draw(observer, draw, &mut h);
         let fingerprint = h.finish();
         // A rounded or path clip leaves pixels inside its bounds untouched.
-        let uniform = (top.spread.is_none() && canvas.is_clip_rect())
+        let simple_clip = top.spread.is_none() && canvas.is_clip_rect();
+        let uniform = simple_clip
             .then(|| uniform_cover(draw, &matrix, clip))
             .flatten();
         if observer.overlay {
@@ -1879,8 +1886,13 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
             }
             _ => {
                 observer.close();
-                let moves =
-                    uniform.and_then(|_| moving_fill(observer, top.scroll, draw, &matrix, clip));
+                let moves = if simple_clip
+                    && (uniform.is_some() || matches!(draw, OwnedDraw::TextBlob(..)))
+                {
+                    moving_draw(observer, top.scroll, draw, &matrix, clip)
+                } else {
+                    None
+                };
                 let occurrence = observer.occurrences.entry(owner).or_insert(0);
                 observer.open = Some(PaintChunk {
                     owner,
