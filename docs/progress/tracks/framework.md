@@ -4,6 +4,15 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Storage for signals, effects and scopes, 1 January 2027
+
+A list of 8,192 scopes with a signal and effect in each kept
+3.98 MB of Rust allocations, down from 10.38 MB. Keeping a later
+scope alive left 0.235 MB after removal, down from 8.59 MB. A rendered
+list with 2,048 rows used 9–11% less live Rust memory. Creating bare
+signals took longer. These Windows ARM64 measurements preceded
+integration. [Measurements and checks](../2027-01-01-reactive-storage.md).
+
 ## Interactive development, 1 January 2027
 
 Run workspace examples with `--profile dev-ui` to optimize Div while
