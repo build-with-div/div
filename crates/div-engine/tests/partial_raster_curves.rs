@@ -240,3 +240,150 @@ fn rounded_boxes_shadows_and_markers_equal_full_rasters() {
     // rasters the tile or two it lies in, not every tile.
     assert!(list_tiles.iter().all(|tiles| *tiles <= 2), "{list_tiles:?}");
 }
+
+/// A shift moves the pixels inside the scroll clip. Its leading and trailing
+/// edges can cut through a draw in the middle of a tile, including the
+/// partially visible last tile of a viewport.
+fn scroll_across_edges(add: impl Fn(&mut Engine, NodeHandle)) {
+    for horizontal in [false, true] {
+        let (width, height, overflow, spacer) = if horizontal {
+            (232.0, 320.0, "overflow-x: scroll", "width: 800px")
+        } else {
+            (320.0, 232.0, "overflow-y: scroll", "height: 800px")
+        };
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let viewport = ViewportMetrics::from_logical_size(width, height, scale).unwrap();
+            let mut engine = Engine::new(viewport).unwrap();
+            let root = engine.root();
+            engine
+                .set_attribute(
+                    root,
+                    "style",
+                    format!("display: block; position: relative; {overflow}; margin: 0"),
+                )
+                .unwrap();
+            element(&mut engine, root, &format!("display: block; {spacer}"));
+            add(&mut engine, root);
+            let mut retained = SoftwareCompositor::default();
+            let mut previous = engine.scene().unwrap();
+            retained.render(&previous).unwrap();
+            for position in (4..=96).step_by(4).chain((0..96).step_by(4).rev()) {
+                let d = f64::from(position);
+                let (x, y) = if horizontal { (d, 0.0) } else { (0.0, d) };
+                engine.scroll_to(root, x, y).unwrap();
+                let next = engine.scene().unwrap();
+                let step = format!("scale {scale}, scroll ({x}, {y})");
+                assert!(
+                    next.physical_damage_and_shift_since(&previous).1.is_some(),
+                    "{step}"
+                );
+                let actual = retained.render(&next).unwrap();
+                assert_same(&actual, &full(&next), &step);
+                previous = next;
+            }
+        }
+    }
+}
+
+#[test]
+fn paths_crossing_the_scroll_clip_or_moving_inside_tiles_match_full_rasters() {
+    scroll_across_edges(|engine, root| {
+        let mut svg = |parent, tag: &str, attributes: &[(&str, &str)]| {
+            let node = engine
+                .create_foreign_element(div_dom::Namespace::Svg, None, tag)
+                .unwrap();
+            for (name, value) in attributes {
+                engine.set_attribute(node, *name, *value).unwrap();
+            }
+            engine.append_child(parent, node).unwrap();
+            node
+        };
+        // A chevron crosses the upper clip. At 175% scale the arc also
+        // changes coverage when shifted seven device pixels within a tile.
+        for (position, path) in [
+            (
+                "left: 12px; top: 64px",
+                "M2 4 L8 10 L14 4 L14 7 L8 13 L2 7 Z",
+            ),
+            (
+                "left: 211.609375px; top: 12px",
+                "M8 2 A6 6 0 0 1 14 8 L7 14 Z",
+            ),
+        ] {
+            let icon = svg(
+                root,
+                "svg",
+                &[
+                    ("style", &format!("position: absolute; {position}")),
+                    ("width", "16"),
+                    ("height", "16"),
+                ],
+            );
+            svg(
+                icon,
+                "path",
+                &[
+                    ("d", path),
+                    ("fill", "#444"),
+                    ("stroke", "#999"),
+                    ("stroke-width", "1.125"),
+                    ("stroke-linejoin", "round"),
+                ],
+            );
+        }
+    });
+}
+
+#[test]
+fn rounded_and_polygon_clips_match_full_rasters() {
+    scroll_across_edges(|engine, root| {
+        let button = element(
+            engine,
+            root,
+            "position: absolute; left: 12px; top: 211.515625px; width: 38px; height: 32px; \
+             overflow: hidden; border-radius: 4px",
+        );
+        element(
+            engine,
+            button,
+            "display: block; width: 40px; height: 36px; background: #2590dc",
+        );
+        element(
+            engine,
+            root,
+            "position: absolute; left: 58.203125px; top: 162.34375px; width: 38px; height: 32px; \
+             clip-path: polygon(3% 9%, 91% 13%, 50% 90%); background: #2590dc",
+        );
+    });
+}
+
+#[test]
+fn moving_one_rounded_edge_inside_a_tile_matches_full_rasters() {
+    // A second item can force a whole tile repaint and mask a bad copy.
+    // At 125% a horizontal move of five device pixels changes coverage
+    // at the lower left corner even though both positions fit the tile.
+    for clipped in [false, true] {
+        scroll_across_edges(|engine, root| {
+            let fill = if clipped {
+                "overflow: hidden"
+            } else {
+                "background: #2590dc"
+            };
+            let node = element(
+                engine,
+                root,
+                &format!(
+                    "position: absolute; left: 162.40625px; top: 12px; width: 38px; \
+                     height: 32px; border-radius: 4px; {fill}"
+                ),
+            );
+            if clipped {
+                element(
+                    engine,
+                    node,
+                    "display: block; width: 40px; height: 36px; background: #2590dc",
+                );
+            }
+        });
+    }
+}

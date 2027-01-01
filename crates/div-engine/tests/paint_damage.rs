@@ -5,7 +5,7 @@ use div_compositor::{Frame, PhysicalSceneRect, SceneSnapshot, SoftwareCompositor
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle};
 use div_geometry::{Length, ViewportMetrics};
-use div_style::{Color, Display, Overflow, RendererStyleValue};
+use div_style::{BorderCollapse, Color, Display, Overflow, RendererStyleValue};
 
 fn block(engine: &mut Engine, parent: NodeHandle, w: f32, h: f32, color: Color) -> NodeHandle {
     let node = engine.create_native_element(ElementTag::Div).unwrap();
@@ -247,6 +247,63 @@ fn assert_only_the_box(name: &str, scale: f64, rest: impl FnOnce(&mut Engine, No
             r.x + r.width <= device(40) + 2 && r.y + r.height <= device(20) + 2,
             "{name} at {scale}: {damage:?}"
         );
+    }
+}
+
+fn background_row(engine: &mut Engine, root: NodeHandle, collapse: BorderCollapse) -> NodeHandle {
+    let mut part = |parent, tag, display| {
+        let node = engine.create_native_element(tag).unwrap();
+        for value in [
+            RendererStyleValue::Display(display),
+            RendererStyleValue::Width(Length::px(96.0)),
+            RendererStyleValue::Height(Length::px(32.0)),
+        ] {
+            engine.set_renderer_style(node, value).unwrap();
+        }
+        engine.append_child(parent, node).unwrap();
+        node
+    };
+    let table = part(root, ElementTag::Table, Display::Table);
+    let row = part(table, ElementTag::TableRow, Display::TableRow);
+    part(row, ElementTag::TableCell, Display::TableCell);
+    engine
+        .set_renderer_style(table, RendererStyleValue::BorderCollapse(collapse))
+        .unwrap();
+    engine
+        .set_renderer_style(row, RendererStyleValue::BackgroundColor(Color::BLUE))
+        .unwrap();
+    row
+}
+
+#[test]
+fn table_backgrounds_keep_damage_local() {
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for collapse in [BorderCollapse::Separate, BorderCollapse::Collapse] {
+            assert_only_the_box("beside a table", scale, |engine, root| {
+                background_row(engine, root, collapse);
+            });
+
+            // A change inside the table must still reach every affected pixel.
+            let mut engine =
+                Engine::new(ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap())
+                    .unwrap();
+            let root = engine.root();
+            let row = background_row(&mut engine, root, collapse);
+            let before = engine.scene().unwrap();
+            engine
+                .set_renderer_style(row, RendererStyleValue::BackgroundColor(Color::RED))
+                .unwrap();
+            let after = engine.scene().unwrap();
+            let damage = after.physical_damage_since(&before);
+            let fresh = render(&after);
+            let (changed, outside) = compare(&render(&before), &fresh, &damage);
+            assert!(changed > 0, "{collapse:?} at {scale}");
+            assert_eq!(outside, 0);
+            let mut compositor = SoftwareCompositor::default();
+            compositor.render(&before).unwrap();
+            let partial = compositor.render(&after).unwrap();
+            assert!(partial.pixels == fresh.pixels);
+        }
     }
 }
 

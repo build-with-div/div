@@ -161,18 +161,27 @@ impl RecordedPicture {
                 rects.push(moved.clip);
             }
         }
-        // Some draws' pixels depend on where a tile's edge cuts them (see
-        // `ClipDependent`): a moved one that a tile's edge cuts before or
-        // after the move is rastered again.
+        // A tile edge or the scroll clip itself can change coverage
+        // when it cuts an antialiased edge (see `ClipDependent`).
+        // Check both positions. Even an uncut curved edge can change
+        // coverage after a shift wholly inside a tile.
         if let Some(moved) = &shift {
             let scale = self.viewport.device_scale_factor() as f32;
             let (dx, dy) = moved.delta;
+            // The last tile can extend past the viewport. A vertical
+            // scroll changes only the top and bottom cuts, and likewise
+            // for a horizontal scroll and the side cuts.
+            let cut = |rect: &Rect| {
+                cut_by_tiles(rect, scale)
+                    || (dy != 0.0 && (rect.top < moved.clip.top || rect.bottom > moved.clip.bottom))
+                    || (dx != 0.0 && (rect.left < moved.clip.left || rect.right > moved.clip.right))
+            };
             for dependent in &self.chunks.dependent {
                 let now = dependent.bounds;
                 let before = now.with_offset((-dx, -dy));
                 let meets = |rect: &Rect| Rect::intersects(rect, &moved.clip);
                 if (meets(&now) || meets(&before))
-                    && (cut_by_tiles(&now, scale) || cut_by_tiles(&before, scale))
+                    && (dependent.curved || cut(&now) || cut(&before))
                 {
                     rects.push(now);
                 }
