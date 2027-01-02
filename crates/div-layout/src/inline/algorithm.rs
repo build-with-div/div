@@ -589,11 +589,22 @@ pub(crate) fn inline_float_source_positions(
 /// formatting context. They share the wider inline size and stack in the
 /// block direction. Exporting the base's baseline lets adjacent over/under
 /// ruby objects expand one common line box on opposite sides of that base.
-fn ruby_internal_content_height(fragment: &Fragment) -> LayoutUnit {
+fn ruby_internal_content_height(fragment: &Fragment, compact: bool) -> LayoutUnit {
     fragment
         .children
         .iter()
         .map(|line| {
+            // A normal text line uses rounded font metrics. In a line
+            // made of atomic boxes, the strut's descent would leave a
+            // gap between levels. Measure those boxes to their edges.
+            if !compact
+                && line
+                    .children
+                    .iter()
+                    .any(|child| child.kind == FragmentKind::Text)
+            {
+                return line.offset.top + line.size.height;
+            }
             let line_content_height = line
                 .children
                 .iter()
@@ -960,15 +971,7 @@ fn layout_ruby_atomic(
     // inline formatting retains the parent strut and its below-baseline
     // leading, but that leading must not become a gap between the two ruby
     // levels (CSS Ruby Layout §3.3).
-    // Use the line's rounded font metrics. The bottom of a text
-    // fragment can be fractional even when its line is not.
-    let level_height = |level: &Fragment| {
-        if compact_for_clamp {
-            ruby_internal_content_height(level)
-        } else {
-            level.size.height
-        }
-    };
+    let level_height = |level: &Fragment| ruby_internal_content_height(level, compact_for_clamp);
     let base_height = level_height(&base);
     base.size.height = base_height;
     let annotation_height = annotation

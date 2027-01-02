@@ -81,6 +81,27 @@ fn unclamped_ruby_reserves_space_on_the_annotation_side() {
 }
 
 #[test]
+fn inline_blocks_in_ruby_touch_without_a_font_descent_between_them() {
+    let mut app = TestApp::new(LogicalSize::new(180.0, 160.0)).style_preset(StylePreset::BROWSER);
+    let doc = app.document().clone();
+    let block = child(
+        &doc,
+        &doc.body(),
+        "div",
+        "width:100px;height:60px;column-count:1;column-fill:auto",
+    );
+    let ruby = child(&doc, &block, "ruby", "");
+    let style = "display:inline-block;width:100px;height:50px;background:green";
+    let base = child(&doc, &ruby, "div", style);
+    let rt = child(&doc, &ruby, "rt", "");
+    let annotation = child(&doc, &rt, "div", style);
+    app.advance_frame(16.0);
+    let base = base.bounding_rect().unwrap().unwrap();
+    let annotation = annotation.bounding_rect().unwrap().unwrap();
+    assert_eq!(base.y, annotation.y + annotation.height);
+}
+
+#[test]
 fn explicit_leading_can_fit_the_annotation_without_growing_the_line() {
     let mut app = TestApp::new(LogicalSize::new(200.0, 120.0)).style_preset(StylePreset::BROWSER);
     let doc = app.document().clone();
