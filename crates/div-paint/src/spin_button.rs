@@ -164,10 +164,11 @@ fn paint_cancel(
     }
     let left = (x + left).round();
     let top = (y + (top + bottom - side) / 2.0).round();
-    paint.set_stroke_width((side / 6.0).max(1.0));
+    let stroke_width = (side / 6.0).max(1.0);
+    paint.set_stroke_width(stroke_width);
     paint.set_style(skia_safe::paint::Style::Stroke);
     // Keep the ends of both strokes inside the square at every size.
-    let inset = paint.stroke_width() / 2.0;
+    let inset = stroke_width / 2.0;
     let (near, far) = (inset, side - inset);
     canvas.draw_line(
         skia_safe::Point::new(left + near, top + near),

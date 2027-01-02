@@ -8,13 +8,16 @@ is independent of Div. On Windows ARM64, running the new tests on
 `0e2f7de3` reproduced all three problems. On `6f3e103c` all three passed.
 
 - **Inline layout, #283.** In `div-layout/src/inline/algorithm.rs`,
-  an unclamped line uses the height and exported base baseline of
-  the whole ruby fragment. Normal lines use the line metrics for both
+  an unclamped line with normal leading uses the height of the whole ruby
+  fragment and the baseline of its base. Normal lines use the line metrics for both
   levels. The old measurement stopped at the base and used the fractional
   bottom of a text fragment for the annotation. All 40 Ahem cases
   match in layout units, including the annotation itself. For example,
   18px at 125% takes 23 device pixels plus 11, or 27.2 CSS pixels.
-  The counted clamp test still passes.
+  The counted clamp test still passes. With explicit leading, the base
+  strut can already fit the annotation. In a level made of inline blocks,
+  the box edge determines its extent. The strut's descent would leave
+  a gap between the levels.
 - **Paint, #284.** In `div-paint/src/painter.rs`, keep non-negative
   stacking entries until after the outline. A scrolling box restores
   its content clip and translation for those entries. The bar and
@@ -22,7 +25,12 @@ is independent of Div. On Windows ARM64, running the new tests on
   These compare order over the child and scrollbar. They do not
   establish the shape of the automatic focus ring. Another test scrolls
   a positioned box into and out of a rounded clip and checks that
-  the outline stays in place.
+  the outline stays in place. A positioned grandchild clipped along
+  one axis can cover the outline along the visible axis. The Linux
+  list-box focus ring now matches exactly. `ua_gaps.rs` no longer
+  exempts it. The [first Linux run](https://github.com/build-with-div/div/actions/runs/53244652730)
+  caught the obsolete exception. The [rerun](https://github.com/build-with-div/div/actions/runs/53246167640)
+  passed all 33 tests in the 11 focused programs on `fc2d24bf`.
 - **Native controls, #285.** In `div-paint/src/spin_button.rs`, a
   nonempty search input now shows its clear button on hover as well
   as focus. Leaving before focus hides it. Empty, disabled and read-only
@@ -38,7 +46,15 @@ is independent of Div. On Windows ARM64, running the new tests on
 
 On Windows ARM64, `cargo test --locked --no-fail-fast -p div-layout
 -p div-paint -p div-engine` at `6f3e103c` passed 8,559 tests and ignored
-nine. The later changes to the stroke inset and test are checked separately.
+nine. The rerun on `6a146126` passed 8,562 with nine ignored.
+At `1bbfbd1a` all seven tests in `line_and_control` passed,
+including the three cases added after the first comparison.
+The Windows ABI check passed 165 symbols, 41 C examples and 35 C++
+checks (`cargo build --locked -p div-ffi`, then
+`python tools/ffi/verify_abi.py --library <target>/debug/div_ffi.dll`).
+The generated style inventory counts a method named `stroke_width`
+as a CSS field access. The search painter now reuses its local width
+for the stroke and inset. This keeps the CSS inventory accurate.
 
 Reproduce with the pinned Linux browser, Pillow 12.2.0 and the
 platform feature for the current machine. Use `linux,testing` on Linux.
@@ -136,7 +152,18 @@ The non-Vulkan test build of `div-compositor` in #287 warns that
 `GpuPreference` and `WindowFrame` are unused. I tested the same
 configuration guard as their re-export in a separate build.
 On Windows this removed both new warnings, leaving the four already
-in the main compositor test build.
+in the main compositor test build. On [Linux](https://github.com/build-with-div/div/actions/runs/53246167640/job/164892603259)
+the corrected compositor emitted no warnings and the platform test
+build had the same six as `fc2d24bf`. The compositor passed 23 and 29
+tests, and the platform passed 105 and 116, with one ignored per
+platform build. The same Linux run verified `multi_window`, `wake`
+and `x11_focus` on unmodified `021b9fe5` with Xvfb, Openbox, xdotool
+and libxkbcommon-x11-0. `window_state` applies to Windows only.
+
+```sh
+xvfb-run -a tools/platform/x11_window_manager.sh env DIV_REQUIRE_DISPLAY=1 cargo test --locked -p div-platform --features linux,vulkan --test multi_window --test wake
+xvfb-run -a tools/platform/x11_window_manager.sh env DIV_X11_INPUT=1 cargo test --locked -p divui --features linux,testing --test x11_focus
+```
 
 ```sh
 cargo test --locked -p div-compositor
@@ -154,8 +181,31 @@ The [macOS branch run](https://github.com/build-with-div/div/actions/runs/532361
 uses `1081df46`. The [shared fixes run](https://github.com/build-with-div/div/actions/runs/53239817785)
 uses `6f3e103c`. Both use the workflow's December baseline.
 The [main comparison](https://github.com/build-with-div/div/actions/runs/53244796176)
-uses `8be26963`. Keep focused checks separate from those diagnostic
-comparisons.
+uses `8be26963`. Run `gh workflow run alpha-comparison.yml --ref <branch>`
+for each source. The comparison is diagnostic. The ownership errors in
+the reports remain open and the runs do not qualify the renderer.
+
+The first Windows and Linux PR run changed 12 of 28,224 frames.
+Three pages moved further from Chrome at every scale. Nine exact
+frames were lost. In `6a146126` the one-axis clip fix addresses
+`css_overflow/clip-003`, and retaining explicit line height addresses
+`css_overflow/line-clamp_line-clamp-026`. In `1bbfbd1a` measuring inline
+blocks to their edges addresses `css_break/ruby-003`. All three
+have new public API regression tests.
+[Second comparison](https://github.com/build-with-div/div/actions/runs/53248948330).
+
+Five 125% frames in `css_overflow` moved further away on the macOS
+branch. They are `scrollbar-gutter-002`, `scrollbar-gutter-003`,
+`scrollbar-gutter-rtl-002`, `scrollbar-gutter-vertical-lr-002` and
+`scrollbar-gutter-vertical-rl-002`. Each had 84 different pixels, from 80 before
+(66 for RTL). In `div-paint/src/resizer.rs` the 1.25-pixel stroke
+and inset rounded down to one. Rounding up to two matches both
+[Chrome crops](https://github.com/build-with-div/div/actions/runs/53245237501)
+on Windows. On each system the separate fix passed the existing
+grip test, nine native clipping tests, and 15 tests in
+`native_control_scales`, `native_popups_draw` and `mac_scrollbars_oracle`.
+[Group 3 recheck](https://github.com/build-with-div/div/actions/runs/53247231694)
+measures the two repairs on independent checkouts.
 
 ## Sources
 
