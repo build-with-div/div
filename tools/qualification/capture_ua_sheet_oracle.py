@@ -189,7 +189,9 @@ class LinuxChrome:
             "else addEventListener('load', done, {once: true}); })",
             await_promise=True,
         )
-        metrics = self.evaluate("({width: innerWidth, height: innerHeight, dpr: devicePixelRatio})")
+        # Over a browser scale such as 1.1 the emulated 1 reads 0.99999999.
+        metrics = self.evaluate("({width: innerWidth, height: innerHeight, "
+                                "dpr: Math.round(devicePixelRatio * 1e6) / 1e6})")
         if metrics != {"width": WIDTH, "height": HEIGHT, "dpr": 1}:
             raise RuntimeError(f"viewport emulation failed: {metrics}")
 

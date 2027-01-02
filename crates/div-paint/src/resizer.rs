@@ -2,10 +2,11 @@
 //! below.
 //!
 //! The pinned Chrome 147 pictures in `tests/fidelity/fixtures/textarea-resizer-v1`
-//! (Linux and Windows) and `mac-scrollbars-v1` (macOS) show strokes one CSS
-//! pixel wide without antialiasing. They start one CSS pixel from the edges
-//! and end at the half and at three quarters of the corner, in whole device
-//! pixels.
+//! (Linux and Windows) and `mac-scrollbars-v1` (macOS, ledger F0087) show
+//! strokes one CSS pixel wide without antialiasing. They start one CSS pixel
+//! from the edges and end at the half and at three quarters of the corner, in
+//! whole device pixels. For the width and the distance from the edges, a part
+//! of a device pixel counts as a whole one.
 
 use super::{set_paint_css_color, Canvas};
 use div_dom::Document;
@@ -25,7 +26,7 @@ pub(super) fn corner_at(doc: &Document, (side, bottom): (f32, f32), on_left: boo
 
 /// Draw the grip into a corner, in device pixels.
 pub(super) fn paint(canvas: &Canvas, doc: &Document, corner: Rect, on_left: bool, opacity: f32) {
-    let line = doc.zoomed(1.0).round().max(1.0);
+    let line = doc.zoomed(1.0).ceil().max(1.0);
     let bottom = corner.bottom - line;
     let outer = if on_left {
         corner.left + line
@@ -39,8 +40,9 @@ pub(super) fn paint(canvas: &Canvas, doc: &Document, corner: Rect, on_left: bool
             corner.left + distance
         }
     };
-    for part in [0.5, 0.75] {
-        for (level, below) in [(0, 0.0), (255, line)] {
+    // The light lines lie over the dark ones where they meet.
+    for (level, below) in [(0, 0.0), (255, line)] {
+        for part in [0.5, 0.75] {
             let mut path = PathBuilder::new();
             path.move_to((outer, corner.top + (corner.height() * part).floor() + below));
             path.line_to((inwards((corner.width() * part).floor() + below), bottom));
@@ -60,7 +62,7 @@ pub(super) fn paint(canvas: &Canvas, doc: &Document, corner: Rect, on_left: bool
 mod tests {
     use super::super::canvas_background_layer::oracle_fixture::{read_fixture, Json};
     use super::{corner_at, paint};
-    use div_dom::Document;
+    use div_dom::{Document, ScrollBarLook};
     use skia_safe::{surfaces, Color, Data, Image};
     use std::path::Path;
 
@@ -125,5 +127,73 @@ mod tests {
             }
         }
         assert_eq!(compared, 100);
+    }
+
+    /// Every pixel of a box of 40 x 40 with a grip on the right or the left.
+    #[test]
+    fn the_grip_has_the_recorded_pixels_at_fractional_scales() {
+        let record = read_fixture("mac-scrollbars-v1/grips.json");
+        let mut compared = 0;
+        for (kind, look) in [
+            ("classic", ScrollBarLook::MacClassic),
+            ("overlay", ScrollBarLook::MacOverlay),
+        ] {
+            for scale in ["1", "1.1", "1.25", "1.5", "1.75", "2"] {
+                let grips = record.get(kind).and_then(|kind| kind.get(scale)).unwrap();
+                let grips = grips.get("grips").unwrap();
+                for (direction, on_left) in [("ltr", false), ("rtl", true)] {
+                    let recorded = pixels(grips.get(direction).unwrap());
+                    let size = recorded.len() as i32;
+                    let mut surface = surfaces::raster_n32_premul((size, size)).unwrap();
+                    surface.canvas().clear(Color::from_rgb(0xee, 0xee, 0xee));
+                    let mut doc = Document::new();
+                    doc.set_zoom(
+                        div_geometry::RasterConfiguration::default(),
+                        scale.parse().unwrap(),
+                    );
+                    doc.set_scroll_bar_look(look);
+                    let side = if on_left { 0.0 } else { size as f32 };
+                    let corner = corner_at(&doc, (side, size as f32), on_left);
+                    paint(surface.canvas(), &doc, corner, on_left, 1.0);
+                    let found = surface.image_snapshot();
+                    let found = found.peek_pixels().unwrap();
+                    for (y, row) in recorded.iter().enumerate() {
+                        assert_eq!(row.len() as i32, size);
+                        for (x, &wanted) in row.iter().enumerate() {
+                            let found = found.get_color((x as i32, y as i32)).r();
+                            assert!(
+                                found.abs_diff(wanted) <= 1,
+                                "{kind} {direction} at {scale}, ({x}, {y}): {found}, not {wanted}"
+                            );
+                        }
+                    }
+                    compared += 1;
+                }
+            }
+        }
+        assert_eq!(compared, 24);
+    }
+
+    /// The red of a picture in `[count, row]`, of `[count, "rrggbb"]`.
+    fn pixels(rows: &Json) -> Vec<Vec<u8>> {
+        fn runs(list: &Json) -> impl Iterator<Item = (usize, &Json)> {
+            list.as_array().unwrap().iter().map(|run| {
+                let [count, value] = run.as_array().unwrap() else {
+                    panic!("not a run");
+                };
+                (count.as_f64().unwrap() as usize, value)
+            })
+        }
+        runs(rows)
+            .flat_map(|(count, row)| {
+                let row: Vec<u8> = runs(row)
+                    .flat_map(|(count, color)| {
+                        let red = &color.as_str().unwrap()[..2];
+                        std::iter::repeat_n(u8::from_str_radix(red, 16).unwrap(), count)
+                    })
+                    .collect();
+                std::iter::repeat_n(row, count)
+            })
+            .collect()
     }
 }

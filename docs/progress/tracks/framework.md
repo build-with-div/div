@@ -15,8 +15,8 @@ the same Mac. The display's 120 frames a second are reached by the processor and
 by Metal. See [the record](../2026-12-31-macos-support.md) for the results, what
 was broken, the speed and the known differences. Its changes to `div-text`,
 `div-paint`, `div-engine`, `div-dom` and `div-style` belong to the engine track,
-and several of them hold on every system; the record lists them. The census has
-not run with them.
+and several of them hold on every system; the record lists them, with the result
+of the paired comparison with Chrome on Linux.
 
 ## Automatic Vulkan preparation during partial Win32 updates, 1 January 2027
 

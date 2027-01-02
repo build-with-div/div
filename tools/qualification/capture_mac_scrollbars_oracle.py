@@ -18,6 +18,9 @@ For both kinds, at scales 1 and 2, this records:
 Times, read off repeated pictures, are in the test that uses the recording,
 `crates/divui/tests/mac_scrollbars_oracle.rs`.
 
+With `--grips` it records only the grips of resizable boxes without bars, at
+GRIP_SCALES, into `grips.json`.
+
 Every page is loaded twice and both recordings must agree.
 """
 
@@ -85,6 +88,9 @@ AREAS = ["", "resize:none", "scrollbar-width:thin", "overflow:scroll", "overflow
 # Pages 2000 px high: the style of `html` and that of `body`.
 PAGES = [["", ""], ["background:#000", ""], ["", "background:#000"], ["background:#fff", "background:#000"],
          ["color-scheme:dark", ""], ["", "color-scheme:dark"], ["", "width:2000px"]]
+# Every edge of the grips' box is a whole device pixel at these.
+GRIP_SCALES = [1, 1.1, 1.25, 1.5, 1.75, 2]
+GRIP_BOX = (40, 40)
 WIDTH, HEIGHT = 900, 420
 OFFSETS = [1, 7, 21, 50, 1000]
 
@@ -119,14 +125,14 @@ def runs(values: list) -> list:
     return found
 
 
-def crop(picture, box: tuple, place: tuple[int, int], scale: int) -> list:
+def crop(picture, box: tuple, place: tuple[int, int], scale: float) -> list:
     (width, height), (left, top) = box[:2], place
     pixels = picture.load()
-    return runs([runs(["%02x%02x%02x" % pixels[x, y] for x in range(left * scale, (left + width) * scale)])
-                 for y in range(top * scale, (top + height) * scale)])
+    return runs([runs(["%02x%02x%02x" % pixels[x, y] for x in range(round(left * scale), round((left + width) * scale))])
+                 for y in range(round(top * scale), round((top + height) * scale))])
 
 
-def opened(chrome: Path, kind: str, content: str, scale: int):
+def opened(chrome: Path, kind: str, content: str, scale: float):
     mac.WIDTH, mac.HEIGHT = WIDTH, HEIGHT
     # The scale of the screen: with DevTools' own emulation of one, Chrome
     # draws the track of an overlay bar now at scale 1 and now at 2.
@@ -273,7 +279,22 @@ def pages(chrome: Path, kind: str, scale: int) -> dict:
     return {"pictures": found}
 
 
-JOBS = {"areas": areas, "pages": pages, "lengths": lambda chrome, kind, scale: still(chrome, kind, scale, "lengths"),
+def grips(chrome: Path, kind: str, scale: float) -> dict:
+    """The grips of boxes without bars, from the left and from the right."""
+    parts, found = ['<!DOCTYPE html><body style="margin:0;background:#fff">'], {}
+    width, height = GRIP_BOX
+    spots = {"ltr": (40, 40), "rtl": (120, 40)}
+    for direction, (left, top) in spots.items():
+        parts.append(f'<div style="position:absolute;left:{left}px;top:{top}px;width:{width}px;height:{height}px;'
+                     f'background:#eee;overflow:hidden;resize:both;direction:{direction}"></div>')
+    with opened(chrome, kind, "".join(parts), scale) as one:
+        picture = one.picture()
+        for direction, place in spots.items():
+            found[direction] = crop(picture, GRIP_BOX, place, scale)
+    return found
+
+
+JOBS = {"grips": grips, "areas": areas, "pages": pages, "lengths": lambda chrome, kind, scale: still(chrome, kind, scale, "lengths"),
         "looks": lambda chrome, kind, scale: still(chrome, kind, scale, "looks"), "used": lambda chrome, kind, scale: used(chrome, kind, scale, LOOKS),
         "tracks": lambda chrome, kind, scale: used(chrome, kind, scale, TRACKS), "scrolls": scrolls}
 
@@ -282,11 +303,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "tests/fidelity/fixtures/mac-scrollbars-v1")
+    parser.add_argument("--grips", action="store_true", help="record only the grips")
     parser.add_argument("--one", nargs=3, help=argparse.SUPPRESS)
     options = parser.parse_args()
     if options.one:
         name, kind, scale = options.one
-        print(json.dumps(JOBS[name](options.chrome, kind, int(scale)), separators=(",", ":")))
+        print(json.dumps(JOBS[name](options.chrome, kind, json.loads(scale)), separators=(",", ":")))
         return
 
     def one(job: tuple) -> dict:
@@ -294,7 +316,10 @@ def main() -> None:
         output = subprocess.run(command, check=True, capture_output=True, text=True, timeout=150).stdout
         return json.loads(output)
 
-    jobs = [(name, kind, scale) for name in JOBS for kind in ARGUMENTS for scale in SCALES]
+    if options.grips:
+        jobs = [("grips", kind, scale) for kind in ARGUMENTS for scale in GRIP_SCALES]
+    else:
+        jobs = [(name, kind, scale) for name in JOBS if name != "grips" for kind in ARGUMENTS for scale in SCALES]
     with ThreadPoolExecutor(4) as pool:
         both = list(pool.map(one, jobs * 2))
     first, second = both[:len(jobs)], both[len(jobs):]
@@ -305,14 +330,20 @@ def main() -> None:
     recorded = {
         "recorded": {"browser": version.strip().replace("Google Chrome for Testing", "Chrome"),
                      "macos": platform.mac_ver()[0]},
-        "lengths": [list(box) for box in LENGTHS], "looks": [list(box) for box in LOOKS],
-        "areas": AREAS, "pages": PAGES, "tracks": [list(box) for box in TRACKS],
-        "width": WIDTH, "height": HEIGHT,
     }
+    if options.grips:
+        recorded["box"] = list(GRIP_BOX)
+    else:
+        recorded |= {
+            "lengths": [list(box) for box in LENGTHS], "looks": [list(box) for box in LOOKS],
+            "areas": AREAS, "pages": PAGES, "tracks": [list(box) for box in TRACKS],
+            "width": WIDTH, "height": HEIGHT,
+        }
     for (name, kind, scale), found in zip(jobs, first):
         recorded.setdefault(kind, {}).setdefault(str(scale), {})[name] = found
+    file = "grips.json" if options.grips else "chromium.json"
     options.output.mkdir(parents=True, exist_ok=True)
-    (options.output / "chromium.json").write_text(json.dumps(recorded, separators=(",", ":")) + "\n", encoding="utf-8")
+    (options.output / file).write_text(json.dumps(recorded, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

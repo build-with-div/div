@@ -9606,14 +9606,18 @@ facts = [
     "a box with `overflow: scroll` whose content fits has no such bar, and two of them leave no corner between them",
     "a thumb is as long as the rounded share of the box in its content, and its position is cut to a whole device pixel",
     "a press on the track scrolls by 87.5% of the box or, with `AppleScrollerPagingBehavior`, to the spot; Option does the other",
+    "at a fractional scale the thickness of a bar is cut to whole device pixels: at 1.25 bars that always show take 18 (13 when thin)",
+    "the lines of the grip of a resizable box are one CSS pixel wide and as far from its edges, rounded up to whole device pixels; its light lines lie over its dark ones",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with `-AppleShowScrollBars Always` and `WhenScrolling` (tools/qualification/capture_mac_scrollbars_oracle.py), in tests/fidelity/fixtures/mac-scrollbars-v1/chromium.json (sha256 a650926ff1fc23aff40340ec59a5f747255398a40096e4a12b08327e28dc7645). The times were read off repeated pictures."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with `-AppleShowScrollBars Always` and `WhenScrolling` (tools/qualification/capture_mac_scrollbars_oracle.py), in tests/fidelity/fixtures/mac-scrollbars-v1/chromium.json (sha256 a650926ff1fc23aff40340ec59a5f747255398a40096e4a12b08327e28dc7645) and, with `--grips`, grips.json (sha256 3050b5084077e403d69e6c10018740f06b0568458b30e26a2b343b2437dc18cb). The times were read off repeated pictures, and the thickness at fractional scales off single ones."
 used_by = [
     "crates/div-engine/src/scroll_bar_press/overlay.rs",
     "crates/div-layout/src/scrollbars.rs",
     "crates/div-paint/src/mac_scroll_bars.rs",
+    "crates/div-paint/src/resizer.rs",
     "crates/divui/tests/mac_scrollbars_oracle.rs",
     "tests/fidelity/fixtures/mac-scrollbars-v1/chromium.json",
+    "tests/fidelity/fixtures/mac-scrollbars-v1/grips.json",
     "tools/qualification/capture_mac_scrollbars_oracle.py",
 ]
 

@@ -75,7 +75,13 @@ These hold on every system:
   options and the scrollbar. Linux's recording of the same control fits it too.
 - **Scrollbars and grips** (`crates/div-paint/src/scroll_bar_parts.rs`,
   `resizer.rs`). The place of the thumb in a box that runs from right to left, and
-  the grip of a resizable box at scale 2.
+  the grip of a resizable box at scales above 1. Its lines and their distance from
+  the edges are one CSS pixel, rounded up to whole device pixels, and its light
+  lines lie over its dark ones. Chrome's grips at 110%, 125%, 150% and 175% are
+  recorded on this Mac (`capture_mac_scrollbars_oracle.py --grips`), and
+  `the_grip_has_the_recorded_pixels_at_fractional_scales` compares every pixel.
+  There, the bars of macOS are cut to whole device pixels and those of Windows and
+  Linux rounded.
 - **Page keys** (`crates/div-engine/src/text_caret.rs`). A page that reaches the
   first or last line of a text area goes to the edge of its text.
 
@@ -153,10 +159,10 @@ when drawing is worth it.
 
 | Subsystem | What remains |
 |---|---|
-| `div-paint` | Two pixels at the corners of a list box that scrolls. At scales that no Mac has, a scrollbar is a device pixel wider than Chrome's |
+| `div-paint` | Two pixels at the corners of a list box that scrolls |
 | `div-cli` | The finished Skia for Macs has no address yet: the workflow that makes it has to run and its files have to be published |
 | Found here, the same on every system, not repaired | A line outside of a clamped block does not grow for a ruby annotation (18 px, in Chrome 27 px; [issue 283](https://github.com/build-with-div/div/issues/283)). Chrome paints an outline over the content of its box but under positioned children; Div differs in 39 of 60 cases tried ([issue 284](https://github.com/build-with-div/div/issues/284)). The button that clears a search field shows only with the focus, in Chrome also under the mouse ([issue 285](https://github.com/build-with-div/div/issues/285)) |
-| The census, coverage gates and `pixel-compare` runs | They compare with Chrome on Linux and did not run on this Mac. The repairs for every system above were not measured with them: [issue 282](https://github.com/build-with-div/div/issues/282). Nor were they tested on Windows and Linux ([issue 280](https://github.com/build-with-div/div/issues/280)), nor the Vulkan code that moved ([issue 281](https://github.com/build-with-div/div/issues/281)) |
+| The census, coverage gates and `pixel-compare` runs | They compare with Chrome on Linux and do not run on this Mac. The [paired comparison](https://github.com/build-with-div/div/actions/runs/53253586947) of `b9b53690` with the lines of the grip rounded up (`d01e8ac3`, [issue 282](https://github.com/build-with-div/div/issues/282)) changed 15 of 28,224 frames: 11 became exact, none lost that and none moved further from Chrome. It is diagnostic and does not qualify the renderer. Without that rounding five frames at 125% had moved further away. The grip's drawing order was repaired after it; in the style of Windows and Linux that changes no pixel at 100%, 125%, 150%, 175% and 200%. [Issue 280](https://github.com/build-with-div/div/issues/280) and, for the Vulkan code that moved, [issue 281](https://github.com/build-with-div/div/issues/281) hold the checks on Windows and Linux |
 | Not seen by a person | A notification after the user has allowed it; a pinch with real fingers; VoiceOver |
 | Maximizing and fullscreen | `mac_window_state` takes the whole screen for them, so only with `DIV_WINDOW_STATE=all`. They passed here on 1 January, and on GitHub's Mac on 2 January with all changes |
 | Other Macs | One machine with macOS 26.6.2, and GitHub's virtual one with 26.7.3, which has no graphics card: Metal was seen on the M5 only |

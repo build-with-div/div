@@ -31,6 +31,7 @@ mod windows_display;
 mod windows_loader;
 
 /// Which present-capable hardware adapter to try first.
+#[cfg(any(feature = "vulkan", all(feature = "metal", target_os = "macos")))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GpuPreference {
     /// Prefer the display owner on Windows, then integrated graphics.
@@ -41,6 +42,7 @@ pub enum GpuPreference {
 }
 
 /// Outcome of submitting a recording to a window.
+#[cfg(any(feature = "vulkan", all(feature = "metal", target_os = "macos")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WindowFrame {
     /// The presentation queue accepted the frame.

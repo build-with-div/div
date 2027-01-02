@@ -26,7 +26,7 @@ impl ElementScrollbars {
 
 /// The thickness of a scrollbar under a root zoom: 15 CSS pixels, or 10 when
 /// thin, and on a Mac 11 when thin, and 16 and 14 over the content (ledger
-/// F0087), rounded to whole device pixels.
+/// F0087), in whole device pixels: the nearest, and on a Mac the one below.
 pub fn scrollbar_thickness(look: ScrollBarLook, width: ScrollbarWidth, zoom: f64) -> LayoutUnit {
     let css_pixels = match (width, look) {
         (ScrollbarWidth::None, _) => 0.0,
@@ -36,7 +36,12 @@ pub fn scrollbar_thickness(look: ScrollBarLook, width: ScrollbarWidth, zoom: f64
         (ScrollbarWidth::Thin, ScrollBarLook::MacClassic) => 11.0,
         (ScrollbarWidth::Thin, ScrollBarLook::MacOverlay) => 14.0,
     };
-    LayoutUnit::from_i32((css_pixels * zoom).round() as i32)
+    let pixels = css_pixels * zoom;
+    LayoutUnit::from_i32(match look {
+        ScrollBarLook::Fluent => pixels.round(),
+        // At 125% Chrome's bars on a Mac are 18 and 13 device pixels wide.
+        ScrollBarLook::MacClassic | ScrollBarLook::MacOverlay => pixels.floor(),
+    } as i32)
 }
 
 fn geometry(
