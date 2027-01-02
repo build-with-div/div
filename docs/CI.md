@@ -205,8 +205,9 @@ Rust tests".
 
 `.github/workflows/api-reference.yml` builds the reference of `divui`,
 `div-components` and `div-macros` with every rustdoc warning as an error, and
-keeps the pages as an artifact of the run. It runs on `main` and on pull
-requests that change crates or dependencies. The same check on your machine:
+keeps the pages as an artifact of the run. The site workflow also calls
+this workflow and stages that run's artifact at `/api/` in the full preview.
+The cover stays independent. To run the same check on your machine, use
 
 ```bash
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \

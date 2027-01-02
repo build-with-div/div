@@ -11,6 +11,12 @@ Line Tools without Xcode, the built-in display at scale 2 and 120 Hz. Rust
 `.github/workflows/macos.yml`. All numbers are of this working tree, on top of
 `97b1d081`. Nothing here ran on Windows, Linux or a hosted Mac.
 
+On 1 January the work was merged with `main` at `0e2f7de3`, and everything that needs
+no window ran again on the merged tree: 14,356 tests in 627 programs, 85 of the
+macro crates, 74 documentation tests, 126 of `div-cli`, 5 of `pixel-compare`, the
+check of the C library's symbols, 71 Python modules and 26 checks. All passed. The
+table has the numbers from before the merge.
+
 ## Results
 
 | Check | Result |
@@ -149,8 +155,8 @@ when drawing is worth it.
 |---|---|
 | `div-paint` | Two pixels at the corners of a list box that scrolls. At scales that no Mac has, a scrollbar is a device pixel wider than Chrome's |
 | `div-cli` | The finished Skia for Macs has no address yet: the workflow that makes it has to run and its files have to be published |
-| Found here, the same on every system, not repaired | A line outside of a clamped block does not grow for a ruby annotation (18 px, in Chrome 27 px). Chrome paints an outline over the content of its box but under positioned children; Div differs in 39 of 60 cases tried. The button that clears a search field shows only with the focus, in Chrome also under the mouse |
-| The census, coverage gates and `pixel-compare` runs | They compare with Chrome on Linux and did not run on this Mac. The repairs for every system above were not measured with them |
+| Found here, the same on every system, not repaired | A line outside of a clamped block does not grow for a ruby annotation (18 px, in Chrome 27 px; [issue 283](https://github.com/build-with-div/div/issues/283)). Chrome paints an outline over the content of its box but under positioned children; Div differs in 39 of 60 cases tried ([issue 284](https://github.com/build-with-div/div/issues/284)). The button that clears a search field shows only with the focus, in Chrome also under the mouse ([issue 285](https://github.com/build-with-div/div/issues/285)) |
+| The census, coverage gates and `pixel-compare` runs | They compare with Chrome on Linux and did not run on this Mac. The repairs for every system above were not measured with them: [issue 282](https://github.com/build-with-div/div/issues/282). Nor were they tested on Windows and Linux ([issue 280](https://github.com/build-with-div/div/issues/280)), nor the Vulkan code that moved ([issue 281](https://github.com/build-with-div/div/issues/281)) |
 | Not seen by a person | A notification after the user has allowed it; a pinch with real fingers; VoiceOver |
 | Maximizing and fullscreen | `mac_window_state` takes the whole screen for them, so only with `DIV_WINDOW_STATE=all`. They passed on 1 January, and were not run again after the last changes to `div-platform` |
 | Other Macs | One machine and one version of macOS |

@@ -129,7 +129,7 @@ impl Engine {
         let viewport = self.css_viewport();
         let mut changes = Vec::new();
         let mut hover_moves = false;
-        for update in &updates {
+        for update in updates.iter() {
             hover_moves |= hover_follows_change(update.old_style(self), &update.style);
             if update.node == node {
                 changes.extend(

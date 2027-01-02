@@ -1211,6 +1211,7 @@ impl StyleAttribute {
         };
         for declaration in parsed.declarations {
             if !crate::custom_properties::is_cascade_value(&declaration.value)
+                && !values.repeats(declaration.property, &declaration.value)
                 && !div_style::value_matches_property(declaration.property, &declaration.value)
             {
                 return Err(EngineError::PropertyType {
@@ -2144,7 +2145,7 @@ impl Engine {
             return Ok(());
         }
         let updates = match leaf {
-            Some(update) => vec![update],
+            Some(update) => crate::authored_source::CascadeUpdates::One(update),
             None => self.prepare_native_cascade_roots(&roots)?,
         };
         let changed: Vec<_> = updates
@@ -2267,78 +2268,105 @@ impl Engine {
         pseudo_element: Option<PseudoElement>,
         starting: bool,
     ) -> Result<Vec<Matched>, EngineError> {
+        let mut matched: Vec<Matched> = Vec::new();
+        self.visit_rule_matches(handle, pseudo_element, starting, &mut |candidate| {
+            if let Some(existing) = matched
+                .iter_mut()
+                .find(|m| m.sheet == candidate.sheet && m.rule == candidate.rule)
+            {
+                if (candidate.specificity, Reverse(candidate.proximity))
+                    > (existing.specificity, Reverse(existing.proximity))
+                {
+                    *existing = candidate;
+                }
+            } else {
+                matched.push(candidate);
+            }
+        })?;
+        Ok(matched)
+    }
+
+    // Visit every selector in the original bucket order, including
+    // duplicates. A generated-box query needs no list or specificity
+    // comparison, but must still see errors in the remaining selectors.
+    fn visit_rule_matches(
+        &self,
+        handle: NodeHandle,
+        pseudo_element: Option<PseudoElement>,
+        starting: bool,
+        found: &mut dyn FnMut(Matched),
+    ) -> Result<(), EngineError> {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
         let data = self.document.node(node);
         let Some(buckets) = rules.buckets.get(pseudo_element) else {
-            return Ok(Vec::new());
+            return Ok(());
         };
-        let mut candidates: Vec<RuleRef> = buckets.universal.clone();
-        if let Some(id) = data.plain_attribute("id") {
-            candidates.extend(buckets.by_id.get(id).into_iter().flatten());
+        let is_html = data.namespace == Namespace::Html;
+        let mut visit = |entries: &[RuleRef]| -> Result<(), EngineError> {
+            for reference in entries {
+                let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
+                if !rules.media_applies(rule) || (rule.starting_style && !starting) {
+                    continue;
+                }
+                // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
+                // nothing about an SVG element.
+                let origin = rules.sheets[reference.sheet as usize].origin;
+                if !is_html && origin == CascadeOrigin::UserAgent {
+                    continue;
+                }
+                let (selector, specificity) = &rule.selectors[reference.selector as usize];
+                if selector.pseudo_element != pseudo_element
+                    || !self.containers_match(node, pseudo_element.is_some(), &rule.container_slots)
+                {
+                    continue;
+                }
+                let proximity = match self.match_scoped(handle, selector, &rule.scopes) {
+                    Ok(Some(proximity)) => proximity,
+                    Ok(None) => continue,
+                    Err(SelectorMatchError::Engine(error)) => return Err(error),
+                    // Adoption rejects selectors the matcher cannot read.
+                    Err(SelectorMatchError::UnsupportedPseudoClass(_)) => continue,
+                };
+                found(Matched {
+                    sheet: reference.sheet,
+                    rule: reference.rule,
+                    specificity: *specificity,
+                    proximity,
+                });
+            }
+            Ok(())
+        };
+        visit(&buckets.universal)?;
+        if let Some(entries) = data
+            .plain_attribute("id")
+            .and_then(|id| buckets.by_id.get(id))
+        {
+            visit(entries)?;
         }
         if let Some(classes) = data.plain_attribute("class") {
             for class in classes
                 .split(is_html_space)
                 .filter(|token| !token.is_empty())
             {
-                candidates.extend(buckets.by_class.get(class).into_iter().flatten());
+                if let Some(entries) = buckets.by_class.get(class) {
+                    visit(entries)?;
+                }
             }
         }
-        let is_html = data.namespace == Namespace::Html;
         if let Some(name) = data.local_name() {
             // Type selectors are kept in lowercase, and match the names of
             // elements outside the HTML namespace in any case.
-            let rules = if is_html {
+            let entries = if is_html {
                 buckets.by_tag.get(name)
             } else {
                 buckets.by_tag.get(&name.to_ascii_lowercase())
             };
-            candidates.extend(rules.into_iter().flatten());
-        }
-        let mut matched: Vec<Matched> = Vec::new();
-        for reference in candidates {
-            let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
-            if !rules.media_applies(rule) || (rule.starting_style && !starting) {
-                continue;
-            }
-            // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
-            // nothing about an SVG element.
-            let origin = rules.sheets[reference.sheet as usize].origin;
-            if !is_html && origin == CascadeOrigin::UserAgent {
-                continue;
-            }
-            let (selector, specificity) = &rule.selectors[reference.selector as usize];
-            if selector.pseudo_element != pseudo_element
-                || !self.containers_match(node, pseudo_element.is_some(), &rule.container_slots)
-            {
-                continue;
-            }
-            let proximity = match self.match_scoped(handle, selector, &rule.scopes) {
-                Ok(Some(proximity)) => proximity,
-                Ok(None) => continue,
-                Err(SelectorMatchError::Engine(error)) => return Err(error),
-                // Adoption rejects selectors the matcher cannot read.
-                Err(SelectorMatchError::UnsupportedPseudoClass(_)) => continue,
-            };
-            match matched
-                .iter_mut()
-                .find(|m| m.sheet == reference.sheet && m.rule == reference.rule)
-            {
-                Some(existing) => {
-                    let best = (existing.specificity, Reverse(existing.proximity))
-                        .max((*specificity, Reverse(proximity)));
-                    (existing.specificity, existing.proximity) = (best.0, best.1 .0);
-                }
-                None => matched.push(Matched {
-                    sheet: reference.sheet,
-                    rule: reference.rule,
-                    specificity: *specificity,
-                    proximity,
-                }),
+            if let Some(entries) = entries {
+                visit(entries)?;
             }
         }
-        Ok(matched)
+        Ok(())
     }
 
     /// Whether any matching rule can require a generated box.
@@ -2347,10 +2375,11 @@ impl Engine {
         handle: NodeHandle,
         pseudo: PseudoElement,
     ) -> Result<bool, EngineError> {
-        let matches = self.matched_rules(handle, Some(pseudo), false)?;
-        Ok(matches
-            .iter()
-            .any(|m| !self.rule_set.sheets[m.sheet as usize].rules[m.rule as usize].box_reset()))
+        let mut needs_box = false;
+        self.visit_rule_matches(handle, Some(pseudo), false, &mut |m| {
+            needs_box |= !self.rule_set.sheets[m.sheet as usize].rules[m.rule as usize].box_reset();
+        })?;
+        Ok(needs_box)
     }
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s
@@ -2641,5 +2670,56 @@ impl Engine {
             important,
             author_frame,
         })
+    }
+}
+
+#[cfg(test)]
+mod selector_walk_tests {
+    use super::*;
+    use crate::ViewportMetrics;
+    use div_dom::ElementTag;
+
+    #[test]
+    fn duplicate_class_and_multiple_buckets_use_the_best_match_per_rule() {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(80., 80., 1.).unwrap()).unwrap();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        engine.set_attribute(node, "id", "card").unwrap();
+        engine.set_attribute(node, "class", "box box").unwrap();
+        engine.append_child(engine.root(), node).unwrap();
+        let sheet = StyleSheet::parse(
+            "*, .box, #card, div { width: 22px }
+             .box, div { height: 33px }
+             #card { color: red }
+             .box::before, #card::before { content: 'label' }
+             .other::after {content: 'absent'}",
+        )
+        .unwrap();
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let last = engine.rule_set.sheets.len() - 1;
+        let matches: Vec<_> = engine
+            .matched_rules(node, None, false)
+            .unwrap()
+            .into_iter()
+            .filter(|r| r.sheet as usize == last)
+            .collect();
+        assert_eq!(matches.len(), 3);
+        let best = |rule| matches.iter().find(|r| r.rule == rule).unwrap().specificity;
+        assert!(best(0) == best(2));
+        assert!(best(0) > best(1));
+        assert!(engine
+            .matches_pseudo_element(node, PseudoElement::Before)
+            .unwrap());
+        assert!(!engine
+            .matches_pseudo_element(node, PseudoElement::After)
+            .unwrap());
+        engine.set_attribute(node, "id", "other").unwrap();
+        engine.set_attribute(node, "class", "other").unwrap();
+        assert!(!engine
+            .matches_pseudo_element(node, PseudoElement::Before)
+            .unwrap());
+        assert!(engine
+            .matches_pseudo_element(node, PseudoElement::After)
+            .unwrap());
     }
 }

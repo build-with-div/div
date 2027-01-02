@@ -11,8 +11,12 @@ real windows, and its text was compared with Chrome 147 on the same Mac. The
 [record](progress/2026-12-31-macos-support.md) has the commands, the results,
 the measured speed and every known difference.
 
-- **Tested:** macOS 26.6.2. An older commit ran on macOS 15.8.3
-  ([record](progress/2026-12-29-arm.md#second-native-runs)).
+- **Tested:** macOS 26.6.2. Older commits ran on hosted M1 machines:
+  [`81592854`](https://github.com/build-with-div/div/actions/runs/53005339391) passed
+  12,499 tests, and the
+  [five-host rehearsal](https://github.com/build-with-div/div/actions/runs/53098672504)
+  installed the CLI with Cargo and built all three templates. The
+  [first runs](progress/2026-12-29-arm.md#second-native-runs) were on macOS 15.8.3.
 - **Not tested:** other versions. An app that `div build` makes asks for macOS
   11 or later, the oldest that Rust supports on Apple silicon.
 - **Apple silicon only.** Div does not run on Intel Macs and is not meant to.

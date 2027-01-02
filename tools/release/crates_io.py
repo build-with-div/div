@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.release import registry_mirror, registry_native, verify_crates as crates
+from tools.release import registry_downloads, registry_mirror, registry_native, verify_crates as crates
 
 REPO = "build-with-div/div"
 AGENT = f"Div-release-check (https://github.com/{REPO})"
@@ -124,7 +124,7 @@ def approved(review: Path) -> dict:
     return receipt
 
 
-def check_downloads(version: str) -> None:
+def check_downloads() -> None:
     """Check the embedded lock against the site and the public bytes before any registry write."""
     lock = json.loads((crates.ROOT / "crates/div-cli/skia-archives.lock").read_bytes())
     rows = json.loads((crates.ROOT / "site/src/data/downloads.json").read_bytes())
@@ -135,8 +135,9 @@ def check_downloads(version: str) -> None:
         raise ValueError("the checked-in Skia lock and site must match the approved five-host set")
     for item in lock["archives"]:
         skia, = [row["skia"] for row in rows if row["target"] == item["target"]]
-        url = f"https://div.build/downloads/{version}/{skia['name']}"
-        if (item["url"], item["bytes"], item["sha256"]) != (url, skia["bytes"], skia["sha256"]):
+        url = registry_downloads.address(skia["name"], item["target"])
+        if (skia["url"] != url or item["url"] != url
+                or (item["bytes"], item["sha256"]) != (skia["bytes"], skia["sha256"])):
             raise ValueError("embedded and public Skia records differ")
         with urlopen(Request(url, headers={"User-Agent": AGENT}), timeout=90) as response:
             data = response.read(skia["bytes"] + 1)
@@ -151,7 +152,7 @@ def publish(work: Path, review: Path) -> None:
         raise ValueError("missing crates-io environment credential")
     receipt = approved(review)
     version = receipt["version"]
-    check_downloads(version)
+    check_downloads()
     source = work / "source"
     crates.stage(source)
     shutil.copyfile(review / "Cargo.lock", source / "Cargo.lock")

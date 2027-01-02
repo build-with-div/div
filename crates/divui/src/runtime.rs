@@ -28,7 +28,9 @@ use crate::teardown::BuiltView;
 use crate::Document;
 
 mod arena;
+mod ids;
 use arena::{Arena, Key};
+use ids::{Ids, Ordered};
 
 /// How often one effect may run while the runtime works through the
 /// consequences of one change. An effect that is still triggered after that
@@ -62,7 +64,7 @@ pub(crate) struct SignalSlot {
     /// and until a memo has computed its first one. Shared, so a reader can
     /// use it after the runtime borrow ends.
     value: Option<Rc<dyn Any>>,
-    subscribers: BTreeSet<EffectId>,
+    subscribers: Ordered<EffectId>,
     /// The computation that keeps this value up to date, for a memo.
     memo: Option<EffectId>,
 }
@@ -86,7 +88,7 @@ pub(crate) struct EffectSlot {
     /// meanwhile. `None` once the effect has been stopped.
     f: Option<Rc<dyn Fn()>>,
     /// The signals the last run read, in the order it first read them.
-    sources: Vec<SignalId>,
+    sources: Ids<SignalId>,
     /// The scope the effect was created in.
     scope: Option<ScopeId>,
     /// The scope that owns what the last run created. For a memo, that is only
@@ -127,17 +129,29 @@ pub(crate) struct EffectSlot {
 /// Internal storage slot for a scope.
 #[derive(Default)]
 pub(crate) struct ScopeSlot {
-    signals: Vec<SignalId>,
+    signals: Ids<SignalId>,
     /// Effects and memos.
-    effects: Vec<EffectId>,
+    effects: Ids<EffectId>,
     children: BTreeSet<ScopeId>,
     /// The effect whose run created the scope. It may dispose the scope when
     /// it runs again, so it has to run before the effects in the scope.
     effect: Option<EffectId>,
     parent: Option<ScopeId>,
-    cleanups: VecDeque<Box<dyn FnOnce()>>,
     /// Its disposal has begun and its cleanups are running.
     disposing: bool,
+    /// Most runs own no cleanups, contexts or pending views.
+    data: Option<Box<ScopeData>>,
+}
+
+impl ScopeSlot {
+    pub(crate) fn data_mut(&mut self) -> &mut ScopeData {
+        self.data.get_or_insert_with(Default::default)
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct ScopeData {
+    cleanups: VecDeque<Box<dyn FnOnce()>>,
     /// Values given to `provide_context` in this scope, one per type.
     pub(crate) contexts: Vec<(TypeId, Rc<dyn Any>)>,
     /// The views built in this scope, which go with it unless mounted.
@@ -220,12 +234,26 @@ struct BeginRun {
     last_panic: Option<Panic>,
 }
 
-/// Everything a disposed scope owned, for the caller to drop.
+/// Only the parts of a disposed tree that can run user code on drop.
+/// Keep the effect, signal and scope order, including field drop order,
+/// and release the lists of ids without copying them out of the arena.
 #[derive(Default)]
 struct Freed {
-    effects: Vec<EffectSlot>,
-    signals: Vec<SignalSlot>,
-    scopes: Vec<ScopeSlot>,
+    effects: Vec<EffectDrops>,
+    signals: Vec<Rc<dyn Any>>,
+    scopes: Vec<ScopeData>,
+}
+
+struct EffectDrops {
+    _f: Option<Rc<dyn Fn()>>,
+    _panic: Option<Panic>,
+    _document: Option<Weak<DocumentInner>>,
+}
+
+impl ScopeData {
+    fn is_empty(&self) -> bool {
+        self.cleanups.is_empty() && self.contexts.is_empty() && self.views.is_empty()
+    }
 }
 
 impl Runtime {
@@ -262,7 +290,7 @@ impl Runtime {
             serial,
             SignalSlot {
                 value,
-                subscribers: BTreeSet::new(),
+                subscribers: Ordered::default(),
                 memo: None,
             },
         ));
@@ -318,12 +346,15 @@ impl Runtime {
     /// Mark and queue everything that depends on a changed signal: its own
     /// readers are dirty, and what reads those that are memos has to check.
     fn mark(&mut self, changed: SignalId) {
-        let mut stack = vec![(changed, State::Dirty)];
-        while let Some((signal, state)) = stack.pop() {
+        // Follow one dependency without allocating a stack. Save the
+        // other branches in the same last-in, first-out order.
+        let mut pending = Some((changed, State::Dirty));
+        let mut stack = Vec::new();
+        while let Some((signal, state)) = pending.take().or_else(|| stack.pop()) {
             let Some(slot) = self.signals.get(signal.0) else {
                 continue;
             };
-            for id in &slot.subscribers {
+            for id in slot.subscribers.iter() {
                 let Some(effect) = self.effects.get_mut(id.0) else {
                     continue;
                 };
@@ -335,7 +366,11 @@ impl Runtime {
                 if was == State::Clean {
                     let round = self.round.max(effect.round + 1);
                     self.queue.insert((effect.memo.is_some(), round, *id));
-                    stack.extend(effect.memo.map(|memo| (memo, State::Check)));
+                    if let Some(memo) = effect.memo {
+                        if let Some(previous) = pending.replace((memo, State::Check)) {
+                            stack.push(previous);
+                        }
+                    }
                 }
             }
         }
@@ -348,7 +383,7 @@ impl Runtime {
             .signals
             .get(memo.0)
             .iter()
-            .flat_map(|slot| &slot.subscribers)
+            .flat_map(|slot| slot.subscribers.iter())
         {
             if let Some(effect) = self.effects.get_mut(id.0) {
                 if effect.state == State::Check {
@@ -488,8 +523,12 @@ impl Runtime {
         let Some(effect) = self.effects.get_mut(id.0) else {
             return;
         };
-        for source in std::mem::take(&mut effect.sources) {
-            if let Some(slot) = self.signals.get_mut(source.0) {
+        Self::remove_sources(&mut self.signals, effect, id);
+    }
+
+    fn remove_sources(signals: &mut Arena<SignalSlot>, effect: &mut EffectSlot, id: EffectId) {
+        for source in std::mem::take(&mut effect.sources).iter() {
+            if let Some(slot) = signals.get_mut(source.0) {
                 slot.subscribers.remove(&id);
             }
         }
@@ -538,9 +577,7 @@ impl Runtime {
             scope.signals.is_empty()
                 && scope.effects.is_empty()
                 && scope.children.is_empty()
-                && scope.cleanups.is_empty()
-                && scope.contexts.is_empty()
-                && scope.views.is_empty()
+                && scope.data.as_deref().is_none_or(ScopeData::is_empty)
         });
         if empty {
             self.scopes.remove(run_scope.0);
@@ -607,7 +644,11 @@ impl Runtime {
     fn find_context_from(&self, scope: Option<ScopeId>, key: TypeId) -> Option<Rc<dyn Any>> {
         let mut scope = scope;
         while let Some(slot) = scope.and_then(|id| self.scopes.get(id.0)) {
-            if let Some((_, value)) = slot.contexts.iter().find(|(id, _)| *id == key) {
+            if let Some((_, value)) = slot
+                .data
+                .as_ref()
+                .and_then(|data| data.contexts.iter().find(|(id, _)| *id == key))
+            {
                 return Some(Rc::clone(value));
             }
             scope = slot.parent;
@@ -620,21 +661,26 @@ impl Runtime {
     /// children of the scope that owns the effect.
     fn scope_tree(&self, root: ScopeId) -> Vec<ScopeId> {
         let mut order = Vec::new();
-        let mut stack = vec![root];
-        while let Some(id) = stack.pop() {
+        let mut first = Some(root);
+        let mut stack = Vec::new();
+        while let Some(id) = first.take().or_else(|| stack.pop()) {
             let Some(slot) = self.scopes.get(id.0) else {
                 continue;
             };
             order.push(id);
             let first = stack.len();
             stack.extend(&slot.children);
-            stack.extend(
-                slot.effects
-                    .iter()
-                    .filter_map(|effect| self.effects.get(effect.0))
-                    .flat_map(|effect| [effect.value_scope, effect.run_scope])
-                    .flatten(),
-            );
+            // Most runs own no scope. Leave the stack alone for them.
+            for id in slot.effects.iter() {
+                if let Some(effect) = self.effects.get(id.0) {
+                    if let Some(value) = effect.value_scope {
+                        stack.push(value);
+                    }
+                    if let Some(run) = effect.run_scope {
+                        stack.push(run);
+                    }
+                }
+            }
             stack[first..].sort_unstable();
         }
         order.reverse();
@@ -663,13 +709,15 @@ impl Runtime {
                 continue;
             };
             slot.disposing = true;
-            for id in slot.effects.clone() {
+            // Stopping an effect only touches the effect and its signals.
+            // Read a scope's effect ids in place, even for a large list.
+            for &id in slot.effects.iter() {
                 let Some(effect) = self.effects.get_mut(id.0) else {
                     continue;
                 };
                 if effect.memo.is_some() == memos {
                     closures.extend(effect.f.take());
-                    self.unsubscribe(id);
+                    Self::remove_sources(&mut self.signals, effect, id);
                 }
             }
         }
@@ -681,7 +729,9 @@ impl Runtime {
         let mut views = Vec::new();
         for id in self.scope_tree(root) {
             if let Some(slot) = self.scopes.get_mut(id.0) {
-                views.append(&mut slot.views);
+                if let Some(data) = &mut slot.data {
+                    views.append(&mut data.views);
+                }
             }
         }
         views
@@ -694,13 +744,29 @@ impl Runtime {
             let Some(scope) = self.scopes.remove(id.0) else {
                 continue;
             };
-            for id in &scope.effects {
-                freed.effects.extend(self.effects.remove(id.0));
+            for id in scope.effects.iter() {
+                if let Some(effect) = self.effects.remove(id.0) {
+                    if effect.f.is_some() || effect.panic.is_some() || effect.document.is_some() {
+                        freed.effects.push(EffectDrops {
+                            _f: effect.f,
+                            _panic: effect.panic,
+                            _document: effect.document,
+                        });
+                    }
+                }
             }
-            for id in &scope.signals {
-                freed.signals.extend(self.signals.remove(id.0));
+            if scope.signals.len() > 1 {
+                self.signals.reserve_removals(scope.signals.len());
+                freed.signals.reserve(scope.signals.len());
             }
-            freed.scopes.push(scope);
+            for id in scope.signals.iter() {
+                if let Some(value) = self.signals.remove(id.0).and_then(|slot| slot.value) {
+                    freed.signals.push(value);
+                }
+            }
+            if let Some(data) = scope.data.filter(|data| !data.is_empty()) {
+                freed.scopes.push(*data);
+            }
         }
         freed
     }
@@ -790,26 +856,31 @@ fn flush() {
 fn settle(root: EffectId, limited: bool) {
     let mut panics = FirstPanic::default();
     let site = with_runtime(|rt| limited.then(|| rt.failure_site(root))?).flatten();
-    let mut stack = vec![(root, 0)];
-    while let Some((id, next)) = stack.last_mut() {
-        let id = *id;
-        match with_runtime(|rt| rt.next_step(id, next)).unwrap_or(Step::Done) {
+    // An ordinary signal read has no stale computations to settle.
+    // Keep just the suspended computations on the stack.
+    let mut parents = Vec::new();
+    let (mut id, mut next) = (root, 0);
+    loop {
+        match with_runtime(|rt| rt.next_step(id, &mut next)).unwrap_or(Step::Done) {
             Step::Done => {
-                stack.pop();
-                if stack.is_empty() {
+                if parents.is_empty() {
                     // A failed memo that no reader has asked about.
                     if let Some(panic) = with_runtime(|rt| rt.take_panic(id)).flatten() {
                         panics.keep(Err(panic));
                     }
                 }
             }
-            Step::Settle(memo) => stack.push((memo, 0)),
+            Step::Settle(memo) => {
+                parents.push((id, next));
+                id = memo;
+                next = 0;
+                continue;
+            }
             Step::Run => {
-                stack.pop();
                 let runaway = with_runtime(|rt| limited.then(|| rt.stop_runaway(id))?);
                 if let Some(runaway) = runaway.flatten() {
                     panics.run(|| runaway.report());
-                } else if stack.is_empty() {
+                } else if parents.is_empty() {
                     panics.run(|| run_effect(id));
                 } else if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
                     // A memo that fails makes its readers run. They run next,
@@ -828,6 +899,8 @@ fn settle(root: EffectId, limited: bool) {
                 }
             }
         }
+        let Some(parent) = parents.pop() else { break };
+        (id, next) = parent;
     }
     if let Some(site) = site {
         panics.0 = panics.0.and_then(|panic| site.contain(panic));
@@ -1029,7 +1102,7 @@ pub(crate) fn create_computation(
             serial,
             EffectSlot {
                 f: Some(f),
-                sources: Vec::new(),
+                sources: Ids::default(),
                 scope,
                 run_scope: None,
                 value_scope: None,
@@ -1335,9 +1408,15 @@ fn dispose_then(id: ScopeId, last: impl FnOnce()) {
                     panics.run(|| drop(closure));
                 }
                 for scope in tree {
-                    while let Some(cleanup) =
-                        with_runtime(|rt| rt.scopes.get_mut(scope.0)?.cleanups.pop_front())
-                            .flatten()
+                    while let Some(cleanup) = with_runtime(|rt| {
+                        rt.scopes
+                            .get_mut(scope.0)?
+                            .data
+                            .as_mut()?
+                            .cleanups
+                            .pop_front()
+                    })
+                    .flatten()
                     {
                         panics.run(cleanup);
                     }
@@ -1389,7 +1468,7 @@ pub(crate) fn add_cleanup(f: Box<dyn FnOnce()>) {
     let mut cleanup = Some(f);
     with_runtime(|rt| {
         if let Some(scope) = rt.current_scope_slot() {
-            scope.cleanups.extend(cleanup.take());
+            scope.data_mut().cleanups.extend(cleanup.take());
         }
     });
     std::mem::forget(cleanup);
@@ -1402,7 +1481,7 @@ pub(crate) fn own_view(view: impl FnOnce() -> BuiltView) {
         let view = view();
         with_runtime(|rt| {
             if let Some(slot) = rt.current_scope_slot() {
-                slot.views.push(view);
+                slot.data_mut().views.push(view);
             }
         });
     }

@@ -32,15 +32,14 @@ pub fn provide_context<T: Clone + 'static>(value: T) {
             return false;
         };
         let key = TypeId::of::<T>();
-        match scope.contexts.iter_mut().find(|(id, _)| *id == key) {
+        let contexts = &mut scope.data_mut().contexts;
+        match contexts.iter_mut().find(|(id, _)| *id == key) {
             Some((_, slot)) => {
                 if let Some(value) = &mut value {
                     std::mem::swap(slot, value);
                 }
             }
-            None => scope
-                .contexts
-                .extend(value.take().map(|value| (key, value))),
+            None => contexts.extend(value.take().map(|value| (key, value))),
         }
         true
     });

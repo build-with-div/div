@@ -600,8 +600,30 @@ impl SoftwareCompositor {
         let (damage, shift) = scene.physical_damage_and_shift_since(&previous_scene);
         let damage = damage.into_iter().map(to_irect).collect::<Vec<_>>();
         let shift = shift.map(|shift| (to_irect(shift.clip), (shift.dx, shift.dy)));
+        // Damage without moving any pixels bounds what the presenter
+        // has to copy. It also bounds the destinations we need to move
+        // in the saved bitmap, so long as we have no separate controls
+        // to restore or composite.
+        let small = shift.and_then(|(clip, _)| {
+            let area = clip.width() as u64 * clip.height() as u64;
+            if area < 128 * 1024 {
+                return None;
+            }
+            let column_width = clip.width() as u32 / 4;
+            let mut rects = scene.physical_damage_since(&previous_scene);
+            group_columns(&mut rects, column_width);
+            scroll_damage(rects, column_width, area / 2)
+        });
+        let destinations = small
+            .as_ref()
+            .filter(|_| {
+                matches!(shift,Some((_,(0,dy))) if dy!=0)
+                    && previous_scene.picture.viewport_overlay_picture().is_none()
+                    && scene.picture.viewport_overlay_picture().is_none()
+            })
+            .map(|rects| rects.iter().copied().map(to_irect).collect::<Vec<_>>());
         let update = raster
-            .update(&scene.picture, &damage, shift)
+            .update_with_destinations(&scene.picture, &damage, shift, destinations.as_deref())
             .map_err(CompositorError::Raster)?;
         if let Some(tiles) = update.tiles {
             self.partial.frames += 1;
@@ -614,22 +636,7 @@ impl SoftwareCompositor {
                 previous_scene.viewport == scene.viewport
                     && previous_scene.raster_configuration == scene.raster_configuration
             })
-            .map(|changed| {
-                // The presenter still has the previous frame. A large
-                // scroll can copy nearly the whole surface in memory,
-                // even if only the text and row separators differ.
-                if let Some((clip, _)) = shift {
-                    let area = clip.width() as u64 * clip.height() as u64;
-                    if area >= 128 * 1024 {
-                        let rects = scene.physical_damage_since(&previous_scene);
-                        if let Some(small) = scroll_damage(rects, clip.width() as u32 / 4, area / 2)
-                        {
-                            return small;
-                        }
-                    }
-                }
-                frame_rects(scene.viewport, &changed)
-            });
+            .map(|changed| small.unwrap_or_else(|| frame_rects(scene.viewport, &changed)));
         Ok((CachedFrame::new(scene, raster), damage))
     }
 
@@ -715,6 +722,37 @@ impl SoftwareCompositor {
     }
 }
 
+const MAX_COPIES: usize = 64;
+const MAX_SCROLL_RECTS: usize = 4 * MAX_COPIES;
+
+// A tall list can have hundreds of changed glyph runs along the same
+// two or three columns. Give the bounded merge below a chance to use
+// them. Keep wide items such as horizontal rules out of the columns.
+// All bounds have already been clipped to the physical viewport.
+fn group_columns(rects: &mut Vec<PhysicalSceneRect>, column_width: u32) {
+    if rects.len() <= MAX_SCROLL_RECTS || rects.len() > 4 * MAX_SCROLL_RECTS {
+        return;
+    }
+    rects.sort_unstable_by_key(|r| (r.width > column_width, r.x, r.y));
+    rects.dedup_by(|next, column| {
+        if column.width > column_width
+            || next.width > column_width
+            || next.x > column.x + column.width
+        {
+            return false;
+        }
+        let right = (column.x + column.width).max(next.x + next.width);
+        if right - column.x > column_width {
+            return false;
+        }
+        let bottom = (column.y + column.height).max(next.y + next.height);
+        column.y = column.y.min(next.y);
+        column.height = bottom - column.y;
+        column.width = right - column.x;
+        true
+    });
+}
+
 // The ordinary scene comparison covers the old and new bounds of
 // every change, including shifts. Combine nearby rects only by enclosing
 // them. Bound the number of native copies and use the tile report when
@@ -724,8 +762,7 @@ fn scroll_damage(
     column_width: u32,
     budget: u64,
 ) -> Option<Vec<PhysicalSceneRect>> {
-    const LIMIT: usize = 64;
-    if rects.is_empty() || rects.len() > 4 * LIMIT {
+    if rects.is_empty() || rects.len() > MAX_SCROLL_RECTS {
         return None;
     }
     let area = |r: PhysicalSceneRect| u64::from(r.width) * u64::from(r.height);
@@ -758,7 +795,7 @@ fn scroll_damage(
             }
         }
         if !merged {
-            if kept == LIMIT {
+            if kept == MAX_COPIES {
                 return None;
             }
             rects[kept] = next;
@@ -1035,6 +1072,68 @@ mod tests {
             .len(),
             2
         );
+    }
+
+    #[test]
+    fn tall_scroller_reports_columns_and_both_edges_of_moving_rules() {
+        let mut input = Vec::new();
+        for i in (0..24).rev() {
+            for y in [i * 90, i * 90 + 18] {
+                for (x, width) in [(20, 50), (50, 110), (78, 320), (120, 100), (3700, 120)] {
+                    input.push(PhysicalSceneRect {
+                        x,
+                        y: y + 4,
+                        width,
+                        height: 22,
+                    });
+                }
+                input.push(PhysicalSceneRect {
+                    x: 0,
+                    y,
+                    width: 3840,
+                    height: 5,
+                });
+            }
+        }
+        assert!(input.len() > MAX_SCROLL_RECTS);
+        let mut rects = input.clone();
+        group_columns(&mut rects, 960);
+        assert_eq!(rects.len(), 50);
+        assert!(scroll_damage(rects.clone(), 960, 200_000).is_none());
+        let copies = scroll_damage(rects, 960, 3840 * 2160 / 2).unwrap();
+        assert!(copies.len() <= MAX_COPIES);
+        for r in input {
+            assert!(copies.iter().any(|c| c.x <= r.x
+                && c.y <= r.y
+                && c.x + c.width >= r.x + r.width
+                && c.y + c.height >= r.y + r.height));
+        }
+    }
+
+    #[test]
+    fn columns_stay_bounded_and_keep_the_original_rectangle_limit() {
+        let r = PhysicalSceneRect {
+            x: u32::MAX - 8,
+            y: u32::MAX - 5,
+            width: 8,
+            height: 5,
+        };
+        let mut rects = vec![r; MAX_SCROLL_RECTS + 1];
+        rects[1].y = 0;
+        group_columns(&mut rects, 8);
+        assert_eq!(
+            rects,
+            [PhysicalSceneRect {
+                y: 0,
+                height: u32::MAX,
+                ..r
+            }]
+        );
+        for count in [MAX_SCROLL_RECTS, 4 * MAX_SCROLL_RECTS + 1] {
+            let mut rects = vec![r; count];
+            group_columns(&mut rects, 8);
+            assert_eq!(rects.len(), count);
+        }
     }
 
     #[test]

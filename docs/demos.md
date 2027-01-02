@@ -7,15 +7,7 @@ with Vulkan or, on a Mac, Metal. The apps use no web view or JavaScript.
 
 ## How to start one
 
-[The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eleven of the demos as programs for Windows and Linux, x64 and ARM64. Download the archive
-for your system, unpack all of it and start a program; the README in it says
-what else that needs. The programs are not signed, so Windows may warn before
-it starts one. Delete the folder to remove them. The notes and settings
-programs also keep a folder in your own data folder; the README names it.
-
-For Windows 11 on ARM, choose the archive ending in `windows-aarch64.zip`.
-For Linux ARM64, choose the one ending in `linux-aarch64.tar.gz`. The Linux
+Build the examples from the repository during the alpha preview. The Linux
 demos use X11, so a Wayland desktop needs XWayland.
 
 If a graphics overlay appears on Windows, you can
@@ -211,8 +203,8 @@ These are short programs to read, with the browser's plain look.
 
 The [Demo package workflow](CI.md#demo-package) builds all eleven programs
 on x64 and ARM64 Windows and Linux. Each archive includes a README and
-the licence texts. A workflow run creates artifacts, and a release has
-its own list of downloads.
+the licence texts. These are CI artifacts for testing. You can run the
+same programs with Cargo using the instructions above.
 
 ## Your own app
 

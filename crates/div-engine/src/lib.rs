@@ -489,15 +489,44 @@ struct Slot {
     created_at_layout: u64,
     native_source: NativeStyleSource,
     authored: rule_cascade::StoredDeclarations,
-    /// Presentational hints, which rank below every author rule.
-    presentational_hints: rule_cascade::StoredDeclarations,
+    /// No before-change style until this element is rendered.
+    unrendered: bool,
+    css_visit: css_animations::Visit,
     /// The parsed `style` attribute, if the element has one.
     style_attribute: Option<Arc<rule_cascade::StyleAttribute>>,
+    extra: Option<Box<SlotExtras>>,
+}
+
+/// Only a node with presentational hints, a pseudo style or an
+/// animation needs this storage. Ordinary cascade reads leave it absent.
+#[derive(Clone, Default)]
+struct SlotExtras {
+    /// Presentational hints, which rank below every author rule.
+    presentational_hints: rule_cascade::StoredDeclarations,
     authored_pseudo: Option<Arc<[Option<Style>; 4]>>,
     // The current unanimated computed source is distinct from presentation.
     // It survives inactive/forwards-filled effects until the final owner leaves.
     animation_base_style: Option<ComputedStyle>,
     animation_properties: Option<Arc<BTreeSet<u16>>>,
+}
+
+impl std::ops::Deref for Slot {
+    type Target = SlotExtras;
+    fn deref(&self) -> &Self::Target {
+        static EMPTY: SlotExtras = SlotExtras {
+            presentational_hints: rule_cascade::StoredDeclarations::EMPTY,
+            authored_pseudo: None,
+            animation_base_style: None,
+            animation_properties: None,
+        };
+        self.extra.as_deref().unwrap_or(&EMPTY)
+    }
+}
+
+impl std::ops::DerefMut for Slot {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.extra.get_or_insert_default()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -799,11 +828,10 @@ impl Engine {
                 document.node(root_node).computed_style().clone(),
             ),
             authored: Default::default(),
-            presentational_hints: Default::default(),
+            css_visit: Default::default(),
+            unrendered: false,
             style_attribute: None,
-            authored_pseudo: Default::default(),
-            animation_base_style: None,
-            animation_properties: None,
+            extra: None,
         };
         Ok(Self {
             id: NEXT_DOCUMENT_ID.fetch_add(1, Ordering::Relaxed),
@@ -1362,11 +1390,10 @@ impl Engine {
             created_at_layout: self.stats.layouts,
             native_source: defaults,
             authored: Default::default(),
-            presentational_hints: Default::default(),
+            css_visit: Default::default(),
+            unrendered: true,
             style_attribute: None,
-            authored_pseudo: None,
-            animation_base_style: None,
-            animation_properties: None,
+            extra: None,
         };
         let at = index as usize;
         if at < self.slots.len() {
@@ -1384,11 +1411,10 @@ impl Engine {
                         created_at_layout: 0,
                         native_source: NativeStyleSource::Defaults(ComputedStyle::initial()),
                         authored: Default::default(),
-                        presentational_hints: Default::default(),
+                        css_visit: Default::default(),
+                        unrendered: false,
                         style_attribute: None,
-                        authored_pseudo: None,
-                        animation_base_style: None,
-                        animation_properties: None,
+                        extra: None,
                     },
                 );
             }
@@ -1465,6 +1491,32 @@ impl Engine {
         self.validate_child_placement(parent, child)
     }
 
+    fn checked_physical_parent(&self, node: NodeId) -> Result<Option<NodeHandle>, EngineError> {
+        let physical_parent = self.document.node(node).parent;
+        if physical_parent.is_none() {
+            return Ok(None);
+        }
+        let index = *self
+            .node_slots
+            .get(&physical_parent)
+            .ok_or(EngineError::InvalidInput("ancestor node is not registered"))?;
+        let slot = self
+            .slots
+            .get(index as usize)
+            .ok_or(EngineError::StaleHandle)?;
+        let parent_handle = NodeHandle {
+            document: self.id,
+            index,
+            generation: slot.generation,
+        };
+        if self.resolve(parent_handle)? != physical_parent {
+            return Err(EngineError::InvalidInput(
+                "ancestor registration is inconsistent",
+            ));
+        }
+        Ok(Some(parent_handle))
+    }
+
     /// Validate both presentation and origin-owned ancestry before any mutation.
     /// A scroll button can be a sibling box, or be detached while its origin is
     /// hidden; it remains an owned semantic descendant of that origin. Moving
@@ -1475,6 +1527,22 @@ impl Engine {
         child: NodeHandle,
     ) -> Result<(), EngineError> {
         self.resolve(child)?;
+        // Without a button there is only one path. Each valid step
+        // consumes a distinct slot, so even a corrupt cycle terminates.
+        if self.scroll_buttons.bindings.is_empty() {
+            let mut ancestor = parent;
+            for _ in 0..self.slots.len() {
+                let node = self.resolve(ancestor)?;
+                if ancestor == child {
+                    return Err(EngineError::Cycle);
+                }
+                let Some(next) = self.checked_physical_parent(node)? else {
+                    return Ok(());
+                };
+                ancestor = next;
+            }
+            return Err(EngineError::Cycle);
+        }
         let mut pending = Vec::new();
         pending
             .try_reserve(1)
@@ -1506,27 +1574,8 @@ impl Engine {
             visited.insert(ancestor, true);
             pending.push((ancestor, true));
 
-            let physical_parent = self.document.node(node).parent;
-            if !physical_parent.is_none() {
-                let index = *self
-                    .node_slots
-                    .get(&physical_parent)
-                    .ok_or(EngineError::InvalidInput("ancestor node is not registered"))?;
-                let slot = self
-                    .slots
-                    .get(index as usize)
-                    .ok_or(EngineError::StaleHandle)?;
-                let parent_handle = NodeHandle {
-                    document: self.id,
-                    index,
-                    generation: slot.generation,
-                };
-                if self.resolve(parent_handle)? != physical_parent {
-                    return Err(EngineError::InvalidInput(
-                        "ancestor registration is inconsistent",
-                    ));
-                }
-                pending.push((parent_handle, false));
+            if let Some(parent) = self.checked_physical_parent(node)? {
+                pending.push((parent, false));
             }
             if let Some(binding) = self.scroll_buttons.bindings.get(&ancestor) {
                 if binding.button != ancestor {
@@ -1814,14 +1863,17 @@ impl Engine {
             self.slots[duplicate.index as usize].native_source =
                 self.slots[original.index as usize].native_source.clone();
             self.slots[duplicate.index as usize].authored = authored;
-            self.slots[duplicate.index as usize].presentational_hints = self.slots
-                [original.index as usize]
-                .presentational_hints
-                .clone();
             self.slots[duplicate.index as usize].style_attribute =
                 self.slots[original.index as usize].style_attribute.clone();
-            self.slots[duplicate.index as usize].authored_pseudo =
-                self.slots[original.index as usize].authored_pseudo.clone();
+            // Copy authored inputs. The duplicate has no animation owners.
+            let source = &self.slots[original.index as usize];
+            if source.authored_pseudo.is_some() || !source.presentational_hints.is_empty() {
+                let hints = source.presentational_hints.clone();
+                let pseudo = source.authored_pseudo.clone();
+                let dest = &mut self.slots[duplicate.index as usize];
+                dest.presentational_hints = hints;
+                dest.authored_pseudo = pseudo;
+            }
             if let Some(mut control) = control {
                 control.clear_composition();
                 self.controls.insert(duplicate.index, control);
@@ -2040,13 +2092,12 @@ impl Engine {
                 self.release_css_state(self.handle_for_slot(index));
                 let slot = &mut self.slots[index as usize];
                 slot.node = None;
+                slot.unrendered = false;
+                slot.css_visit = Default::default();
                 slot.native_source = NativeStyleSource::Defaults(ComputedStyle::initial());
                 slot.authored = Default::default();
-                slot.presentational_hints = Default::default();
                 slot.style_attribute = None;
-                slot.authored_pseudo = Default::default();
-                slot.animation_base_style = None;
-                slot.animation_properties = None;
+                slot.extra = None;
                 slot.generation = slot.generation.wrapping_add(1).max(1);
                 self.free_slots.push((index, slot.generation));
             }
@@ -2604,12 +2655,17 @@ impl Engine {
         let previous_source =
             std::mem::replace(&mut slot.native_source, NativeStyleSource::Snapshot(style));
         let previous_authored = std::mem::take(&mut slot.authored);
-        let previous_pseudo = std::mem::take(&mut slot.authored_pseudo);
+        let previous_pseudo = slot
+            .extra
+            .as_deref_mut()
+            .and_then(|extra| extra.authored_pseudo.take());
         if let Err(error) = self.refresh_inherited_styles(node) {
             let slot = &mut self.slots[handle.index as usize];
             slot.native_source = previous_source;
             slot.authored = previous_authored;
-            slot.authored_pseudo = previous_pseudo;
+            if let Some(extra) = &mut slot.extra {
+                extra.authored_pseudo = previous_pseudo;
+            }
             return Err(error);
         }
         self.commit_intrinsic_capture_width(
@@ -5058,6 +5114,60 @@ mod tests {
         TransformOperation,
     };
 
+    #[test]
+    fn an_ordinary_slot_has_no_extras_and_recycling_drops_them() {
+        use div_style::{FontWeight, PseudoStyleTarget};
+        let mut engine = font_unit_engine();
+        let root = engine.root();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        engine.append_child(root, node).unwrap();
+        engine
+            .install_derived_style(node, ComputedStyle::initial())
+            .unwrap();
+        let first = node.index as usize;
+        let ordinary = engine.clone_subtree(node).unwrap();
+        assert!(engine.slots[first].extra.is_none());
+        assert!(engine.slots[ordinary.index as usize].extra.is_none());
+        let style = Style::default().font_weight(FontWeight::BOLD);
+        engine
+            .set_pseudo_style(node, PseudoStyleTarget::FirstLine, &style)
+            .unwrap();
+        let copy = engine.clone_subtree(node).unwrap();
+        assert!(engine.slots[first].authored_pseudo.is_some());
+        engine.remove(node).unwrap();
+        assert!(engine.slots[first].extra.is_none());
+        assert!(engine.slots[copy.index as usize].authored_pseudo.is_some());
+        let next = engine.create_element(ElementTag::Div).unwrap();
+        assert_eq!(next.index, node.index);
+        assert!(engine.slots[first].extra.is_none());
+        assert!(engine.slots[first].authored_pseudo.is_none());
+    }
+
+    #[test]
+    fn style_visits_belong_to_one_element_and_one_change_event() {
+        let mut engine = font_unit_engine();
+        let root = engine.root();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        let at = node.index as usize;
+        assert!(engine.slots[at].unrendered);
+        engine.append_child(root, node).unwrap();
+        engine.flush_style().unwrap();
+        assert!(!engine.slots[at].unrendered);
+        assert!(engine.slots[at].css_visit == css_animations::Visit::Idle);
+        engine.remove(node).unwrap();
+        assert!(!engine.slots[at].unrendered);
+        let next = engine.create_element(ElementTag::Div).unwrap();
+        assert_eq!(next.index, node.index);
+        assert_ne!(next, node);
+        assert!(engine.slots[at].unrendered);
+        engine.append_child(root, next).unwrap();
+        engine.flush_style().unwrap();
+        assert!(!engine.slots[at].unrendered);
+        engine.forget_css_effects(&[node]);
+        assert!(!engine.slots[at].unrendered);
+        assert!(engine.slots[at].css_visit == css_animations::Visit::Idle);
+    }
+
     fn font_unit_engine() -> Engine {
         let mut engine = Engine::new_with_font_collection_and_options(
             ViewportMetrics::from_logical_size(640.0, 480.0, 1.0).unwrap(),
@@ -6498,5 +6608,58 @@ mod tests {
         engine.remove(origin).unwrap();
         assert!(engine.is_connected(button).is_err());
         assert!(engine.is_connected(child).is_err());
+    }
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+
+    #[test]
+    fn a_single_chain_still_checks_each_registration_and_rejects_cycles() {
+        let mut app =
+            Engine::new(ViewportMetrics::from_logical_size(80., 80., 1.).unwrap()).unwrap();
+        let top = app.create_element(ElementTag::Div).unwrap();
+        let mut bottom = top;
+        for _ in 0..96 {
+            let element = app.create_element(ElementTag::Div).unwrap();
+            app.append_child(bottom, element).unwrap();
+            bottom = element;
+        }
+        let next = app.create_element(ElementTag::Div).unwrap();
+        assert!(app.scroll_buttons.bindings.is_empty());
+        assert_eq!(app.validate_child_placement(bottom, next), Ok(()));
+        assert_eq!(
+            app.validate_child_placement(bottom, top),
+            Err(EngineError::Cycle)
+        );
+
+        let node = app.resolve(top).unwrap();
+        let index = app.node_slots.remove(&node).unwrap();
+        assert_eq!(
+            app.validate_child_placement(bottom, next),
+            Err(EngineError::InvalidInput("ancestor node is not registered"))
+        );
+        app.node_slots.insert(node, next.index);
+        assert_eq!(
+            app.validate_child_placement(bottom, next),
+            Err(EngineError::InvalidInput(
+                "ancestor registration is inconsistent"
+            ))
+        );
+        app.node_slots.insert(node, index);
+        let child = app.resolve(bottom).unwrap();
+        app.document.node_mut(node).parent = child;
+        assert_eq!(
+            app.validate_child_placement(bottom, next),
+            Err(EngineError::Cycle)
+        );
+        app.document.node_mut(node).parent = NodeId::NONE;
+        assert_eq!(app.validate_child_placement(bottom, next), Ok(()));
+        app.remove(next).unwrap();
+        assert_eq!(
+            app.validate_child_placement(bottom, next),
+            Err(EngineError::StaleHandle)
+        );
     }
 }

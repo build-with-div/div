@@ -469,7 +469,7 @@ pub struct NodeData {
     pub replaced: Option<ReplacedContent>,
     /// `replaced` with its natural size in CSS pixels, kept only where it
     /// differs.
-    pub(crate) natural: Option<ReplacedContent>,
+    pub(crate) natural: Option<Box<ReplacedContent>>,
     /// Original encoded HTML for a statically lowered embedded document.
     /// Its generated child viewport supplies layout and paint without a live
     /// browsing context or script runtime.
@@ -853,7 +853,13 @@ impl Document {
         debug_assert!(zoom.is_finite() && zoom > 0.0);
         self.nodes.everything_changed();
         let css_pixels = self.zoom == 1.0;
-        self.raster_configuration = raster_configuration.at_display_scale(zoom);
+        let surface = raster_configuration.at_display_scale(zoom);
+        if self.zoom != zoom || self.raster_configuration != surface {
+            // All nodes are about to be resolved again. Old surfaces can
+            // otherwise fill every slot for the same CSS fingerprint.
+            self.styles = SharedStyles::default();
+        }
+        self.raster_configuration = surface;
         self.device_scale_factor = 1.0;
         self.zoom = zoom;
         for index in 0..self.nodes.len() {
@@ -861,7 +867,7 @@ impl Document {
             let natural = if css_pixels {
                 node.replaced
             } else {
-                node.natural
+                node.natural.as_deref().copied()
             };
             let style = match node.computed.take() {
                 Some(style) => style,
@@ -911,7 +917,13 @@ impl Document {
         self.image_resources.shown(used);
         let node = &mut self.nodes[node.index()];
         let previous = std::mem::replace(&mut node.replaced, used);
-        node.natural = natural;
+        // Only a replaced element at a non-unit zoom needs a second,
+        // unscaled size. Keep the allocation across zoom changes.
+        if let Some(value) = natural {
+            **node.natural.get_or_insert_with(|| Box::new(value)) = value;
+        } else {
+            node.natural = None;
+        }
         self.image_resources.hidden(previous);
     }
 
@@ -1055,8 +1067,19 @@ impl Document {
         // The used style is in device pixels, at scale 1; this one still says
         // which scale it is read at.
         let surface = self.raster_configuration.at_display_scale(1.0);
+        // Even a fresh node starts with a CSS style. Reuse the one
+        // for this surface before writing the scale into every field set.
+        let initial = style.device_scale_factor != self.zoom
+            && crate::shared_styles::one_allocation(&style, &ComputedStyle::initial());
+        if initial {
+            if let Some(saved) = self.styles.initial_on_surface(surface, self.zoom) {
+                style = saved;
+            }
+        }
         set_surface(&mut style, surface, self.zoom);
-        let used = style.zoomed(zoom);
+        let reused = self.styles.scaled(&style, zoom);
+        let hit = reused.is_some();
+        let used = reused.unwrap_or_else(|| style.zoomed(zoom));
         let current = &self.nodes[node.index()];
         let computed = current.computed.as_ref();
         if computed.is_some_and(|computed| same_style(computed, &style))
@@ -1064,8 +1087,14 @@ impl Document {
         {
             return;
         }
-        let used = self.share_style(used);
-        let style = self.share_style(style);
+        let (style, used) = if hit {
+            (style, used)
+        } else {
+            let used = self.share_style(used);
+            let shared = self.share_style(style.clone());
+            self.styles.remember(&style, zoom, &used, initial);
+            (shared, used)
+        };
         let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = used;
@@ -2145,6 +2174,7 @@ mod tests {
         assert_eq!(doc.node(image).replaced, Some(size(72.)));
         assert_eq!(doc.node(image).computed_style().width, px(84.));
         assert_eq!(doc.node(image).style.width, px(126.));
+        assert_eq!(doc.node(image).natural.as_deref(), Some(&size(48.)));
         let mut first = doc.clone();
         doc.update_computed_style(image, |s| s.width = px(26.));
         doc.set_replaced_content(image, Some(size(12.)));
@@ -2153,6 +2183,8 @@ mod tests {
         assert_eq!(doc.node(image).computed_style().width, px(26.));
         assert_eq!(doc.node(image).style.width, px(52.));
         assert_eq!(doc.node(image).replaced, Some(size(24.)));
+        assert_eq!(doc.node(image).natural.as_deref(), Some(&size(12.)));
+        assert_eq!(first.node(image).natural.as_deref(), Some(&size(48.)));
         doc.set_replaced_content(image, None);
         assert!(doc.node(image).natural.is_none());
         doc.set_zoom(doc.raster_configuration(), 1.);

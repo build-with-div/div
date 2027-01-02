@@ -55,7 +55,11 @@ impl Engine {
             ("animations", self.animations.len()),
             ("scroll animations", self.scroll_animations.len()),
             ("animation events", self.animation_events.len()),
-            ("element effects", self.css_animations.retained()),
+            (
+                "element effects",
+                self.css_animations.retained()
+                    + self.slots.iter().filter(|slot| slot.unrendered).count(),
+            ),
             ("scroll notifications", self.scroll_notifications.retained()),
             ("style sheets", self.rule_set.sheets.len()),
             ("pending restyles", self.rule_set.pending_count()),

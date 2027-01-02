@@ -859,7 +859,7 @@ export const areas = [
       { name: 'While developing', works: ['changed CSS files without a restart'], notYet: ['changing markup without a restart', 'inspector'] },
       {
         name: 'Getting it',
-        works: ['install from GitHub', 'ready-made demo programs'],
+        works: ['build from the repository', 'demo source code'],
         notYet: ['crates.io'],
       },
       { name: 'Documentation', works: ['getting started', 'tutorial', 'guide for web developers', 'element and concept pages', 'guides compiled by tests'] },

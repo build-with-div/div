@@ -19,9 +19,9 @@ use objc2_foundation::{
 use std::path::PathBuf;
 use std::ptr::NonNull;
 
-/// The codes of the two events, which Apple's "Apple Events Programming Guide"
-/// and the header `AppleEvents.h` list: `kCoreEventClass` with
-/// `kAEOpenDocuments`, and `kInternetEventClass` with `kAEGetURL`.
+/// The codes of the two events, from Apple's "Apple Events Programming Guide":
+/// `kCoreEventClass` with `kAEOpenDocuments`, and `kInternetEventClass` with
+/// `kAEGetURL`.
 const OPEN_DOCUMENTS: (u32, u32) = (code(b"aevt"), code(b"odoc"));
 const GET_URL: (u32, u32) = (code(b"GURL"), code(b"GURL"));
 /// `keyDirectObject`, what the event is about.

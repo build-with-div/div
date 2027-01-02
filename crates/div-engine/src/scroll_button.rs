@@ -1047,6 +1047,9 @@ impl Engine {
     }
 
     pub(crate) fn owned_buttons(&self, origin: NodeId) -> Vec<NodeId> {
+        if self.scroll_buttons.directions.is_empty() {
+            return Vec::new();
+        }
         let Some(index) = self.node_slots.get(&origin) else {
             return Vec::new();
         };

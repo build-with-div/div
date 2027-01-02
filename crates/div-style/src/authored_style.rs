@@ -361,6 +361,16 @@ impl AuthoredStyleContribution {
 pub struct SharedDeclarationValues(Vec<Weak<StyleValue>>);
 
 impl SharedDeclarationValues {
+    /// Is the last value stored for this exact property still in use
+    /// and equal? A caller can reuse a check only if it performs the
+    /// same check before every store in this table.
+    pub fn repeats(&self, property: StyleProperty, value: &StyleValue) -> bool {
+        self.0
+            .get(property as usize)
+            .and_then(Weak::upgrade)
+            .is_some_and(|last| last.as_ref() == value)
+    }
+
     fn value(&mut self, property: StyleProperty, value: StyleValue) -> Arc<StyleValue> {
         // One weak reference per stable u16 property id. Each declaration
         // keeps its own position in the cascade and longhand ownership.

@@ -77,6 +77,36 @@ serde_json = "1.0"
 [profile.dev]
 debug = "line-tables-only"
 
+# Use --profile dev-ui to try interactive examples with the debugger.
+# Keep full symbols and checks in the example, as in a generated app.
+[profile.dev-ui]
+inherits = "dev"
+debug = 2
+
+# Keep the incremental cache for edits to the example and its components.
+# A change inside Div rebuilds the affected libraries in this profile.
+# The wildcard covers dependencies outside this workspace.
+[profile.dev-ui.package]
+"*" = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-canvas = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-compositor = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-dom = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-engine = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-geometry = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-layout = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-macros = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-paint = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-platform = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-style = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-style-derive = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-svg = { opt-level = 2, debug = "line-tables-only", incremental = false }
+div-text = { opt-level = 2, debug = "line-tables-only", incremental = false }
+divui = { opt-level = 2, debug = "line-tables-only", incremental = false }
+skia-bindings = { opt-level = 3 }
+
+[profile.dev-ui.build-override]
+debug = false
+
 [patch.crates-io]
 skia-safe = { git = "https://github.com/rust-skia/rust-skia.git", rev = "a31b86ba3b767344d39af3b8c30043003d8fc991" }
 skia-bindings = { git = "https://github.com/rust-skia/rust-skia.git", rev = "a31b86ba3b767344d39af3b8c30043003d8fc991" }

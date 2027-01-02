@@ -154,18 +154,23 @@ pub(crate) struct CompiledKeyframes {
     pub(crate) media: Vec<div_style::media_query::MediaQueryListData>,
 }
 
+/// Membership in the current style change event. A queued descendant
+/// may still receive changes while its ancestors settle.
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
+pub(super) enum Visit {
+    #[default]
+    Idle,
+    Queued,
+    Settled,
+}
+
 #[derive(Default)]
 pub(crate) struct CssAnimations {
     /// The elements whose style changed since the last style change event,
     /// with the style before the change; `None` when there was none.
-    changed: HashMap<NodeHandle, Option<Box<ComputedStyle>>>,
-    /// The elements that were not rendered at the last style change event.
-    /// They have no before-change style, so no transition starts on them.
-    unrendered: HashSet<NodeHandle>,
+    changed: HashMap<NodeHandle, Option<ComputedStyle>>,
     elements: HashMap<NodeHandle, ElementEffects>,
     events: Vec<CssAnimationEvent>,
-    /// The elements already handled by the running style change event.
-    settled: HashSet<NodeHandle>,
     between_frames: bool,
     pub(crate) timeline_names: crate::css_timelines::TimelineNames,
     pub(crate) scoped_timelines: crate::css_timelines::ScopedTimelines,
@@ -174,11 +179,10 @@ pub(crate) struct CssAnimations {
 impl CssAnimations {
     /// How many entries it holds, for tests that look for leaks.
     pub(crate) fn retained(&self) -> usize {
-        self.changed.len() + self.unrendered.len() + self.elements.len() + self.events.len()
+        self.changed.len() + self.elements.len() + self.events.len()
     }
 
     pub(crate) fn note_created(&mut self, handle: NodeHandle) {
-        self.unrendered.insert(handle);
         self.changed.insert(handle, None);
     }
 
@@ -258,22 +262,24 @@ impl Engine {
     /// Note that `handle`'s style is replaced, before it is.
     pub(crate) fn note_css_style_change(&mut self, handle: NodeHandle, node: NodeId) {
         let css = &mut self.css_animations;
-        if css.settled.contains(&handle) {
+        let slot = &self.slots[handle.index as usize];
+        if slot.css_visit == Visit::Settled {
             return;
         }
-        let rendered = !css.unrendered.contains(&handle);
-        css.changed.entry(handle).or_insert_with(|| {
-            rendered.then(|| Box::new(self.document.node(node).computed_style().clone()))
-        });
+        let rendered = !slot.unrendered;
+        css.changed
+            .entry(handle)
+            .or_insert_with(|| rendered.then(|| self.document.node(node).computed_style().clone()));
     }
 
     /// Look at `node` and its descendants in the next style change event.
     pub(crate) fn note_css_subtree(&mut self, node: NodeId) {
-        let mut stack = vec![node];
-        while let Some(node) = stack.pop() {
+        let mut stack = Vec::new();
+        let mut first = Some(node);
+        while let Some(node) = first.take().or_else(|| stack.pop()) {
             if let Some(index) = self.node_slots.get(&node) {
                 let handle = self.handle_for_slot(*index);
-                if !self.css_animations.settled.contains(&handle) {
+                if self.slots[*index as usize].css_visit != Visit::Settled {
                     self.css_animations.changed.entry(handle).or_insert(None);
                 }
             }
@@ -283,11 +289,10 @@ impl Engine {
 
     /// Look at `node`'s children: whether it is rendered changed.
     fn note_css_children(&mut self, node: NodeId) {
-        let children: Vec<_> = self.document.children(node).collect();
-        for child in children {
+        for child in self.document.children(node) {
             if let Some(index) = self.node_slots.get(&child) {
                 let handle = self.handle_for_slot(*index);
-                if !self.css_animations.settled.contains(&handle) {
+                if self.slots[*index as usize].css_visit != Visit::Settled {
                     self.css_animations.changed.entry(handle).or_insert(None);
                 }
             }
@@ -364,7 +369,9 @@ impl Engine {
         for handle in handles {
             canceled |= self.cancel_css_effects(*handle);
             self.css_animations.changed.remove(handle);
-            self.css_animations.unrendered.insert(*handle);
+            if self.resolve(*handle).is_ok() {
+                self.slots[handle.index as usize].unrendered = true;
+            }
         }
         canceled
     }
@@ -372,7 +379,6 @@ impl Engine {
     /// Drop what is kept for a freed handle.
     pub(crate) fn release_css_state(&mut self, handle: NodeHandle) {
         self.css_animations.changed.remove(&handle);
-        self.css_animations.unrendered.remove(&handle);
         self.css_animations.elements.remove(&handle);
     }
 
@@ -633,9 +639,7 @@ impl Engine {
     /// The style change event of CSS Transitions 1, section 3.
     pub(crate) fn update_css_animations(&mut self) -> Result<(), EngineError> {
         if !self.css_animations.changed.is_empty() {
-            let result = self.settle_css_changes();
-            self.css_animations.settled.clear();
-            result?;
+            self.settle_css_changes()?;
         }
         self.settle_top_layer_exits()
     }
@@ -644,20 +648,26 @@ impl Engine {
         let _answers = self.tree_answers.keep();
         // Ancestors first: a descendant inherits from the style its
         // ancestor has once that one's effects have started.
-        let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>> =
-            BTreeMap::new();
-        let mut queued: HashSet<NodeHandle> = HashSet::new();
+        let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<ComputedStyle>)>> = BTreeMap::new();
+        let mut touched = Vec::with_capacity(self.css_animations.changed.len());
         let mut backdrops = Vec::new();
-        let result = self.settle_css_queue(&mut queue, &mut queued, &mut backdrops);
+        let result = self.settle_css_queue(&mut queue, &mut touched, &mut backdrops);
+        // Clear both queued and settled slots even when refreshing a
+        // level fails. Retired slots reset their own state on release.
+        for index in touched {
+            if let Some(slot) = self.slots.get_mut(index as usize) {
+                slot.css_visit = Visit::Idle;
+            }
+        }
         self.css_animations.changed.extend(backdrops);
         result
     }
 
     fn settle_css_queue(
         &mut self,
-        queue: &mut BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>>,
-        queued: &mut HashSet<NodeHandle>,
-        backdrops: &mut Vec<(NodeHandle, Option<Box<ComputedStyle>>)>,
+        queue: &mut BTreeMap<usize, Vec<(NodeHandle, Option<ComputedStyle>)>>,
+        touched: &mut Vec<u32>,
+        backdrops: &mut Vec<(NodeHandle, Option<ComputedStyle>)>,
     ) -> Result<(), EngineError> {
         loop {
             for (handle, before) in std::mem::take(&mut self.css_animations.changed) {
@@ -668,9 +678,12 @@ impl Engine {
                     backdrops.push((handle, before));
                     continue;
                 }
-                if self.css_animations.settled.contains(&handle) || !queued.insert(handle) {
+                let visit = &mut self.slots[handle.index as usize].css_visit;
+                if *visit != Visit::Idle {
                     continue;
                 }
+                *visit = Visit::Queued;
+                touched.push(handle.index);
                 let mut depth = 0;
                 let mut current = self.document.node(node).parent;
                 while !current.is_none() {
@@ -685,10 +698,12 @@ impl Engine {
             level.sort_by_key(|(handle, _)| handle.index);
             let mut restyled = Vec::new();
             for (handle, before) in level {
-                if self.settle_css_element(handle, before.as_deref())? {
+                if self.settle_css_element(handle, before.as_ref())? {
                     restyled.push(handle);
                 }
-                self.css_animations.settled.insert(handle);
+                if self.resolve(handle).is_ok() {
+                    self.slots[handle.index as usize].css_visit = Visit::Settled;
+                }
             }
             self.refresh_sampled_targets(&restyled)?;
         }
@@ -705,7 +720,7 @@ impl Engine {
         before: &ComputedStyle,
     ) -> Result<bool, EngineError> {
         if previously_rendered {
-            self.css_animations.unrendered.remove(&handle);
+            self.slots[handle.index as usize].unrendered = false;
         }
         let queued = self.css_animations.changed.remove(&handle).is_some();
         let rendered = self.css_ancestors_rendered(node)
@@ -713,7 +728,7 @@ impl Engine {
                 .animation_base_style
                 .as_ref()
                 .is_some_and(|base| base.display != Display::None);
-        if changed || queued || rendered == self.css_animations.unrendered.contains(&handle) {
+        if changed || queued || rendered == self.slots[handle.index as usize].unrendered {
             self.settle_css_element(handle, Some(before))
         } else {
             Ok(false)
@@ -795,12 +810,12 @@ impl Engine {
                         .any(|transition| transition.property == StyleProperty::Display)
                 }));
         if !attached || (hidden && !keeps_display) {
-            if self.css_animations.unrendered.insert(handle) {
+            if !std::mem::replace(&mut self.slots[handle.index as usize].unrendered, true) {
                 self.note_css_children(node);
             }
             return Ok(self.cancel_css_effects(handle));
         }
-        let first = self.css_animations.unrendered.remove(&handle);
+        let first = std::mem::take(&mut self.slots[handle.index as usize].unrendered);
         if first {
             self.note_css_children(node);
         }

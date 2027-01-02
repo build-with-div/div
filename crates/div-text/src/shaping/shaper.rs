@@ -8,7 +8,6 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use skia_safe::GlyphId;
 use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -121,17 +120,7 @@ struct ShapeCollector {
     /// Text direction.
     direction: TextDirection,
     /// Collected runs, in visual order.
-    runs: Vec<CollectedRun>,
-}
-
-/// A fully collected glyph run.
-struct CollectedRun {
-    glyphs: Vec<GlyphId>,
-    /// HarfBuzz's `x_advance` per glyph, in 1/65536 px.
-    advance_units: Vec<i32>,
-    offsets: Vec<(f32, f32)>,
-    clusters: Vec<u32>,
-    utf8_range: std::ops::Range<usize>,
+    runs: Vec<harfbuzz::ShapedRun>,
 }
 
 impl ShapeCollector {
@@ -143,16 +132,7 @@ impl ShapeCollector {
         Self {
             font_data,
             direction,
-            runs: runs
-                .into_iter()
-                .map(|run| CollectedRun {
-                    glyphs: run.glyphs,
-                    advance_units: run.advance_units,
-                    offsets: run.offsets,
-                    clusters: run.clusters,
-                    utf8_range: run.utf8_range,
-                })
-                .collect(),
+            runs,
         }
     }
 
@@ -163,7 +143,9 @@ impl ShapeCollector {
             return ShapeResult::empty(self.direction);
         }
 
-        let mut result_runs = Vec::new();
+        // The result owns exactly one record per input run. A single
+        // short run should not reserve room for several more.
+        let mut result_runs = Vec::with_capacity(self.runs.len());
 
         // Build a byte-offset-to-char-index table for cluster mapping.
         let byte_to_char: Vec<usize> = Self::build_byte_to_char_map(text);
@@ -172,17 +154,17 @@ impl ShapeCollector {
         // Per-character advance accumulator, in 1/65536 px.
         let mut char_units = vec![0i64; num_characters];
 
-        for collected in &self.runs {
-            let mut run_glyphs = Vec::with_capacity(collected.glyphs.len());
-            let mut run_advance_units = Vec::with_capacity(collected.glyphs.len());
+        // Determine cluster bases from cluster info.
+        let cluster_bases = Self::compute_cluster_bases(text, &self.runs, &byte_to_char);
+        let safe_breaks = Self::compute_safe_breaks(&self.runs, &chars, &byte_to_char);
+
+        // Only the advances of bidi controls change. Keep the existing
+        // glyph, position and advance buffers as the output arrays.
+        for mut collected in self.runs {
             let mut run_advances = Vec::with_capacity(collected.glyphs.len());
-            let mut run_offsets = Vec::with_capacity(collected.glyphs.len());
             let mut run_clusters = Vec::with_capacity(collected.glyphs.len());
 
             for i in 0..collected.glyphs.len() {
-                run_glyphs.push(collected.glyphs[i]);
-
-                let mut units = collected.advance_units[i];
                 if !collected.clusters.is_empty() {
                     let cluster_byte = collected.clusters[i] as usize;
                     if cluster_byte < byte_to_char.len()
@@ -190,12 +172,11 @@ impl ShapeCollector {
                             .get(byte_to_char[cluster_byte])
                             .is_some_and(|ch| is_bidi_embedding_control(*ch))
                     {
-                        units = 0;
+                        collected.advance_units[i] = 0;
                     }
                 }
-                run_advance_units.push(units);
+                let units = collected.advance_units[i];
                 run_advances.push(units_to_px(i64::from(units)));
-                run_offsets.push(collected.offsets[i]);
 
                 // Map this glyph's cluster (byte offset) to a character index
                 // and distribute the advance to that character.
@@ -243,14 +224,14 @@ impl ShapeCollector {
             }
 
             let run_num_chars = end_char.saturating_sub(start_char);
-            let run_num_glyphs = run_glyphs.len();
+            let run_num_glyphs = collected.glyphs.len();
 
             result_runs.push(ShapeResultRun {
                 font_data: Arc::clone(&self.font_data),
-                glyphs: run_glyphs,
-                advance_units: run_advance_units,
+                glyphs: collected.glyphs,
+                advance_units: collected.advance_units,
                 advances: run_advances,
-                offsets: run_offsets,
+                offsets: collected.offsets,
                 clusters: run_clusters,
                 start_index: start_char,
                 num_characters: run_num_chars,
@@ -273,10 +254,6 @@ impl ShapeCollector {
         // Build character data from accumulated advances.
         let mut character_data = Vec::with_capacity(num_characters);
         let mut x = 0i64;
-        // Determine cluster bases from cluster info.
-        let cluster_bases = Self::compute_cluster_bases(text, &self.runs, &byte_to_char);
-        let safe_breaks = Self::compute_safe_breaks(&self.runs, &chars, &byte_to_char);
-
         for i in 0..num_characters {
             character_data.push(ShapeResultCharacterData {
                 x_position: units_to_px(x),
@@ -287,9 +264,13 @@ impl ShapeCollector {
         }
 
         // Blink shapes a text's segments in logical order.
-        let mut inserted: Vec<&ShapeResultRun> = result_runs.iter().collect();
-        inserted.sort_by_key(|run| run.start_index);
-        let width = ShapeResult::width_of_inserted_runs(inserted.into_iter());
+        let width = if result_runs.is_sorted_by_key(|run| run.start_index) {
+            ShapeResult::width_of_inserted_runs(result_runs.iter())
+        } else {
+            let mut inserted: Vec<&ShapeResultRun> = result_runs.iter().collect();
+            inserted.sort_by_key(|run| run.start_index);
+            ShapeResult::width_of_inserted_runs(inserted.into_iter())
+        };
 
         ShapeResult {
             width,
@@ -331,7 +312,7 @@ impl ShapeCollector {
     /// cluster model used by Blink's `ShapeResult`.
     fn compute_cluster_bases(
         text: &str,
-        runs: &[CollectedRun],
+        runs: &[harfbuzz::ShapedRun],
         byte_to_char: &[usize],
     ) -> Vec<bool> {
         let num_chars = text.chars().count();
@@ -387,7 +368,7 @@ impl ShapeCollector {
     ///   reordering, contextual substitutions). Only word/space boundaries
     ///   are considered safe.
     fn compute_safe_breaks(
-        runs: &[CollectedRun],
+        runs: &[harfbuzz::ShapedRun],
         chars: &[char],
         byte_to_char: &[usize],
     ) -> Vec<bool> {
@@ -1402,6 +1383,40 @@ mod tests {
                 "Position after space should be safe_to_break_before"
             );
         }
+    }
+
+    #[test]
+    fn collected_run_keeps_the_buffers_and_zeros_only_the_bidi_control() {
+        let font = Font::new(FontDescription::default());
+        let text = "A\u{202a}B";
+        let run = harfbuzz::ShapedRun {
+            glyphs: vec![3, 5, 7],
+            advance_units: vec![65536, 12345, 131072],
+            offsets: vec![(0., 0.), (0., -1.), (1., 0.)],
+            clusters: vec![0, 1, 4],
+            utf8_range: 0..text.len(),
+        };
+        let glyphs = run.glyphs.as_ptr();
+        let units = run.advance_units.as_ptr();
+        let offsets = run.offsets.as_ptr();
+        let result = ShapeCollector::new(
+            font.primary_font().unwrap().clone(),
+            TextDirection::Ltr,
+            vec![run],
+        )
+        .into_shape_result(text);
+        assert_eq!(result.runs.capacity(), 1);
+        let saved = &result.runs[0];
+        assert_eq!(saved.glyphs.as_ptr(), glyphs);
+        assert_eq!(saved.advance_units.as_ptr(), units);
+        assert_eq!(saved.offsets.as_ptr(), offsets);
+        assert_eq!(saved.glyphs, [3, 5, 7]);
+        assert_eq!(saved.offsets, [(0., 0.), (0., -1.), (1., 0.)]);
+        assert_eq!(saved.clusters, [0, 1, 2]);
+        assert_eq!(saved.advance_units, [65536, 0, 131072]);
+        assert_eq!(saved.advances, [1., 0., 2.]);
+        assert_eq!(result.width, 3.);
+        assert_eq!(result.character_data[2].x_position, 1.);
     }
 
     #[test]

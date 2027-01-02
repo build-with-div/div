@@ -161,18 +161,27 @@ impl RecordedPicture {
                 rects.push(moved.clip);
             }
         }
-        // Some draws' pixels depend on where a tile's edge cuts them (see
-        // `ClipDependent`): a moved one that a tile's edge cuts before or
-        // after the move is rastered again.
+        // A tile edge or the scroll clip itself can change coverage
+        // when it cuts an antialiased edge (see `ClipDependent`).
+        // Check both positions. Even an uncut curved edge can change
+        // coverage after a shift wholly inside a tile.
         if let Some(moved) = &shift {
             let scale = self.viewport.device_scale_factor() as f32;
             let (dx, dy) = moved.delta;
+            // The last tile can extend past the viewport. A vertical
+            // scroll changes only the top and bottom cuts, and likewise
+            // for a horizontal scroll and the side cuts.
+            let cut = |rect: &Rect| {
+                cut_by_tiles(rect, scale)
+                    || (dy != 0.0 && (rect.top < moved.clip.top || rect.bottom > moved.clip.bottom))
+                    || (dx != 0.0 && (rect.left < moved.clip.left || rect.right > moved.clip.right))
+            };
             for dependent in &self.chunks.dependent {
                 let now = dependent.bounds;
                 let before = now.with_offset((-dx, -dy));
                 let meets = |rect: &Rect| Rect::intersects(rect, &moved.clip);
                 if (meets(&now) || meets(&before))
-                    && (cut_by_tiles(&now, scale) || cut_by_tiles(&before, scale))
+                    && (dependent.curved || cut(&now) || cut(&before))
                 {
                     rects.push(now);
                 }
@@ -930,12 +939,23 @@ fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
     first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
 }
 
-/// The tile's bleed pixels are drawn for a whole tile. A partial
-/// replay clips to the union's bounds, even when they span the visible
-/// tile, preserving the same clip as the original damage selection.
+/// A partial replay can include the bleed around the visible tile.
+/// Only the visible intersection belongs to the final frame.
 pub(crate) enum TileClip {
     Whole,
     Part(IRect),
+}
+
+/// The original surface, including its one-pixel margins. The first
+/// tile on each axis starts at zero and has no leading margin.
+pub(crate) fn raster_tile_bounds(visible: IRect) -> IRect {
+    let origin = |edge: i32| (edge - 1).max(0);
+    IRect::from_xywh(
+        origin(visible.left),
+        origin(visible.top),
+        RASTER_TILE_SIZE_PX,
+        RASTER_TILE_SIZE_PX,
+    )
 }
 
 /// Replays the document content tile by tile into `surface`. Every
@@ -976,8 +996,10 @@ pub(crate) fn replay_tiles(
             let (bounds, region) = match select(visible) {
                 None => continue,
                 Some(TileClip::Whole) => (visible, None),
-                Some(TileClip::Part(bounds)) => {
-                    (bounds, Some(skia_safe::Region::from_rect(bounds)))
+                Some(TileClip::Part(clip)) => {
+                    let bounds =
+                        IRect::intersect(&clip, &visible).expect("selected inside the tile");
+                    (bounds, Some(clip))
                 }
             };
             // The tile is rastered as it always is: the same tile origin,
@@ -987,8 +1009,8 @@ pub(crate) fn replay_tiles(
             // bounding-box hierarchy skips draws outside the clip.
             let canvas = tile.canvas();
             canvas.save();
-            if let Some(region) = &region {
-                let mut tile_region = region.clone();
+            if let Some(clip) = region {
+                let mut tile_region = skia_safe::Region::from_rect(clip);
                 tile_region.translate((-tile_x, -tile_y));
                 canvas.clip_region(&tile_region, ClipOp::Intersect);
             }
@@ -1030,8 +1052,8 @@ pub(crate) fn replay_tiles(
             );
             let target = surface.canvas();
             target.save();
-            if let Some(region) = &region {
-                target.clip_region(region, ClipOp::Intersect);
+            if region.is_some() {
+                target.clip_region(&skia_safe::Region::from_rect(bounds), ClipOp::Intersect);
             } else {
                 target.clip_irect(visible, ClipOp::Intersect);
             }

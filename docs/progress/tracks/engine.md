@@ -4,6 +4,47 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Vertical scrolling across tile edges, 1 January 2027
+
+On a private Windows ARM64 build, software drawing at 4K went
+from 2.638 to 0.817 ms for a scrolling table and from 2.485 to
+0.790 ms for a virtual list. The full software window process used
+5.86 ms of CPU per virtual list update, compared with 8.30 ms
+previously. Timings are medians. Automatic backend choice can
+change the cost of the same updates.
+The [record](../2027-01-01-tiled-scroll.md) includes the scope, tradeoffs and checks.
+
+## Style reuse and cache lifetime, 1 January 2027
+
+On a private Windows ARM64 build, the first scene for 2,000 rich
+rows took 270.0 ms compared with 363.5 ms before. Updating 100 animated
+bars took 444 allocation requests per update compared with 1944.
+For a virtual list, the count changed from 533 to 530. In a separate
+2,750-step virtual scroll the scene's peak live Rust memory fell
+from 6.95 to 2.29 MB after expiring stale styles.
+The [record](../2027-01-01-style-reuse.md) includes the scope, tradeoffs and checks.
+
+## Repeated rows and retained layout, 1 January 2027
+
+With the component preset, 2,000 rows kept 39.8 MB of
+live Rust allocations after their first draw, down from 58.6 MB.
+Private resident memory fell from 71.0 to 51.9 MB.
+First draw measured 280 ms compared with 320 ms previously.
+At 100% scale, median scroll time went from 0.898 to 0.933 ms
+and p95 from 1.865 to 1.778 ms. Scrolling results varied. With
+5,000 basic rows at 150% scale, p95 rose from 1.35 to 1.57 ms.
+All 28,224 local software comparisons matched. The known differences
+between Vulkan and software remain.
+[Measurements, scope and commands](../2027-01-01-list-storage.md).
+
+## Table backgrounds and curved edges during scrolling, 1 January 2027
+
+Painting a table row background could invalidate a whole window on
+every frame. Changing a nearby 40 × 20 box now leaves damage within
+42 × 22 pixels at unit scale. Scrolling across a clipped corner, a
+polygon or a curved SVG path also keeps each pixel equal to a fresh
+raster in the new tests. See [the checks and remaining differences](../2027-01-01-table-damage.md).
+
 ## Scrolling and damage, 31 December 2026
 
 The renderer reuses source order during a walk, skips clipped items

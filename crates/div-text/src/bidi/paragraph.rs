@@ -55,15 +55,28 @@ impl BidiParagraph {
             };
         }
 
+        // Printable ASCII contains no right-to-left letters or explicit
+        // controls. In a left-to-right paragraph its digits, separators
+        // and neutrals also resolve at the base level.
+        if base_direction != Some(TextDirection::Rtl)
+            && text.bytes().all(|b| (b' '..=b'~').contains(&b))
+        {
+            return Self {
+                text: text.to_owned(),
+                levels: vec![Level::ltr(); text.len()],
+                base_direction: TextDirection::Ltr,
+            };
+        }
+
         // Replace paragraph separators with neutral chars so unicode-bidi
         // treats the entire text as a single paragraph (CSS Writing Modes §2.4.1).
-        let sanitized: String = text
-            .chars()
-            .map(|ch| match ch {
-                '\n' | '\r' | '\u{0085}' | '\u{2028}' | '\u{2029}' => '\u{200B}', // ZWSP
-                other => other,
-            })
-            .collect();
+        let cleaned: String;
+        let sanitized = if text.contains(['\n', '\r', '\u{0085}', '\u{2028}', '\u{2029}']) {
+            cleaned = text.replace(['\n', '\r', '\u{0085}', '\u{2028}', '\u{2029}'], "\u{200B}");
+            cleaned.as_str()
+        } else {
+            text
+        };
 
         let default_level = match base_direction {
             Some(TextDirection::Rtl) => Some(Level::rtl()),
@@ -71,7 +84,7 @@ impl BidiParagraph {
             None => None,
         };
 
-        let bidi_info = BidiInfo::new(&sanitized, default_level);
+        let bidi_info = BidiInfo::new(sanitized, default_level);
 
         // Now guaranteed to be a single paragraph covering the entire text.
         let paragraph = &bidi_info.paragraphs[0];
@@ -106,19 +119,10 @@ impl BidiParagraph {
         }
 
         let mut runs = Vec::new();
-        let char_byte_offsets: Vec<usize> = self.text.char_indices().map(|(i, _)| i).collect();
-
-        if char_byte_offsets.is_empty() {
-            return Vec::new();
-        }
-
         let mut current_level = self.levels[0];
-        let mut run_start_char = 0usize;
-
-        for (char_idx, &level) in self.levels.iter().enumerate() {
+        let mut byte_start = 0;
+        for ((byte_end, _), &level) in self.text.char_indices().zip(&self.levels) {
             if level != current_level {
-                let byte_start = char_byte_offsets[run_start_char];
-                let byte_end = char_byte_offsets[char_idx];
                 runs.push(BidiRun {
                     start: byte_start,
                     end: byte_end,
@@ -130,12 +134,11 @@ impl BidiParagraph {
                     },
                 });
                 current_level = level;
-                run_start_char = char_idx;
+                byte_start = byte_end;
             }
         }
 
         // Emit the final run.
-        let byte_start = char_byte_offsets[run_start_char];
         let byte_end = self.text.len();
         runs.push(BidiRun {
             start: byte_start,
@@ -249,6 +252,82 @@ mod tests {
         assert_eq!(bidi.runs().len(), 0);
         assert_eq!(bidi.visual_runs().len(), 0);
         assert_eq!(bidi.base_direction(), TextDirection::Ltr);
+    }
+
+    #[test]
+    fn printable_pairs_agree_with_paragraph_analysis() {
+        let all: String = (b' '..=b'~').map(char::from).collect();
+        let check = |text: &str| {
+            for base in [None, Some(TextDirection::Ltr)] {
+                let analysed = BidiParagraph::new(text, base);
+                let reference = BidiInfo::new(text, base.map(|_| Level::ltr()));
+                assert_eq!(analysed.levels(), reference.levels, "{text:?}");
+                assert_eq!(reference.paragraphs[0].level, Level::ltr());
+                assert_eq!(analysed.base_direction(), TextDirection::Ltr);
+                assert_eq!(analysed.text(), text);
+                assert_eq!(
+                    analysed.runs(),
+                    [BidiRun {
+                        start: 0,
+                        end: text.len(),
+                        level: 0,
+                        direction: TextDirection::Ltr
+                    }]
+                );
+            }
+        };
+        check(&all);
+        for a in all.bytes() {
+            for b in all.bytes() {
+                check(std::str::from_utf8(&[a, b]).unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn separators_keep_byte_ranges_and_rtl_keeps_embedded_levels() {
+        for text in [
+            "A\nB",
+            "é\rא",
+            "123\u{0085}a",
+            "ת\u{2028}z\u{2029}ب",
+            "A\u{2067}12\u{2069}?",
+            "a\tb",
+            "12.28 +$ A",
+            "倉庫 50",
+        ] {
+            let cleaned: String = text
+                .chars()
+                .map(|ch| match ch {
+                    '\n' | '\r' | '\u{0085}' | '\u{2028}' | '\u{2029}' => '\u{200b}',
+                    ch => ch,
+                })
+                .collect();
+            for (base, expected) in [
+                (None, None),
+                (Some(TextDirection::Rtl), Some(Level::rtl())),
+                (Some(TextDirection::Ltr), Some(Level::ltr())),
+            ] {
+                let paragraph = BidiParagraph::new(text, base);
+                let reference = BidiInfo::new(&cleaned, expected);
+                let levels: Vec<_> = cleaned
+                    .char_indices()
+                    .map(|(i, _)| reference.levels[i])
+                    .collect();
+                assert_eq!(paragraph.levels(), levels, "{text:?}");
+                let mut position = 0;
+                for run in paragraph.runs() {
+                    assert_eq!(run.start, position);
+                    assert!(run.end > position);
+                    let count = text[..position].chars().count();
+                    for (offset, _) in text[position..run.end].chars().enumerate() {
+                        assert_eq!(run.level, levels[count + offset].number());
+                    }
+                    position = run.end;
+                }
+                assert_eq!(position, text.len());
+            }
+        }
     }
 
     #[test]

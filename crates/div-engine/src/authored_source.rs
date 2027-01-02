@@ -21,6 +21,36 @@ pub(crate) struct CascadeUpdate {
     pub(crate) svg_declared: u32,
 }
 
+/// Keep a single unpublished change on the stack. A subtree still
+/// stages all its changes before publication so a failure is atomic.
+pub(crate) enum CascadeUpdates {
+    One(CascadeUpdate),
+    Tree(Vec<CascadeUpdate>),
+}
+
+impl CascadeUpdates {
+    pub(crate) fn iter(&self) -> std::slice::Iter<'_, CascadeUpdate> {
+        match self {
+            Self::One(update) => std::slice::from_ref(update).iter(),
+            Self::Tree(updates) => updates.iter(),
+        }
+    }
+}
+
+impl IntoIterator for CascadeUpdates {
+    type Item = CascadeUpdate;
+    type IntoIter =
+        std::iter::Chain<std::option::IntoIter<CascadeUpdate>, std::vec::IntoIter<CascadeUpdate>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        let (one, tree) = match self {
+            Self::One(update) => (Some(update), Vec::new()),
+            Self::Tree(updates) => (None, updates),
+        };
+        one.into_iter().chain(tree)
+    }
+}
+
 impl CascadeUpdate {
     /// The style the node has until the update is published.
     pub(crate) fn old_style<'a>(&self, engine: &'a Engine) -> &'a ComputedStyle {
@@ -73,14 +103,14 @@ impl Engine {
     pub(crate) fn prepare_native_cascade(
         &self,
         root: NodeId,
-    ) -> Result<Vec<CascadeUpdate>, EngineError> {
+    ) -> Result<CascadeUpdates, EngineError> {
         self.prepare_native_cascade_roots(&[root])
     }
 
     pub(crate) fn prepare_native_cascade_roots(
         &self,
         roots: &[NodeId],
-    ) -> Result<Vec<CascadeUpdate>, EngineError> {
+    ) -> Result<CascadeUpdates, EngineError> {
         self.prepare_native_cascade_nodes(roots, true)
     }
 
@@ -90,31 +120,49 @@ impl Engine {
         &self,
         node: NodeId,
     ) -> Result<Option<CascadeUpdate>, EngineError> {
-        Ok(self.prepare_native_cascade_nodes(&[node], false)?.pop())
+        Ok(self
+            .prepare_native_cascade_nodes(&[node], false)?
+            .into_iter()
+            .next())
     }
 
     fn prepare_native_cascade_nodes(
         &self,
         roots: &[NodeId],
         descend: bool,
-    ) -> Result<Vec<CascadeUpdate>, EngineError> {
+    ) -> Result<CascadeUpdates, EngineError> {
         let _places = self.sibling_index.keep();
         let _answers = self.tree_answers.keep();
         let initial = ComputedStyle::initial();
         let viewport = self.css_viewport();
-        let mut pending: Vec<_> = roots.iter().rev().copied().collect();
+        // A single element cannot depend on another staged result.
+        // Keep the usual walk for connected subtrees, generated buttons
+        // and the root whose font can also affect detached trees.
+        let single = match roots {
+            [root] => {
+                !descend
+                    || (*root != self.rem_root()
+                        && self.scroll_buttons.directions.is_empty()
+                        && self.document.children(*root).next().is_none())
+            }
+            _ => false,
+        };
+        let mut first = roots.first().copied();
+        let mut pending: Vec<_> = roots.iter().skip(1).rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
         let mut shared = div_dom::SharedStyles::default();
         let mut visited = HashSet::new();
-        while let Some(node) = pending.pop() {
+        while let Some(node) = first.take().or_else(|| pending.pop()) {
             if visited.contains(&node) || self.backdrop_origin(node).is_some() {
                 continue;
             }
-            visited
-                .try_reserve(1)
-                .map_err(|_| EngineError::AllocationFailure)?;
-            visited.insert(node);
+            if !single {
+                visited
+                    .try_reserve(1)
+                    .map_err(|_| EngineError::AllocationFailure)?;
+                visited.insert(node);
+            }
             if let Some(index) = self.node_slots.get(&node).copied() {
                 let slot = &self.slots[index as usize];
                 let parent_node = self
@@ -227,14 +275,16 @@ impl Engine {
                     viewport,
                     shared_base.as_ref(),
                 )?;
-                updates
-                    .try_reserve(1)
-                    .map_err(|_| EngineError::AllocationFailure)?;
-                staged
-                    .try_reserve(1)
-                    .map_err(|_| EngineError::AllocationFailure)?;
-                staged.insert(node, updates.len());
-                updates.push(CascadeUpdate {
+                if !single {
+                    updates
+                        .try_reserve(1)
+                        .map_err(|_| EngineError::AllocationFailure)?;
+                    staged
+                        .try_reserve(1)
+                        .map_err(|_| EngineError::AllocationFailure)?;
+                    staged.insert(node, updates.len());
+                }
+                let update = CascadeUpdate {
                     node,
                     index,
                     base: kept_base,
@@ -246,9 +296,13 @@ impl Engine {
                     } else {
                         0
                     },
-                });
+                };
+                if single {
+                    return Ok(CascadeUpdates::One(update));
+                }
+                updates.push(update);
             }
-            if !descend {
+            if single || !descend {
                 continue;
             }
             // Every tree's `rem`, `rlh` and so on follow the document
@@ -287,7 +341,7 @@ impl Engine {
             // the visited set removes their duplicate physical-tree entries.
             pending.extend(owned_buttons.into_iter().rev());
         }
-        Ok(updates)
+        Ok(CascadeUpdates::Tree(updates))
     }
 
     /// Resolve and apply an effect stack over an already cascaded base, for
@@ -366,7 +420,7 @@ impl Engine {
         Ok(style)
     }
 
-    pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
+    pub(crate) fn publish_prepared_native_cascade(&mut self, updates: CascadeUpdates) {
         let _answers = self.tree_answers.keep();
         for update in updates {
             self.note_resolved_selector_state(update.index);
@@ -431,6 +485,7 @@ impl Engine {
         if self.dirty.layout
             || was_translucent == (update.style.opacity < 1.0)
             || places(&update.style)
+            || self.document.children(update.node).next().is_none()
         {
             return;
         }
@@ -638,12 +693,19 @@ impl Engine {
         value: StyleValue,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         self.resolve(handle)?;
-        if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
+        // Both the attribute parser and this setter run the same
+        // context-free check before publishing to the document's table.
+        // Repeating a checked value need not construct a temporary style.
+        let values = self.rule_set.inline_values();
+        if !is_cascade_value(&value)
+            && !values.repeats(property, &value)
+            && !div_style::value_matches_property(property, &value)
+        {
             return Err(EngineError::PropertyType { property });
         }
         self.slots[handle.index as usize]
             .authored
-            .try_with_validated(self.rule_set.inline_values(), property, value)
+            .try_with_validated(values, property, value)
             .map_err(|_| EngineError::AllocationFailure)
     }
 }

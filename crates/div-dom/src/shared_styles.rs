@@ -18,6 +18,9 @@ const FEW: usize = 64;
 /// How many different styles with one fingerprint are kept.
 const SAME: u64 = 4;
 
+/// Index the last few conversions directly. A collision just replaces a result.
+const SCALE_BITS: u32 = 6;
+
 /// Where a style's values are. Clones of a style have one place until one of
 /// them is written.
 fn place(style: &ComputedStyle) -> *const ComputedStyleFields {
@@ -58,9 +61,83 @@ pub struct SharedStyles {
     styles: HashMap<u64, ComputedStyle>,
     /// The number of styles from which on those that are not in use go.
     limit: usize,
+    zoomed: Vec<Option<ScaledStyle>>,
+    /// The initial CSS style with the document's raster context.
+    /// This index never keeps a style alive.
+    initial_on_surface: Option<u64>,
+}
+
+#[derive(Debug, Clone)]
+struct ScaledStyle {
+    computed: u64,
+    factor: f64,
+    used: u64,
 }
 
 impl SharedStyles {
+    /// Repeated rows get the same computed style. The lengths at one
+    /// zoom need only be calculated once. Check the exact allocation
+    /// since two different inputs can compare equal.
+    fn slot(style: &ComputedStyle) -> usize {
+        let address = place(style) as usize as u64;
+        // Mix the aligned addresses before taking the high bits.
+        (address.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> (u64::BITS - SCALE_BITS)) as usize
+    }
+
+    pub(crate) fn scaled(&self, style: &ComputedStyle, factor: f64) -> Option<ComputedStyle> {
+        let pair = self.zoomed.get(Self::slot(style))?.as_ref()?;
+        if pair.factor.to_bits() != factor.to_bits()
+            || !one_allocation(self.styles.get(&pair.computed)?, style)
+        {
+            return None;
+        }
+        self.styles.get(&pair.used).cloned()
+    }
+
+    pub(crate) fn initial_on_surface(
+        &self,
+        surface: RasterConfiguration,
+        scale: f64,
+    ) -> Option<ComputedStyle> {
+        let style = self.styles.get(&self.initial_on_surface?)?;
+        (style.device_scale_factor.to_bits() == scale.to_bits()
+            && style.raster_configuration == surface)
+            .then(|| style.clone())
+    }
+
+    /// A conversion can be reused while both keys still refer to the same
+    /// allocations. Record only the keys. Replacing or pruning a style
+    /// discards the conversions together.
+    pub(crate) fn remember(
+        &mut self,
+        computed: &ComputedStyle,
+        factor: f64,
+        used: &ComputedStyle,
+        initial: bool,
+    ) {
+        let key_of = |style: &ComputedStyle| {
+            let first = fingerprint(style);
+            (0..SAME).map(|i| first.wrapping_add(i)).find(|key| {
+                self.styles
+                    .get(key)
+                    .is_some_and(|entry| one_allocation(entry, style))
+            })
+        };
+        if let (Some(source), Some(used)) = (key_of(computed), key_of(used)) {
+            if initial {
+                self.initial_on_surface = Some(source);
+            }
+            if self.zoomed.is_empty() {
+                self.zoomed.resize_with(1 << SCALE_BITS, || None);
+            }
+            self.zoomed[Self::slot(computed)] = Some(ScaledStyle {
+                computed: source,
+                factor,
+                used,
+            });
+        }
+    }
+
     /// `style`, or the equal one that an earlier call returned.
     pub fn share(&mut self, style: ComputedStyle) -> ComputedStyle {
         // The whole process has one of these.
@@ -76,6 +153,8 @@ impl SharedStyles {
                         return kept.get().clone();
                     }
                     if next == SAME - 1 {
+                        self.initial_on_surface = None;
+                        self.zoomed.clear();
                         kept.insert(style.clone());
                     }
                 }
@@ -111,6 +190,8 @@ impl SharedStyles {
 
     /// Lets go of the styles that are not among `used`.
     pub(crate) fn keep_only<'a>(&mut self, used: impl Iterator<Item = &'a ComputedStyle>) {
+        self.initial_on_surface = None;
+        self.zoomed.clear();
         let used: HashSet<_> = used.map(place).collect();
         self.styles.retain(|_, style| used.contains(&place(style)));
         self.limit = 2 * self.styles.len();
@@ -173,6 +254,127 @@ mod tests {
 
     fn row(index: i32) -> ComputedStyle {
         ComputedStyle::initial().derive(|style| style.border_top_width = index)
+    }
+
+    #[test]
+    fn fresh_styles_follow_the_current_surface_and_respect_initial_clipping() {
+        let mut doc = Document::new();
+        for (surface, scale) in [
+            (RasterConfiguration::chromium_windows_lcd(), 1.5),
+            (RasterConfiguration::deterministic_aliased(true), 1.5),
+            (RasterConfiguration::chromium_windows_lcd(), 1.25),
+            (RasterConfiguration::chromium_windows_lcd(), 2.0),
+            (RasterConfiguration::deterministic_aliased(false), 2.0),
+            (RasterConfiguration::chromium_windows_lcd(), 1.5),
+            (RasterConfiguration::chromium_windows_lcd(), 1.5),
+        ] {
+            doc.set_zoom(surface, scale);
+            let mut initial = ComputedStyle::initial();
+            set_surface(&mut initial, surface.at_display_scale(1.0), scale);
+            let a = doc.create_node(ElementTag::Div);
+            let replaced = doc.create_node(ElementTag::Image);
+            let b = doc.create_node(ElementTag::Span);
+            for id in [a, b] {
+                assert_eq!(doc.node(id).computed_style(), &initial);
+                assert_eq!(doc.node(id).style, initial.zoomed(scale));
+            }
+            assert!(one_allocation(
+                doc.node(a).computed_style(),
+                doc.node(b).computed_style()
+            ));
+            assert!(one_allocation(&doc.node(a).style, &doc.node(b).style));
+            assert_eq!(
+                doc.node(replaced).computed_style().overflow_x,
+                div_style::Overflow::Clip
+            );
+            assert_eq!(
+                doc.node(replaced).style.overflow_y,
+                div_style::Overflow::Clip
+            );
+        }
+    }
+
+    #[test]
+    fn an_initial_style_index_cannot_survive_replacement_or_pruning() {
+        let mut shared = SharedStyles::default();
+        let surface = RasterConfiguration::default().at_display_scale(1.0);
+        let mut css = ComputedStyle::initial();
+        set_surface(&mut css, surface, 1.5);
+        let css = shared.share(css);
+        let used = shared.share(css.zoomed(1.5));
+        shared.remember(&css, 1.5, &used, true);
+        assert!(one_allocation(
+            &css,
+            &shared.initial_on_surface(surface, 1.5).unwrap()
+        ));
+        assert!(shared.initial_on_surface(surface, 1.25).is_none());
+        let mut other = surface;
+        other.gamma_milli += 1;
+        assert!(shared.initial_on_surface(other, 1.5).is_none());
+        for n in 1..=SAME {
+            let variant = css.derive(|f| f.order = n as i32);
+            assert_eq!(fingerprint(&css), fingerprint(&variant));
+            shared.share(variant);
+        }
+        assert!(shared.initial_on_surface(surface, 1.5).is_none());
+        shared.remember(&css, 1.5, &used, true);
+        assert!(shared.initial_on_surface(surface, 1.5).is_some());
+        shared.keep_only(std::iter::empty());
+        assert!(shared.initial_on_surface(surface, 1.5).is_none());
+    }
+
+    #[test]
+    fn zoom_results_follow_the_input_and_its_exact_scale() {
+        let mut shared = SharedStyles::default();
+        let css = shared.share(row(19));
+        let first = shared.share(css.zoomed(1.5));
+        shared.remember(&css, 1.5, &first, false);
+        let mut changed = shared.scaled(&css, 1.5).unwrap();
+        assert!(one_allocation(&changed, &first));
+        changed.update_derived(|f| f.opacity = 0.25);
+        assert_eq!(shared.scaled(&css, 1.5), Some(css.zoomed(1.5)));
+        assert!(shared.scaled(&css, 1.5 + f64::EPSILON).is_none());
+        let newer = css.derive(|f| f.font_size = 42.);
+        assert!(shared.scaled(&newer, 1.5).is_none());
+        // These distinct styles intentionally share one fingerprint.
+        for n in 1..=SAME + 1 {
+            let distinct = css.derive(|f| f.order = n as i32);
+            assert_eq!(fingerprint(&css), fingerprint(&distinct));
+            shared.share(distinct);
+        }
+        assert!(shared.scaled(&css, 1.5).is_none());
+        shared.remember(&css, 1.5, &first, false);
+        assert_eq!(shared.scaled(&css, 1.5).as_ref(), Some(&first));
+        shared.keep_only(std::iter::empty());
+        assert!(shared.zoomed.is_empty());
+        assert!(shared.scaled(&css, 1.5).is_none());
+    }
+
+    #[test]
+    fn editing_a_row_and_rescaling_preserves_its_neighbors() {
+        let mut doc = Document::new();
+        let a = doc.create_node(ElementTag::Div);
+        let b = doc.create_node(ElementTag::Div);
+        doc.set_zoom(RasterConfiguration::default(), 1.5);
+        doc.install_computed_style(a, row(7));
+        let css = doc.node(a).computed_style().clone();
+        doc.install_computed_style(b, css.clone());
+        assert!(one_allocation(&doc.node(a).style, &doc.node(b).style));
+
+        doc.update_computed_style(a, |f| f.font_size = 39.0);
+        doc.install_computed_style(b, css.clone());
+        assert_eq!(doc.node(b).computed_style(), &css);
+        for scale in [1.5, 1.25, 2.0, 1.0, 1.5] {
+            doc.set_zoom(RasterConfiguration::default(), scale);
+            for id in [a, b] {
+                let node = doc.node(id);
+                let input = node.computed_style();
+                if scale != 1.0 {
+                    assert_eq!(node.style, input.zoomed(scale));
+                }
+                assert_eq!(input.font_size, if id == a { 39.0 } else { css.font_size });
+            }
+        }
     }
 
     #[test]

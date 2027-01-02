@@ -356,6 +356,20 @@ impl InlineItemsData {
         }
 
         let requested_base_direction = base_direction.into();
+        // With a single text item there are no inserted embeddings
+        // or byte offsets to remap. In a left-to-right paragraph
+        // all printable ASCII resolves to the base level.
+        if matches!(self.items.as_slice(), [item]
+            if item.item_type==InlineItemType::Text
+            && item.text_range==(0..self.text.len())
+        ) && self.oof_children.is_empty()
+            && self.block_in_inline.is_empty()
+            && requested_base_direction != Some(TextDirection::Rtl)
+            && self.text.bytes().all(|b| (b' '..=b'~').contains(&b))
+        {
+            self.items[0].bidi_level = 0;
+            return;
+        }
 
         // Build a bidi text buffer that includes unicode-bidi control characters
         // injected at inline element boundaries (OpenTag/CloseTag).
@@ -455,31 +469,19 @@ impl InlineItemsData {
         } else {
             0
         };
-        for i in 0..self.items.len() {
-            match self.items[i].item_type {
-                InlineItemType::OpenTag => {
-                    let level = self.items[i + 1..]
-                        .iter()
-                        .find(|it| {
-                            it.item_type == InlineItemType::Text
-                                || it.item_type == InlineItemType::AtomicInline
-                        })
-                        .map(|it| it.bidi_level)
-                        .unwrap_or(base_level);
-                    self.items[i].bidi_level = level;
-                }
-                InlineItemType::CloseTag => {
-                    let level = self.items[..i]
-                        .iter()
-                        .rev()
-                        .find(|it| {
-                            it.item_type == InlineItemType::Text
-                                || it.item_type == InlineItemType::AtomicInline
-                        })
-                        .map(|it| it.bidi_level)
-                        .unwrap_or(base_level);
-                    self.items[i].bidi_level = level;
-                }
+        let mut previous = base_level;
+        for item in &mut self.items {
+            match item.item_type {
+                InlineItemType::Text | InlineItemType::AtomicInline => previous = item.bidi_level,
+                InlineItemType::CloseTag => item.bidi_level = previous,
+                _ => {}
+            }
+        }
+        let mut next = base_level;
+        for item in self.items.iter_mut().rev() {
+            match item.item_type {
+                InlineItemType::Text | InlineItemType::AtomicInline => next = item.bidi_level,
+                InlineItemType::OpenTag => item.bidi_level = next,
                 _ => {}
             }
         }
@@ -487,6 +489,9 @@ impl InlineItemsData {
         // Third pass: split text items that span multiple bidi levels.
         // Re-derive runs in original text coordinates from orig_levels.
         let orig_runs = derive_runs_from_levels(&self.text, &orig_levels);
+        if orig_runs.len() <= 1 && self.oof_children.is_empty() && self.block_in_inline.is_empty() {
+            return;
+        }
 
         let old_item_count = self.items.len();
         let mut boundary_map = vec![0usize; old_item_count + 1];
@@ -503,9 +508,10 @@ impl InlineItemsData {
             let item_end = item.text_range.end;
             let mut sub_items: Vec<(usize, usize, u8)> = Vec::new();
 
-            for run in &orig_runs {
-                if run.end <= item_start || run.start >= item_end {
-                    continue;
+            let begin = orig_runs.partition_point(|r| r.end <= item_start);
+            for run in &orig_runs[begin..] {
+                if run.start >= item_end {
+                    break;
                 }
                 let overlap_start = run.start.max(item_start);
                 let overlap_end = run.end.min(item_end);
@@ -560,6 +566,22 @@ impl InlineItemsData {
     /// orientation boundaries. Other family lists still retain mixed items;
     /// complete shaping and orientation support remains implementation work.
     pub fn split_shaping_runs(&mut self) {
+        let uses_fallback = |style: &ComputedStyle| {
+            style.font_family.families.iter().any(|family| {
+                matches!(family, FontFamily::Named(name) if name.eq_ignore_ascii_case("Droid Sans Fallback"))
+            })
+        };
+        // A single ordinary item remains intact. With no placeholders
+        // there are no item indices to remap either.
+        if self.oof_children.is_empty()
+            && self.block_in_inline.is_empty()
+            && matches!(self.items.as_slice(), [item]
+                if item.item_type!=InlineItemType::Text || item.text_range.is_empty()
+                || !uses_fallback(&self.styles[item.style_index]))
+        {
+            return;
+        }
+
         let old_item_count = self.items.len();
         let mut boundary_map = vec![0usize; old_item_count + 1];
         let mut new_items = Vec::with_capacity(old_item_count);
@@ -572,9 +594,7 @@ impl InlineItemsData {
             }
 
             let style = &self.styles[item.style_index];
-            if !style.font_family.families.iter().any(|family| {
-                matches!(family, FontFamily::Named(name) if name.eq_ignore_ascii_case("Droid Sans Fallback"))
-            }) {
+            if !uses_fallback(style) {
                 // Homogeneous fragments are currently enabled for the
                 // deterministic fallback chain. Other family lists still
                 // retain mixed shaping items. Full script, fallback and
@@ -832,8 +852,7 @@ fn derive_runs_from_levels(text: &str, levels: &[u8]) -> Vec<OrigBidiRun> {
     if levels.is_empty() {
         return Vec::new();
     }
-    let char_byte_offsets: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
-    if char_byte_offsets.is_empty() {
+    if text.is_empty() {
         return Vec::new();
     }
 
@@ -2348,6 +2367,72 @@ mod tests {
     }
 
     // ── SP11 Round 11 Issue 2: Atomic inline bidi level ──
+
+    #[test]
+    fn a_whole_text_item_keeps_the_expected_runs_in_either_direction() {
+        for value in [
+            "36.50",
+            "Ada 57",
+            "A?! -+($9)~",
+            "مرحبا",
+            "café 42",
+            "א123AB",
+            "a\u{202e}AB\u{202c}z",
+            "A (ב) C",
+        ] {
+            for base in [None, Some(TextDirection::Ltr), Some(TextDirection::Rtl)] {
+                let mut doc = Document::new();
+                let container = doc.create_node(ElementTag::Div);
+                doc.append_child(doc.root(), container);
+                let text = doc.create_node(ElementTag::Text);
+                doc.node_mut(text).text = Some(value.to_string());
+                doc.append_child(container, text);
+                let mut data = InlineItemsBuilder::collect(&doc, container);
+                assert_eq!(data.items.len(), 1);
+                data.items[0].bidi_level = 7;
+                let expected = BidiParagraph::new(&data.text, base).runs();
+                data.apply_bidi(base);
+                data.split_shaping_runs();
+                let actual = data
+                    .items
+                    .iter()
+                    .map(|x| (x.text_range.clone(), x.bidi_level));
+                assert!(
+                    actual.eq(expected.iter().map(|r| (r.start..r.end, r.level))),
+                    "{value:?} {base:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn neighboring_text_sets_the_level_of_each_nested_tag() {
+        let mut doc = Document::new();
+        let container = doc.create_node(ElementTag::Div);
+        doc.append_child(doc.root(), container);
+        let text = doc.create_node(ElementTag::Text);
+        doc.node_mut(text).text = Some("x".to_owned());
+        doc.append_child(container, text);
+        let mut data = InlineItemsBuilder::collect(&doc, container);
+        let token = data.items[0].clone();
+        let mut tag = token.clone();
+        tag.item_type = InlineItemType::CloseTag;
+        tag.text_range = 0..0;
+        let mut items = vec![tag.clone()];
+        tag.item_type = InlineItemType::OpenTag;
+        items.extend(std::iter::repeat_n(tag.clone(), 256));
+        items.push(token);
+        tag.text_range = 1..1;
+        tag.item_type = InlineItemType::CloseTag;
+        items.extend(std::iter::repeat_n(tag.clone(), 256));
+        tag.item_type = InlineItemType::OpenTag;
+        items.push(tag);
+        data.items = items;
+        data.apply_bidi(TextDirection::Rtl);
+        assert_eq!(data.items.first().unwrap().bidi_level, 1);
+        assert_eq!(data.items.last().unwrap().bidi_level, 1);
+        assert!(data.items[1..514].iter().all(|i| i.bidi_level == 2));
+    }
 
     #[test]
     fn atomic_inline_gets_bidi_level_from_rtl_context() {

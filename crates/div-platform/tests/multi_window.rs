@@ -85,11 +85,13 @@ mod native {
         }
 
         fn accessibility_update(&mut self) -> Result<TreeUpdate, String> {
+            // A client may request the first tree as soon as the window opens.
+            let root = accesskit::NodeId(1);
             Ok(TreeUpdate {
-                nodes: Vec::new(),
-                tree: None,
+                nodes: vec![(root, accesskit::Node::new(accesskit::Role::Window))],
+                tree: Some(accesskit::TreeInfo::new(root)),
                 tree_id: accesskit::TreeId::ROOT,
-                focus: accesskit::NodeId(0),
+                focus: root,
             })
         }
 

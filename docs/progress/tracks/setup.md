@@ -1,5 +1,11 @@
 # Setup track progress
 
+## GitHub-hosted registry Skia, 1 January 2027
+
+The [release rehearsal](../2027-01-01-registry-assets.md) generates one
+reviewed set for five systems. A separate manual job can publish the files
+on GitHub Releases after approval. Checkout archives remain independent.
+
 ## Registry rehearsal, 31 December 2026
 
 Release tooling stages the package graph and installs the CLI from the

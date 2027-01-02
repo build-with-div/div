@@ -95,6 +95,10 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Rust reference',
+          items: [{ label: 'Rust API', link: '/reference/rust/' }],
+        },
+        {
           label: 'Elements reference',
           items: [
             { label: 'All elements', link: '/elements/' },

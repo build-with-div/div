@@ -3,10 +3,10 @@ title: Roadmap
 description: What is in the first alpha and what comes next.
 ---
 
-Div is in its first alpha. Dates are not promised, and the plan can
+Div is preparing its first alpha. Dates are not promised, and the plan can
 change. The [features page](/features/) lists everything with its state today.
 
-## 0.1.0-alpha.1: Windows and Linux
+## 0.1.0-alpha.1
 
 - The `div` CLI: `new`, `dev` (rebuild and restart on save; changed CSS files
   without a restart) and `build`.
@@ -24,13 +24,12 @@ change. The [features page](/features/) lists everything with its state today.
 - A [component library](/components/) based on shadcn/ui designs, with dialogs,
   menus, select, tooltip and toast.
 
-[The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eleven demo programs to try without building anything.
+The alpha targets Windows and Linux on x64 and ARM64, plus Apple Silicon.
+The [demos](/demos/) include links to the Rust projects.
 
 ## Next
 
-- **macOS:** demo programs and a finished Skia to download.
-- **ARM**, on Windows and Linux.
+- **macOS:** demo programs to download.
 - Reloading markup without a restart.
 
 ## Later

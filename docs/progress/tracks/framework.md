@@ -18,6 +18,48 @@ was broken, the speed and the known differences. Its changes to `div-text`,
 and several of them hold on every system; the record lists them. The census has
 not run with them.
 
+## Storage for measured virtual rows, 1 January 2027
+
+After measuring 500,000 rows at the estimate, the height index
+used 4.80 MB of Rust allocations, down from 24.48 MB. Variable
+heights used 8.81 MB, down from 24.49 MB. Sparse measurements used
+the same memory. Writing every 31st row took about 1.7% longer.
+These Windows ARM64 measurements isolate the index before integration. [Measurements and checks](../2027-01-01-measured-heights.md).
+
+## Storage for signals, effects and scopes, 1 January 2027
+
+A list of 8,192 scopes with a signal and effect in each kept
+3.98 MB of Rust allocations, down from 10.38 MB. Keeping a later
+scope alive left 0.235 MB after removal, down from 8.59 MB. A rendered
+list with 2,048 rows used 9–11% less live Rust memory. Creating bare
+signals took longer. These Windows ARM64 measurements preceded
+integration. [Measurements and checks](../2027-01-01-reactive-storage.md).
+
+## Interactive development, 1 January 2027
+
+Run workspace examples with `--profile dev-ui` to optimize Div while
+keeping the example and components debuggable. The default profiles
+are unchanged. The Windows components gallery opened and all 11
+headless frame checks passed. See the
+[build and disk measurements](../2027-01-01-interactive-development.md).
+
+## Input during Windows Vulkan animation, 1 January 2027
+
+Pace Vulkan animation in the event loop on Windows. In a local
+60 Hz gallery that requested Vulkan, median move response fell from
+50.1 to 1.7 ms and wheel-to-presentation time fell from 23.3 to
+14.1 ms. The app still reported about 60 presentations per second.
+See the
+[method, build settings and limits](../2027-01-01-windows-pacing.md).
+
+## 1 January 2027 UTC — Post-merge checks
+
+[The first main CI run of 2027](../2027-01-01-framework-ci.md) exposed a
+new zbus advisory and a year-dependent date-field comparison on Linux
+and Windows. Update only the two related packages. Preserve the Chromium
+recordings and every comparison, including the values on emitted events.
+The runtime date implementation is unchanged.
+
 ## Windows software presentation, 31 December 2026
 
 A large Win32 window converts and presents its software frame in

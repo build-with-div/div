@@ -1,6 +1,6 @@
 {
- "commit": "0302d842f1cd3471eb2a4f49285cee8550eac6eb",
- "date": "2026-12-10",
+ "commit": "37167f8ac368a2c6ca4ea87c42fb961e5845e392",
+ "date": "2027-01-01",
  "profiles": [
   {
    "name": "legacy-800x600@1",
@@ -25,20 +25,42 @@
    "area": "css_grid",
    "profiles": {
     "legacy-800x600@1": [
-     585,
-     1051
+     936,
+     1053
     ],
     "mobile-375x667@2": [
-     500,
-     1051
+     933,
+     1053
     ],
     "desktop-1280x720@1.25": [
-     185,
-     1051
+     906,
+     1053
     ],
     "desktop-1920x1080@1.5": [
-     222,
-     1051
+     924,
+     1053
+    ]
+   }
+  },
+  {
+   "suite": "coverage",
+   "area": "html_dialog",
+   "profiles": {
+    "legacy-800x600@1": [
+     60,
+     71
+    ],
+    "mobile-375x667@2": [
+     56,
+     71
+    ],
+    "desktop-1280x720@1.25": [
+     58,
+     71
+    ],
+    "desktop-1920x1080@1.5": [
+     60,
+     71
     ]
    }
   },
@@ -47,19 +69,19 @@
    "area": "css2_floats",
    "profiles": {
     "legacy-800x600@1": [
-     164,
+     163,
      164
     ],
     "mobile-375x667@2": [
-     142,
+     161,
      164
     ],
     "desktop-1280x720@1.25": [
-     29,
+     159,
      164
     ],
     "desktop-1920x1080@1.5": [
-     87,
+     157,
      164
     ]
    }
@@ -69,19 +91,19 @@
    "area": "css_backgrounds",
    "profiles": {
     "legacy-800x600@1": [
-     840,
+     838,
      845
     ],
     "mobile-375x667@2": [
-     753,
+     809,
      845
     ],
     "desktop-1280x720@1.25": [
-     276,
+     750,
      845
     ],
     "desktop-1920x1080@1.5": [
-     366,
+     792,
      845
     ]
    }
@@ -99,11 +121,11 @@
      87
     ],
     "desktop-1280x720@1.25": [
-     10,
+     87,
      87
     ],
     "desktop-1920x1080@1.5": [
-     50,
+     87,
      87
     ]
    }
@@ -113,19 +135,19 @@
    "area": "css_break",
    "profiles": {
     "legacy-800x600@1": [
-     1235,
+     1233,
      1244
     ],
     "mobile-375x667@2": [
-     1156,
+     1224,
      1244
     ],
     "desktop-1280x720@1.25": [
-     267,
+     1174,
      1244
     ],
     "desktop-1920x1080@1.5": [
-     745,
+     1203,
      1244
     ]
    }
@@ -135,19 +157,19 @@
    "area": "css_display",
    "profiles": {
     "legacy-800x600@1": [
-     82,
+     79,
      84
     ],
     "mobile-375x667@2": [
-     72,
+     76,
      84
     ],
     "desktop-1280x720@1.25": [
-     61,
+     76,
      84
     ],
     "desktop-1920x1080@1.5": [
-     41,
+     72,
      84
     ]
    }
@@ -157,19 +179,19 @@
    "area": "css_flexbox",
    "profiles": {
     "legacy-800x600@1": [
-     1413,
+     1411,
      1415
     ],
     "mobile-375x667@2": [
-     1150,
+     1391,
      1415
     ],
     "desktop-1280x720@1.25": [
-     466,
+     1363,
      1415
     ],
     "desktop-1920x1080@1.5": [
-     593,
+     1381,
      1415
     ]
    }
@@ -179,19 +201,19 @@
    "area": "css_multicol",
    "profiles": {
     "legacy-800x600@1": [
-     768,
+     754,
      770
     ],
     "mobile-375x667@2": [
-     647,
+     737,
      770
     ],
     "desktop-1280x720@1.25": [
-     377,
+     730,
      770
     ],
     "desktop-1920x1080@1.5": [
-     477,
+     736,
      770
     ]
    }
@@ -201,19 +223,19 @@
    "area": "css_overflow",
    "profiles": {
     "legacy-800x600@1": [
-     515,
+     510,
      517
     ],
     "mobile-375x667@2": [
-     449,
+     488,
      517
     ],
     "desktop-1280x720@1.25": [
-     262,
+     459,
      517
     ],
     "desktop-1920x1080@1.5": [
-     149,
+     468,
      517
     ]
    }
@@ -223,19 +245,19 @@
    "area": "css_position",
    "profiles": {
     "legacy-800x600@1": [
-     196,
+     194,
      200
     ],
     "mobile-375x667@2": [
-     174,
+     190,
      200
     ],
     "desktop-1280x720@1.25": [
-     86,
+     186,
      200
     ],
     "desktop-1920x1080@1.5": [
-     150,
+     189,
      200
     ]
    }
@@ -245,19 +267,19 @@
    "area": "css_sizing",
    "profiles": {
     "legacy-800x600@1": [
-     593,
+     589,
      606
     ],
     "mobile-375x667@2": [
-     529,
+     584,
      606
     ],
     "desktop-1280x720@1.25": [
-     349,
+     583,
      606
     ],
     "desktop-1920x1080@1.5": [
-     407,
+     581,
      606
     ]
    }
@@ -268,45 +290,133 @@
    0,
    0
   ],
+  "-webkit-tap-highlight-color": [
+   0,
+   0
+  ],
   "-webkit-text-fill-color": [
    12,
    12
   ],
+  "-webkit-text-stroke-color": [
+   0,
+   0
+  ],
+  "-webkit-text-stroke-width": [
+   0,
+   0
+  ],
+  "accent-color": [
+   0,
+   0
+  ],
   "align-content": [
-   361,
-   784
+   968,
+   1056
   ],
   "align-items": [
-   702,
-   1264
+   1381,
+   1536
   ],
   "align-self": [
-   426,
-   980
+   1081,
+   1252
   ],
   "anchor-name": [
-   3,
+   4,
    4
   ],
-  "aspect-ratio": [
-   979,
-   1108
+  "anchor-scope": [
+   0,
+   0
   ],
-  "background": [
-   10242,
-   16588
+  "animation-composition": [
+   0,
+   0
   ],
-  "background-attachment": [
-   35,
+  "animation-delay": [
+   0,
+   4
+  ],
+  "animation-direction": [
+   0,
+   0
+  ],
+  "animation-duration": [
+   0,
+   0
+  ],
+  "animation-fill-mode": [
+   0,
+   0
+  ],
+  "animation-iteration-count": [
+   0,
+   0
+  ],
+  "animation-name": [
+   0,
+   0
+  ],
+  "animation-play-state": [
+   0,
+   0
+  ],
+  "animation-range-end": [
+   0,
+   0
+  ],
+  "animation-range-start": [
+   0,
+   0
+  ],
+  "animation-timeline": [
+   0,
+   0
+  ],
+  "animation-timing-function": [
+   0,
+   0
+  ],
+  "appearance": [
+   20,
    52
   ],
+  "aspect-ratio": [
+   1066,
+   1108
+  ],
+  "backdrop-filter": [
+   0,
+   0
+  ],
+  "backface-visibility": [
+   8,
+   8
+  ],
+  "background": [
+   15971,
+   16712
+  ],
+  "background-attachment": [
+   45,
+   52
+  ],
+  "background-blend-mode": [
+   0,
+   0
+  ],
   "background-clip": [
-   233,
+   337,
    360
   ],
   "background-color": [
-   4246,
-   6716
+   7010,
+   7392
+  ],
+  "background-image": [
+   1635,
+   1736
   ],
   "background-layers": [
    0,
@@ -316,64 +426,136 @@
    0,
    0
   ],
+  "background-origin": [
+   128,
+   128
+  ],
+  "background-position-x": [
+   8,
+   8
+  ],
+  "background-position-y": [
+   8,
+   8
+  ],
+  "background-repeat": [
+   1384,
+   1460
+  ],
+  "background-size": [
+   1263,
+   1328
+  ],
+  "block-size": [
+   1106,
+   1216
+  ],
   "border": [
-   4729,
-   9928
+   9272,
+   10004
+  ],
+  "border-block-end-color": [
+   0,
+   0
+  ],
+  "border-block-end-style": [
+   16,
+   16
+  ],
+  "border-block-end-width": [
+   8,
+   8
+  ],
+  "border-block-start-color": [
+   32,
+   32
+  ],
+  "border-block-start-style": [
+   16,
+   16
+  ],
+  "border-block-start-width": [
+   8,
+   8
   ],
   "border-bottom": [
-   117,
-   208
+   195,
+   216
   ],
   "border-bottom-color": [
-   7,
+   19,
    20
   ],
   "border-bottom-left-radius": [
-   81,
+   124,
    140
   ],
   "border-bottom-right-radius": [
-   81,
+   124,
    140
   ],
   "border-bottom-style": [
-   12,
+   24,
    24
   ],
   "border-bottom-width": [
-   80,
+   238,
    252
   ],
   "border-collapse": [
-   150,
+   223,
    244
   ],
   "border-color": [
-   122,
-   264
+   230,
+   272
   ],
   "border-image": [
-   99,
+   133,
    140
   ],
+  "border-inline-end-color": [
+   0,
+   0
+  ],
+  "border-inline-end-style": [
+   0,
+   0
+  ],
+  "border-inline-end-width": [
+   0,
+   0
+  ],
+  "border-inline-start-color": [
+   32,
+   32
+  ],
+  "border-inline-start-style": [
+   0,
+   0
+  ],
+  "border-inline-start-width": [
+   0,
+   0
+  ],
   "border-left": [
-   90,
+   193,
    204
   ],
   "border-left-color": [
-   4,
+   11,
    12
   ],
   "border-left-style": [
-   10,
+   20,
    20
   ],
   "border-left-width": [
-   41,
+   194,
    200
   ],
   "border-radius": [
-   310,
+   493,
    608
   ],
   "border-radius-percent": [
@@ -381,156 +563,184 @@
    0
   ],
   "border-right": [
-   135,
+   211,
    216
   ],
   "border-right-color": [
-   22,
+   39,
    40
   ],
   "border-right-style": [
-   33,
+   54,
    56
   ],
   "border-right-width": [
-   66,
+   198,
    204
   ],
   "border-spacing": [
-   338,
+   411,
    448
   ],
   "border-style": [
-   334,
+   872,
    928
   ],
   "border-top": [
-   108,
+   165,
    172
   ],
   "border-top-color": [
-   8,
+   15,
    16
   ],
   "border-top-left-radius": [
-   99,
+   150,
    168
   ],
   "border-top-right-radius": [
-   94,
+   139,
    156
   ],
   "border-top-style": [
-   8,
+   18,
    20
   ],
   "border-top-width": [
-   41,
+   152,
    164
   ],
   "border-width": [
-   370,
+   972,
    1024
   ],
   "bottom": [
-   590,
-   928
+   903,
+   976
   ],
   "box-decoration-break": [
-   148,
+   243,
    272
   ],
   "box-shadow": [
-   168,
+   221,
    236
   ],
   "box-sizing": [
-   485,
+   795,
    852
   ],
   "break-after": [
-   281,
+   381,
    392
   ],
   "break-before": [
-   565,
+   781,
    792
   ],
   "break-inside": [
-   461,
+   672,
    692
   ],
   "caption-side": [
-   69,
+   100,
    136
   ],
+  "caret-color": [
+   0,
+   0
+  ],
   "clear": [
-   571,
-   1204
+   1078,
+   1212
+  ],
+  "clip": [
+   0,
+   0
+  ],
+  "clip-path": [
+   12,
+   12
   ],
   "clip-path-inset": [
    0,
    0
   ],
+  "clip-rule": [
+   0,
+   0
+  ],
   "color": [
-   1819,
-   3176
+   3016,
+   3232
+  ],
+  "color-scheme": [
+   0,
+   0
   ],
   "column-count": [
-   1491,
+   2072,
    2192
   ],
   "column-fill": [
-   3173,
+   4472,
    4656
   ],
   "column-gap": [
-   2601,
+   3615,
    3720
   ],
   "column-height": [
-   65,
+   100,
    100
   ],
   "column-rule": [
-   362,
+   628,
    716
   ],
   "column-rule-color": [
-   48,
+   60,
    60
   ],
   "column-rule-style": [
-   48,
+   60,
    60
   ],
   "column-rule-width": [
-   52,
+   64,
    64
   ],
   "column-span": [
-   703,
+   1014,
    1064
   ],
   "column-width": [
-   380,
+   452,
    468
   ],
   "column-wrap": [
-   75,
+   116,
    116
   ],
   "columns": [
-   3428,
+   4776,
    4948
   ],
   "contain": [
-   762,
-   1076
+   1046,
+   1084
+  ],
+  "contain-intrinsic-block-size": [
+   8,
+   8
   ],
   "contain-intrinsic-height": [
    0,
    0
+  ],
+  "contain-intrinsic-inline-size": [
+   8,
+   8
   ],
   "contain-intrinsic-width": [
    0,
@@ -541,91 +751,123 @@
    0
   ],
   "container-type": [
-   8,
+   12,
    16
   ],
   "content": [
-   242,
-   536
+   473,
+   544
   ],
   "content-visibility": [
-   4,
+   8,
    8
   ],
   "counter-increment": [
-   20,
+   121,
    144
   ],
   "counter-reset": [
-   14,
+   23,
    28
   ],
   "counter-set": [
-   6,
+   10,
    24
   ],
   "cursor": [
    0,
    0
   ],
+  "cx": [
+   0,
+   0
+  ],
+  "cy": [
+   0,
+   0
+  ],
   "direction": [
-   400,
-   1036
+   1541,
+   1688
   ],
   "display": [
-   8977,
-   15204
+   14990,
+   15840
+  ],
+  "dominant-baseline": [
+   0,
+   0
   ],
   "empty-cells": [
    0,
    0
   ],
+  "field-sizing": [
+   0,
+   0
+  ],
+  "fill": [
+   5,
+   8
+  ],
+  "fill-opacity": [
+   0,
+   0
+  ],
+  "fill-rule": [
+   0,
+   0
+  ],
+  "filter": [
+   65,
+   72
+  ],
   "flex": [
-   1113,
+   1775,
    1812
   ],
   "flex-basis": [
-   195,
+   261,
    264
   ],
   "flex-direction": [
-   1505,
+   2123,
    2156
   ],
   "flex-flow": [
-   450,
+   705,
    720
   ],
   "flex-grow": [
-   101,
+   144,
    144
   ],
   "flex-shrink": [
-   97,
+   128,
    132
   ],
   "flex-wrap": [
-   939,
+   1473,
    1504
   ],
   "float": [
-   2168,
-   4072
+   3808,
+   4080
   ],
   "font": [
-   1839,
-   3444
+   3694,
+   4044
   ],
   "font-family": [
-   810,
+   1430,
    1484
   ],
   "font-feature-settings": [
-   28,
+   36,
    36
   ],
   "font-kerning": [
-   431,
+   668,
    684
   ],
   "font-language-override": [
@@ -641,7 +883,7 @@
    0
   ],
   "font-size": [
-   981,
+   1780,
    1980
   ],
   "font-size-adjust": [
@@ -653,11 +895,11 @@
    0
   ],
   "font-style": [
-   420,
+   656,
    672
   ],
   "font-synthesis": [
-   393,
+   620,
    636
   ],
   "font-synthesis-small-caps": [
@@ -673,7 +915,7 @@
    0
   ],
   "font-variant": [
-   4,
+   6,
    8
   ],
   "font-variant-alternates": [
@@ -693,7 +935,7 @@
    0
   ],
   "font-variant-ligatures": [
-   393,
+   620,
    636
   ],
   "font-variant-numeric": [
@@ -709,60 +951,80 @@
    0
   ],
   "font-weight": [
-   447,
+   689,
    708
   ],
+  "forced-color-adjust": [
+   0,
+   0
+  ],
   "gap": [
-   1081,
+   1765,
    1860
   ],
   "grid": [
-   272,
+   1058,
    1220
   ],
   "grid-area": [
-   127,
+   472,
    576
   ],
   "grid-auto-columns": [
-   36,
+   180,
    188
   ],
   "grid-auto-flow": [
-   64,
-   320
+   734,
+   880
   ],
   "grid-auto-rows": [
-   48,
+   188,
    204
   ],
   "grid-column": [
-   350,
-   1328
+   1719,
+   1816
+  ],
+  "grid-column-end": [
+   625,
+   688
+  ],
+  "grid-column-start": [
+   32,
+   36
   ],
   "grid-row": [
-   282,
-   1124
+   1567,
+   1656
+  ],
+  "grid-row-end": [
+   629,
+   688
+  ],
+  "grid-row-start": [
+   64,
+   64
   ],
   "grid-template": [
-   181,
+   337,
    372
   ],
   "grid-template-areas": [
-   34,
+   112,
    116
   ],
   "grid-template-columns": [
-   559,
+   1321,
    1444
   ],
   "grid-template-rows": [
-   481,
+   1053,
    1144
   ],
   "height": [
-   13537,
-   21244
+   20632,
+   21672
   ],
   "hyphenate-character": [
    0,
@@ -773,32 +1035,60 @@
    0
   ],
   "hyphens": [
-   5,
+   14,
    16
+  ],
+  "image-rendering": [
+   20,
+   20
   ],
   "initial-letter": [
    0,
    0
   ],
+  "inline-size": [
+   946,
+   1084
+  ],
   "inset": [
-   87,
+   208,
    208
   ],
+  "inset-block-end": [
+   66,
+   72
+  ],
+  "inset-block-start": [
+   168,
+   176
+  ],
+  "inset-inline-end": [
+   32,
+   32
+  ],
+  "inset-inline-start": [
+   162,
+   168
+  ],
+  "isolation": [
+   0,
+   0
+  ],
   "justify-content": [
-   563,
-   1168
+   1344,
+   1440
   ],
   "justify-items": [
-   93,
-   252
+   466,
+   524
   ],
   "justify-self": [
-   93,
-   356
+   514,
+   628
   ],
   "left": [
-   1855,
-   3036
+   3032,
+   3188
   ],
   "letter-spacing": [
    0,
@@ -809,19 +1099,19 @@
    4
   ],
   "line-clamp": [
-   474,
+   717,
    740
   ],
   "line-height": [
-   1057,
+   1773,
    1916
   ],
   "list-style": [
-   413,
+   648,
    672
   ],
   "list-style-position": [
-   8,
+   26,
    28
   ],
   "locale": [
@@ -829,79 +1119,159 @@
    0
   ],
   "margin": [
-   3269,
-   6384
+   6035,
+   6460
+  ],
+  "margin-block-end": [
+   229,
+   248
+  ],
+  "margin-block-start": [
+   187,
+   216
   ],
   "margin-bottom": [
-   938,
+   1925,
    2112
   ],
+  "margin-inline-end": [
+   100,
+   104
+  ],
+  "margin-inline-start": [
+   118,
+   124
+  ],
   "margin-left": [
-   826,
-   1428
+   1343,
+   1436
   ],
   "margin-right": [
-   532,
+   1215,
    1412
   ],
   "margin-top": [
-   1167,
+   1755,
    1852
   ],
   "margin-trim": [
-   194,
+   276,
    276
+  ],
+  "marker-end": [
+   0,
+   0
+  ],
+  "marker-mid": [
+   0,
+   0
+  ],
+  "marker-start": [
+   0,
+   0
+  ],
+  "mask-clip": [
+   0,
+   0
+  ],
+  "mask-composite": [
+   0,
+   0
+  ],
+  "mask-image": [
+   8,
+   8
   ],
   "mask-layers": [
    0,
    0
   ],
+  "mask-origin": [
+   0,
+   0
+  ],
+  "mask-position": [
+   0,
+   0
+  ],
+  "mask-repeat": [
+   4,
+   4
+  ],
+  "mask-size": [
+   8,
+   8
+  ],
+  "mask-type": [
+   0,
+   0
+  ],
+  "max-block-size": [
+   69,
+   72
+  ],
   "max-height": [
-   609,
-   916
+   882,
+   928
+  ],
+  "max-inline-size": [
+   0,
+   0
   ],
   "max-width": [
-   349,
-   564
+   579,
+   612
+  ],
+  "min-block-size": [
+   50,
+   52
   ],
   "min-height": [
-   634,
+   966,
    1044
   ],
+  "min-inline-size": [
+   0,
+   0
+  ],
   "min-width": [
-   441,
-   840
+   795,
+   868
+  ],
+  "mix-blend-mode": [
+   0,
+   0
   ],
   "object-fit": [
-   31,
+   34,
    40
   ],
   "object-position": [
-   27,
+   30,
    36
   ],
   "opacity": [
-   113,
-   168
+   176,
+   184
   ],
   "order": [
-   172,
+   224,
    224
   ],
   "orphans": [
-   652,
+   816,
    828
   ],
   "outline": [
-   151,
-   532
+   488,
+   620
   ],
   "outline-color": [
    0,
    0
   ],
   "outline-offset": [
-   6,
+   45,
    116
   ],
   "outline-style": [
@@ -913,59 +1283,111 @@
    0
   ],
   "overflow": [
-   1560,
-   2268
+   2125,
+   2292
+  ],
+  "overflow-block": [
+   0,
+   0
   ],
   "overflow-clip-box": [
    0,
    0
   ],
   "overflow-clip-margin": [
-   63,
+   79,
    88
   ],
+  "overflow-inline": [
+   0,
+   0
+  ],
   "overflow-wrap": [
-   3,
+   8,
    8
   ],
   "overflow-x": [
-   112,
+   164,
    184
   ],
   "overflow-y": [
-   172,
+   237,
    248
   ],
+  "overscroll-behavior-block": [
+   0,
+   0
+  ],
+  "overscroll-behavior-inline": [
+   0,
+   0
+  ],
+  "overscroll-behavior-x": [
+   0,
+   0
+  ],
+  "overscroll-behavior-y": [
+   4,
+   4
+  ],
   "padding": [
-   2325,
-   5156
+   4773,
+   5240
+  ],
+  "padding-block-end": [
+   61,
+   80
+  ],
+  "padding-block-start": [
+   61,
+   80
   ],
   "padding-bottom": [
-   268,
+   524,
    540
   ],
+  "padding-inline-end": [
+   4,
+   4
+  ],
+  "padding-inline-start": [
+   4,
+   4
+  ],
   "padding-left": [
-   175,
+   428,
    464
   ],
   "padding-right": [
-   169,
+   358,
    388
   ],
   "padding-top": [
-   275,
-   512
+   485,
+   520
+  ],
+  "paint-order": [
+   0,
+   0
+  ],
+  "perspective": [
+   0,
+   8
+  ],
+  "perspective-origin": [
+   0,
+   0
   ],
   "place-content": [
-   10,
+   103,
    132
   ],
   "place-items": [
-   34,
+   156,
    188
   ],
   "place-self": [
-   0,
+   6,
    16
   ],
   "pointer-events": [
@@ -973,18 +1395,38 @@
    0
   ],
   "position": [
-   5113,
-   7960
+   7629,
+   8104
   ],
   "position-anchor": [
-   3,
+   4,
    4
   ],
   "position-area": [
-   3,
+   4,
    4
   ],
+  "position-try-fallbacks": [
+   0,
+   0
+  ],
+  "position-try-order": [
+   0,
+   0
+  ],
+  "position-visibility": [
+   0,
+   0
+  ],
+  "print-color-adjust": [
+   256,
+   256
+  ],
   "quotes": [
+   0,
+   0
+  ],
+  "r": [
    0,
    0
   ],
@@ -993,11 +1435,15 @@
    24
   ],
   "right": [
-   340,
-   564
+   556,
+   612
+  ],
+  "rotate": [
+   0,
+   0
   ],
   "row-gap": [
-   91,
+   172,
    172
   ],
   "ruby-align": [
@@ -1005,10 +1451,42 @@
    0
   ],
   "ruby-position": [
-   16,
+   22,
    32
   ],
+  "rx": [
+   0,
+   0
+  ],
+  "ry": [
+   0,
+   0
+  ],
+  "scale": [
+   0,
+   0
+  ],
+  "scroll-behavior": [
+   4,
+   8
+  ],
+  "scroll-margin-block-end": [
+   0,
+   0
+  ],
+  "scroll-margin-block-start": [
+   0,
+   0
+  ],
   "scroll-margin-bottom": [
+   0,
+   0
+  ],
+  "scroll-margin-inline-end": [
+   0,
+   0
+  ],
+  "scroll-margin-inline-start": [
    0,
    0
   ],
@@ -1025,10 +1503,26 @@
    0
   ],
   "scroll-marker-group": [
-   129,
+   196,
    220
   ],
+  "scroll-padding-block-end": [
+   0,
+   0
+  ],
+  "scroll-padding-block-start": [
+   0,
+   0
+  ],
   "scroll-padding-bottom": [
+   0,
+   0
+  ],
+  "scroll-padding-inline-end": [
+   0,
+   0
+  ],
+  "scroll-padding-inline-start": [
    0,
    0
   ],
@@ -1045,7 +1539,7 @@
    0
   ],
   "scroll-snap-align": [
-   6,
+   10,
    24
   ],
   "scroll-snap-stop": [
@@ -1053,15 +1547,23 @@
    0
   ],
   "scroll-target-group": [
-   14,
+   24,
    24
   ],
+  "scroll-timeline-axis": [
+   0,
+   0
+  ],
+  "scroll-timeline-name": [
+   0,
+   0
+  ],
   "scrollbar-gutter": [
-   70,
+   109,
    124
   ],
   "scrollbar-width": [
-   14,
+   20,
    20
   ],
   "shape-image-threshold": [
@@ -1073,22 +1575,70 @@
    0
   ],
   "shape-outside": [
-   5,
+   6,
    8
+  ],
+  "shape-rendering": [
+   0,
+   0
+  ],
+  "stop-color": [
+   0,
+   0
+  ],
+  "stop-opacity": [
+   0,
+   0
+  ],
+  "stroke": [
+   0,
+   0
+  ],
+  "stroke-dasharray": [
+   0,
+   0
+  ],
+  "stroke-dashoffset": [
+   0,
+   0
+  ],
+  "stroke-linecap": [
+   0,
+   0
+  ],
+  "stroke-linejoin": [
+   0,
+   0
+  ],
+  "stroke-miterlimit": [
+   0,
+   0
+  ],
+  "stroke-opacity": [
+   0,
+   0
+  ],
+  "stroke-width": [
+   0,
+   0
   ],
   "tab-size": [
    0,
    0
   ],
   "table-layout": [
-   50,
+   56,
    56
   ],
   "text-align": [
-   190,
+   341,
    364
   ],
   "text-align-last": [
+   0,
+   0
+  ],
+  "text-anchor": [
    0,
    0
   ],
@@ -1113,7 +1663,7 @@
    0
   ],
   "text-decoration": [
-   410,
+   680,
    700
   ],
   "text-decoration-color": [
@@ -1161,7 +1711,7 @@
    4
   ],
   "text-indent": [
-   22,
+   60,
    68
   ],
   "text-justify": [
@@ -1169,11 +1719,11 @@
    0
   ],
   "text-orientation": [
-   69,
+   277,
    324
   ],
   "text-overflow": [
-   48,
+   68,
    68
   ],
   "text-rendering": [
@@ -1193,7 +1743,7 @@
    0
   ],
   "text-transform": [
-   4,
+   6,
    8
   ],
   "text-underline-offset": [
@@ -1205,7 +1755,7 @@
    0
   ],
   "text-wrap": [
-   22,
+   47,
    48
   ],
   "text-wrap-mode": [
@@ -1216,36 +1766,96 @@
    0,
    0
   ],
+  "timeline-scope": [
+   0,
+   0
+  ],
   "top": [
-   2081,
-   3328
+   3320,
+   3488
+  ],
+  "touch-action": [
+   0,
+   0
   ],
   "transform": [
-   256,
-   404
+   367,
+   416
+  ],
+  "transform-box": [
+   0,
+   0
   ],
   "transform-origin": [
-   20,
+   28,
    48
   ],
+  "transform-style": [
+   4,
+   4
+  ],
+  "transition-behavior": [
+   0,
+   0
+  ],
+  "transition-delay": [
+   0,
+   0
+  ],
+  "transition-duration": [
+   0,
+   0
+  ],
+  "transition-property": [
+   0,
+   0
+  ],
+  "transition-timing-function": [
+   0,
+   0
+  ],
+  "translate": [
+   4,
+   4
+  ],
   "unicode-bidi": [
-   2,
+   8,
    8
   ],
+  "user-select": [
+   4,
+   4
+  ],
+  "vector-effect": [
+   0,
+   0
+  ],
   "vertical-align": [
-   669,
+   986,
    1104
   ],
+  "view-timeline-axis": [
+   0,
+   0
+  ],
+  "view-timeline-inset": [
+   0,
+   0
+  ],
+  "view-timeline-name": [
+   0,
+   0
+  ],
   "visibility": [
-   59,
-   104
+   108,
+   128
   ],
   "webkit-box-orient": [
-   3,
+   4,
    4
   ],
   "white-space": [
-   528,
+   854,
    884
   ],
   "white-space-collapse": [
@@ -1253,15 +1863,19 @@
    0
   ],
   "widows": [
-   651,
+   816,
    828
   ],
   "width": [
-   14174,
-   22476
+   21738,
+   22808
+  ],
+  "will-change": [
+   88,
+   104
   ],
   "word-break": [
-   13,
+   16,
    20
   ],
   "word-spacing": [
@@ -1273,12 +1887,24 @@
    0
   ],
   "writing-mode": [
-   928,
-   2188
+   2506,
+   2800
+  ],
+  "x": [
+   0,
+   0
+  ],
+  "y": [
+   0,
+   0
   ],
   "z-index": [
-   992,
-   1484
+   1421,
+   1504
+  ],
+  "zoom": [
+   12,
+   16
   ]
  }
 }

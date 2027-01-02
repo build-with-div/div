@@ -4,6 +4,12 @@ The fidelity track owns text rasterization and font fidelity (`div-text`,
 raster profiles) and paint-level pixel fidelity. Root causes in layout,
 style or the cascade go to the engine track.
 
+## 1 January 2027 — Paired Chrome comparison
+
+The [hosted comparison](../2027-01-01-alpha-census.md) measures every
+expanded and coverage page in all four contract profiles. It preserves
+the renderer's nonzero status when pixels differ.
+
 ## 31 December 2026 — checking Apple Silicon text and fractional edges
 
 The [Mac fidelity checks](../2026-12-31-mac-fidelity.md) cover the four

@@ -1,0 +1,16 @@
+---
+const bundled = Boolean(import.meta.env.DIV_RUSTDOC);
+---
+
+{bundled ? (
+  <>
+    <p>These pages were built from the same commit as this guide, with the desktop, app services and testing features enabled.</p>
+    <ul>
+      <li><a href="/api/div/"><code>div</code></a> — app lifecycle, windows, elements, state and testing</li>
+      <li><a href="/api/div_components/"><code>div_components</code></a> — reusable controls such as buttons, dialogs and menus</li>
+      <li><a href="/api/div_macros/"><code>div_macros</code></a> — macros for views, styles and components</li>
+    </ul>
+  </>
+) : (
+  <p>This preview was built without the generated Rust API pages. You can build them locally with Cargo.</p>
+)}

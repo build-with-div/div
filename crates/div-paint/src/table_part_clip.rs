@@ -4,12 +4,14 @@
 
 use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
-use skia_safe::{Canvas, ClipOp, Rect};
+use skia_safe::{ClipOp, Rect};
 
 /// Call `paint` for each part of `cell` that is on a page, cut to that part.
-/// A cell that is whole is painted once, as it is.
+/// A cell that is whole is painted once, as it is. Keep the tracking
+/// canvas even in that case. Borrowing the raw canvas invalidates
+/// damage tracking for the entire picture before this function runs.
 pub(crate) fn for_each_part(
-    canvas: &Canvas,
+    canvas: &dyn crate::paint_record::PaintCanvas,
     cell: &Fragment,
     offset: PhysicalOffset,
     paint: &dyn Fn(),

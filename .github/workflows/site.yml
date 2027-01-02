@@ -2,8 +2,8 @@ name: site
 
 # The project website in site/ (Astro and Starlight). Pull requests build
 # it; pushes to main build it and deploy to GitHub Pages whatever PAGES_DIR
-# names: for now the coming-soon cover (site/cover), not the full site. It
-# never builds Skia or Rust: the app screenshots are committed PNGs rendered
+# names. For now the cover stays public. The full site includes rustdoc
+# built from the same commit. App screenshots are committed PNGs rendered
 # by site/showcase, and the fonts and brand assets are copied and
 # hash-checked by site/scripts/sync-assets.mjs. The element table and the
 # names on the features page are checked against the Rust source they are
@@ -17,14 +17,13 @@ on:
       - "site/**"
       - "examples/guides/**"
       - "examples/rust/**"
-      - "crates/divui/tests/guides.rs"
       - "brand/**"
       - ".github/workflows/site.yml"
-      - "crates/divui/src/element.rs"
-      - "crates/div-engine/src/**"
-      - "crates/div-style/src/**"
-      - "crates/div-components/src/**"
-      - "crates/div-paint/src/svg/**"
+      - ".github/workflows/api-reference.yml"
+      - "crates/**"
+      - "vendor/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
   pull_request:
     paths:
       - "site/**"
@@ -48,7 +47,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  reference:
+    uses: ./.github/workflows/api-reference.yml
+
   build:
+    needs: reference
     name: site-build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -98,36 +101,38 @@ jobs:
         working-directory: site
         run: node scripts/check-guide-examples.mjs
 
-      - name: Build (copies and verifies the assets first)
-        working-directory: site
-        run: npm run build
-
-      - name: Stage the verified Skia archives on the Div domain
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-reference
+          path: ${{ runner.temp }}/rustdoc
+      - name: Build the full preview with its matching Rust API reference
         working-directory: site
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if node --input-type=module -e "import rows from './src/data/downloads.json' with { type: 'json' }; process.exit(rows.length === 0 ? 0 : 1)"; then
-            exit 0
-          fi
-          version=$(node --input-type=module -e "import { version } from './src/lib/project.mjs'; console.log(version)")
-          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/binaries" \
-            --pattern "skia-binaries-*.tar.gz"
-          node scripts/stage-downloads.mjs "$RUNNER_TEMP/binaries"
+          DIV_RUSTDOC: ${{ runner.temp }}/rustdoc
+        run: npm run build
 
       - name: Build the coming-soon cover
         working-directory: site
         run: npm run build:cover
 
+      - name: Keep a preview for manual review
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-preview
+          path: site/dist/
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Upload the Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ env.PAGES_DIR }}
 
   deploy:
     name: site-deploy
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
