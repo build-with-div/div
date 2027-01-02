@@ -1,7 +1,6 @@
 //! The two arrows at the end of a number field, which show while the pointer
 //! is over the field or the keyboard is in it (native-popups-v1, `spins`),
-//! and the clear button of a search field, which shows while the field has
-//! the focus and a value (form-extras-v1, `search`).
+//! and the clear button of a nonempty search field under the same conditions.
 
 use div_dom::Document;
 use div_geometry::PhysicalOffset;
@@ -95,20 +94,17 @@ pub(super) fn paint(
         Some(theme) => theme.canvas_text,
         None => [own; 3],
     };
-    if let Some(button) = div_layout::spin_button::search_cancel_button(doc, fragment) {
-        let usable =
-            !doc.effective_form_control_disabled(node) && doc.attribute(node, "readonly").is_none();
-        if focused && usable && !div_layout::text_control::text_control_value(doc, node).is_empty()
-        {
-            let color = shade(if control.dark { 0xc8 } else { 0x40 });
-            paint_cancel(canvas, button, offset, ink(color, opacity));
-        }
-        return;
-    }
     if !(control.hovered || focused)
         || doc.effective_form_control_disabled(node)
         || doc.attribute(node, "readonly").is_some()
     {
+        return;
+    }
+    if let Some(button) = div_layout::spin_button::search_cancel_button(doc, fragment) {
+        if !div_layout::text_control::text_control_value(doc, node).is_empty() {
+            let color = shade(if control.dark { 0xc8 } else { 0x40 });
+            paint_cancel(canvas, button, offset, ink(color, opacity));
+        }
         return;
     }
     if let Some((_, triangle)) = div_layout::spin_button::list_indicator(doc, fragment) {
@@ -236,9 +232,11 @@ fn paint_cancel(
     }
     let left = (x + left).round();
     let top = (y + (top + bottom - side) / 2.0).round();
-    paint.set_stroke_width((side / 6.0).max(1.0));
+    let stroke_width = (side / 6.0).max(1.0);
+    paint.set_stroke_width(stroke_width);
     paint.set_style(skia_safe::paint::Style::Stroke);
-    let inset = 0.5;
+    // Keep the ends of both strokes inside the square at every size.
+    let inset = stroke_width / 2.0;
     let (near, far) = (inset, side - inset);
     canvas.draw_line(
         skia_safe::Point::new(left + near, top + near),

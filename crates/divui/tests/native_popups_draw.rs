@@ -236,9 +236,8 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
 }
 
 /// Cases of `spins-linux.json` where Div differs, and why. Of
-/// `spins-macos.json` only the first two do.
+/// `spins-macos.json` only the date fields do.
 const GAPS: &[(&str, &str)] = &[
-    ("_search", "Div draws no button that clears a search field"),
     (
         "_date",
         "Chromium cuts the text of a narrow date field before its button",
@@ -321,14 +320,34 @@ fn number_fields_draw_the_arrows_chromium_draws() {
                 .map(|at| start + at / channels * 4 + at % channels)
                 .map(|at| format!("{:02x}", bitmap.pixels()[at]))
                 .collect();
-            if actual != expected.as_str().unwrap() {
-                different.push(format!(
-                    "{} {}\n    {}",
-                    clip[1] + row,
-                    expected.as_str().unwrap(),
-                    actual
-                ));
+            let expected = expected.as_str().unwrap();
+            if kind == "search" {
+                // The crop includes seven columns of the cross. Compare its
+                // silhouette pixel by pixel. Chrome uses a blue gradient and
+                // Div uses grey, so measure contrast against white in red,
+                // the darkest channel of both. Keep every other byte exact.
+                let end = 7 * channels * 2;
+                let (mark, edge) = actual.split_at(end);
+                let (reference, border) = expected.split_at(end);
+                let silhouette = |s: &str| {
+                    (0..end)
+                        .step_by(2 * channels)
+                        .map(|at| u8::from_str_radix(&s[at..at + 2], 16).unwrap() < 0xb0)
+                        .collect::<Vec<_>>()
+                };
+                assert_eq!(silhouette(mark), silhouette(reference), "{name} row {row}");
+                assert_eq!(edge, border, "{name} row {row}");
             }
+            if actual != expected {
+                different.push(format!("{} {}\n    {}", clip[1] + row, expected, actual));
+            }
+        }
+        if kind == "search" {
+            // All four recordings have the same remaining artwork gap:
+            // the blue gradient differs from the monochrome cross on
+            // the nine rows of the icon. A change needs review.
+            assert_eq!(different.len(), 9, "{name}: {different:?}");
+            continue;
         }
         let known = GAPS
             .iter()

@@ -7,6 +7,7 @@ The ordinary qualification runner keeps its own exit code and receipts.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -25,7 +26,28 @@ GROUPS = (
     "css_grid", "css_grid", "css_grid",
 )
 WPT = Path("tests/fidelity/pixel-compare/src/wpt")
+CAPTURE = Path("tools/accountability/run_all_pixel_comparisons.py")
+# Only the macOS process cleanup change has been checked against the
+# baseline harness. Reject any other change until it is reviewed.
+MAC_CLEANUP_SHA256 = "509958b7c8d7126de1dadd133c3cd2ffc4e13f9d9ece9a411668e94a684cc0c9"
 BASE = "ca2dacb8c20ee38662157cae9c4477d0cd3c5e03"
+
+
+def pin_capture_harness(tree: Path, out: Path) -> None:
+    """Use one browser driver in both disposable diagnostic checkouts."""
+    # The oracle identity includes the entire harness, even process cleanup
+    # on another OS. Pin the actual capture code before the build receipt
+    # is made. Keep the matrix's identity and pixel checks unchanged.
+    path = CAPTURE.as_posix()
+    source = subprocess.check_output(["git", "show", f"{BASE}:{path}"], cwd=tree)
+    driver = tree / CAPTURE
+    current = driver.read_bytes()
+    if current != source:
+        if hashlib.sha256(current).hexdigest() != MAC_CLEANUP_SHA256:
+            raise ValueError("unreviewed Chrome capture harness for the paired Linux comparison")
+        driver.write_bytes(source)
+    diff = subprocess.check_output(["git", "diff", "--", path], cwd=tree)
+    (out / "capture-harness.diff").write_bytes(diff)
 
 
 def registrations(tree: Path, group: int) -> None:
@@ -43,6 +65,7 @@ def registrations(tree: Path, group: int) -> None:
 
 def measure(tree: Path, group: int, out: Path, cache: Path, chrome: Path):
     out.mkdir(parents=True)
+    pin_capture_harness(tree, out)
     registrations(tree, group)
     diff = subprocess.check_output(["git", "diff", "--", str(WPT)], cwd=tree)
     (out / "registration.diff").write_bytes(diff)

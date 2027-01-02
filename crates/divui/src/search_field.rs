@@ -3,7 +3,7 @@
 //! `search`):
 //!
 //! - A press that starts on the clear button, which shows while the field
-//!   has the focus and a value, empties the field after its `click`, then
+//!   has a value and is hovered or focused, empties it after its `click`, then
 //!   sends `input` and `search`. The press focuses the field first, so a
 //!   field without the focus clears too.
 //! - Escape empties a field with a value and sends `input` and `search`.
