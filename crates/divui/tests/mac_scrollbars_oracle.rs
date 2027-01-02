@@ -401,13 +401,25 @@ fn text_areas_and_pages_have_the_recorded_bars() {
         let body = page.document.body();
         body.set_attribute("style", "margin:0;background:#fff")
             .unwrap();
+        // Where a thumb is depends on the height of the lines, which is that of
+        // the system's font: the recording has the lines of a Mac.
+        let (line, content) = if scale == 1.0 {
+            (15.0, 454)
+        } else {
+            (15.5, 469)
+        };
+        let lines = if cfg!(target_os = "macos") {
+            String::new()
+        } else {
+            format!("line-height:{line}px;")
+        };
         for (index, style) in recorded_styles("areas").enumerate() {
             let left = 10 + 130 * index;
             page.add(
                 "textarea",
                 &format!(
                     "position:absolute;left:{left}px;top:10px;width:120px;height:80px;\
-                     box-sizing:border-box;margin:0;{style}"
+                     box-sizing:border-box;margin:0;{lines}{style}"
                 ),
             );
             page.boxes[index]
@@ -416,6 +428,8 @@ fn text_areas_and_pages_have_the_recorded_bars() {
         }
         page.document.update_all().unwrap();
         for index in 0..page.boxes.len() {
+            let height = page.boxes[index].scroll_height().unwrap();
+            assert_eq!(height, content, "{kind} at {scale}, text area {index}");
             page.scroll(index, 0.0, 21.0);
             let found = page.picture((10.0 + 130.0 * index as f64, 10.0), (120.0, 80.0), scale);
             let recorded = recorded_picture(&record["areas"]["pictures"][index]);

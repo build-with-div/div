@@ -51,7 +51,8 @@ const LONG_STEP: f64 = 490.0;
 /// How far beside its bar the pointer keeps the thumb, in thicknesses of the
 /// bar.
 const SNAP_BACK: f32 = 8.0;
-/// Whether the thumb goes back while the pointer is far beside its bar.
+/// Whether the thumb goes back while the pointer is far beside its bar. With
+/// the look of macOS it never does (`mac-scrollbars-v1`).
 const SNAPS_BACK: bool = cfg!(target_os = "windows");
 /// Whether the thumb has another colour while the pointer is on it. A held
 /// part has one everywhere (`colours`), and with the look of macOS the thumb
@@ -610,7 +611,9 @@ impl Engine {
         match &mut held.hold {
             _ if pointer.is_none() => {}
             Hold::Thumb(drag) => {
-                let far = SNAPS_BACK && bar.distance_beside(point.0, point.1) > SNAP_BACK;
+                let far = SNAPS_BACK
+                    && self.document.scroll_bar_look() == ScrollBarLook::Fluent
+                    && bar.distance_beside(point.0, point.1) > SNAP_BACK;
                 let to = drag.offset(along(held.horizontal, point), far);
                 self.move_held(&mut held, to)?;
             }
