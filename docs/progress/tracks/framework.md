@@ -4,6 +4,12 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Windows and Linux checks, 2 January 2027
+
+A search input shows its clear button under the pointer before it
+has focus. The four recorded crops still differ on the cross itself.
+[Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
+
 ## Storage for measured virtual rows, 1 January 2027
 
 After measuring 500,000 rows at the estimate, the height index

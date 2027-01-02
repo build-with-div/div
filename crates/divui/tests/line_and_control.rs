@@ -134,7 +134,12 @@ fn search_clear_button_tracks_hover_before_focus() {
         let mut app =
             TestApp::new(LogicalSize::new(800.0, 600.0)).style_preset(StylePreset::BROWSER);
         let doc = app.document().clone();
-        let field = child(&doc,&doc.body(),"input","position:absolute;left:10px;top:10px;width:100px;height:20px;font:13px Arial;outline:none");
+        let field = child(
+            &doc,
+            &doc.body(),
+            "input",
+            "position:absolute;left:10px;top:10px;width:100px;height:20px;font:13px Arial;outline:none",
+        );
         field.set_attribute("type", "search").unwrap();
         if state != "empty" {
             field.set_attribute("value", "Text").unwrap();

@@ -2697,14 +2697,12 @@ fn paint_fragment_contents(
         );
     } else {
         // Paint children with CSS stacking order (z-index aware).
-        let is_sc = is_fragment_stacking_context(fragment, doc);
         paint_child_phases(
             canvas,
             &fragment.children,
             doc,
             abs_offset,
-            is_sc,
-            style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
+            ChildOrder::for_box(fragment, doc, style),
             Some(fragment),
             positioned.as_mut(),
         );
@@ -7666,11 +7664,28 @@ fn paint_children_with_stacking_order(
         children,
         doc,
         offset,
-        is_stacking_context,
-        fragmented_flex_items,
+        ChildOrder {
+            is_stacking_context,
+            fragmented_flex_items,
+        },
         table_owner,
         None,
     );
+}
+
+struct ChildOrder {
+    is_stacking_context: bool,
+    fragmented_flex_items: bool,
+}
+
+impl ChildOrder {
+    fn for_box(fragment: &Fragment, doc: &Document, style: &ComputedStyle) -> Self {
+        Self {
+            is_stacking_context: is_fragment_stacking_context(fragment, doc),
+            fragmented_flex_items: style.display.is_flex()
+                && fragmented_flex_has_internal_four_way_junction(fragment),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -7718,8 +7733,10 @@ fn paint_child_phases<'a>(
     children: &'a [Fragment],
     doc: &Document,
     offset: PhysicalOffset,
-    is_stacking_context: bool,
-    fragmented_flex_items: bool,
+    ChildOrder {
+        is_stacking_context,
+        fragmented_flex_items,
+    }: ChildOrder,
     table_owner: Option<&'a Fragment>,
     defer: Option<&mut PositionedPhase<'a>>,
 ) {
@@ -12344,7 +12361,6 @@ fn paint_composited_scroll_contents<'a>(
     offset: PhysicalOffset,
     style: &ComputedStyle,
     clip_rect: Rect,
-    is_stacking_context: bool,
     defer: Option<&mut PositionedPhase<'a>>,
 ) -> bool {
     let backing_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
@@ -12441,8 +12457,7 @@ fn paint_composited_scroll_contents<'a>(
         &fragment.children,
         doc,
         offset,
-        is_stacking_context,
-        style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
+        ChildOrder::for_box(fragment, doc, style),
         Some(fragment),
         defer,
     );
@@ -13231,7 +13246,6 @@ fn paint_with_overflow_clip<'a>(
     }
 
     // Paint children inside the clip (with stacking order).
-    let is_sc = is_fragment_stacking_context(fragment, doc);
     let composited_scroll_contents = composited_scroll_layer
         && paint_composited_scroll_contents(
             canvas,
@@ -13240,7 +13254,6 @@ fn paint_with_overflow_clip<'a>(
             offset,
             style,
             clip_rect,
-            is_sc,
             defer.as_deref_mut(),
         );
     if !composited_scroll_contents {
@@ -13268,8 +13281,7 @@ fn paint_with_overflow_clip<'a>(
             &fragment.children,
             doc,
             offset,
-            is_sc,
-            style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
+            ChildOrder::for_box(fragment, doc, style),
             Some(fragment),
             defer.as_deref_mut(),
         );
@@ -13308,7 +13320,7 @@ fn paint_with_overflow_clip<'a>(
                 &fragment.children,
                 doc,
                 offset,
-                is_sc,
+                is_fragment_stacking_context(fragment, doc),
                 style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
                 Some(fragment),
             );

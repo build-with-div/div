@@ -4,6 +4,12 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Windows and Linux checks, 2 January 2027
+
+Unclamped ruby now contributes both levels to the line. Outlines paint
+after floats and scrollbars and before positioned children.
+[Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
+
 ## Vertical scrolling across tile edges, 1 January 2027
 
 On a private Windows ARM64 build, software drawing at 4K went
