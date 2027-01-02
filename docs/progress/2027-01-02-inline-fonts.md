@@ -139,6 +139,16 @@ ms and the p95 callback interval was 17.51 → 17.53 (+0.1%)
 ms. These process totals can vary even on a scene without visible text.
 The measured number of Rust allocations per update was unchanged.
 
+## Generated style inventory
+
+The first CI run reported a stale `author-style-inventory.json`.
+I regenerated it with `style_inventory()` from
+`tools/qualification/generate_renderer_contract.py` and checked the
+result against a second generation. The scanner no longer sees the
+old metrics cache's `.clear()` call. It now sees the test's assignments
+to `font_size`. Only those two consumer paths changed. The field counts,
+classifications and rendering code stayed the same in this update.
+
 ## Verification on this branch
 
 I tested the changes on `0e2f7de326` using Windows ARM64, the
