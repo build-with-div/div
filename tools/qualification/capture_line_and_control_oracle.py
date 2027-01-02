@@ -1,4 +1,4 @@
-"""Record Linux Chrome's ruby heights, outline stacking and search hover states."""
+"""Record Linux Chrome's ruby heights, outline stacking, resize grips and search hover states."""
 
 import argparse
 import base64
@@ -59,6 +59,27 @@ def outlines(client):
     return cases
 
 
+def grips(client, scale):
+    # Flat colors expose both strokes and every pixel where the two overlap.
+    cases = []
+    markup = []
+    for direction, left in (("ltr", 0), ("rtl", 240)):
+        style = (f"position:absolute;left:{left}px;top:0;width:200px;height:200px;"
+                 f"direction:{direction};background:lightsalmon;overflow:hidden;resize:both")
+        markup.append(f'<div style="{style}"></div>')
+        x = left + (188 if direction == "ltr" else 0)
+        cases.append(dict(style=style, x=int(x * scale), y=int(188 * scale)))
+    harness.evaluate(client, f"document.body.innerHTML = {json.dumps(''.join(markup))}; void 0")
+    harness.evaluate(client, READY)
+    image = screenshot(client)
+    for case in cases:
+        x, y = case["x"], case["y"]
+        side = int(12 * scale)
+        case["rows"] = [image.crop((x, row, x + side, row + 1)).tobytes().hex()
+                        for row in range(y, y + side)]
+    return cases
+
+
 def search(client):
     cases = {}
     for state in ("enabled", "empty", "disabled", "readonly"):
@@ -99,6 +120,8 @@ def capture(chrome, page):
               height: d.getBoundingClientRect().height, rt: d.querySelector('rt').getBoundingClientRect().height
             }))""")
             result["ruby"].extend(dict(scale=scale, **row) for row in measures)
+            if scale == 1.25:
+                result["grips"] = grips(client, scale)
             if scale == 1:
                 result["outlines"] = outlines(client)
                 result["search"] = search(client)

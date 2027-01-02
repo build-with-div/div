@@ -243,6 +243,39 @@ fn positioned_grandchild_keeps_its_one_axis_clip_above_the_outline() {
 }
 
 #[test]
+fn fractional_resize_grips_match_chrome_on_both_sides() {
+    let records = fixture();
+    let cases = records["grips"].as_array().unwrap();
+    assert_eq!(cases.len(), 2);
+    let mut app = HeadlessApp::with_options(
+        ViewportMetrics::from_logical_size(800.0, 600.0, 1.25).unwrap(),
+        EngineOptions::default(),
+    )
+    .unwrap();
+    let doc = app.document().clone();
+    doc.set_style_preset(StylePreset::BROWSER).unwrap();
+    for case in cases {
+        child(&doc, &doc.body(), "div", case["style"].as_str().unwrap());
+    }
+    app.run_until_idle().unwrap();
+    let bitmap = doc.render_to_bitmap().unwrap();
+    for case in cases {
+        let x = case["x"].as_u64().unwrap() as usize;
+        let y = case["y"].as_u64().unwrap() as usize;
+        let rows = case["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 15);
+        for (row, expected) in rows.iter().enumerate() {
+            let start = (y + row) * bitmap.stride() + x * 4;
+            let actual: String = bitmap.pixels()[start..start + 15 * 4]
+                .chunks_exact(4)
+                .map(|p| format!("{:02x}{:02x}{:02x}", p[0], p[1], p[2]))
+                .collect();
+            assert_eq!(actual, expected.as_str().unwrap(), "x={x}, row={row}");
+        }
+    }
+}
+
+#[test]
 fn search_clear_button_tracks_hover_before_focus() {
     for (state, expected) in fixture()["search"].as_object().unwrap() {
         let mut app =

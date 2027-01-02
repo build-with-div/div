@@ -236,7 +236,7 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
 }
 
 /// Cases of `spins-linux.json` where Div differs, and why. Of
-/// `spins-macos.json` only the first two do.
+/// `spins-macos.json` only the date fields do.
 const GAPS: &[(&str, &str)] = &[
     (
         "_date",

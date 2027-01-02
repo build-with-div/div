@@ -745,5 +745,51 @@
       false,
       false
     ]
-  }
+  },
+  "grips": [
+    {
+      "style": "position:absolute;left:0px;top:0;width:200px;height:200px;direction:ltr;background:lightsalmon;overflow:hidden;resize:both",
+      "x": 235,
+      "y": 235,
+      "rows": [
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a664031ffa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a664031664031664031ffa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a664031664031c2b2acffa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07a664031664031c2b2acffd9caffd9caffa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07a664031664031c2b2acffd9caffd9caffa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07a664031664031c2b2acffd9caffd9ca664031ffa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07a664031664031c2b2acffd9caffd9ca664031664031664031ffa07a",
+        "ffa07affa07affa07affa07affa07a664031664031c2b2acffd9caffd9ca664031664031c2b2acffa07affa07a",
+        "ffa07affa07affa07affa07affa07a664031664031ffd9caffd9caffa07a664031664031ffd9caffd9caffa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a"
+      ]
+    },
+    {
+      "style": "position:absolute;left:240px;top:0;width:200px;height:200px;direction:rtl;background:lightsalmon;overflow:hidden;resize:both",
+      "x": 300,
+      "y": 235,
+      "rows": [
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07a664031ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07a664031664031664031ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07ac2b2ac664031664031ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affd9caffd9cac2b2ac664031664031ffa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affd9caffd9cac2b2ac664031664031ffa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07a664031ffd9caffd9cac2b2ac664031664031ffa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07a664031664031664031ffd9caffd9cac2b2ac664031664031ffa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07ac2b2ac664031664031ffd9caffd9cac2b2ac664031664031ffa07affa07affa07affa07affa07a",
+        "ffa07affd9caffd9ca664031664031ffa07affd9caffd9ca664031664031ffa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a",
+        "ffa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07affa07a"
+      ]
+    }
+  ]
 }

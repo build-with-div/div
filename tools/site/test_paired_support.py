@@ -1,7 +1,14 @@
 """Reject abbreviated or mismatched evidence before publishing support counts."""
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
+
+from tools.qualification import alpha_comparison as driver
 from tools.site import paired_support as support
 
 
@@ -22,6 +29,37 @@ class PairedSupportTests(unittest.TestCase):
         self.assertEqual(result["exact_lost"], 1)
         self.assertEqual(result["exact_gained"], 1)
         self.assertEqual(result["further_from_chrome"], 2)
+
+    def test_diagnostic_capture_uses_reviewed_driver_and_saves_diff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            capture = tree / driver.CAPTURE
+            capture.parent.mkdir(parents=True)
+            receipt = tree / "capture-harness.diff"
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=tree)
+
+            git("init", "--quiet")
+            git("config", "core.autocrlf", "false")
+            capture.write_bytes(b"baseline\n")
+            git("add", driver.CAPTURE.as_posix())
+            base = git("write-tree").decode().strip()
+            reviewed = b"process cleanup\n"
+            with patch.object(driver, "BASE", base), patch.object(
+                driver, "MAC_CLEANUP_SHA256", hashlib.sha256(reviewed).hexdigest()
+            ):
+                driver.pin_capture_harness(tree, tree)
+                self.assertEqual(receipt.read_bytes(), b"")
+                capture.write_bytes(reviewed)
+                git("add", driver.CAPTURE.as_posix())
+                driver.pin_capture_harness(tree, tree)
+                self.assertEqual(capture.read_bytes(), b"baseline\n")
+                self.assertIn(b"-process cleanup", receipt.read_bytes())
+                capture.write_bytes(b"another change\n")
+                with self.assertRaisesRegex(ValueError, "unreviewed"):
+                    driver.pin_capture_harness(tree, tree)
+                self.assertEqual(capture.read_bytes(), b"another change\n")
 
     def test_incomparable_pairs(self):
         original = {("expanded", "profile", "page"): frame(0)}
