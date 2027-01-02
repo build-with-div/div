@@ -3,7 +3,8 @@
 //! On Windows it goes into the executable, where Explorer and the task bar
 //! find it, and into an `.ico` file for the app's installer. On Linux, where
 //! an executable has none, a `.desktop` file names it (freedesktop.org Desktop
-//! Entry Specification).
+//! Entry Specification). On macOS it is a part of the app's folder
+//! ([`crate::app_bundle`]).
 
 use crate::cargo::App;
 use crate::Result;
@@ -11,7 +12,7 @@ use std::fs;
 use std::path::Path;
 
 #[path = "icon_images.rs"]
-mod icon_images;
+pub(crate) mod icon_images;
 use icon_images::{decode, group, images, is_ico, IconImage};
 #[cfg(test)]
 use icon_images::{shrink, Square};
@@ -31,14 +32,6 @@ pub fn apply(app: &App, folder: &Path, executable: &Path) -> Result<()> {
         let file = folder.join(format!("{}.ico", app.id.as_deref().unwrap_or(&app.name)));
         fs::write(&file, ico_file(&images))
             .map_err(|error| format!("cannot write {}: {error}", file.display()))
-    } else if cfg!(target_os = "macos") {
-        // The icon belongs to an `.app` folder, which `div build` does not
-        // make yet; a `.desktop` file means nothing there.
-        eprintln!(
-            "div: warning: an app has no icon on macOS yet, so {} is not used",
-            icon.display()
-        );
-        Ok(())
     } else {
         write_desktop_entry(app, folder, executable, &bytes).map_err(named)
     }

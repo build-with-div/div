@@ -524,6 +524,27 @@ impl Engine {
         Ok(inside.then_some(down < css(top + bottom) / 2.0))
     }
 
+    /// After an event of the mouse is routed to `target`: show the half of a
+    /// number field's spin button that it is on, as Chromium does on macOS.
+    pub(crate) fn hover_spin_button(
+        &mut self,
+        pointer_id: u64,
+        target: Option<NodeHandle>,
+        (x, y): (f32, f32),
+    ) -> Result<(), EngineError> {
+        if !cfg!(target_os = "macos") || self.pointers.touches.contains(&pointer_id) {
+            return Ok(());
+        }
+        let half = match target {
+            Some(target) => self.spin_button_at(target, x, y)?.map(|up| (target, up)),
+            None => None,
+        };
+        if std::mem::replace(&mut self.spin_hovered, half) != half {
+            self.mark_dirty(div_style::InvalidationClass::Paint);
+        }
+        Ok(())
+    }
+
     /// Show a half of a number field's spin button pressed, or none.
     pub fn press_spin_button(
         &mut self,

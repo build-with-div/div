@@ -6,7 +6,8 @@ description: What screen readers get from an app, and how an app follows contras
 import Snippet from '../../../../components/Snippet.astro';
 
 An element's role, name and states go to the system's accessibility interface:
-UI Automation on Windows and AT-SPI on Linux. They come from the tag, `role` and
+UI Automation on Windows, AT-SPI on Linux and the one VoiceOver reads on macOS.
+They come from the tag, `role` and
 the `aria-*` attributes, as in a browser. You need no feature and no extra call.
 The page's text can be asked for by character, word, line and paragraph.
 
@@ -22,7 +23,7 @@ including actions where both sides were silent. The invalid field and
 switch differences remained. On Ubuntu 24.04,
 Orca 46.1 read the same six demos and their window names but stopped
 announcing controls after a gallery dialog closed. Narrator results
-are pending. Try your app with a screen reader and
+are pending, and nobody has tried VoiceOver yet. Try your app with a screen reader and
 [tell us](https://github.com/build-with-div/div/issues) what you hear.
 
 ## Messages without a place on the page
@@ -68,13 +69,13 @@ settings, for a preview or a test.
 
 ## Media queries for the user's settings
 
-| Query | Windows | Linux |
-| --- | --- | --- |
-| `prefers-color-scheme` | App mode, or the contrast theme's background | Color scheme |
-| `prefers-reduced-motion` | Animation effects | Reduced motion |
-| `forced-colors` | Contrast themes | |
-| `prefers-contrast` | `more`, `less` or `custom` by the contrast theme's colors | `more` for high contrast |
-| `prefers-reduced-transparency` | Transparency effects | |
+| Query | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| `prefers-color-scheme` | App mode, or the contrast theme's background | Appearance | Color scheme |
+| `prefers-reduced-motion` | Animation effects | Reduce motion | Reduced motion |
+| `forced-colors` | Contrast themes | | |
+| `prefers-contrast` | `more`, `less` or `custom` by the contrast theme's colors | `more` for Increase contrast | `more` for high contrast |
+| `prefers-reduced-transparency` | Transparency effects | Reduce transparency | |
 
 Linux settings come from the desktop's settings portal.
 

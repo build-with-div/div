@@ -710,6 +710,12 @@ def _close_chromium_client(client):
 def _chromium_group_has_live_processes(group):
     # Zombie children have exited and cannot write the profile. Linux's
     # process-group identity distinguishes this browser from other captures.
+    if not os.path.isdir("/proc"):
+        listing = subprocess.run(
+            ["/bin/ps", "-Ao", "pgid=,stat="], capture_output=True, text=True, check=True
+        )
+        rows = (line.split() for line in listing.stdout.splitlines())
+        return any(int(pgid) == group and state[0] != "Z" for pgid, state in rows)
     for entry in os.scandir("/proc"):
         if not entry.name.isdigit():
             continue
@@ -741,14 +747,14 @@ def _stop_chromium_process(process):
     if os.name == "posix":
         try:
             os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
+            # macOS answers EPERM for a group that has only zombies left.
             pass
-        if os.path.isdir("/proc"):
-            deadline = time.monotonic() + 5
-            while _chromium_group_has_live_processes(process.pid):
-                if time.monotonic() >= deadline:
-                    raise TimeoutError("Chromium profile writers did not exit")
-                time.sleep(0.01)
+        deadline = time.monotonic() + 5
+        while _chromium_group_has_live_processes(process.pid):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Chromium profile writers did not exit")
+            time.sleep(0.01)
 
 
 def device_scale_method(device_scale):

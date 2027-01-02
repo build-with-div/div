@@ -20,8 +20,9 @@ a page in Chrome 147 gets them.
 | `Notification::permission()` | `Default`, `Granted` or `Denied`, now. |
 | `Notification::request_permission()` | A future with the answer. |
 
-Ask each time your app starts to use notifications. Neither Windows nor a Linux
-desktop shows the user a question, so the answer comes at once. It is `Denied`
+Ask each time your app starts to use notifications. macOS asks the user the
+first time, and the answer comes when they have given it. Neither Windows nor a
+Linux desktop shows the user a question, so there the answer comes at once. It is `Denied`
 when the user turned the app's notifications off in the system's settings, or
 when the desktop has no notification service.
 
@@ -86,7 +87,11 @@ gave `App`. It also adds a value `RegisteredBy` to know its own key again, and
 it never changes a key without that value. If your installer finds the value,
 because the app ran before it was installed, it has to delete it.
 
-Windows and Linux read the images from files. Div writes them to the folder
+**macOS** knows an app by its bundle, the `.app` that `div build` makes. A
+program that `cargo run` or `div dev` starts has none: the permission is
+`Denied`, and a notification gets an `error`.
+
+The system reads the images from files. Div writes them to the folder
 `notifications` in your app's cache folder, and deletes one that has not been
 used for 30 days when the app next uses notifications.
 

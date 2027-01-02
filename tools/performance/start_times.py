@@ -3,13 +3,14 @@
 
     python tools/performance/start_times.py [--runs N] [--json FILE] PROGRAM...
 
-Every PROGRAM is a Div app built with its `windows` or `linux` feature, such
-as target/release/hello and target/release/components-gallery. Each run is a
-new process with DIV_RENDER_PNG set: the app mounts its page, draws the first
-frame, writes it as a PNG file and ends, without opening a window. So the
-times hold the start of the process, the page and one PNG file, and don't
-hold the window and its graphics context. The first run is reported alone,
-because the system may not have the program in memory yet.
+Every PROGRAM is a Div app built with the feature of its system (`linux`,
+`macos` or `windows`), such as target/release/hello and
+target/release/components-gallery. Each run is a new process with
+DIV_RENDER_PNG set: the app mounts its page, draws the first frame, writes it
+as a PNG file and ends, without opening a window. So the times hold the start
+of the process, the page and one PNG file, and don't hold the window and its
+graphics context. The first run is reported alone, because the system may not
+have the program in memory yet.
 
 It is a measurement, not a test: the times depend on the machine and on what
 else runs there.
@@ -85,7 +86,8 @@ def run(program: Path, picture: Path) -> dict[str, float]:
         wall = time.perf_counter() - started
         code = process.returncode = os.waitstatus_to_exitcode(status)
         cpu = (usage.ru_utime + usage.ru_stime) * 1e3
-        peak = usage.ru_maxrss * 1024 / 1e6
+        # macOS counts it in bytes, Linux in units of 1024 of them.
+        peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024) / 1e6
     if code != 0 or not picture.exists() or picture.stat().st_size == 0:
         text = errors.decode(errors="replace").strip()
         raise SystemExit(f"{program} drew no first frame (exit code {code}): {text}")

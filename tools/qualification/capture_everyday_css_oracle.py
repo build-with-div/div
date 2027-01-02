@@ -99,7 +99,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=FIXTURES / "chromium-linux.json")
     args = parser.parse_args()
     if os.name == "nt":
-        raise SystemExit("Linux only")
+        raise SystemExit("Linux and macOS only")
     if args.output.exists():
         raise SystemExit(f"{args.output} exists")
     cases = (FIXTURES / "cases.json").read_bytes()
@@ -107,11 +107,14 @@ def main() -> int:
         page = Path(directory) / "page.html"
         page.write_text(root_oracle.PAGE, encoding="utf-8")
         with root_oracle.LinuxChrome(args.chrome) as chrome:
+            # `light dark` follows the system, and a Mac can be in dark mode.
+            chrome.client.command("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": "light"}]})
             chrome.load(page)
             result = json.loads(chrome.evaluate(SCRIPT % json.dumps(json.loads(cases))))
     record = {
         "chromium": root_oracle.CHROMIUM_VERSION,
-        "platform": "linux",
+        "platform": "macos" if sys.platform == "darwin" else "linux",
         "cases_sha256": hashlib.sha256(cases).hexdigest(),
         **result,
     }

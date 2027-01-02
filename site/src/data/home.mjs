@@ -50,8 +50,8 @@ export const features = [
   },
   {
     icon: 'monitor',
-    title: 'Windows and Linux',
-    body: 'Build native apps for Windows and Linux with the first alpha. Support for macOS is in progress.',
+    title: 'Windows, Linux and macOS',
+    body: 'Build native apps for all three with the first alpha. On a Mac you need Apple silicon.',
   },
 ];
 

@@ -17,6 +17,9 @@ only interface is loopback, which CDP needs:
     unshare --user --map-root-user --net sh -c 'ip link set lo up && exec \\
         python3 tools/qualification/capture_device_pixel_boxes_oracle.py --chrome ...'
 
+On a Mac it runs as it is, with Ahem as a web font on every page, and writes
+`chromium-macos.json`.
+
 Each scale is captured twice and must match. Rectangles are
 `[x, y, width, height]` from getClientRects or getBoundingClientRect, as the
 doubles the page reads.
@@ -35,11 +38,15 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "tests/fidelity/fixtures/device-pixel-boxes-v1/chromium-linux.json"
+sys.path.insert(0, str(ROOT / "tools/qualification"))
+import mac_chrome  # noqa: E402
+
+FIXTURE = ROOT / "tests/fidelity/fixtures/device-pixel-boxes-v1" / f"chromium-{mac_chrome.PLATFORM}.json"
 HARNESS = ROOT / "tools/accountability/run_all_pixel_comparisons.py"
 FONTS = ROOT / "tools/accountability/data/fonts"
 AHEM = ROOT / "crates/div-text/fonts/Ahem.ttf"
@@ -325,6 +332,9 @@ def sha256(path: Path) -> str:
 
 
 def only_loopback() -> None:
+    # A Mac has no network namespaces; there `mac_chrome` keeps Chrome offline.
+    if mac_chrome.PLATFORM == "macos":
+        return
     names = [name for _, name in socket.if_nameindex()]
     if names != ["lo"]:
         raise SystemExit(f"run this in a network namespace with only loopback, not {names}")
@@ -337,18 +347,19 @@ def capture(chrome: Path, scale: float, directory: Path, antialiased: bool) -> d
     flags, _ = h.device_scale_launch(1280, 720, scale)
     profile = tempfile.mkdtemp(prefix="div-device-pixel-boxes-")
     process = subprocess.Popen(
-        [str(chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
+        mac_chrome.launch_command([str(chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
          "--no-default-browser-check", "--disable-background-networking",
          "--disable-component-update", "--remote-debugging-port=0",
-         f"--user-data-dir={profile}", *flags, "about:blank"],
+         f"--user-data-dir={profile}", *flags, "about:blank"]),
         env=h.chrome_environment(str(chrome.parent), use_ahem_noaa=not antialiased,
                                  use_real_font=antialiased),
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
     )
     client, result = None, {}
     font = base64.b64encode(AHEM.read_bytes()).decode("ascii")
+    # Linux has Ahem installed through a fontconfig file, a Mac only from the page.
     face = ("<style>@font-face{font-family:Ahem;src:url(data:font/ttf;base64," + font
-            + ")}</style>") if antialiased else ""
+            + ")}</style>") if antialiased or mac_chrome.PLATFORM == "macos" else ""
     try:
         port = h._wait_for_devtools_endpoint(profile, process, timeout=30)
         client = h._CdpWebSocket(h._page_websocket_url(port, timeout=30))
@@ -412,7 +423,7 @@ def main() -> int:
             scales[f"{scale:g}"] = pair[0]
     document = {
         "chromium": CHROMIUM_VERSION,
-        "platform": "linux",
+        "platform": mac_chrome.PLATFORM,
         "method": "headless CDP, --force-device-scale-factor above 1, two equal captures",
         "sha256": {"chrome": sha256(args.chrome), "Ahem.ttf": sha256(AHEM),
                    "ahem_noaa.conf": sha256(FONTS / "ahem_noaa.conf"),

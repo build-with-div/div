@@ -1,0 +1,12 @@
+/* Div's user-agent style sheet: what pinned Chrome 147 computes differently on
+ * macOS. The values are those measured in
+ * tests/fidelity/fixtures/ua-defaults-v1/chromium-macos.json (ledger
+ * F0015). */
+
+/* Chromium's standard font. Its lines are a pixel or more higher than those of
+ * Times New Roman. */
+:root { font-family: Times; }
+:focus-visible { outline-color: light-dark(rgb(0, 95, 204), rgb(153, 200, 255)); }
+input[type=range i] { color: light-dark(rgb(16, 16, 16), white); }
+input[type=range i]:disabled { color: rgb(197, 197, 197); }
+select { background-color: light-dark(white, rgb(59, 59, 59)); }

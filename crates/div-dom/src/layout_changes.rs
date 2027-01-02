@@ -356,6 +356,7 @@ fn same_control_texts(before: Option<&BrowserControl>, now: Option<&BrowserContr
             picker,
             moving: _,
             spinning: _,
+            spin_hovered: _,
         } = now;
         before.label == *label
             && before.choices == *choices

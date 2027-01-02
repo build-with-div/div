@@ -1,4 +1,6 @@
-use super::{Ime, ImeState};
+#[cfg(any(test, target_os = "linux"))]
+use super::Ime;
+use super::ImeState;
 use crate::PlatformEvent;
 
 /// XIM may report a replayed accelerator (Ctrl+A is SOH) as a commit.

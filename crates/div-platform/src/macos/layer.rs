@@ -1,16 +1,29 @@
-//! Presents software frames as the contents of a Core Animation layer.
+//! Presents software frames as the contents of Core Animation layers.
 //!
-//! Each frame becomes an immutable image in the sRGB color space, which the
-//! window server converts to the display's own. The layer is as large as its
-//! image, so one pixel of the frame is one pixel of the window.
+//! A frame is cut into tiles, each in a layer of its own. A tile's pixels are
+//! in an `IOSurface`, memory that the window server reads directly, in the
+//! sRGB color space, which it converts to the display's own. A frame that
+//! says what has changed copies only the tiles that this touches: for a caret
+//! or a button that is half a megabyte, where a Retina window has sixteen.
+//!
+//! The pixels of a surface that is on the screen are never written. A changed
+//! tile gets another surface, and the one before is used again when the
+//! window server is done with it.
 
+use crate::damage::{clipped_rects, copy_rows, DamageRect};
 use crate::{PlatformError, SoftwareFrame};
 use div_geometry::PixelBuffer;
 use objc2::rc::Retained;
-use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
+use objc2_core_foundation::{
+    CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
+};
 use objc2_core_graphics::{
     kCGColorSpaceSRGB, CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage,
     CGImageAlphaInfo, CGImageByteOrderInfo,
+};
+use objc2_io_surface::{
+    kIOSurfaceBytesPerElement, kIOSurfaceColorSpace, kIOSurfaceHeight, kIOSurfacePixelFormat,
+    kIOSurfaceWidth, IOSurfaceLockOptions, IOSurfaceRef,
 };
 use objc2_quartz_core::{CALayer, CATransaction};
 use std::ffi::c_void;
@@ -18,18 +31,59 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 use winit::window::Window;
 
+/// The size of a tile in pixels: small enough that a change of a few letters
+/// copies little, and large enough that a window of 4K has about a hundred.
+const TILE: (u32, u32) = (512, 256);
+
+/// Four bytes in the order blue, green, red, alpha.
+const BGRA: u32 = u32::from_be_bytes(*b"BGRA");
+
 pub(crate) struct LayerPresenter {
     /// The layer of the window's content view.
     root: Retained<CALayer>,
-    /// The layer inside it that shows the frames.
+    /// The layer inside it that holds the tiles.
     layer: Retained<CALayer>,
-    colors: CFRetained<CGColorSpace>,
+    tiles: Vec<Tile>,
+    /// The size of the frame that the tiles show, and its scale.
+    shown: Option<(u32, u32, f64)>,
     // The view, which `root` belongs to, lives as long as its window.
     _window: Arc<Window>,
 }
 
+/// A part of the window.
+struct Tile {
+    layer: Retained<CALayer>,
+    /// Where it is in the frame.
+    place: DamageRect,
+    /// What is on the screen.
+    shown: Option<CFRetained<IOSurfaceRef>>,
+    /// What was there before, for a tile that changes again and again.
+    spare: Option<CFRetained<IOSurfaceRef>>,
+}
+
 fn failed(what: &str) -> PlatformError {
     PlatformError::Presentation(what.to_owned())
+}
+
+/// The tiles of a frame, row by row.
+fn places(width: u32, height: u32) -> impl Iterator<Item = DamageRect> {
+    let rows = (0..height).step_by(TILE.1 as usize);
+    rows.flat_map(move |y| {
+        let columns = (0..width).step_by(TILE.0 as usize);
+        columns.map(move |x| DamageRect {
+            x,
+            y,
+            width: TILE.0.min(width - x),
+            height: TILE.1.min(height - y),
+        })
+    })
+}
+
+fn touch(one: DamageRect, other: DamageRect) -> bool {
+    one.x < other.x + other.width
+        && other.x < one.x + one.width
+        && one.y < other.y + other.height
+        && other.y < one.y + one.height
 }
 
 impl LayerPresenter {
@@ -40,65 +94,202 @@ impl LayerPresenter {
         let root = view.layer().ok_or_else(|| {
             PlatformError::Initialization("the window's view has no layer".into())
         })?;
-        let colors = srgb()
-            .ok_or_else(|| PlatformError::Initialization("there is no sRGB color space".into()))?;
         let layer = CALayer::new();
-        layer.setOpaque(true);
         root.addSublayer(&layer);
         Ok(Self {
             root,
             layer,
-            colors,
+            tiles: Vec::new(),
+            shown: None,
             _window: window,
         })
     }
 
     /// Show `frame`, whose size and stride were checked, in a window of
-    /// `scale` device pixels per point.
+    /// `scale` device pixels per point. Its damage counts from the frame that
+    /// this showed last.
     pub(crate) fn present(
         &mut self,
         frame: SoftwareFrame,
         scale: f64,
     ) -> Result<(), PlatformError> {
-        let size = CGSize::new(
-            f64::from(frame.width) / scale,
-            f64::from(frame.height) / scale,
-        );
-        // A window's frame is opaque, so the fourth byte is not read.
-        let pixels = Pixels {
-            width: frame.width as usize,
-            height: frame.height as usize,
-            stride: frame.stride,
-            alpha: CGImageAlphaInfo::NoneSkipLast,
-            bytes: frame.pixels,
-        };
-        let image =
-            image_of(pixels, &self.colors).ok_or_else(|| failed("the frame made no image"))?;
-        // Without a transaction of its own the layer would fade from one
-        // frame to the next.
+        let (width, height) = (frame.width, frame.height);
+        let whole = self.shown != Some((width, height, scale));
+        // A frame that fails is shown in part, so the next one counts as new.
+        self.shown = None;
+        let changed: Option<Vec<DamageRect>> = frame
+            .damage
+            .as_deref()
+            .filter(|_| !whole)
+            .map(|rects| clipped_rects(rects, width, height).collect());
+        // Without a transaction of its own the layers would fade from one
+        // frame to the next, and could change one after the other.
         CATransaction::begin();
         CATransaction::setDisableActions(true);
-        // While a window grows, the last frame stays at the top left corner.
+        if whole {
+            self.arrange(width, height, scale);
+        }
+        self.keep_to_the_top(f64::from(width) / scale, f64::from(height) / scale);
+        let result = self.fill(&frame, changed.as_deref());
+        CATransaction::commit();
+        result?;
+        self.shown = Some((width, height, scale));
+        Ok(())
+    }
+
+    /// Make the tiles of a frame of this size.
+    fn arrange(&mut self, width: u32, height: u32, scale: f64) {
+        for tile in self.tiles.drain(..) {
+            tile.layer.removeFromSuperlayer();
+        }
+        let points = |pixels: u32| f64::from(pixels) / scale;
+        // The view grows downwards, and so do the layers in it.
+        let flipped = self.root.contentsAreFlipped();
+        self.tiles.extend(places(width, height).map(|place| {
+            let layer = CALayer::new();
+            let top = if flipped {
+                place.y
+            } else {
+                height - place.y - place.height
+            };
+            layer.setFrame(CGRect::new(
+                CGPoint::new(points(place.x), points(top)),
+                CGSize::new(points(place.width), points(place.height)),
+            ));
+            layer.setContentsScale(scale);
+            // A window's frame has no transparent pixels.
+            layer.setOpaque(true);
+            self.layer.addSublayer(&layer);
+            Tile {
+                layer,
+                place,
+                shown: None,
+                spare: None,
+            }
+        }));
+    }
+
+    /// While a window grows, the last frame stays at the top left corner.
+    fn keep_to_the_top(&self, width: f64, height: f64) {
         let bounds = self.root.bounds();
         let top = if self.root.contentsAreFlipped() {
             bounds.origin.y
         } else {
-            bounds.origin.y + bounds.size.height - size.height
+            bounds.origin.y + bounds.size.height - height
         };
-        self.layer
-            .setFrame(CGRect::new(CGPoint::new(bounds.origin.x, top), size));
-        self.layer.setContentsScale(scale);
-        // SAFETY: a `CGImage` is one of the objects a layer can show.
-        unsafe { self.layer.setContents(Some(image.as_ref())) };
-        CATransaction::commit();
+        let place = CGRect::new(
+            CGPoint::new(bounds.origin.x, top),
+            CGSize::new(width, height),
+        );
+        if self.layer.frame() != place {
+            self.layer.setFrame(place);
+        }
+    }
+
+    /// Copy the tiles that `changed` touches, or all with `None`.
+    fn fill(
+        &mut self,
+        frame: &SoftwareFrame,
+        changed: Option<&[DamageRect]>,
+    ) -> Result<(), PlatformError> {
+        let wanted = |tile: &Tile| match changed {
+            Some(rects) => rects.iter().any(|rect| touch(*rect, tile.place)),
+            None => true,
+        };
+        let count = self.tiles.iter().filter(|tile| wanted(tile)).count();
+        // A spare surface for most of the window would be a second frame in
+        // memory, which stays there when nothing moves any more.
+        let keep = count * 4 <= self.tiles.len();
+        for tile in &mut self.tiles {
+            if wanted(tile) {
+                tile.fill(frame, keep)?;
+            } else {
+                tile.spare = None;
+            }
+        }
         Ok(())
     }
 }
 
 impl Drop for LayerPresenter {
+    /// What takes the place of this presenter has shown its first frame.
+    /// Without a transaction of its own the last one here would fade out.
     fn drop(&mut self) {
+        CATransaction::begin();
+        CATransaction::setDisableActions(true);
         self.layer.removeFromSuperlayer();
+        CATransaction::commit();
     }
+}
+
+impl Tile {
+    fn fill(&mut self, frame: &SoftwareFrame, keep: bool) -> Result<(), PlatformError> {
+        let spare = self.spare.take().filter(|spare| !spare.is_in_use());
+        let surface = match spare {
+            Some(surface) => surface,
+            None => surface(self.place.width, self.place.height)
+                .ok_or_else(|| failed("there is no memory for a part of the frame"))?,
+        };
+        copy(frame, self.place, &surface)?;
+        // SAFETY: an `IOSurface` is one of the objects a layer can show.
+        unsafe { self.layer.setContents(Some(surface.as_ref())) };
+        let before = self.shown.replace(surface);
+        self.spare = before.filter(|_| keep);
+        Ok(())
+    }
+}
+
+/// Memory for `width` by `height` pixels that the window server can read.
+fn surface(width: u32, height: u32) -> Option<CFRetained<IOSurfaceRef>> {
+    let numbers = [width, height, 4, BGRA].map(|value| CFNumber::new_i64(i64::from(value)));
+    // SAFETY: the framework defines these constants for the life of the
+    // process, and a surface takes numbers for these properties. The name of
+    // a color space is what it takes for its colors.
+    unsafe {
+        let keys = [
+            kIOSurfaceWidth,
+            kIOSurfaceHeight,
+            kIOSurfaceBytesPerElement,
+            kIOSurfacePixelFormat,
+        ];
+        let values = numbers.each_ref().map(|number| &**number);
+        let properties = CFDictionary::<CFString, CFNumber>::from_slices(&keys, &values);
+        let surface = IOSurfaceRef::new(properties.as_opaque())?;
+        let colors: &CFType = kCGColorSpaceSRGB.as_ref();
+        surface.set_value(kIOSurfaceColorSpace, colors);
+        Some(surface)
+    }
+}
+
+/// Copy the pixels at `place` into `surface`, which is as large.
+fn copy(
+    frame: &SoftwareFrame,
+    place: DamageRect,
+    surface: &IOSurfaceRef,
+) -> Result<(), PlatformError> {
+    let options = IOSurfaceLockOptions::empty();
+    // SAFETY: a null seed is not written.
+    if unsafe { surface.lock(options, std::ptr::null_mut()) } != 0 {
+        return Err(failed("a part of the frame cannot be written"));
+    }
+    let stride = surface.bytes_per_row();
+    let pixels = surface.base_address().cast::<u32>();
+    if stride % 4 == 0
+        && pixels.is_aligned()
+        && stride * place.height as usize <= surface.alloc_size()
+    {
+        // SAFETY: the surface is locked, so its memory is there and nobody
+        // else has it: this is a new surface or one that the window server
+        // has let go. The rows fit, as was checked.
+        let pixels = unsafe {
+            std::slice::from_raw_parts_mut(pixels.as_ptr(), stride / 4 * place.height as usize)
+        };
+        // Opaque: this is the alpha of a pixel in a little-endian word.
+        copy_rows::<0xff>(frame, place, pixels, stride / 4);
+    }
+    // SAFETY: as for the lock above, which this ends.
+    unsafe { surface.unlock(options, std::ptr::null_mut()) };
+    Ok(())
 }
 
 /// The color space of CSS colors.

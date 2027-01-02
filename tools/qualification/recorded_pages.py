@@ -8,6 +8,7 @@ their own temporary profiles and must return the same twice.
 Windows uses the pinned Chrome-for-Testing of `windows_chrome.py`. Linux needs
 `--chrome` and a network namespace that has only loopback, as
 `capture_offset_metrics_oracle.py`, whose browser launcher it uses, describes.
+macOS needs `--chrome` too; `mac_chrome.py` has what else differs there.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ CHROMIUM_VERSION = "147.0.7727.50"
 
 def parser(description: str) -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=description)
-    result.add_argument("--platform", choices=["linux", "windows"], required=True)
+    result.add_argument("--platform", choices=["linux", "macos", "windows"], required=True)
     result.add_argument("--chrome", type=Path)
     result.add_argument("--output", type=Path, help="default: the fixture's own file")
     return result
@@ -41,7 +42,7 @@ def _browser(args: argparse.Namespace, flags: tuple[str, ...]):
     import capture_offset_metrics_oracle
 
     if args.chrome is None:
-        raise SystemExit("--chrome is required on Linux")
+        raise SystemExit("--chrome is required on Linux and macOS")
     if flags:
         raise SystemExit("extra browser flags are supported on Windows only")
     return capture_offset_metrics_oracle.LinuxChrome(args.chrome)

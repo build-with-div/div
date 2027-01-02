@@ -101,7 +101,7 @@ impl PlatformApplication for Probe {
         self.app.event(event)
     }
 
-    #[cfg(windows)]
+    #[cfg(any(target_os = "macos", windows))]
     fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
         self.app.window_recording()
     }

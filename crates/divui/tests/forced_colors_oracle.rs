@@ -16,8 +16,11 @@ use div::{ColorScheme, FocusOptions, ForcedColors, Namespace, StylePreset, Style
 use serde_json::Value;
 
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/cases.json");
-const ORACLE: &str =
-    include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/chromium-linux.json");
+const ORACLE: &str = if cfg!(target_os = "macos") {
+    include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/chromium-macos.json")
+} else {
+    include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/chromium-linux.json")
+};
 
 const MEDIA: &str =
     "Chromium's emulation of `forced-colors` leaves `prefers-contrast` alone, which \

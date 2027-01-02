@@ -916,6 +916,9 @@ dependencies = [
  "div-style",
  "gl",
  "glutin",
+ "objc2 0.6.4",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
  "raw-window-handle",
  "skia-safe",
  "windows-sys 0.61.2",
@@ -1029,6 +1032,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
+ "objc2-io-surface",
  "objc2-quartz-core 0.3.2",
  "raw-window-handle",
  "serde_json",
@@ -1083,6 +1087,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style",
+ "serde_json",
  "skia-safe",
  "skrifa",
  "unicode-bidi",
@@ -1119,6 +1124,13 @@ dependencies = [
  "div-text",
  "futures-lite",
  "miniz_oxide",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-io-surface",
+ "objc2-quartz-core 0.3.2",
  "png 0.18.1",
  "rustls",
  "rustls-platform-verifier",
@@ -2113,6 +2125,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d"
 dependencies = [
  "bitflags 2.11.0",
+ "libc",
  "objc2 0.6.4",
  "objc2-core-foundation",
 ]

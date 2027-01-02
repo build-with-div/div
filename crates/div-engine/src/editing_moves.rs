@@ -5,9 +5,10 @@
 //! cases of `tests/fidelity/fixtures/editing-host-keys-v1/moves-linux.json`.
 
 use super::*;
+use crate::mac_editing::{extended, moved_end, Reach};
 use crate::page_selection::PageSelection;
 use crate::page_text::{HostCell, PageText};
-use crate::paragraph_moves::paragraph_edge;
+use crate::paragraph_moves::edge_line;
 use crate::{InvalidationClass, SceneRect};
 use div_style::Direction;
 
@@ -397,8 +398,18 @@ impl Engine {
             .get(&focus.1.node)
             .map_or(host, |place| place.block);
         let rtl = self.document.node(self.resolve(block)?).style.direction == Direction::Rtl;
-        let from = stops.stop_at(focus);
-        let exact = stops.stops[from].at == focus.0;
+        let reach = match to {
+            HostMove::Character | HostMove::Word => Reach::Word,
+            HostMove::Line | HostMove::Paragraph => Reach::Line,
+            HostMove::Page => Reach::Page,
+            HostMove::LineEdge => Reach::LineEdge,
+            HostMove::ParagraphEdge | HostMove::Document => Reach::Edge,
+        };
+        let ends = (anchor.0, focus.0);
+        let (_, from_anchor) = moved_end(self.mac_editing, ends, forward, (reach, extend));
+        let start = if from_anchor { anchor } else { focus };
+        let from = stops.stop_at(start);
+        let exact = stops.stops[from].at == start.0;
         // The line above, unless it has stopped wrapping since.
         let own_line = stops.stops[from].line;
         let above = own_line.checked_sub(1).filter(|above| {
@@ -433,23 +444,18 @@ impl Engine {
                 (stops.lines[line].last + usize::from(upstream), false)
             }
             HostMove::ParagraphEdge => {
-                let edge = |line: usize| {
-                    let line = &stops.lines[line];
-                    if forward {
-                        line.last
-                    } else {
-                        line.first
-                    }
-                };
                 let ends = |line: usize| !stops.lines[line].wraps;
                 let last = stops.lines.len() - 1;
-                let to = paragraph_edge(ends, edge, last, line, from, forward);
-                (to, false)
+                let line = &stops.lines[edge_line(ends, last, line, forward)];
+                (if forward { line.last } else { line.first }, false)
             }
             HostMove::Line | HostMove::Paragraph | HostMove::Page => {
-                let x = stay.column.unwrap_or_else(|| {
+                let own_column = !from_anchor || reach == Reach::Line;
+                let x = stay.column.filter(|_| own_column).unwrap_or_else(|| {
                     stops.x(if above.is_some() {
                         stops.lines[line].last
+                    } else if own_column {
+                        stops.stop_at(focus)
                     } else {
                         from
                     })
@@ -491,22 +497,27 @@ impl Engine {
             }
         };
         let selection = if extend {
-            let other = stops.stop_at(anchor);
+            let fixed = if from_anchor { focus.1 } else { anchor.1 };
+            let other = stops.stop_at(if from_anchor { focus } else { anchor });
+            let next = extended(self.mac_editing, (other, from), next, reach);
             if next == other {
                 PageSelection {
-                    anchor: anchor.1,
-                    focus: anchor.1,
+                    anchor: fixed,
+                    focus: fixed,
                 }
             } else {
-                let exact = stops.stops[other].place == anchor.1;
-                PageSelection {
-                    anchor: if exact {
-                        stops.range_end(other, other > next)
-                    } else {
-                        anchor.1
-                    },
-                    focus: stops.range_end(next, next > other),
-                }
+                let fixed = if stops.stops[other].place == fixed {
+                    stops.range_end(other, other > next)
+                } else {
+                    fixed
+                };
+                let moved = stops.range_end(next, next > other);
+                let (anchor, focus) = if from_anchor {
+                    (moved, fixed)
+                } else {
+                    (fixed, moved)
+                };
+                PageSelection { anchor, focus }
             }
         } else {
             let place = stops.stops[next].place;
@@ -565,10 +576,69 @@ impl Engine {
             let forward = direction == TextDirection::Forward;
             match self.plan_host_move(host, HostMove::LineEdge, forward, true)? {
                 Some(plan) if !plan.selection.is_collapsed() => self.commit_host_move(&plan)?,
+                // Backward from its start, the character before the line goes.
+                Some(_) if !forward => {}
                 _ => return Ok(false),
             }
         }
         self.delete_in_editing_host(host, direction, TextUnit::Grapheme)
+    }
+
+    /// Delete the selection, or from the host's caret to the end of its
+    /// paragraph. At the end, delete what ends the paragraph.
+    pub fn delete_to_paragraph_end_in_editing_host(
+        &mut self,
+        host: NodeHandle,
+    ) -> Result<bool, EngineError> {
+        let caret = self
+            .page_selection()
+            .is_none_or(|selection| selection.is_collapsed());
+        if caret {
+            if let Some(plan) = self.plan_host_move(host, HostMove::ParagraphEdge, true, true)? {
+                if !plan.selection.is_collapsed() {
+                    self.commit_host_move(&plan)?;
+                }
+            }
+        }
+        self.delete_in_editing_host(host, TextDirection::Forward, TextUnit::Grapheme)
+    }
+
+    /// Exchange the characters around the host's caret, as
+    /// [`Self::transpose_text`] does in a control.
+    pub fn transpose_in_editing_host(&mut self, host: NodeHandle) -> Result<bool, EngineError> {
+        self.update()?;
+        let root = self.resolve(host)?;
+        let flow = self.host_flow(root, host);
+        let at = match self.host_ends(&flow, root, host)? {
+            Some([(anchor, _), (focus, _)]) if anchor == focus => focus,
+            _ => return Ok(false),
+        };
+        let Some((range, turned)) = transposed(&flow.text, at) else {
+            return Ok(false);
+        };
+        let line = flow.line_at(range.start);
+        let ends = (
+            flow.text_point(line, range.start),
+            flow.text_point(line, range.end),
+        );
+        let (Some(start), Some(end)) = ends else {
+            return Ok(false);
+        };
+        self.set_page_selection(start, end)?;
+        self.type_in_editing_host(host, &turned)
+    }
+
+    /// The text of a host, with a line feed between its lines, and where its
+    /// selection starts in it.
+    pub fn editing_host_text(
+        &mut self,
+        host: NodeHandle,
+    ) -> Result<Option<(String, usize)>, EngineError> {
+        self.update()?;
+        let root = self.resolve(host)?;
+        let flow = self.host_flow(root, host);
+        let ends = self.host_ends(&flow, root, host)?;
+        Ok(ends.map(|[anchor, focus]| (flow.text, anchor.0.min(focus.0))))
     }
 
     /// Do what [`Self::plan_host_move`] or [`Self::plan_select_host`] found.

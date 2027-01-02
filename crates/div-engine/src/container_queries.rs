@@ -335,8 +335,8 @@ impl Engine {
         let metrics = self.native_font_length_metrics(style);
         let root = self.document.node(self.rem_root()).computed_style();
         MathResolver {
-            font_size: style.font_size,
-            root_font_size: root.font_size,
+            font_size: style.em_size(),
+            root_font_size: root.em_size(),
             viewport: self.css_viewport(),
             ch: metrics.ch,
             ex: metrics.ex,

@@ -1,8 +1,8 @@
 # Framework test app
 
 This app uses the public `divui` Rust API: declarative `view!` markup, flex
-layout, a reactive signal, click handlers, the headless renderer, and the Linux
-window runner. Its headless mode sends a pointer click, checks that the counter
+layout, a reactive signal, click handlers, the headless renderer, and the
+native window runner. Its headless mode sends a pointer click, checks that the counter
 and rendered pixels change, then writes an 800×600 PNG.
 
 From the repository root:
@@ -12,7 +12,7 @@ cargo run --locked --package framework-test -- --headless /tmp/divui-framework-t
 cargo run --locked --package framework-test --features linux -- --window
 ```
 
-With no arguments, the app runs headlessly and writes `framework-test.png` in
+`--features macos` or `windows` opens the window there. With no arguments, the app runs headlessly and writes `framework-test.png` in
 the current directory. Close the window to end the native run.
 
 On the Chromium-equipped maintainer machine, the host C startup files are not

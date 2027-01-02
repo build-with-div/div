@@ -845,6 +845,7 @@ impl Engine {
                 data.scroll_left = to.0 as f32;
                 data.scroll_top = to.1 as f32;
                 self.invalidate_scroll(node);
+                self.show_overlay_bars(node, (from.0 as f32, from.1 as f32));
             }
             if has_end {
                 self.end_scroll(target);
@@ -1787,6 +1788,7 @@ impl Engine {
             || (!self.reduced_motion && !self.scroll_animations.is_empty())
             || self.is_flinging()
             || self.scroll_bar_repeats()
+            || self.has_changing_scroll_bars()
             || self.animations.values().any(|animation| {
                 // Reduced motion reaches CSS effects as a media query only.
                 (!self.reduced_motion || animation.css.is_some())
@@ -2311,10 +2313,12 @@ impl Engine {
             let node = self.resolve(target)?;
             let next = self.clamp_scroll_offset(target, x, y)?;
             let data = self.document.node_mut(node);
-            if (data.scroll_left, data.scroll_top) != next {
+            let before = (data.scroll_left, data.scroll_top);
+            if before != next {
                 data.scroll_left = next.0;
                 data.scroll_top = next.1;
                 self.invalidate_scroll(node);
+                self.show_overlay_bars(node, before);
             }
             if finished {
                 let ended = self.scroll_animations.remove(&id);
@@ -2470,14 +2474,14 @@ impl Engine {
                                 property,
                                 &value,
                                 if property == StyleProperty::FontSize {
-                                    parent.font_size
+                                    parent.em_size()
                                 } else {
-                                    style.font_size
+                                    style.em_size()
                                 },
                                 if self.slots[index as usize].node == Some(self.rem_root())
                                     && property != StyleProperty::FontSize
                                 {
-                                    style.font_size
+                                    style.em_size()
                                 } else {
                                     root_font
                                 },

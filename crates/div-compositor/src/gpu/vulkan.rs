@@ -11,7 +11,7 @@ use std::sync::Arc;
 #[cfg(feature = "vulkan-comparison")]
 mod timing;
 mod window;
-pub use window::{GpuPreference, VulkanPreparation, VulkanWindow, WindowFrame};
+pub use window::{VulkanPreparation, VulkanWindow};
 
 struct Instance {
     raw: ash::Instance,

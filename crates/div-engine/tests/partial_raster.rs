@@ -3,8 +3,8 @@
 //! raster byte for byte.
 
 use div_compositor::{Frame, SceneSnapshot, SoftwareCompositor};
-use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle};
+use div_dom::{ElementTag, ScrollBarLook};
+use div_engine::{Engine, NodeHandle, PointerEventKind};
 use div_geometry::{Length, ViewportMetrics};
 use div_style::{Color, Display, Overflow, RendererStyleValue};
 
@@ -688,6 +688,56 @@ fn narrow_scroll_damage_updates_the_displayed_image() {
             assert!(present(&mut shown, &compositor, &frame));
             assert_same(&shown, &full(&scene), "scrolled column, presented");
             previous = scene;
+        }
+    }
+}
+
+/// The overlay scroll bars of macOS lie over the content: they show, get wide
+/// under the mouse, fade and go without a change of the layout.
+#[test]
+fn overlay_scroll_bars_that_come_and_go_raster_as_in_a_full_frame() {
+    for scale in [1.0, 1.25, 2.0] {
+        for look in [ScrollBarLook::MacOverlay, ScrollBarLook::MacClassic] {
+            let mut page = page(760.0, 540.0, scale, true);
+            page.engine.set_scroll_bar_look(look);
+            let mut retained = SoftwareCompositor::default();
+            let first = page.engine.scene().unwrap();
+            let mut shown = retained.render(&first).unwrap();
+            assert_same(&shown, &full(&first), "first frame");
+            let mut partial = 0;
+            for frame in 0..48 {
+                let (root, scroller) = (page.engine.root(), page.scroller);
+                match frame {
+                    2 => page.engine.scroll_to(root, 0.0, 29.0).unwrap(),
+                    4 => page.engine.scroll_to(scroller, 0.0, 37.0).unwrap(),
+                    // Onto the bar of the page, and away.
+                    6 | 7 => {
+                        let at = (755.0 - frame as f32, 30.0);
+                        let event = PointerEventKind::Move;
+                        page.engine.pointer_event(1, event, at.0, at.1).unwrap();
+                    }
+                    22 => {
+                        page.engine.pointer_leave(1);
+                    }
+                    _ => {}
+                }
+                page.engine
+                    .set_animation_time(f64::from(frame) * 40.0)
+                    .unwrap();
+                let scene = page.engine.scene().unwrap();
+                let step = format!("{look:?} at {scale}, frame {frame}");
+                let drawn = retained.render(&scene).unwrap();
+                let expected = full(&scene);
+                assert_same(&drawn, &expected, &step);
+                partial += usize::from(present(&mut shown, &retained, &drawn));
+                assert_same(&shown, &expected, &format!("{step}, presented"));
+            }
+            assert!(
+                partial > 40,
+                "{look:?} at {scale}: {partial} partial frames"
+            );
+            let changes = page.engine.has_changing_scroll_bars();
+            assert!(!changes, "{look:?} at {scale}: bars are left");
         }
     }
 }

@@ -2631,9 +2631,10 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
         let state = document(document_handle as usize)?;
         let update = {
             let mut engine = borrow_engine_mut(&state)?;
-            engine.set_scroll_bar_jump(
-                div::Modifiers(event.modifiers).contains(div::Modifiers::SHIFT),
-            );
+            let with = |key| div::Modifiers(event.modifiers).contains(key);
+            let jumps = engine
+                .scroll_bar_jumps_with(with(div::Modifiers::SHIFT), with(div::Modifiers::ALT));
+            engine.set_scroll_bar_jump(jumps);
             engine.pointer_event(event.pointer_id as u64, kind, event.x, event.y)?
         };
         let pointer = event.pointer_id as u64;

@@ -1,8 +1,9 @@
 //! A small application that exercises the public Div framework.
 //!
 //! The default headless run renders a PNG after sending a real pointer click
-//! through the document. Build with `--features linux` and pass `--window` to
-//! use the same view as an interactive desktop application.
+//! through the document. Build with the feature `linux`, `macos` or `windows`
+//! and pass `--window` to use the same view as an interactive desktop
+//! application.
 
 use div::prelude::*;
 use std::path::Path;
@@ -82,13 +83,15 @@ fn run_headless(path: &Path) -> Result<(), Error> {
     let bounds = button
         .bounding_rect()?
         .ok_or(Error::InvalidArgument("increment button has no bounds"))?;
-    app.document().dispatch_mouse_event(
-        MouseEventType::Up,
-        bounds.x + bounds.width / 2.0,
-        bounds.y + bounds.height / 2.0,
-        MouseButton::Main,
-        Modifiers::NONE,
-    )?;
+    for event in [MouseEventType::Down, MouseEventType::Up] {
+        app.document().dispatch_mouse_event(
+            event,
+            bounds.x + bounds.width / 2.0,
+            bounds.y + bounds.height / 2.0,
+            MouseButton::Main,
+            Modifiers::NONE,
+        )?;
+    }
     let after = app.render_at(0.0)?;
     if count.get() != 1 || before.pixels() == after.pixels() {
         return Err(Error::InvalidArgument(
@@ -127,7 +130,7 @@ fn main() -> Result<(), Error> {
         #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
         (Some("--window"), None) => run_window(),
         _ => Err(Error::InvalidArgument(
-            "usage: framework-test [--headless PNG_PATH | --window (with linux feature)]",
+            "usage: framework-test [--headless PNG_PATH | --window (with the feature linux, macos or windows)]",
         )),
     }
 }

@@ -177,6 +177,10 @@ impl Engine {
                     parts,
                     picker,
                     spinning: control.spinning,
+                    spin_hovered: self
+                        .spin_hovered
+                        .filter(|&(field, _)| field == handle && hovered.contains(&handle))
+                        .map(|(_, half)| half),
                     moving: moving.get(&index).copied(),
                 }))
             } else {

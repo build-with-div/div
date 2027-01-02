@@ -34,7 +34,7 @@ pub(super) fn overflowing_scroll_size(
     overflow: (div_style::Overflow, div_style::Overflow),
 ) -> Option<(LayoutUnit, LayoutUnit)> {
     let bar = |present: bool| {
-        if present {
+        if present && !scrollport.overlay_scrollbars {
             scrollport.scrollbar_thickness
         } else {
             LayoutUnit::zero()
@@ -111,6 +111,7 @@ mod tests {
             horizontal_scrollbar: bars.0,
             vertical_scrollbar: bars.1,
             scrollbar_thickness: lu(thickness),
+            overlay_scrollbars: false,
             overflow_x: Overflow::Auto,
             overflow_y: Overflow::Auto,
             negative_x: false,

@@ -15,7 +15,10 @@ LINUX = "x86_64-unknown-linux-gnu"
 WINDOWS = "x86_64-pc-windows-msvc"
 LINUX_ARM = "aarch64-unknown-linux-gnu"
 WINDOWS_ARM = "aarch64-pc-windows-msvc"
-LIBRARIES = {LINUX: "lib{}.a", WINDOWS: "{}.lib", LINUX_ARM: "lib{}.a", WINDOWS_ARM: "{}.lib"}
+MACOS = "aarch64-apple-darwin"
+LIBRARIES = {LINUX: "lib{}.a", WINDOWS: "{}.lib", LINUX_ARM: "lib{}.a", WINDOWS_ARM: "{}.lib", MACOS: "lib{}.a"}
+NEEDS = {LINUX: {"glibc": "2.39"}, LINUX_ARM: {"glibc": "2.39"}, WINDOWS: {"msvc": "14.44"}, WINDOWS_ARM: {"msvc": "14.44"},
+         MACOS: {"macos": "11.0"}}
 OPTIONS = 'extra_cflags += [ "-USK_ENABLE_AVX512_OPTS", "-msse3", "-O2" ]'
 
 
@@ -26,10 +29,9 @@ class ArchiveTest(unittest.TestCase):
         self.folder = Path(folder.name)
 
     def about(self, target: str, **more: str) -> dict:
-        library = {"glibc": "2.39"} if target in (LINUX, LINUX_ARM) else {"msvc": "14.44"}
         return {"target": target, "rust_skia": archives.rust_skia(), "features": ["pdf"],
                 "gn_args": archives.gn_args(target), "compiler": "clang version 18",
-                **library, **more}
+                **NEEDS[target], **more}
 
     def compiled(self, target: str, *more: str) -> Path:
         skia = self.folder / f"skia-{target}-{len(more)}"
@@ -105,17 +107,23 @@ class ArchiveTest(unittest.TestCase):
                 rustc.return_value.stdout = f"rustc 1.94.1\r\nhost: {target}\r\n"
                 self.assertEqual(archives.main(["flags"]), 0)
                 self.assertEqual(result.getvalue().strip(), archives.gn_args(target))
+        with mock.patch("subprocess.run") as rustc:
+            rustc.return_value.stdout = "host: x86_64-apple-darwin\n"
+            with self.assertRaises(archives.ArchiveError):
+                archives.flags(None)
 
     def test_examples_use_the_desktop_features_that_templates_already_select(self) -> None:
         metadata = json.dumps({"packages": [{"id": "skia", "name": "skia-bindings", "manifest_path": "Cargo.toml"}],
-                               "resolve": {"nodes": [{"id": "skia", "features": ["vulkan"]}]}})
+                               "resolve": {"nodes": [{"id": "skia", "features": ["vulkan", "metal"]}]}})
         for target in LIBRARIES:
             with mock.patch.object(archives, "host", return_value=target), mock.patch("subprocess.run") as run:
                 run.return_value.stdout = metadata
-                archives.skia_package(archives.ROOT, {})
+                features, _ = archives.skia_package(archives.ROOT, {})
+                # The metadata name Metal on every system, and only a Mac has it.
+                self.assertEqual(features, ["metal", "vulkan"] if target == archives.MACOS else ["vulkan"])
                 command = run.call_args.args[0]
                 self.assertEqual(command[command.index("--filter-platform") + 1], target)
-                self.assertEqual(command[command.index("--features") + 1], "linux" if target in (LINUX, LINUX_ARM) else "windows")
+                self.assertEqual(command[command.index("--features") + 1], archives.TARGETS[target])
                 archives.skia_package(self.folder, {})
                 self.assertNotIn("--features", run.call_args.args[0])
 
@@ -126,12 +134,7 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual([entry["target"] for entry in lock["archives"]], sorted(LIBRARIES))
         for entry in lock["archives"]:
             target = entry["target"]
-            if target in (LINUX, LINUX_ARM):
-                self.assertEqual(entry["glibc"], "2.39")
-                self.assertNotIn("msvc", entry)
-            else:
-                self.assertEqual(entry["msvc"], "14.44")
-                self.assertNotIn("glibc", entry)
+            self.assertEqual({name: entry[name] for name in ("glibc", "msvc", "macos") if name in entry}, NEEDS[target])
             file = next((run / target).glob("*.gz"))
             self.assertEqual(entry["url"], f"https://example.org/r/{file.name}")
             self.assertEqual(entry["bytes"], file.stat().st_size)

@@ -2,6 +2,7 @@
 //!
 //! See `docs/alpha/rfcs/0002-cli-and-app-layout.md` for the design.
 
+mod app_bundle;
 mod archive;
 mod args;
 mod arm;

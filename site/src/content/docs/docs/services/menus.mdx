@@ -52,6 +52,8 @@ thing:
 | `Cut`, `Copy`, `Paste`, `SelectAll` | Edit the focused text | Ctrl+X, C, V, A |
 | `About` | Opens a small About window | none |
 
+On macOS the shortcuts have Command in the place of Ctrl.
+
 ## Context menus
 
 The same `Menu` can open at the pointer. `Element::set_context_menu` opens one
@@ -81,7 +83,9 @@ The icon beside the clock takes the same `Menu`: see
 
 ## Platforms
 
-On **Windows** the menu bar is the native Win32 menu bar. On **Linux**
+On **Windows** the menu bar is the native Win32 menu bar. On **macOS** it is the
+one at the top of the screen. It begins with the app's own menu, which Div
+fills, and ends with a Window menu. On **Linux**
 Div draws it at the top of the window. There, a click, F10 or Alt with
 a mnemonic opens it, and the arrow keys, Enter, Space and Escape move
 through it.

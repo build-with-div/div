@@ -222,11 +222,19 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
-- On **macOS** the default app passed its tests and drew a frame on Apple
-  silicon. The window, wake and clipboard checks passed. The runtime
-  remains experimental. Div now extracts individual faces from font
-  collections for CoreText. The `window_costs` example reads current
-  resident memory on macOS.
+- **macOS** on Apple silicon ([Div on macOS](docs/macos.md)). Windows, menus in
+  the menu bar, file panels, notifications, an icon in the menu bar, popups that
+  leave their window, the keys of the Mac, text from the emoji picker and
+  pinching on a trackpad. Frames are drawn by the processor or with Metal. The
+  user's accent and highlight colors, kind of scrollbars and blinking caret are
+  followed. Text, controls, scrollbars, keys, selections and system colors are
+  compared with Chrome on a Mac. `div build` makes an `.app` that opens from the
+  Finder on macOS 11 and later; signing a release is up to you.
+- On macOS `App::on_open` gets the files and links that the user opens with the
+  app. `files` and `link-schemes` under `[package.metadata.div]` name them.
+- Events of Mac keys have the input types `deleteSoftLineBackward`,
+  `deleteHardLineForward`, `insertTranspose` and `insertFromYank`.
+- `div build --features <list>` turns on features of the app.
 - A WebSocket checks the close timeout before writing more data, so a late
   write cannot restart an expired timer.
 - **Components:** more than forty shadcn/ui components, from accordion to
@@ -258,6 +266,20 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 ### Changed
 
 - Div needs Rust 1.87 or newer. It was 1.85.
+- Of a text that is selected in part, only what lies in the highlight takes the
+  selection's color. Letters that stand out of it, such as an italic f, keep
+  theirs, as in Chrome.
+- A date field that fills in the current year takes it from the computer's time
+  zone, not from UTC.
+- A `font-size` from a `calc()` that is not a percentage alone is an absolute
+  size, as in Chrome, so `monospace` does not make it smaller.
+- The focus ring of a list box lies over its options and its scrollbar, as in
+  Chrome.
+- Page Up and Page Down with the caret on the first or last line of a text area
+  go to the start or end of its text, as in Chrome.
+- At scales above 1 the grip of a resizable box has Chrome's pixels, and the thumb
+  of a horizontal scrollbar stands where Chrome has it in a box that runs from
+  right to left.
 - On Linux, Div talks to the system's message bus with `zbus` 5.19 and
   `zvariant` 5.15, which repair RUSTSEC-2026-0724, RUSTSEC-2026-0741 and
   RUSTSEC-2026-0752. A message from another program can no longer take up a

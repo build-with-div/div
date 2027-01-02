@@ -58,6 +58,7 @@ mod mask_literal;
 pub mod math;
 #[doc(hidden)]
 pub mod media_query;
+mod platform_colors;
 mod property;
 mod radius_axes;
 #[doc(hidden)]
@@ -133,6 +134,7 @@ pub use inline_style::*;
 pub use interpolate_css::*;
 pub use layout_systems::*;
 pub use logical::settle as settle_virtual_properties;
+pub use platform_colors::{ColorPair, PlatformColors, UsedColors};
 pub use property::*;
 pub use radius_axes::*;
 pub use scroll_timelines::{

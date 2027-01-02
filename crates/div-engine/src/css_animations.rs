@@ -1213,7 +1213,7 @@ impl Engine {
             self.document
                 .node(self.rem_root())
                 .computed_style()
-                .font_size
+                .em_size()
         };
         let resolved = self.resolve(handle).ok();
         debug_assert_eq!(resolved, Some(node));

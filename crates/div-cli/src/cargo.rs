@@ -145,6 +145,17 @@ fn read_host() -> Result<String> {
         .ok_or_else(|| "cargo -vV names no host".into())
 }
 
+/// A kind of file that an app opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileType {
+    /// What the Finder calls such a file.
+    pub name: String,
+    /// Without the dot.
+    pub extensions: Vec<String>,
+    /// The app shows these files but doesn't change them.
+    pub viewer: bool,
+}
+
 /// The app package the CLI operates on.
 #[derive(Debug)]
 pub struct App {
@@ -162,6 +173,10 @@ pub struct App {
     pub id: Option<String>,
     /// `[package.metadata.div] name`, the name people see.
     pub title: Option<String>,
+    /// `[package.metadata.div] files`: what the Finder offers the app for.
+    pub files: Vec<FileType>,
+    /// `[package.metadata.div] link-schemes`: links that open the app.
+    pub link_schemes: Vec<String>,
     /// `[package.metadata.div] skia = "source"`: compile Skia also where a
     /// finished one fits.
     pub skia_from_source: bool,
@@ -290,6 +305,8 @@ fn parse_app(metadata: &Value, manifest: &Path) -> Result<App> {
     };
     Ok(App {
         skia_from_source,
+        files: file_types(&divui["files"])?,
+        link_schemes: link_schemes(&divui["link-schemes"])?,
         target_folder: compiles_in(metadata),
         icon: optional("icon")?.map(PathBuf::from),
         id: optional("id")?,
@@ -301,6 +318,90 @@ fn parse_app(metadata: &Value, manifest: &Path) -> Result<App> {
         assets,
         watch,
     })
+}
+
+/// The list under `files`, such as
+/// `[{ name = "Note", extensions = ["note"], role = "viewer" }]`.
+fn file_types(value: &Value) -> Result<Vec<FileType>> {
+    let wrong = |what: &str| format!("[package.metadata.div] files: {what}");
+    let list = match value {
+        Value::Null => return Ok(Vec::new()),
+        Value::Array(list) => list,
+        _ => return Err(wrong("it must be an array of tables")),
+    };
+    let read = |entry: &Value| {
+        let known = ["name", "extensions", "role"];
+        let table = entry
+            .as_object()
+            .ok_or_else(|| wrong("each entry must be a table"))?;
+        if let Some(key) = table.keys().find(|key| !known.contains(&key.as_str())) {
+            return Err(wrong(&format!(
+                "`{key}` is not one of name, extensions and role"
+            )));
+        }
+        let name = entry["name"]
+            .as_str()
+            .filter(|name| !name.trim().is_empty())
+            .ok_or_else(|| wrong("each entry needs a name"))?;
+        let extensions = entry["extensions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|extension| match extension.as_str() {
+                Some(text)
+                    if !text.is_empty()
+                        && !text.starts_with('.')
+                        && !text.contains(['/', '*', ' ']) =>
+                {
+                    Ok(text.to_owned())
+                }
+                _ => Err(wrong(&format!(
+                    "{extension} is not an extension such as \"txt\", without a dot before it"
+                ))),
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if extensions.is_empty() {
+            return Err(wrong(&format!("\"{name}\" needs extensions")));
+        }
+        let viewer = match entry["role"].as_str() {
+            Some("viewer") => true,
+            Some("editor") => false,
+            None if entry["role"].is_null() => false,
+            _ => return Err(wrong("role can only be \"editor\" or \"viewer\"")),
+        };
+        Ok(FileType {
+            name: name.to_owned(),
+            extensions,
+            viewer,
+        })
+    };
+    list.iter().map(read).collect()
+}
+
+/// The list under `link-schemes`. What a scheme is made of is in RFC 3986,
+/// section 3.1.
+fn link_schemes(value: &Value) -> Result<Vec<String>> {
+    let wrong = "[package.metadata.div] link-schemes";
+    let list = match value {
+        Value::Null => return Ok(Vec::new()),
+        Value::Array(list) => list,
+        _ => return Err(format!("{wrong} must be an array of names")),
+    };
+    list.iter()
+        .map(|scheme| match scheme.as_str() {
+            Some(name)
+                if name.starts_with(|first: char| first.is_ascii_alphabetic())
+                    && name
+                        .chars()
+                        .all(|one| one.is_ascii_alphanumeric() || "+-.".contains(one)) =>
+            {
+                Ok(name.to_owned())
+            }
+            _ => Err(format!(
+                "{wrong}: {scheme} is not a scheme such as \"notes\", without the colon"
+            )),
+        })
+        .collect()
 }
 
 pub struct Build<'a> {
@@ -349,6 +450,18 @@ impl Built {
 /// more `arguments` for Cargo.
 pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
     metadata_with(manifest, arguments, Stdio::inherit())
+}
+
+/// Cargo's arguments for a build with a fixed Cargo.lock or more features.
+pub fn resolve_arguments(locked: bool, features: Option<&str>) -> Vec<&str> {
+    let mut arguments = Vec::new();
+    if locked {
+        arguments.push("--locked");
+    }
+    if let Some(features) = features {
+        arguments.extend(["--features", features]);
+    }
+    arguments
 }
 
 /// The same with what is on this machine: nothing is downloaded, written or
@@ -402,12 +515,7 @@ pub fn build(build: &Build) -> Result<Built> {
     if build.release {
         command.arg("--release");
     }
-    if build.locked {
-        command.arg("--locked");
-    }
-    if let Some(features) = build.features {
-        command.args(["--features", features]);
-    }
+    command.args(resolve_arguments(build.locked, build.features));
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -506,7 +614,10 @@ mod tests {
                 { "name": "notes", "kind": ["lib"] },
             ],
             "metadata": { "div": { "assets": "static", "watch": ["shaders"],
-                "icon": "static/icon.png", "id": "dev.example.notes" } },
+                "icon": "static/icon.png", "id": "dev.example.notes",
+                "files": [{ "name": "Note", "extensions": ["note", "md"] },
+                    { "name": "Picture", "extensions": ["png"], "role": "viewer" }],
+                "link-schemes": ["notes", "x-notes+2"] } },
         }]});
         let app = parse_app(&metadata, &manifest).unwrap();
         assert_eq!(app.bins, ["notes", "tool"]);
@@ -517,6 +628,49 @@ mod tests {
         assert_eq!(app.icon, Some(PathBuf::from("static/icon.png")));
         assert_eq!(app.id.as_deref(), Some("dev.example.notes"));
         assert_eq!(app.title, None);
+        let [note, picture] = app.files.as_slice() else {
+            panic!("{:?}", app.files);
+        };
+        assert_eq!((note.name.as_str(), note.viewer), ("Note", false));
+        assert_eq!(note.extensions, ["note", "md"]);
+        assert_eq!((picture.name.as_str(), picture.viewer), ("Picture", true));
+        assert_eq!(app.link_schemes, ["notes", "x-notes+2"]);
+    }
+
+    #[test]
+    fn wrong_file_types_and_link_schemes_are_named() {
+        use serde_json::json;
+        for (files, reason) in [
+            (json!("md"), "array of tables"),
+            (json!(["md"]), "must be a table"),
+            (json!([{ "extensions": ["md"] }]), "needs a name"),
+            (json!([{ "name": "Note" }]), "needs extensions"),
+            (
+                json!([{ "name": "Note", "extensions": [".md"] }]),
+                "without a dot",
+            ),
+            (
+                json!([{ "name": "Note", "extensions": ["md"], "role": "owner" }]),
+                "role",
+            ),
+            (
+                json!([{ "name": "Note", "extension": ["md"] }]),
+                "`extension`",
+            ),
+        ] {
+            let error = file_types(&files).unwrap_err();
+            assert!(error.contains(reason), "{files}: {error}");
+        }
+        for schemes in [
+            json!("notes"),
+            json!(["notes:"]),
+            json!(["2do"]),
+            json!([""]),
+        ] {
+            assert!(link_schemes(&schemes).is_err(), "{schemes}");
+        }
+        assert!(file_types(&json!(null)).unwrap().is_empty());
+        assert!(link_schemes(&json!(null)).unwrap().is_empty());
     }
 
     #[test]

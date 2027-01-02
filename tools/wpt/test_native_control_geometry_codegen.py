@@ -73,7 +73,7 @@ class NativeControlGeometry(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported"):
             lower.engineify_module("doc.request_native_control_geometry(n1, div_dom::FormControlRole::Range);")
         self.assertEqual(lower.native_control_geometry_requests(
-            "doc.request_native_control_geometry(\nn1,\nopenui_dom::FormControlRole::TextArea,\n);"),
+            "doc.request_native_control_geometry(\nn1,\ndiv_dom::FormControlRole::TextArea,\n);"),
             [("n1", "TextArea")])
 
     def test_historical_source_is_checksum_bound_and_reverse_projection_is_lossless(self):

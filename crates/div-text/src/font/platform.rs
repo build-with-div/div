@@ -347,8 +347,11 @@ impl FontPlatformData {
         // its explicitly pinned deterministic faces.  A CSS family outside
         // that set (for example the monospace face used by ::first-line)
         // still receives Chromium's ordinary LCD/subpixel raster policy.
+        // The text settings of macOS have no such profile: there aliased text
+        // is what `-webkit-font-smoothing: none` asks for, in any face.
         let escapes_aliased_profile = !native_control_text
             && !embedded_document_text
+            && !raster_configuration.has_grayscale_gamma()
             && raster_configuration.author_text.edging == TextEdging::Alias
             && !deterministic_aliased_face;
         let chromium_backend = matches!(
@@ -433,6 +436,20 @@ impl FontPlatformData {
                 metrics.line_spacing = ascent + descent + metrics.line_gap;
                 metrics.overline_offset = ascent;
             }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(height) = super::line_design::drawn_x_height(&sk_font) {
+            metrics.x_height = height;
+        }
+        #[cfg(target_os = "macos")]
+        if source.application_face().is_none() {
+            let added = super::macos_generics::added_ascent(
+                &typeface.family_name(),
+                metrics.ascent,
+                metrics.descent,
+            );
+            metrics.ascent += added;
+            metrics.overline_offset += added;
         }
         if let Some(value) = configuration.metric_overrides.ascent {
             metrics.ascent = value * size;

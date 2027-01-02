@@ -85,7 +85,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Square> {
     })
 }
 
-fn encode(picture: &Square) -> Result<Vec<u8>> {
+pub(crate) fn encode(picture: &Square) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     let mut encoder = png::Encoder::new(&mut bytes, picture.size, picture.size);
     encoder.set_color(png::ColorType::Rgba);

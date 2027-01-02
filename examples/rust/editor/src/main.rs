@@ -16,6 +16,8 @@ mod surface;
 #[cfg(test)]
 mod tests;
 
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
+use div::app::Opened;
 use div::prelude::*;
 use editor::{Command, Editor};
 use files::Files;
@@ -366,6 +368,7 @@ fn main() -> Result<(), Error> {
     let session = Session::new("");
     let menu = session.clone();
     let closing = session.clone();
+    let opening = session.clone();
     let window = WindowSpec::new("main")
         .title("Editor")
         .size(SIZE.0, SIZE.1)
@@ -381,6 +384,13 @@ fn main() -> Result<(), Error> {
     App::new("build.div.examples.editor")
         .name("Editor")
         .menu(move || app_menu(&menu))
+        // macOS: a file opened in the Finder. Elsewhere it is an argument.
+        .on_open(move |opened| {
+            if let Some(Opened::File(path)) = opened.into_iter().next() {
+                let files = opening.files.clone();
+                opening.files.leave(move || files.open_path(path.clone()));
+            }
+        })
         .window(window, move || {
             if let Some(path) = std::env::args_os().nth(1) {
                 session.files.open_path(path.into());

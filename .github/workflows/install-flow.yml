@@ -84,6 +84,48 @@ jobs:
             first-frame.png
           if-no-files-found: ignore
 
+  macos:
+    name: install-flow (macos-26, ${{ matrix.skia }})
+    strategy:
+      fail-fast: false
+      matrix:
+        skia: [any, source]
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Install what compiling Skia needs, if it is compiled
+        run: |
+          if [ "$(python tools/framework/check_install_flow.py --compiles-skia ${{ matrix.skia == 'source' && '--skia source' || '' }})" = true ]; then
+            python -m pip install ninja==1.13.0
+          fi
+
+      - name: Install the command, create an app and build it
+        run: >-
+          python tools/framework/check_install_flow.py --rev "$COMMIT"
+          --work "$RUNNER_TEMP/install-flow"
+          --report install-flow.json --picture first-frame.png
+          ${{ matrix.skia == 'source' && '--skia source' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-flow-macos-26-${{ matrix.skia }}
+          path: |
+            install-flow.json
+            first-frame.png
+          if-no-files-found: ignore
+
   windows:
     name: install-flow (${{ matrix.os }}, ${{ matrix.skia }})
     strategy:

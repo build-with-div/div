@@ -40,17 +40,6 @@ pub fn libclang_folders(developer: Option<&str>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// What no installed tool changes. Said before an app is written, not
-/// when it is first started.
-pub fn windows() -> CheckResult {
-    Err(
-        "Div's windows on macOS are experimental. If a window fails, \
-         an app still runs its tests and draws its first frame into the file that DIV_RENDER_PNG \
-         names"
-            .to_owned(),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

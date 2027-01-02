@@ -57,7 +57,8 @@ On ARM64 use native Rust. Check the host line in `rustc -vV` for
 `aarch64-unknown-linux-gnu` on Linux or `aarch64-pc-windows-msvc` on Windows.
 The commands below select Skia options for that host. Only x64 gets `-msse3`.
 
-See [MSVC on Windows](#windows-msvc-on-x64-and-arm64) for the Windows prerequisites.
+See [MSVC on Windows](#windows-msvc-on-x64-and-arm64) for the Windows prerequisites
+and [macOS](#macos-on-apple-silicon) for those of a Mac.
 
 ## Build and test
 
@@ -89,8 +90,8 @@ cargo run --locked --package hello --features linux
 The `hello` example is headless by default. With the `linux` feature it
 opens a window. The example accepts `DIV_BACKEND=software` or
 `DIV_BACKEND=opengl` to select how it displays processor-drawn frames.
-Across Div apps on Windows and Linux, `DIV_RENDERER=processor` keeps a
-window on the processor. Use `DIV_RENDERER=vulkan` to request Vulkan
+Across Div apps, `DIV_RENDERER=processor` keeps a window on the processor.
+Use `DIV_RENDERER=vulkan`, or `metal` on macOS, to request the graphics card
 after the first software frame. See [window drawing](../site/src/content/docs/docs/rendering.md#window-drawing)
 for automatic selection and fallback.
 
@@ -193,6 +194,25 @@ Open UI repository. Hosted CI sets an
 equivalent portable toolchain explicitly.
 
 <a id="windows-x64-msvc"></a>
+
+## macOS on Apple silicon
+
+You need Xcode's command line tools (`xcode-select --install`), Rust, Python
+3.12 and Ninja. Skia is compiled from source with the options of
+`.github/workflows/macos.yml`, which this prints:
+
+```bash
+export FORCE_SKIA_BUILD=1 SKIA_NINJA_COMMAND=ninja RUST_MIN_STACK=4194304
+SKIA_GN_ARGS=$(python3 tools/release/skia_archives.py flags) && export SKIA_GN_ARGS
+cargo test --workspace --locked --exclude pixel-compare --features divui/desktop,divui/testing
+cargo run --locked --package hello --features macos
+```
+
+The tests whose names begin with `mac_`, `multi_window`, `wake`, `popup_windows`
+and `clipboard` need a desktop and take the focus for some seconds. Values that
+come from Chrome on a Mac are in the `chromium-macos.json` files of
+`tests/fidelity/fixtures`; the scripts `tools/qualification/capture_*_oracle.py`
+record them. [Div on macOS](macos.md) says what is supported.
 
 ## Windows MSVC on x64 and ARM64
 

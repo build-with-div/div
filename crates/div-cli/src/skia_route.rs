@@ -47,8 +47,7 @@ pub enum Route {
 }
 
 /// How the app at `manifest` uses Skia, by its resolved dependencies.
-pub fn used_by(manifest: &Path, locked: bool) -> Result<Used, String> {
-    let arguments: &[&str] = if locked { &["--locked"] } else { &[] };
+pub fn used_by(manifest: &Path, arguments: &[&str]) -> Result<Used, String> {
     Ok(used_in(&cargo::metadata(manifest, arguments)?))
 }
 
@@ -70,6 +69,7 @@ fn used_in(metadata: &Value) -> Used {
         .iter()
         .filter_map(|feature| feature.as_str().map(str::to_owned))
         .collect();
+    features.retain(|feature| exists_on(std::env::consts::OS, feature));
     features.sort();
     let path = |value: &Value| PathBuf::from(value.as_str().unwrap_or_default());
     Used {
@@ -96,6 +96,13 @@ fn used_in(metadata: &Value) -> Used {
             .to_path_buf(),
         target_folder: cargo::compiles_in(metadata),
     }
+}
+
+/// Whether Skia can have this feature on `os`. Cargo's metadata also list what
+/// a crate asks for on other systems, and Div asks for Metal on macOS. Cargo
+/// itself leaves it out of a build for another system.
+fn exists_on(os: &str, feature: &str) -> bool {
+    os == "macos" || feature != "metal"
 }
 
 /// A build that `div` is about to start.
@@ -435,7 +442,7 @@ pub fn run(options: &crate::args::SkiaOptions) -> Result<(), String> {
         initialize(plan.app, &metadata, &used)?;
         prepare(&plan, || Ok(used.clone()))?
     } else {
-        prepare(&plan, || used_by(&app.manifest_path, false))?
+        prepare(&plan, || used_by(&app.manifest_path, &[]))?
     };
     match &route {
         Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
@@ -549,6 +556,17 @@ mod tests {
         let mut newer = metadata(&["pdf"]);
         newer["build_directory"] = "/tmp/b".into();
         assert_eq!(used_in(&newer).target_folder, Path::new("/tmp/b"));
+    }
+
+    /// The finished Skia for Linux has no Metal, and the metadata name it.
+    #[test]
+    fn metal_counts_on_macos_only() {
+        assert!(exists_on("macos", "metal"));
+        for os in ["linux", "windows"] {
+            assert!(!exists_on(os, "metal") && exists_on(os, "vulkan"));
+        }
+        let wanted = used_in(&metadata(&["pdf", "metal"])).wanted.features;
+        assert_eq!(wanted.len(), if cfg!(target_os = "macos") { 2 } else { 1 });
     }
 
     #[test]

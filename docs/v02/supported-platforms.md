@@ -351,6 +351,9 @@ parsing, file/date/color picker dialogs, media playback, interactive embedded
 documents, a visual inspector, and a general plugin ecosystem. Needed native
 element operations remain part of the public Rust API contract above.
 
+macOS on Apple silicon is supported since 1 January 2027, outside this v0.2
+contract. [Div on macOS](../macos.md) says what works and what was tested.
+
 Windows with MSVC on x64 and ARM64 is experimental. Both are outside the
 v0.2 release platform contract. The [native ARM64 checks](../CI.md#arm64)
 cover Rust apps, the C ABI DLL and its C/C++ consumers. Windows text uses

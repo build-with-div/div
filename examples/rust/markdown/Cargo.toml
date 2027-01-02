@@ -6,6 +6,7 @@ publish = false
 build = "../demo_build.rs"
 
 [package.metadata.div]
+id = "build.div.examples.markdown"
 name = "Markdown editor"
 icon = "../../../brand/icon/app-icon-512.png"
 

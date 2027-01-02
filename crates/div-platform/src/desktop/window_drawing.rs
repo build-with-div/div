@@ -1,10 +1,13 @@
 //! Each native window owns its renderer. Keep the software first frame
-//! visible during Vulkan startup, and release its buffers after handoff.
+//! visible while the graphics card starts, and release its buffers after handoff.
 
 use super::*;
 
-#[cfg(all(feature = "vulkan", not(target_os = "macos")))]
-mod vulkan;
+#[cfg(any(
+    all(feature = "metal", target_os = "macos"),
+    all(feature = "vulkan", not(target_os = "macos"))
+))]
+mod gpu;
 
 impl WindowState {
     pub(super) fn draw_application(
@@ -12,12 +15,18 @@ impl WindowState {
         time: f64,
         allow_skip: bool,
     ) -> Result<Option<SoftwareFrame>, PlatformError> {
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        #[cfg(any(
+            all(feature = "metal", target_os = "macos"),
+            all(feature = "vulkan", not(target_os = "macos"))
+        ))]
         if self.presented_frames > 0 && self.gpu.enabled() {
             return self.draw_direct(time, allow_skip);
         }
         let frame = self.frame_to_present(time, allow_skip);
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        #[cfg(any(
+            all(feature = "metal", target_os = "macos"),
+            all(feature = "vulkan", not(target_os = "macos"))
+        ))]
         if let Some(frame) = &frame {
             self.note_workload(frame);
         }
@@ -40,5 +49,8 @@ impl WindowState {
     }
 }
 
-#[cfg(all(feature = "vulkan", not(target_os = "macos")))]
-pub(super) use vulkan::Drawing;
+#[cfg(any(
+    all(feature = "metal", target_os = "macos"),
+    all(feature = "vulkan", not(target_os = "macos"))
+))]
+pub(super) use gpu::Drawing;

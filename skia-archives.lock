@@ -3,6 +3,26 @@
   "rust_skia": "a31b86ba3b767344d39af3b8c30043003d8fc991",
   "archives": [
     {
+      "target": "aarch64-apple-darwin",
+      "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-apple-darwin-jpegd-jpege-metal-pdf.tar.gz",
+      "sha256": null,
+      "bytes": null,
+      "features": [
+        "binary-cache",
+        "embed-icudtl",
+        "freetype-woff2",
+        "jpeg",
+        "jpeg-decode",
+        "jpeg-encode",
+        "metal",
+        "pdf",
+        "vulkan"
+      ],
+      "gn_args_sha256": "6bc0ec45da3aa8fefcb760d808fdd5e9a8836c8ae139175e0ed1a5c01d56aedb",
+      "compiler": null,
+      "macos": null
+    },
+    {
       "target": "aarch64-pc-windows-msvc",
       "url": "https://github.com/build-with-div/div/releases/download/skia-a31b86ba3b76-1/skia-binaries-a31b86ba3b767344d39a-aarch64-pc-windows-msvc-jpegd-jpege-pdf-vulkan.tar.gz",
       "sha256": "6753baafcc91a6c733b97ef4f5f050af7c5f627667c111b732095487c05c6cb7",

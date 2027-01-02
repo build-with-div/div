@@ -484,8 +484,11 @@ class Browser:
         self.profile = tempfile.mkdtemp(prefix="div-selection-oracle-")
         self.page = Path(self.profile) / "page.html"
         self.page.write_text("<!DOCTYPE html>", encoding="utf-8")
+        # A Mac's graphics card rounds blended colors another way than Skia's
+        # software does, which Chrome uses on the Linux machine.
+        software = ["--disable-gpu"] if sys.platform == "darwin" else []
         self.process = subprocess.Popen(
-            [str(chrome), "--headless=new", "--no-first-run", "--no-default-browser-check",
+            [str(chrome), *software, "--headless=new", "--no-first-run", "--no-default-browser-check",
              "--no-sandbox", "--hide-scrollbars=false", "--remote-debugging-port=0",
              f"--user-data-dir={self.profile}/profile", "--force-device-scale-factor=1",
              f"--window-size={WIDTH},{HEIGHT}", self.page.as_uri()],
@@ -706,26 +709,32 @@ def main() -> int:
     if args.only:
         print(json.dumps(capture(chrome, set(args.only.split(","))), indent=1))
         return 0
-    first, second = capture(chrome, None), capture(chrome, None)
+    # A Mac has other keys and menus for a selection. Only its colours are
+    # recorded there.
+    on_a_mac = sys.platform == "darwin"
+    parts = {"paint"} if on_a_mac else None
+    first, second = capture(chrome, parts), capture(chrome, parts)
     if first != second:
         for part in first:
             for name in first[part]:
                 if first[part][name] != second[part][name]:
                     print(f"differs: {part} {name}", file=sys.stderr)
         return 1
+    if on_a_mac:
+        first = {"paint": first["paint"]}
+    system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
     document = {
         "chromium": CHROMIUM_VERSION,
         "chrome_sha256": hashlib.sha256(chrome.read_bytes()).hexdigest(),
-        "platform": "windows" if sys.platform == "win32" else "linux",
+        "platform": system,
         "input": "CDP Input.dispatchMouseEvent and Input.dispatchKeyEvent, headless",
         "viewport": [WIDTH, HEIGHT],
         "ahem_sha256": hashlib.sha256(AHEM.read_bytes()).hexdigest(),
-        "pages": PAGES,
+        **({} if on_a_mac else {"pages": PAGES}),
         "paint_page": PAINT_PAGE,
         **first,
     }
-    name = "chromium-windows.json" if sys.platform == "win32" else "chromium-linux.json"
-    output = args.output or FIXTURE / name
+    output = args.output or FIXTURE / f"chromium-{system}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=None, separators=(",", ":"))
                       .replace('},"', '},\n"') + "\n", encoding="utf-8", newline="\n")

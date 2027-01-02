@@ -86,11 +86,18 @@ impl WheelSettings {
     }
 
     /// macOS: a wheel without precise deltas counts lines, which the system
-    /// has already sped up, as large as a Windows line. Chromium's own value
-    /// on macOS is not measured yet.
+    /// has already sped up. Each is 40 pixels. No wheel was recorded here. The
+    /// number comes from what pages report of Chrome on macOS: a slow notch,
+    /// which the system counts as a tenth of a line, gives a `deltaY` of
+    /// 4.000244140625, which is 40 times 0.1 in the system's 16.16 fixed-point
+    /// numbers (github.com/osmandapp/web/pull/2050).
     #[cfg(any(test, target_os = "macos"))]
     pub(crate) fn mac() -> Self {
-        Self::windows(1, 1)
+        Self {
+            pixels_per_line_x: 40.0,
+            pixels_per_line_y: 40.0,
+            vertical_pages: false,
+        }
     }
 
     /// This system's settings. On Windows they are read on every call, as
@@ -155,6 +162,18 @@ impl WheelSettings {
     }
 }
 
+/// The `deltaY` of a pinch that makes things larger by the part `growth`, or
+/// smaller if it is negative. A page that zooms by `exp(-deltaY / 100)`
+/// follows the fingers, and however many steps a pinch has, they add up to
+/// the same.
+#[cfg(any(test, target_os = "macos"))]
+pub(crate) fn pinch_delta(growth: f64) -> f32 {
+    if growth == 0.0 || !growth.is_finite() || growth <= -1.0 {
+        return 0.0;
+    }
+    (-100.0 * growth.ln_1p()) as f32
+}
+
 fn flip(value: f32, scale: f32) -> f32 {
     if value == 0.0 {
         0.0
@@ -207,10 +226,27 @@ mod tests {
     }
 
     #[test]
-    fn mac_lines_are_windows_lines() {
+    fn mac_lines_are_40_pixels() {
         let deltas = WheelSettings::mac().deltas(0.0, -3.0);
-        assert_eq!((deltas.delta_x, deltas.delta_y), (0.0, 100.0));
+        assert_eq!((deltas.delta_x, deltas.delta_y), (0.0, 120.0));
         assert_eq!(deltas.mode, WheelDeltaMode::Pixel);
+        // The system's tenth of a line for a slow notch, in 16.16 fixed point.
+        let tenth = 6554.0 / 65536.0;
+        let slow = WheelSettings::mac().deltas(0.0, -tenth).delta_y;
+        assert_eq!(slow, 4.000_244);
+    }
+
+    #[test]
+    fn a_pinch_adds_up_to_the_zoom_of_the_fingers() {
+        assert_eq!(pinch_delta(0.0), 0.0);
+        assert_eq!(pinch_delta(f64::NAN), 0.0);
+        assert_eq!(pinch_delta(-1.0), 0.0);
+        // Spreading the fingers zooms in, which is a wheel turned away.
+        assert!(pinch_delta(0.1) < 0.0);
+        let steps = [0.1, 0.25, -0.05, 0.2];
+        let sum: f32 = steps.iter().map(|step| pinch_delta(*step)).sum();
+        let zoom: f64 = steps.iter().map(|step| 1.0 + step).product();
+        assert!((f64::from(-sum / 100.0).exp() - zoom).abs() < 1e-5);
     }
 
     #[test]

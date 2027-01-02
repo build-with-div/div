@@ -198,7 +198,7 @@ pub(super) fn paint(
     // `::selection` rules, or Chromium's own colors; `text-control-selection-v1`.
     let colors = match doc.field_selection() {
         Some((field, colors)) if field == node_id => colors,
-        _ => doc.initial_selection_colors(),
+        _ => doc.initial_selection_colors(false),
     };
     let selected = style.derive(|style| {
         if let Some(color) = colors.color {

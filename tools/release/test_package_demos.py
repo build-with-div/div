@@ -11,6 +11,7 @@ import argparse
 import contextlib
 import dataclasses
 import io
+import os
 import re
 import struct
 import tempfile
@@ -593,6 +594,20 @@ class OpenRows(unittest.TestCase):
         self.assertIn("does not stop the packing: npm tool 1.0.0", output)
 
 
+def mac_program(*libraries: str, weak: tuple[str, ...] = (), arch: int = 0x0100000C, inside: bytes = b"") -> bytes:
+    """The header of a Mac program for macOS 11 and the load commands that the checks read."""
+    def command(number: int, head: bytes, name: str) -> bytes:
+        data = head + name.encode() + b"\0"
+        data += b"\0" * (-len(data) % 8)
+        return struct.pack("<II", number, 8 + len(data)) + data
+
+    commands = [struct.pack("<6I", 0x32, 24, 1, 11 << 16, 26 << 16, 0)]
+    for number, names in ((0xC, libraries), (0x80000018, weak)):
+        commands += [command(number, struct.pack("<4I", 24, 0, 0, 0), name) for name in names]
+    header = struct.pack("<4sIIIIIII", b"\xcf\xfa\xed\xfe", arch, 0, 2, len(commands), sum(map(len, commands)), 0, 0)
+    return header + b"".join(commands) + inside
+
+
 class Programs(unittest.TestCase):
     def test_imports_of_a_windows_program(self) -> None:
         program = windows_program("KERNEL32.dll", "VCRUNTIME140.dll", late=("dwmapi.dll",))
@@ -612,6 +627,15 @@ class Programs(unittest.TestCase):
                               ("libControlslibodd.so.6", "libControlslibodd.so.6"), ("libXi.so.7", "libXi.so.7")):
             self.assertEqual(package_demos.linux_libraries(linux_program(texts)), {wanted}, texts)
 
+    def test_libraries_and_system_of_a_mac_program(self) -> None:
+        program = mac_program("/usr/lib/libSystem.B.dylib", weak=("/System/Library/Frameworks/Metal.framework/Metal",))
+        self.assertEqual(package_demos.mac_libraries(program),
+                         {"/usr/lib/libSystem.B.dylib", "/System/Library/Frameworks/Metal.framework/Metal"})
+        self.assertEqual(package_demos.mac_version(program), (11, 0))
+        for damaged in (b"", linux_program(), program[:40], program[:-8]):
+            with self.assertRaises(PackageError):
+                package_demos.mac_libraries(damaged)
+
     def problems(self, data: bytes, system: str = "windows") -> list[str]:
         notices = demo_notices.Notices([Component("itoa", "1.0.18")], [], COMMIT)
         return package_demos.program_problems({"x": data}, system, notices)
@@ -621,6 +645,7 @@ class Programs(unittest.TestCase):
                   + f"/rustc/{COMMIT}/library/core".encode())
         self.assertEqual(self.problems(windows_program("kernel32.dll", "api-ms-win-crt-heap-l1-1-0.dll", inside=inside)), [])
         self.assertEqual(self.problems(linux_program("libc.so.6", inside=b"/home/runner/x\0"), "linux"), [])
+        self.assertEqual(self.problems(mac_program("/usr/lib/libobjc.A.dylib", inside=b"/Users/runner/x\0"), "macos"), [])
 
     def test_only_a_path_of_the_registry_names_a_package(self) -> None:
         """What docs/CI.md says of this check: it sees no other package."""
@@ -636,6 +661,9 @@ class Programs(unittest.TestCase):
                 (windows_program("kernel32.dll", console=True), "windows", "console window"),
                 (linux_program("libstrange.so.3"), "linux", "libstrange.so.3"),
                 (linux_program("libvulkan.so.2"), "linux", "libvulkan.so.2"),
+                (mac_program("/opt/homebrew/lib/libpng16.16.dylib"), "macos", "libpng16.16.dylib"),
+                (mac_program(weak=("@rpath/libodd.dylib",)), "macos", "@rpath/libodd.dylib"),
+                (mac_program(inside=b"/Users/somebody/x"), "macos", "1 paths of the account"),
                 (linux_program(inside=b"/home/somebody/x"), "linux", "1 paths of the account"),
                 (windows_program(inside=rb"c:\users\somebody\x"), "windows", "1 paths of the account"),
                 (linux_program(inside=b"index.crates.io-1949cf8c6b5b557f/ring-0.17.14/src"), "linux", "ring 0.17.14"),
@@ -655,6 +683,7 @@ class Packages(unittest.TestCase):
         self.folder = Path(folder.name)
         self.notices = demo_notices.Notices([Component("itoa", "1.0.18", "MIT", texts=[("LICENSE", MIT)])], [], COMMIT)
         self.strip = mock.Mock(side_effect=self.strip_symbols)
+        self.signature = mock.Mock(return_value=None)
 
     def strip_symbols(self, command: list, **_: object) -> mock.Mock:
         """The tests use short headers instead of complete ELF files."""
@@ -668,6 +697,15 @@ class Packages(unittest.TestCase):
 
     def programs(self, system: str, leave_out: str | None = None) -> Path:
         folder = self.folder / "built"
+        if system == "macos":
+            for demo in package_demos.DEMOS:
+                contents = self.folder / "apps" / demo.name / f"{demo.title}.app/Contents"
+                for name, data in {f"MacOS/{demo.name}": mac_program("/usr/lib/libSystem.B.dylib"), "Info.plist": b"<plist/>",
+                                   "Resources/AppIcon.icns": b"icns\xff"}.items():
+                    if demo.name != leave_out:
+                        (contents / name).parent.mkdir(parents=True, exist_ok=True)
+                        (contents / name).write_bytes(data)
+            return self.folder / "built"
         folder.mkdir(exist_ok=True)
         for demo in package_demos.DEMOS:
             if demo.name != leave_out:
@@ -678,16 +716,18 @@ class Packages(unittest.TestCase):
 
     def pack(self, system: str, output: str = "dist", leave_out: str | None = None, test_package: bool = False) -> Path:
         options = argparse.Namespace(
-            system=system, arch="x86_64", programs=self.programs(system, leave_out), skia_libraries=self.folder,
+            system=system, arch="aarch64" if system == "macos" else "x86_64", apps=self.folder / "apps", programs=self.programs(system, leave_out), skia_libraries=self.folder,
             output=self.folder / output, built_with=[], offline=True, commit=COMMIT, epoch=1_700_000_000,
             test_package=test_package)
         with mock.patch.object(demo_notices, "collect", return_value=self.notices), \
+                mock.patch.object(package_demos, "signature_problem", self.signature), \
                 mock.patch.object(package_demos.subprocess, "run", self.strip), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return package_demos.pack(options)
 
     def check(self, archive: Path, name: str = "unpacked") -> list[str]:
-        with contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(package_demos, "signature_problem", self.signature), \
+                contextlib.redirect_stdout(io.StringIO()):
             return package_demos.check(argparse.Namespace(archive=archive, unpack=self.folder / name, render=False))
 
     def test_only_the_linux_copies_lose_symbols(self) -> None:
@@ -702,6 +742,37 @@ class Packages(unittest.TestCase):
             self.assertTrue(original.endswith(self.SYMBOLS))
             self.assertEqual((folder / demo.name).read_bytes(), original.removesuffix(self.SYMBOLS))
         self.assertIn(MIT, (folder / package_demos.NOTICES).read_text(encoding="utf-8"))
+
+    def test_mac_apps_are_packed_as_they_are(self) -> None:
+        archive = self.pack("macos")
+        self.strip.assert_not_called()
+        self.assertEqual(self.signature.call_count, len(package_demos.DEMOS))
+        self.assertEqual(self.check(archive), [])
+        folder = next((self.folder / "unpacked").iterdir())
+        self.assertEqual({path.name for path in folder.iterdir()},
+                         {f"{demo.title}.app" for demo in package_demos.DEMOS} | set(package_demos.TEXTS))
+        for demo in package_demos.DEMOS:
+            built = self.folder / "apps" / demo.name / f"{demo.title}.app"
+            self.assertEqual(package_demos.app_files(folder / f"{demo.title}.app"), package_demos.app_files(built))
+        program = folder / "Notes.app/Contents/MacOS/notes"
+        if os.name == "posix":
+            self.assertTrue(os.access(program, os.X_OK))
+            program.chmod(0o644)
+            self.assertFalse(os.access(folder / "Notes.app/Contents/Info.plist", os.X_OK))
+
+    def test_what_stops_mac_apps(self) -> None:
+        with self.assertRaisesRegex(PackageError, "Motion.app: is not among"):
+            self.pack("macos", leave_out="motion")
+        self.signature.return_value = "Notes.app: its signature does not hold"
+        with self.assertRaisesRegex(PackageError, "signature does not hold"):
+            self.pack("macos")
+        self.signature.return_value = None
+        plist = self.folder / "apps/notes/Notes.app/Contents/Info.plist"
+        plist.write_text(f"<string>{ROOT}</string>", encoding="utf-8")
+        with mock.patch.object(Packages, "programs", lambda *_: self.folder / "built"), \
+                self.assertRaisesRegex(PackageError, "Info.plist: names a folder of this machine"):
+            self.pack("macos")
+        self.assertFalse((self.folder / "dist").exists())
 
     def test_strip_errors_stop_packing_even_a_test_package(self) -> None:
         for failure in (FileNotFoundError("strip"), [mock.Mock(returncode=1, stderr="bad file")]):
@@ -725,7 +796,7 @@ class Packages(unittest.TestCase):
             self.pack("linux")
 
     def test_an_archive_for_each_system(self) -> None:
-        for system, wanted in (("windows", "vcruntime"), ("linux", "libfontconfig1")):
+        for system, wanted in (("windows", "msvcp140.dll"), ("linux", "libfontconfig1"), ("macos", "macOS 11 or later")):
             archive = self.pack(system)
             self.assertEqual(self.check(archive, system), [])
             again = self.pack(system, output="again")
@@ -733,14 +804,17 @@ class Packages(unittest.TestCase):
             text = next((self.folder / system).glob("*/README.txt")).read_text(encoding="utf-8")
             self.assertIn(COMMIT, text)
             self.assertNotIn("TEST PACKAGE", text)
-            self.assertIn("libfontconfig1" if system == "linux" else "msvcp140.dll", text)
+            self.assertIn(wanted, text)
+            self.assertIn(f"for {package_demos.SYSTEM_NAMES[system]} (", text)
             for demo in package_demos.DEMOS:
-                self.assertIn(package_demos.program_name(demo.name, system), text)
+                self.assertIn(package_demos.item_name(demo, system), text)
             self.assertLessEqual(max(map(len, text.splitlines())), 90)
 
     def test_the_readme_names_the_folders_that_programs_make(self) -> None:
         for system, wanted in (("windows", ["%APPDATA%\\dev.example.notes", "%APPDATA%\\dev.example.settings"]),
-                               ("linux", ["~/.local/share/dev.example.notes", "~/.config/dev.example.settings"])):
+                               ("linux", ["~/.local/share/dev.example.notes", "~/.config/dev.example.settings"]),
+                               ("macos", ["~/Library/Application Support/dev.example.notes",
+                                          "~/Library/Application Support/dev.example.settings"])):
             archive = self.pack(system)
             self.assertEqual(self.check(archive, system), [])
             text = next((self.folder / system).glob("*/README.txt")).read_text(encoding="utf-8")
@@ -833,7 +907,7 @@ class Packages(unittest.TestCase):
 class Repository(unittest.TestCase):
     """The list of demos agrees with the rest of the repository."""
 
-    def test_windows_apps_have_their_display_name_and_the_div_icon(self) -> None:
+    def test_apps_have_their_display_name_and_the_div_icon(self) -> None:
         for demo in package_demos.DEMOS:
             with self.subTest(demo=demo.name):
                 folder = ROOT / "examples/rust" / demo.name
@@ -850,7 +924,7 @@ class Repository(unittest.TestCase):
         for demo in package_demos.DEMOS:
             manifest = tomllib.loads((ROOT / f"examples/rust/{demo.name}/Cargo.toml").read_text(encoding="utf-8"))
             self.assertEqual(manifest["package"]["name"], demo.name)
-            self.assertLessEqual({"windows", "linux"}, manifest["features"].keys())
+            self.assertLessEqual({"windows", "linux", "macos"}, manifest["features"].keys())
             self.assertIn(f"(`{demo.name}`)", guide)
 
     def test_a_demo_that_keeps_files_says_so(self) -> None:
@@ -866,10 +940,8 @@ class Repository(unittest.TestCase):
         names = re.search(r"^  DEMOS: >-\n((?:    .*\n)+)", workflow, re.M)[1].split()
         self.assertEqual(sorted(names), sorted(demo.name for demo in package_demos.DEMOS))
         hosts = re.findall(r"^ +host: (\S+)\n +system: (\S+)$", workflow, re.M)
-        self.assertCountEqual(hosts, [
-            (package_demos.native_target.target(system, arch), system)
-            for system in ("linux", "windows") for arch in ("x86_64", "aarch64")
-        ])
+        self.assertCountEqual(hosts, [(package_demos.native_target.target(system, arch), system)
+                                      for system, arch in package_demos.native_target.HOSTS])
         # The same target supplies the notices before the build and the programs after it.
         steps = [workflow.index('package_demos.py texts --system "$SYSTEM" --arch "$ARCH"'),
                  workflow.index("cargo build"),

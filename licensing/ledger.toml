@@ -8189,6 +8189,7 @@ facts = [
     "a focused element gets an auto outline in rgb(16, 16, 16), 1px wide",
     "the focus ring is drawn 2 CSS pixels wide whatever outline-width says, with a 1px ring around it, white in a light scheme and dark in a dark one",
     "the frame, label and state colours of each control and rounded borders of several colours follow the captured pixels",
+    "on macOS the page's font is Times, a focused element's outline is rgb(0, 95, 204) in a light scheme and rgb(153, 200, 255) in a dark one and keeps that colour in the ring, a select is white, and no text that derives from the default size is smaller than 9px",
 ]
 basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_defaults_oracle.py)."
 used_by = [
@@ -8202,6 +8203,7 @@ used_by = [
     "crates/div-paint/src/rounded_sides.rs",
     "crates/divui/src/user_agent/forms.css",
     "crates/divui/src/user_agent/html.css",
+    "crates/divui/src/user_agent/macos.css",
     "crates/divui/src/user_agent/windows.css",
     "tests/fidelity/fixtures/ua-defaults-v1",
     "tools/qualification/capture_ua_defaults_oracle.py",
@@ -8214,7 +8216,7 @@ kind = "observed"
 subject = "Parts and keyboard editing of date and time fields in the pinned Chrome 147, English (United States)"
 facts = [
     "empty fields show mm/dd/yyyy for a date, --------- ---- for a month, Week --, ---- for a week and --:-- -- for a time",
-    "between a date and a time is a comma and a space on Linux and a space on Windows; before AM or PM is U+202F on Linux and a space on Windows",
+    "between a date and a time is a comma and a space on Linux and a space on Windows; before AM or PM is U+202F on Linux and a space on Windows; macOS has the first as Linux and the second as Windows",
     "a year takes up to 6 digits, keeps the digits typed last and shows at least 4; 999999 leaves the value empty",
     "letters typed 0.7 s apart choose a month name together, and a letter 1.3 s later starts again; digits typed 3 s apart still form one number",
 ]
@@ -8991,7 +8993,7 @@ facts = [
     "a box with vertical-align: top or bottom in another such box goes to the edge of the line on its own; what is in such a box makes the box taller, and the line only where the box does not fit in it",
     "an inside marker before a block has a line of its own, which ::first-line styles; a marker without text has no line",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_text_details_oracle.py): the oracle tests/fidelity/fixtures/text-details-v1/chromium-linux.json (sha256 93c0a56308be27026754e44a58a62b275378d814e63ff4cacb4ae1a4bc024fc5)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_text_details_oracle.py): the oracle tests/fidelity/fixtures/text-details-v1/chromium-linux.json (sha256 93c0a56308be27026754e44a58a62b275378d814e63ff4cacb4ae1a4bc024fc5), and on macOS 26.6.2: tests/fidelity/fixtures/text-details-v1/chromium-macos.json (sha256 3051dbdad0b6c9122110a104a3f3eb6b942048e5afee90ee954eb03f908e7ee4)."
 used_by = [
     "crates/div-layout/src/inline/aligned_box.rs",
     "crates/div-layout/src/inline/marker_line.rs",
@@ -8999,6 +9001,7 @@ used_by = [
     "crates/div-paint/src/underline_place.rs",
     "crates/divui/tests/text_details_oracle.rs",
     "tests/fidelity/fixtures/text-details-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/text-details-v1/chromium-macos.json",
     "tools/qualification/capture_text_details_oracle.py",
 ]
 
@@ -9503,4 +9506,158 @@ used_by = [
     "crates/divui/tests/scroll_child_margins.rs",
     "tests/fidelity/fixtures/scroll-child-margins-v1/chromium-linux.json",
     "tools/qualification/capture_scroll_child_margins_oracle.py",
+]
+
+[[fact]]
+id = "F0084"
+kind = "observed"
+subject = "Text in the fonts of macOS in the pinned Chrome 147"
+facts = [
+    "`serif` is Times, `sans-serif` Helvetica, `monospace` Menlo, `cursive` Apple Chancery, `fantasy` Papyrus, and `system-ui` and `BlinkMacSystemFont` are the system's own font",
+    "a line in Courier, Helvetica or Times is higher by the rounded 15% of its rounded ascent and descent, and its baseline is lower by as much",
+    "a text field is as wide as `size` times the drawn width of `x`, rounded up to a whole pixel, and a text area as `cols` times",
+    "text is grey, not coloured for an LCD, and has the system's font smoothing, blended in sRGB without added contrast; `-webkit-font-smoothing: antialiased` leaves the smoothing out and `none` draws without grey edges",
+    "`ex` is the height of the outline of `x`",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 (tools/qualification/capture_mac_text_oracle.py), in tests/fidelity/fixtures/mac-text-v1: chromium.json (sha256 476d8f0bab967b4fbba5b1aa75b1b3c5ac8d5d22b05f7f38c64121df43efd3a4), with 43 families in 16 sizes and styles, and six pictures."
+used_by = [
+    "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
+    "crates/div-geometry/src/raster.rs",
+    "crates/div-text/src/font/line_design.rs",
+    "crates/div-text/src/font/macos_faces.rs",
+    "crates/div-text/src/font/macos_generics.rs",
+    "crates/divui/tests/mac_text_oracle.rs",
+    "tests/fidelity/fixtures/mac-text-v1",
+    "tools/qualification/capture_mac_text_oracle.py",
+]
+
+[[fact]]
+id = "F0085"
+kind = "observed"
+subject = "Selections, system colours, controls and scrollbars of the pinned Chrome 147 on macOS"
+facts = [
+    "with no ::selection rule, selected text keeps its own colour on a highlight of rgba(128, 188, 254, 0.6), and with a dark color-scheme of rgba(62, 98, 138, 0.8)",
+    "of a text that is selected in part only what lies in the highlight has the selection's colour, and letters that stand out of it keep theirs; a text that is selected as a whole changes completely",
+    "in a light and a dark color-scheme Highlight is rgba(128, 188, 254, 0.6) and rgba(179, 215, 255, 0.8), HighlightText black in both, SelectedItem rgb(179, 215, 255) and rgb(153, 200, 255), and SelectedItemText black and rgb(59, 59, 59); every other system colour is that of Linux",
+    "a classic scrollbar is 15 CSS pixels times the device scale, rounded down to whole device pixels: 18 at 1.25 and 22 at 1.5",
+    "the button of a number field is as high as its line, in two halves of whole device pixels, and only what lies inside the field's border shows",
+    "a half is rgb(241, 241, 241) with an arrow of rgb(80, 80, 80), under the mouse rgb(210, 210, 210), and pressed rgb(120, 120, 120) with a white arrow; with a dark color-scheme rgb(66, 66, 66), rgb(79, 79, 79) and rgb(177, 177, 177), with a white arrow, black when pressed",
+    "an arrow is not smoothed; its base is half of the longer side of its half, one less where that is odd and the side even or the other way round, and no more than either side; each row is two pixels narrower",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with the blue accent colour and software drawing. Selections: tools/qualification/capture_text_selection_oracle.py (sha256 8374ee9f050758abf98e89fa0905f2b2e940a0e08646e1f51c02b21136e1a3c7) and capture_text_control_selection_oracle.py (895fe9822f793a24c84a923cec99e1ed24bd75f85a5501f01361d71851421591). Colours: capture_named_colors_oracle.py (370e69b6f5faf621c1fe237827dbbc4e7e9f65c0d9a00867ff032e3f6dfbdaeb), capture_everyday_css_oracle.py (de041e533878b0d9699785f472e2e62a3f30c0c780879958df52d022e99344e8), capture_print_state_oracle.py (49b1adc124f0a392e05260ba8057b21366b619260469dc199e4eccb8974a2c18) and capture_forced_colors_oracle.py (9d89dd23e778f19a94b7abc2eb5e7d80561876f15973c0a41ea3b2b1390e3665). Sizes: capture_device_pixel_boxes_oracle.py (57c972efc3f719775736d6f739cbf03ce273895943dc1c3cfa4b81fcc8137412) and capture_native_control_boxes_oracle.py (9633415879375bb009d33528ab0d70eaa98e606b22ff9f781c1c731df377fd6a). Arrows: capture_native_popups_oracle.py (6125fb6e90bf80426e0cd63cbe2a207ea48e05ec272a457f4781f0bef0101d3e)."
+used_by = [
+    "crates/div-dom/src/selected_text.rs",
+    "crates/div-paint/src/selection_painter.rs",
+    "crates/div-paint/src/spin_button.rs",
+    "crates/div-style/src/system_colors.rs",
+    "crates/divui/tests/native_popups_draw.rs",
+    "crates/divui/tests/text_selection_oracle.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/everyday-css-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/forced-colors-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/named-colors-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/native-control-boxes-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/native-popups-v1/spins-macos.json",
+    "tests/fidelity/fixtures/print-state-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/text-control-selection-v1/chromium-macos.json",
+    "tests/fidelity/fixtures/text-selection-v1/chromium-macos.json",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+    "tools/qualification/capture_everyday_css_oracle.py",
+    "tools/qualification/capture_forced_colors_oracle.py",
+    "tools/qualification/capture_named_colors_oracle.py",
+    "tools/qualification/capture_native_control_boxes_oracle.py",
+    "tools/qualification/capture_native_popups_oracle.py",
+    "tools/qualification/capture_print_state_oracle.py",
+    "tools/qualification/capture_text_control_selection_oracle.py",
+    "tools/qualification/capture_text_selection_oracle.py",
+]
+
+[[fact]]
+id = "F0086"
+kind = "observed"
+subject = "The accent colour, the highlight colour and the blinking caret of macOS in the pinned Chrome 147"
+facts = [
+    "check boxes, radio buttons, sliders and progress bars have the accent colour that the user chose, in the shade of the page's color-scheme, unless it is blue: then they keep the colours that Chrome has on every system",
+    "under the mouse and pressed that colour is darker and lighter by 0.11 of HSL lightness, the other way round with a dark color-scheme; behind a mark it has as little of rgb(32, 33, 36) over it as makes white stand out 3:1, also in a dark color-scheme",
+    "the ground of a slider and a progress bar is rgb(239, 239, 239) or, where that stands out too little from the accent colour, rgb(59, 59, 59)",
+    "selected text lies on the highlight colour of the system: with an alpha of 0.8 in a dark color-scheme, and in a light one with an alpha of 0.6 and a stronger colour that gives the system's again over white",
+    "`SelectedItem` is that colour in a light color-scheme and rgb(153, 200, 255) in a dark one; `Highlight` and the focus ring do not change with either setting",
+    "the caret is shown, and then hidden, for half of the sum of `NSTextInsertionPointBlinkPeriodOn` and `...Off`, and for 500 ms without them",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with each setting as an argument (tools/qualification/capture_mac_accent_oracle.py), in tests/fidelity/fixtures/mac-accent-v1/chromium.json (sha256 0306242d94e7e93d637da7e18c825b19494127df92599a511f1b1dde122ad687)."
+used_by = [
+    "crates/div-paint/src/browser_controls.rs",
+    "crates/div-platform/src/macos/caret.rs",
+    "crates/div-style/src/platform_colors.rs",
+    "crates/divui/tests/mac_accent_oracle.rs",
+    "tests/fidelity/fixtures/mac-accent-v1/chromium.json",
+    "tools/qualification/capture_mac_accent_oracle.py",
+]
+
+[[fact]]
+id = "F0087"
+kind = "observed"
+subject = "The scrollbars of macOS in the pinned Chrome 147"
+facts = [
+    "bars that always show take 15 CSS pixels (11 with `scrollbar-width: thin`) and have no arrows; the track is rgb(250, 250, 250) between lines of rgb(232, 232, 232) and rgb(237, 237, 237), and the thumb rgb(193, 193, 193), under the mouse or pressed rgb(125, 125, 125)",
+    "with a dark color-scheme these are rgb(44, 44, 44), rgb(61, 61, 61), rgb(81, 81, 81), rgb(107, 107, 107) and rgb(147, 147, 147)",
+    "bars that lie over the page take no room; the thumb is black or white with an alpha of 0.5, white on an element whose own background is dark and, without a background, with a dark color-scheme",
+    "such a bar appears when its box scrolls, stays for half a second and fades in a quarter of one; under the mouse it widens in a quarter of a second and shows its track",
+    "a box with `overflow: scroll` whose content fits has no such bar, and two of them leave no corner between them",
+    "a thumb is as long as the rounded share of the box in its content, and its position is cut to a whole device pixel",
+    "a press on the track scrolls by 87.5% of the box or, with `AppleScrollerPagingBehavior`, to the spot; Option does the other",
+    "at a fractional scale the thickness of a bar is cut to whole device pixels: at 1.25 bars that always show take 18 (13 when thin)",
+    "the lines of the grip of a resizable box are one CSS pixel wide and as far from its edges, rounded up to whole device pixels; its light lines lie over its dark ones",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with `-AppleShowScrollBars Always` and `WhenScrolling` (tools/qualification/capture_mac_scrollbars_oracle.py), in tests/fidelity/fixtures/mac-scrollbars-v1/chromium.json (sha256 a650926ff1fc23aff40340ec59a5f747255398a40096e4a12b08327e28dc7645) and, with `--grips`, grips.json (sha256 3050b5084077e403d69e6c10018740f06b0568458b30e26a2b343b2437dc18cb). The times were read off repeated pictures, and the thickness at fractional scales off single ones."
+used_by = [
+    "crates/div-engine/src/scroll_bar_press/overlay.rs",
+    "crates/div-layout/src/scrollbars.rs",
+    "crates/div-paint/src/mac_scroll_bars.rs",
+    "crates/div-paint/src/resizer.rs",
+    "crates/divui/tests/mac_scrollbars_oracle.rs",
+    "tests/fidelity/fixtures/mac-scrollbars-v1/chromium.json",
+    "tests/fidelity/fixtures/mac-scrollbars-v1/grips.json",
+    "tools/qualification/capture_mac_scrollbars_oracle.py",
+]
+
+[[fact]]
+id = "F0088"
+kind = "observed"
+subject = "The keys of macOS in text in the pinned Chrome 147"
+facts = [
+    "what each key of the system's list (StandardKeyBinding.dict) does to the text, the caret and the selection, and the `input` events it gives; `pageUp` and `pageDown` with Control-V do nothing",
+    "a key that drops a selection starts at its end on that side, at its start for the edge of a line, and at the focus for a word; one that extends it to an edge moves the end on that side, and a selection stops at its anchor except by pages",
+    "Backspace takes only the last accent or vowel sign of a character that has some, but the whole of an emoji",
+    "Control-Y inserts what Control-K, Option-Delete and Command-Delete deleted, one after another if nothing came between; a field turns its line breaks into spaces",
+    "a click of the left button with Control held gives `mousedown` and `mouseup` with `button` 0 and `contextmenu`, and no `click`",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 with the actions of the system's list handed over through the DevTools protocol (tools/qualification/capture_mac_keys_oracle.py), in tests/fidelity/fixtures/mac-keys-v1/chromium.json (sha256 c4d7f41f27882a1baeda2173d485ccd137b9353366d99c4b2a2aef5954cfd7a5)."
+used_by = [
+    "crates/div-engine/src/mac_editing.rs",
+    "crates/divui/src/mac_keys.rs",
+    "crates/divui/src/mac_keys_oracle.rs",
+    "tests/fidelity/fixtures/mac-keys-v1/chromium.json",
+    "tools/qualification/capture_mac_keys_oracle.py",
+]
+
+[[fact]]
+id = "F0089"
+kind = "observed"
+subject = "The font of a character, and the smallest text, in the pinned Chrome 147 on macOS"
+facts = [
+    "the face that each weight, width and slant takes in 20 families with many faces",
+    "a character that no named family has is set in Times, in the weight and slant asked for, and then in the face that CoreText finds when it starts from the first font that there is",
+    "text whose size comes from the default size through percentages, `em`, `ex` and keywords alone is at least 9px high, unless its size is 0; `em` and the sizes of its children count from the size that was asked for",
+    "a size in `px`, in `rem` or from a `calc()` that is not a percentage alone is absolute: it is not raised, and does not become smaller in `monospace`",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on macOS 26.6.2 (tools/qualification/capture_mac_text_oracle.py), in tests/fidelity/fixtures/mac-text-v1/faces.json (sha256 421b0ffd41a34e60565b8f506b210339fbb8c1d2706c1c6e0fedd58a568322d6) and sizes.json (sha256 65b7b95cfe1222d51678ca2ca21cae04e11dff4b609782a1d4ebf4db7d1737c6)."
+used_by = [
+    "crates/div-engine/src/font_size_defaults.rs",
+    "crates/div-style/src/font_size_keywords.rs",
+    "crates/div-text/src/font/fallback.rs",
+    "crates/div-text/src/font/macos_faces.rs",
+    "tests/fidelity/fixtures/mac-text-v1/faces.json",
+    "tests/fidelity/fixtures/mac-text-v1/sizes.json",
+    "tools/qualification/capture_mac_text_oracle.py",
 ]

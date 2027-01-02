@@ -103,7 +103,7 @@ impl Engine {
         self.document
             .node(self.rem_root())
             .computed_style()
-            .font_size
+            .em_size()
     }
 
     /// Adopt the top layer's user agent rules beside the dialog rules.

@@ -32,17 +32,27 @@ cc -std=c11 -Iinclude examples/c/hello.c target/debug/libdiv_ffi.so -Wl,-rpath,"
 target/debug/hello_c
 ```
 
+On macOS (see [Div on macOS](../../docs/macos.md) for its tools):
+
+```bash
+cargo build --locked -p div-ffi
+ln -sf libdiv_ffi.dylib target/debug/libdivui.0.dylib
+cc -std=c11 -Iinclude examples/c/hello.c target/debug/libdiv_ffi.dylib -Wl,-rpath,"$PWD/target/debug" -o target/debug/hello_c
+target/debug/hello_c
+```
+
 The program prints `Hello from Div:` and the size of the picture it drew.
 `examples/c/hello.c` calls `divui_example_render` in `examples/c/common.h`,
 which has the whole way from an empty document to a PNG.
 
 At run time the system has to find the library. Windows looks beside the
-program. On Linux the library's own name is `libdivui.so.0`, hence the link. The
-Windows command reserves a stack of 8 MiB, which Linux gives by default: a debug
-build of a large page can need more than Windows' 1 MiB.
+program. On Linux the library's own name is `libdivui.so.0`, and on macOS
+`libdivui.0.dylib`, hence the link. The Windows command reserves a stack of
+8 MiB, which Linux and macOS give by default: a debug build of a large page can
+need more than Windows' 1 MiB.
 
 **2. A window.** Build the library again with your system's window feature,
-`windows` or `linux`:
+`windows`, `linux` or `macos`:
 
 ```bash
 cargo build --locked -p div-ffi --features windows
@@ -133,6 +143,13 @@ On Linux:
 
 ```bash
 cc -std=c11 -Iinclude counter.c target/debug/libdiv_ffi.so -Wl,-rpath,"$PWD/target/debug" -o target/debug/counter_c
+target/debug/counter_c
+```
+
+On macOS:
+
+```bash
+cc -std=c11 -Iinclude counter.c target/debug/libdiv_ffi.dylib -Wl,-rpath,"$PWD/target/debug" -o target/debug/counter_c
 target/debug/counter_c
 ```
 
@@ -324,7 +341,7 @@ no JavaScript.
 ## Native windows
 
 Build with `cargo build --locked -p div-ffi --features linux`, or with
-`--features windows` on Windows. The packaged SDKs enable the feature of their
+`--features windows` on Windows or `--features macos` on macOS. The packaged SDKs enable the feature of their
 system. A default build keeps the headless ABI and returns
 `DIVUI_ERROR_INVALID_STATE` from `divui_app_run`.
 
@@ -357,7 +374,7 @@ without a window manager, the focus moves silently and the element gets its
 focus event when the window does; the consumers check both. With a Linux library and
 an available display, run `python3 tools/ffi/verify_native_window.py --protocol
 x11 --backend software`, or `--protocol xwayland` in a Wayland session; X11 also
-supports `--backend opengl`. `--require-active-window` waits for the system's
+supports `--backend opengl`. On macOS the protocol is `cocoa`. `--require-active-window` waits for the system's
 focus and fails if a window does not get it; on Xvfb, run it under
 `tools/platform/x11_window_manager.sh`. `--report` writes source and binary identities
 with both consumers' results. Hosted checks exercise X11 software/Mesa GL

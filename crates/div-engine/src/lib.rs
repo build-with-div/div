@@ -85,6 +85,7 @@ pub use html_serialize::escape_html;
 mod intersection;
 mod links;
 mod list_scroll;
+mod mac_editing;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -673,6 +674,8 @@ pub struct Engine {
     /// Whether a layout that only styles read has changed the tree since the
     /// last one that is shown.
     looked_at_layout: bool,
+    /// Now on the computer's own clock, in seconds since 1970.
+    local_time: fn() -> i64,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -688,6 +691,8 @@ pub struct Engine {
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
     windows_word_navigation: bool,
+    /// Keys move and delete in text as on macOS (`mac_editing.rs`).
+    mac_editing: bool,
     page_selection: page_selection::PageSelectionState,
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
@@ -708,6 +713,8 @@ pub struct Engine {
     scroll_motion: scroll_motion::ScrollMotion,
     scroll_dependencies: scroll_dependencies::ScrollDependencies,
     scroll_bars: scroll_bar_press::ScrollBars,
+    /// The number field whose spin button the mouse is on, and the half.
+    spin_hovered: Option<(NodeHandle, bool)>,
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     navigation_start: Option<focus_navigation::NavigationStart>,
     controls: HashMap<u32, ControlState>,
@@ -854,6 +861,7 @@ impl Engine {
             timeline_boxes: Default::default(),
             layout_cache: div_layout::LayoutCache::default(),
             looked_at_layout: false,
+            local_time: date_fields::utc_time,
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -867,6 +875,7 @@ impl Engine {
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
             windows_word_navigation: false,
+            mac_editing: false,
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),
@@ -878,6 +887,7 @@ impl Engine {
             scroll_motion: scroll_motion::ScrollMotion::default(),
             scroll_dependencies: Default::default(),
             scroll_bars: scroll_bar_press::ScrollBars::default(),
+            spin_hovered: None,
             navigation_start: None,
             controls: HashMap::new(),
             canvases: Default::default(),
@@ -1111,10 +1121,26 @@ impl Engine {
     /// follows the operating system's accent color (Windows) when one is
     /// available. `None` restores Chromium's default blue.
     pub fn set_platform_accent_color(&mut self, color: Option<Color>) {
-        if self.document.platform_accent_color() == color.map(|color| Color { a: 1.0, ..color }) {
+        let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+        let accent = color.map(|color| [[color.r, color.g, color.b].map(channel); 2]);
+        self.set_platform_colors(div_style::PlatformColors {
+            accent,
+            ..self.document.platform_colors()
+        });
+    }
+
+    /// Follow the system's colours for controls and selected text. macOS has
+    /// both, each for a light and a dark appearance.
+    pub fn set_platform_colors(&mut self, colors: div_style::PlatformColors) {
+        let before = self.document.platform_colors();
+        if before == colors {
             return;
         }
-        self.document.set_platform_accent_color(color);
+        self.document.set_platform_colors(colors);
+        if before.selected_text != colors.selected_text {
+            // `SelectedItem` has another value.
+            self.restyle_the_document_later();
+        }
         self.dirty.paint = true;
         self.dirty.compositing = true;
         self.paint_changes.unattributed = true;
@@ -2742,7 +2768,7 @@ impl Engine {
         let context = |style: &ComputedStyle, root_font_size, metrics| {
             let metrics: div_style::FontRelativeLengthMetrics = metrics;
             div_style::math::MathResolver {
-                font_size: style.font_size,
+                font_size: style.em_size(),
                 root_font_size,
                 viewport,
                 ch: metrics.ch,
@@ -2772,7 +2798,7 @@ impl Engine {
                 is_root,
                 &lengths,
             )?;
-            let root_font = if is_root { font.font_size } else { root_font };
+            let root_font = if is_root { font.em_size() } else { root_font };
             lengths = context(&font, root_font, self.native_font_length_metrics(&font));
         }
         self.resolve_native_declarations_with(
@@ -2852,7 +2878,7 @@ impl Engine {
             self.force_colors(substituted, user_agent, &mut style, parent, initial_color);
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
-        let parent_font = parent.font_size;
+        let parent_font = parent.em_size();
         let parent_metrics = declarations
             .iter()
             .any(|contribution| {
@@ -2894,9 +2920,13 @@ impl Engine {
                     })?;
             }
         }
-        let font_size = font_rule.size(font_style.as_ref().unwrap_or(&style).font_size);
-        if style.font_size.to_bits() != font_size.to_bits() {
-            style.update_derived(|fields| fields.font_size = font_size);
+        let em = font_rule.em_size(font_style.as_ref().unwrap_or(&style).em_size());
+        let (font_size, basis) = font_rule.computed(em);
+        if style.font_size.to_bits() != font_size.to_bits() || style.font_size_basis != basis {
+            style.update_derived(|fields| {
+                fields.font_size = font_size;
+                fields.font_size_basis = basis;
+            });
         }
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.
@@ -2921,10 +2951,10 @@ impl Engine {
                     if *property == StyleProperty::FontSize {
                         parent_font
                     } else {
-                        font_size
+                        em
                     },
                     if is_root && *property != StyleProperty::FontSize {
-                        font_size
+                        em
                     } else {
                         root_font
                     },
@@ -2967,8 +2997,8 @@ impl Engine {
                     let resolved = Self::resolve_native_lengths(
                         StyleProperty::LineHeight,
                         value,
-                        font_size,
-                        if is_root { font_size } else { root_font },
+                        em,
+                        if is_root { em } else { root_font },
                         viewport,
                         Some(line_metrics),
                     );
@@ -2996,7 +3026,7 @@ impl Engine {
             if let StyleValue::Contextual(value) = value {
                 if value.depends_on_anchors() {
                     let mut context =
-                        div_style::LengthContext::without_font(font_size, root_font, viewport);
+                        div_style::LengthContext::without_font(em, root_font, viewport);
                     context.metrics = metrics.unwrap_or(context.metrics);
                     functions.push((*property, value.with_pixel_lengths(&context)));
                 }
@@ -3016,10 +3046,10 @@ impl Engine {
                 if *property == StyleProperty::FontSize {
                     parent_font
                 } else {
-                    font_size
+                    em
                 },
                 if is_root && *property != StyleProperty::FontSize {
-                    font_size
+                    em
                 } else {
                     root_font
                 },
@@ -3329,24 +3359,30 @@ impl Engine {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
                 let value = self.device_px(f64::from(value)) as f32;
-                if self.document.node(node).scroll_left != value {
+                let data = self.document.node(node);
+                let before = (data.scroll_left, data.scroll_top);
+                if data.scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
                     self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_left = value;
+                self.show_overlay_bars(node, before);
             }
             RendererNodeState::ScrollTop(value) => {
                 if !value.is_finite() {
                     return Err(EngineError::Render("scroll offset must be finite".into()));
                 }
                 let value = self.device_px(f64::from(value)) as f32;
-                if self.document.node(node).scroll_top != value {
+                let data = self.document.node(node);
+                let before = (data.scroll_left, data.scroll_top);
+                if data.scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
                     self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_top = value;
+                self.show_overlay_bars(node, before);
             }
             RendererNodeState::ScrollMarkerInactiveBackground(value) => {
                 self.document
@@ -3415,7 +3451,7 @@ impl Engine {
             self.document
                 .node(self.rem_root())
                 .computed_style()
-                .font_size,
+                .em_size(),
             viewport,
             false,
         )?;
@@ -3641,17 +3677,16 @@ impl Engine {
         let node = self.resolve(handle)?;
         self.scroll_buttons.pending_end_axes.remove(&handle);
         self.stop_scroll_animation(handle);
-        if (
-            self.document.node(node).scroll_left,
-            self.document.node(node).scroll_top,
-        ) == (x, y)
-        {
+        let data = self.document.node(node);
+        let before = (data.scroll_left, data.scroll_top);
+        if before == (x, y) {
             return Ok(false);
         }
         let data = self.document.node_mut(node);
         data.scroll_left = x;
         data.scroll_top = y;
         self.invalidate_scroll(node);
+        self.show_overlay_bars(node, before);
         // Programmatic scrolling samples the same retained timeline without
         // advancing the document clock or calling application callbacks.
         self.sample_progress_animations_after_layout()?;
@@ -3967,6 +4002,7 @@ impl Engine {
         self.sample_scroll_animations()?;
         self.sample_fling()?;
         self.sample_scroll_bar()?;
+        self.sample_overlay_bars();
         if self.animations.has_progress_timelines() {
             self.update_once()?;
             self.sample_progress_animations_after_layout()?;
@@ -4368,7 +4404,11 @@ impl Engine {
                 // element's: a press there, or one that only inert content
                 // is under, targets `<html>`. The dialog-v1 capture records
                 // it (`remove_open_attribute`).
-                if entry.node == self.document.root() {
+                let bar = self.overlay_bar_over(entry.node, x, y);
+                if let Some(scroller) = bar.filter(|node| *node != self.document.root()) {
+                    return self.node_handle(scroller);
+                }
+                if entry.node == self.document.root() || bar.is_some() {
                     let html = self
                         .document
                         .document_element()

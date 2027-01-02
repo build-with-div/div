@@ -1,8 +1,8 @@
 name: Demo package
 
-# Builds the demo programs for Windows and Linux and packs them, one archive
-# per system and architecture, as artifacts of this run: docs/CI.md, "Demo package". Started by
-# hand only. It makes no release and uploads nothing anywhere else.
+# Builds the demo programs for Windows, Linux and macOS and packs them, one
+# archive per system and architecture, as artifacts of this run: docs/CI.md,
+# "Demo package". Started by hand only. It makes no release and uploads nothing anywhere else.
 
 on:
   workflow_dispatch:
@@ -51,6 +51,9 @@ jobs:
           - os: windows-11-arm
             host: aarch64-pc-windows-msvc
             system: windows
+          - os: macos-26
+            host: aarch64-apple-darwin
+            system: macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     env:
@@ -83,7 +86,7 @@ jobs:
           echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
 
       - name: Install Ninja
-        if: runner.os == 'Windows'
+        if: runner.os != 'Linux'
         run: python -m pip install ninja==1.13.0
 
       - uses: ./.github/actions/windows-skia
@@ -108,11 +111,22 @@ jobs:
       - name: Build the demos
         run: cargo build --locked --release --features "$SYSTEM" $(printf -- '--package %s ' $DEMOS)
 
+      # People start an app on a Mac, not a program, so `div build` makes those.
+      - name: Make the apps
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --locked --package div-cli
+          for demo in $DEMOS; do
+            "$CARGO_TARGET_DIR/debug/div" build --locked --features macos \
+              --manifest-path "examples/rust/$demo/Cargo.toml" --out "$CARGO_TARGET_DIR/apps" --folder "$demo"
+          done
+          echo "PACK_APPS=--apps $CARGO_TARGET_DIR/apps" >> "$GITHUB_ENV"
+
       - name: Pack them
         run: >-
           python tools/release/package_demos.py pack --system "$SYSTEM" --arch "$ARCH"
           --programs "$CARGO_TARGET_DIR/release"
-          --commit "$GITHUB_SHA" --output dist $PACK_OPTIONS
+          --commit "$GITHUB_SHA" --output dist $PACK_APPS $PACK_OPTIONS
 
       - name: Unpack the archive and let each demo draw its first frame
         run: |

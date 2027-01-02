@@ -50,8 +50,8 @@ pub const GN_ARGS: &str = gn_args!(r#", "-msse3", "-O2""#);
 pub const WINDOWS_GN_ARGS: &str = gn_args!(r#", "-msse3", "/clang:-ffp-contract=off""#);
 
 /// macOS' Skia options: Linux' without `-msse3`, which only x86 compilers
-/// know. The text gamma and contrast in them are Linux' too; those of
-/// Chromium on macOS are not recorded yet (`docs/macos.md`).
+/// know. Their text gamma and contrast do nothing there: `div-geometry` gives
+/// text on macOS its own, recorded in Chromium.
 pub const MACOS_GN_ARGS: &str = gn_args!(r#", "-O2""#);
 
 mod arm;
@@ -76,8 +76,15 @@ pub const LINUX_ENV: &[(&str, &str)] = &[
 /// Windows CI's Skia options.
 pub const WINDOWS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", WINDOWS_GN_ARGS)];
 
+/// The first macOS that apps run on: the first for Apple silicon, as in Rust.
+pub const OLDEST_MACOS: &str = "11.0";
+
+/// What tells compilers the first macOS to build for. Without it C++ code is
+/// built for the macOS of this machine and calls what earlier ones lack.
+const MACOS_TARGET: (&str, &str) = ("MACOSX_DEPLOYMENT_TARGET", OLDEST_MACOS);
+
 /// The macOS workflow's Skia options. Xcode's clang is the default compiler.
-pub const MACOS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", MACOS_GN_ARGS)];
+pub const MACOS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", MACOS_GN_ARGS), MACOS_TARGET];
 
 /// Other platforms: the Linux options, without Linux's compilers.
 const OTHER_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", GN_ARGS)];
@@ -146,6 +153,11 @@ fn archive_config(os: &str, arch: &str, address: &str) -> String {
         ("SKIA_GN_ARGS", gn_args_on(os, arch)),
     ] {
         debug_assert!(!value.contains('\''));
+        config.push_str(&format!("{name} = '{value}'\n"));
+    }
+    if os == "macos" {
+        // For the C code of other crates.
+        let (name, value) = MACOS_TARGET;
         config.push_str(&format!("{name} = '{value}'\n"));
     }
     config

@@ -10,7 +10,7 @@ from unittest import mock
 
 from tools.release import demo_arch, demo_notices, package_demos
 from tools.release.demo_programs import PackageError
-from tools.release.test_package_demos import COMMIT, linux_program, windows_program
+from tools.release.test_package_demos import COMMIT, linux_program, mac_program, windows_program
 
 
 def arm_program(system: str) -> bytes:
@@ -57,7 +57,8 @@ class DemoArchitecture(unittest.TestCase):
                             self.assertIn(package, optional.split())
 
     def test_target_for_notices(self) -> None:
-        for system, triple in (("windows", "aarch64-pc-windows-msvc"), ("linux", "aarch64-unknown-linux-gnu")):
+        for system, triple in (("windows", "aarch64-pc-windows-msvc"), ("linux", "aarch64-unknown-linux-gnu"),
+                               ("macos", "aarch64-apple-darwin")):
             with mock.patch.object(demo_notices, "cargo", return_value="") as cargo:
                 demo_notices.linked_packages(Path("."), ["notes"], system, True, "aarch64")
                 for call in cargo.call_args_list:
@@ -70,3 +71,8 @@ class DemoArchitecture(unittest.TestCase):
                 demo_arch.verify({"ok": arm_program(system), "wrong": x64}, system, "aarch64")
             with self.assertRaises(PackageError):
                 demo_arch.verify({"short": x64[:8]}, system, "aarch64")
+        demo_arch.verify({"ok": mac_program()}, "macos", "aarch64")
+        with self.assertRaisesRegex(PackageError, "intel: built for x86_64"):
+            demo_arch.verify({"intel": mac_program(arch=0x01000007)}, "macos", "aarch64")
+        with self.assertRaises(PackageError):
+            demo_arch.verify({"short": mac_program()[:6]}, "macos", "aarch64")
