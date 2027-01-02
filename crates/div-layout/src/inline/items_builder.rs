@@ -306,11 +306,7 @@ impl InlineItemsData {
             if item.item_type == InlineItemType::Text && !item.text_range.is_empty() {
                 let text = &self.text[item.text_range.clone()];
                 let style = &self.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = Font::new_in_collection(
-                    font_desc,
-                    std::sync::Arc::clone(&self.font_collection),
-                );
+                let font = super::collected_items::resolve_font(style, &self.font_collection);
                 // Use bidi level for direction: odd = RTL, even = LTR.
                 // This ensures RTL sub-items (after bidi splitting) are shaped
                 // with RTL direction, not the CSS direction property.
