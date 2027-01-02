@@ -607,6 +607,7 @@ mod tests {
                 horizontal: true,
                 vertical: true,
                 thickness: gutter,
+                overlay: false,
             });
             *given += 1;
         }

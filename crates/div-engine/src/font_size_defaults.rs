@@ -18,15 +18,24 @@ pub(crate) struct FontSizeRule {
     pub basis: FontSizeBasis,
     /// `Some(monospace)` when the family changed to or from only `monospace`.
     family_change: Option<bool>,
+    /// Whether small text is raised ([`FontSizeBasis::raise`]).
+    raises: bool,
 }
 
 impl FontSizeRule {
-    /// The computed size, from the size the declarations gave.
-    pub fn size(&self, size: f32) -> f32 {
+    /// The size that `em` stands for, from the size the declarations gave.
+    pub fn em_size(&self, size: f32) -> f32 {
         match self.family_change {
             Some(monospace) => self.basis.after_family_change(size, monospace),
             None => size,
         }
+    }
+
+    /// The computed size and its basis, from the size that `em` stands for.
+    pub fn computed(&self, em: f32) -> (f32, FontSizeBasis) {
+        let mut basis = self.basis;
+        let size = if self.raises { basis.raise(em) } else { em };
+        (size, basis)
     }
 }
 
@@ -52,6 +61,7 @@ pub(crate) fn resolve<'a>(
     let rule = FontSizeRule {
         basis,
         family_change: (monospace != parent_monospace).then_some(monospace),
+        raises: browser_defaults && cfg!(target_os = "macos"),
     };
     if !declarations
         .iter()
@@ -75,36 +85,25 @@ fn typed(keyword: FontKeyword, parent: &ComputedStyle, monospace: bool) -> Style
         return StyleValue::FontWeight(FontWeight(weight));
     }
     let size = keyword
-        .size(parent.font_size, monospace)
-        .unwrap_or(parent.font_size);
+        .size(parent.em_size(), monospace)
+        .unwrap_or(parent.em_size());
     StyleValue::Length(LengthValue::px(size))
 }
 
 fn basis(value: &StyleValue, parent: &ComputedStyle) -> FontSizeBasis {
-    let relative = FontSizeBasis {
-        keyword: None,
-        absolute: parent.font_size_basis.absolute,
-    };
+    let relative = FontSizeBasis::relative(parent.font_size_basis.absolute);
     match value {
         StyleValue::Wide(CssWideKeyword::Initial) => FontSizeBasis::INITIAL,
         StyleValue::Wide(_) => parent.font_size_basis,
-        StyleValue::FontKeyword(FontKeyword::Size(keyword)) => FontSizeBasis {
-            keyword: Some(*keyword),
-            absolute: false,
-        },
+        StyleValue::FontKeyword(FontKeyword::Size(keyword)) => FontSizeBasis::of_keyword(*keyword),
         StyleValue::FontKeyword(_) => relative,
         StyleValue::Length(
             LengthValue::Em(_) | LengthValue::Ch(_) | LengthValue::Ex(_) | LengthValue::Lh(_),
         ) => relative,
-        StyleValue::Length(LengthValue::Computed(length))
-            if length.is_percent() || length.is_calculated() =>
-        {
-            relative
-        }
-        _ => FontSizeBasis {
-            keyword: None,
-            absolute: true,
-        },
+        // A `calc()` of percentages alone is a percentage. With a length in
+        // it, even with one in `em`, Chromium counts the size as absolute.
+        StyleValue::Length(LengthValue::Computed(length)) if length.is_percent() => relative,
+        _ => FontSizeBasis::relative(true),
     }
 }
 
@@ -136,6 +135,45 @@ impl crate::Engine {
 mod tests {
     use super::*;
     use div_style::StyleProperty;
+
+    /// `mac-text-v1/sizes.json`: the size of the text and that of `em` in
+    /// Chromium 147 on macOS. A width is in whole 64ths of a pixel.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn small_text_is_raised_as_in_chromium() {
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fidelity/fixtures/mac-text-v1/sizes.json"
+        ))
+        .unwrap();
+        let mut wrong = Vec::new();
+        for case in record["sizes"].as_array().unwrap() {
+            let styles = case[0].as_array().unwrap();
+            let [size, em] = [&case[1], &case[2]].map(|value| value.as_f64().unwrap() as f32);
+            let viewport = crate::ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+            let mut engine = crate::Engine::new(viewport).unwrap();
+            engine.set_base_style(&[], true).unwrap();
+            let mut parent = engine.root();
+            for style in styles {
+                let node = engine.create_element(div_dom::ElementTag::Div).unwrap();
+                engine.append_child(parent, node).unwrap();
+                engine
+                    .set_attribute(node, "style", style.as_str().unwrap())
+                    .unwrap();
+                parent = node;
+            }
+            let box_ = engine.create_element(div_dom::ElementTag::Div).unwrap();
+            engine.append_child(parent, box_).unwrap();
+            engine.set_attribute(box_, "style", "width: 1em").unwrap();
+            engine.update().unwrap();
+            let style = engine.computed_style(parent).unwrap();
+            let width = engine.computed_style(box_).unwrap().width.value();
+            let close = |a: f32, b: f32| (a - b).abs() < 1.0 / 64.0 + 0.001;
+            if !close(style.font_size, size) || !close(style.em_size(), em) || !close(width, em) {
+                wrong.push((styles, style.font_size, style.em_size(), width));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
 
     #[test]
     fn keywords_parse_only_for_their_property() {

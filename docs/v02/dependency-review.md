@@ -60,7 +60,7 @@ lockfiles. A new standalone release graph requires explicit admission.
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 | Maintained CPU framebuffer presentation on X11 and Windows; stable with an MSRV below Div's. |
 | x11-clipboard | 0.9.3 | MIT | X11 CLIPBOARD/PRIMARY selection implementation over x11rb. |
 | x11rb | 0.13.2 | MIT OR Apache-2.0 | X11 protocol bindings in Rust. winit and x11-clipboard already bring it in; Div asks through it where the pointer is during a file drag and who owns the clipboard. |
-| objc2, objc2-app-kit, objc2-core-foundation, objc2-core-graphics, objc2-foundation, objc2-quartz-core | 0.6.4, others 0.3.2 | MIT (objc2, objc2-foundation); Zlib OR Apache-2.0 OR MIT | Bindings of the public macOS frameworks, generated from Apple's headers, for the pasteboard, panels, layers and settings. macOS only. muda and accesskit_macos already bring them in. |
+| objc2, objc2-app-kit, objc2-core-foundation, objc2-core-graphics, objc2-foundation, objc2-io-surface, objc2-quartz-core | 0.6.4, others 0.3.2 | MIT (objc2, objc2-foundation); Zlib OR Apache-2.0 OR MIT | Bindings of the public macOS frameworks, generated from Apple's headers, for the pasteboard, panels, menus, the menu bar's icons, layers, the surfaces a frame is drawn into, and settings. Metal and notifications are reached through `objc2` itself. macOS only. muda and accesskit_macos already bring all but objc2-io-surface in. |
 | dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT | Runs a file panel on the main thread's queue. macOS only; objc2-core-foundation already brings it in. |
 | block2 | 0.6.2 | MIT | Objective-C blocks for the panels' answers and one notification. macOS only; the one package the macOS runtime adds to the lockfile. |
 
@@ -83,14 +83,16 @@ crate is packaged as the native SDK after the same dependency review.
 
 On Linux, Div uses `zbus` itself, for file dialogs, the appearance settings,
 opening links and showing a file in its folder, and through AccessKit for
-screen readers. It uses `zbus` 5.19.2 and `zvariant` 5.15.2 from crates.io.
-These have the repairs of two notices:
+screen readers. It uses `zbus` 5.19.3 and `zvariant` 5.15.2 from crates.io.
+These have the repairs of three notices:
 
 - RUSTSEC-2026-0724: one message with an unknown header field or flag cut a
   program off from the bus. The test `zbus_unknown_header` of `div-platform`
   covers it.
 - RUSTSEC-2026-0741: a message of 1 MiB could take up 1 GiB of memory, and some
   conversions of received values could end the program.
+- RUSTSEC-2026-0752: a service that registers, removes or looks up objects
+  while it answers calls could deadlock and answer no more.
 
 They need Rust 1.87. Until 29 December 2026 Div's floor was 1.85, and Div carried
 its own corrected copies of `zbus` 5.13.0 and `zbus_xml` 5.1.0. An app did not

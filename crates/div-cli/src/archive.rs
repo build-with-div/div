@@ -429,6 +429,7 @@ mod tests {
             (WINDOWS, "windows", "x86_64"),
             ("aarch64-unknown-linux-gnu", "linux", "aarch64"),
             ("aarch64-pc-windows-msvc", "windows", "aarch64"),
+            ("aarch64-apple-darwin", "macos", "aarch64"),
         ] {
             let options = crate::skia::gn_args_on(os, arch);
             let of_target = || lock.archives.iter().filter(|one| one.target == target);
@@ -449,11 +450,13 @@ mod tests {
                     .address
                     .starts_with("https://github.com/build-with-div/div/releases/download/skia-"));
                 // A published archive says what it needs.
-                let needs = if os == "linux" {
-                    archive.glibc
-                } else {
-                    archive.msvc
+                let needs = match os {
+                    "linux" => archive.glibc,
+                    "windows" => archive.msvc,
+                    _ => archive.macos,
                 };
+                let metal = archive.features.iter().any(|feature| feature == "metal");
+                assert_eq!(metal, os == "macos", "{target}");
                 assert_eq!(needs.is_some(), archive.sha256.is_some(), "{target}");
             }
         }

@@ -656,12 +656,16 @@ pub struct Document {
     pub paper_color: Option<Color>,
     /// The part of a scroll bar that is drawn as used.
     pub scroll_bar_highlight: Option<crate::ScrollBarHighlight>,
+    /// How scroll bars look, and whether they take room.
+    scroll_bar_look: crate::ScrollBarLook,
+    /// The overlay scroll bars that show.
+    pub overlay_bars: crate::OverlayBars,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
     device_scale_factor: f64,
     zoom: f64,
-    platform_accent_color: Option<Color>,
+    platform_colors: div_style::PlatformColors,
     mouse_available: bool,
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
     pub(crate) page_caret: Option<crate::PageCaret>,
@@ -712,12 +716,14 @@ impl Document {
             forced_colors: None,
             paper_color: None,
             scroll_bar_highlight: None,
+            scroll_bar_look: Default::default(),
+            overlay_bars: Default::default(),
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
             device_scale_factor,
             zoom: 1.0,
-            platform_accent_color: None,
+            platform_colors: Default::default(),
             mouse_available: true,
             top_layer: Vec::new(),
             page_caret: None,
@@ -938,19 +944,39 @@ impl Document {
     /// `user_color`) when the platform provides one, as Windows does, and
     /// its default blue otherwise.
     pub fn form_control_accent(&self) -> Color {
-        self.platform_accent_color
+        self.platform_accent_color(false)
             .unwrap_or_else(default_form_control_accent)
     }
 
-    /// The platform accent the native theme follows, if any.
-    pub fn platform_accent_color(&self) -> Option<Color> {
-        self.platform_accent_color
+    /// The platform accent the native theme follows, if any, in a dark
+    /// `color-scheme` or a light one.
+    pub fn platform_accent_color(&self, dark: bool) -> Option<Color> {
+        self.platform_colors.accent_color(dark)
     }
 
-    /// Set or clear the platform accent. Callers own paint invalidation.
+    /// How scroll bars look, and whether they take room.
+    pub fn scroll_bar_look(&self) -> crate::ScrollBarLook {
+        self.scroll_bar_look
+    }
+
+    /// Set how scroll bars look. Callers own layout invalidation.
+    pub fn set_scroll_bar_look(&mut self, look: crate::ScrollBarLook) {
+        if self.scroll_bar_look != look {
+            self.scroll_bar_look = look;
+            self.overlay_bars.clear();
+            self.nodes.everything_changed();
+        }
+    }
+
+    /// The colours that the system has for controls and selected text.
+    pub fn platform_colors(&self) -> div_style::PlatformColors {
+        self.platform_colors
+    }
+
+    /// Replace the system's colours. Callers own invalidation.
     #[doc(hidden)]
-    pub fn set_platform_accent_color(&mut self, color: Option<Color>) {
-        self.platform_accent_color = color.map(|color| Color { a: 1.0, ..color });
+    pub fn set_platform_colors(&mut self, colors: div_style::PlatformColors) {
+        self.platform_colors = colors;
     }
 
     /// Whether the platform reports a mouse, rather than no pointing device.
@@ -2032,14 +2058,20 @@ mod tests {
             doc.form_control_accent(),
             Color::from_rgba8(0, 117, 255, 255)
         );
-        doc.set_platform_accent_color(Some(Color::from_rgba8(0, 120, 212, 10)));
-        // The native theme draws form-control accents opaque.
+        doc.set_platform_colors(div_style::PlatformColors {
+            accent: Some([[0, 120, 212], [90, 180, 255]]),
+            selected_text: None,
+        });
         assert_eq!(
             doc.form_control_accent(),
             Color::from_rgba8(0, 120, 212, 255)
         );
-        doc.set_platform_accent_color(None);
-        assert_eq!(doc.platform_accent_color(), None);
+        assert_eq!(
+            doc.platform_accent_color(true),
+            Some(Color::from_rgba8(90, 180, 255, 255))
+        );
+        doc.set_platform_colors(Default::default());
+        assert_eq!(doc.platform_accent_color(false), None);
         assert_eq!(
             doc.form_control_accent(),
             Color::from_rgba8(0, 117, 255, 255)

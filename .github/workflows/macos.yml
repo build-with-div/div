@@ -1,13 +1,39 @@
 name: macOS
 
-# Builds the framework on an Apple silicon Mac and runs its tests: docs/macos.md.
-# Two tests of div-platform open small windows for a moment, and a third writes to
-# the clipboard; the rest needs no window. Started by hand only. No check of it is
-# a required one, it makes no release and uploads nothing but this run's own
-# artifacts.
+# Builds the whole workspace on an Apple silicon Mac and runs its tests, with real
+# windows: docs/macos.md. The runner has macOS 26, the system on which Chrome was
+# recorded for the comparisons of text and controls. No check of it is a required
+# one, it makes no release and uploads nothing but this run's own artifacts.
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/macos.yml
+      - .cargo/config.toml
+      - Cargo.toml
+      - Cargo.lock
+      - crates/div-cli/**
+      - crates/div-compositor/src/gpu/**
+      - crates/div-ffi/**
+      - crates/div-engine/src/mac_editing.rs
+      - crates/div-engine/src/scroll_bar_press/overlay.rs
+      - crates/div-geometry/src/raster.rs
+      - crates/div-paint/src/mac_scroll_bars.rs
+      - crates/div-paint/src/spin_button.rs
+      - crates/div-platform/**
+      - crates/div-text/src/font/**
+      - crates/divui/Cargo.toml
+      - crates/divui/src/mac_keys*.rs
+      - crates/divui/src/user_agent/macos.css
+      - crates/divui/tests/mac_*.rs
+      - crates/divui/tests/popup_windows.rs
+      - crates/divui/tests/support/mac_*.rs
+      - tests/fidelity/**/chromium-macos.json
+      - tests/fidelity/fixtures/mac-*/**
+      - tests/fidelity/fixtures/native-popups-v1/spins-macos.json
+      - tools/ffi/verify_*.py
 
 permissions:
   contents: read
@@ -18,8 +44,30 @@ concurrency:
 
 jobs:
   tests:
-    name: tests
-    runs-on: macos-15
+    name: tests (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      # Two jobs, because one runner's disk does not hold all the test programs.
+      matrix:
+        include:
+          - part: framework
+            packages: >-
+              --package div-geometry --package div-style --package div-dom
+              --package div-text --package div-layout --package div-paint
+              --package div-svg --package div-canvas --package div-compositor
+              --package div-engine --package div-macros --package div-platform
+              --package divui --package div-cli
+            features: ""
+          - part: components, examples and C
+            packages: >-
+              --workspace --exclude pixel-compare
+              --exclude div-geometry --exclude div-style --exclude div-dom
+              --exclude div-text --exclude div-layout --exclude div-paint
+              --exclude div-svg --exclude div-canvas --exclude div-compositor
+              --exclude div-engine --exclude div-macros --exclude div-platform
+              --exclude divui --exclude div-cli
+            features: ",div-ffi/macos,hello/macos,multi-window/macos,tasks/macos,clipboard/macos,dialogs/macos,menus/macos,tray/macos,fetch/macos,live-chat/macos"
+    runs-on: macos-26
     timeout-minutes: 240
     env:
       CARGO_INCREMENTAL: "0"
@@ -28,6 +76,9 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_TERM_COLOR: never
       FORCE_SKIA_BUILD: "1"
+      # Apps run from this macOS on. Without it C++ code is compiled for the
+      # macOS of the machine that builds, and calls what earlier ones lack.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
       PYTHONUTF8: "1"
       RUST_MIN_STACK: "4194304"
       # Linux' flags (ci.yml, rust-parity) without -msse3, which an ARM
@@ -46,12 +97,8 @@ jobs:
       # One list for the build and the tests, so that Cargo resolves the same
       # features for both and compiles Skia once.
       PACKAGES: >-
-        --package div-geometry --package div-style --package div-dom
-        --package div-text --package div-layout --package div-paint
-        --package div-svg --package div-canvas --package div-compositor
-        --package div-engine --package div-macros --package div-platform
-        --package divui --package div-cli
-        --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
+        ${{ matrix.packages }}
+        --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing,divui/live-css${{ matrix.features }}
     defaults:
       run:
         shell: bash
@@ -115,11 +162,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The tests with a window end themselves after a minute. Without a runtime
-      # for windows they fail instead of being passed over.
+      # for windows they fail instead of being passed over. One of them fills the
+      # screen here, which it does not do on a person's Mac.
       - name: Run the tests
         if: "!cancelled() && steps.programs.outcome != 'skipped'"
         env:
           DIV_REQUIRE_DISPLAY: "1"
+          DIV_WINDOW_STATE: all
           BUILD_RESULT: ${{ steps.programs.outcome }}
         run: |
           set -o pipefail
@@ -131,7 +180,7 @@ jobs:
           fi 2>&1 | tee out/macos/test.log
 
       - name: Check the resident memory reading
-        if: "!cancelled() && steps.programs.outcome != 'skipped'"
+        if: "!cancelled() && steps.programs.outcome != 'skipped' && matrix.part == 'framework'"
         run: |
           set -o pipefail
           cargo test --locked --no-fail-fast --example window_costs $PACKAGES 2>&1 | tee -a out/macos/test.log
@@ -153,8 +202,8 @@ jobs:
 
       # `div new`'s default template uses every one of these features, and an
       # app that asks for windows must compile where there are none.
-      - name: Test an app from the default template
-        if: always() && hashFiles('out/macos/build.log') != ''
+      - name: Test and package an app from the default template
+        if: always() && hashFiles('out/macos/build.log') != '' && matrix.part == 'framework'
         run: |
           cargo build --locked --package div-cli
           root=$PWD
@@ -167,11 +216,30 @@ jobs:
           DIV_RENDER_PNG="$root/out/macos/first-app.png" cargo run
           test -s "$root/out/macos/first-app.png"
           cp tests/snapshots/*.macos.png "$root/out/macos/"
+          "$root/target/debug/div" build --debug --folder app
+          codesign --verify --strict --deep dist/app/*.app
 
-      # Without the features `linux` and `windows` the example draws one frame
-      # into hello.png.
+      - name: Open the examples and the C and C++ windows
+        if: "!cancelled() && steps.programs.outcome == 'success' && matrix.part != 'framework'"
+        env:
+          DIV_SMOKE_EXIT: "1"
+        run: |
+          cargo build --locked $PACKAGES
+          for DIV_RENDERER in processor metal; do
+            export DIV_RENDERER
+            for example in hello multi-window tasks clipboard dialogs menus tray fetch live-chat; do
+              echo "== $example, $DIV_RENDERER"
+              perl -e 'alarm 60; exec @ARGV' "target/debug/$example"
+            done
+          done
+          unset DIV_SMOKE_EXIT DIV_RENDERER
+          python tools/ffi/verify_abi.py
+          python tools/ffi/verify_native_window.py --protocol cocoa --require-active-window
+
+      # Without the features `linux`, `macos` and `windows` the example draws one
+      # frame into hello.png.
       - name: Draw an example without a window
-        if: always() && hashFiles('out/macos/build.log') != ''
+        if: always() && hashFiles('out/macos/build.log') != '' && matrix.part == 'framework'
         run: |
           cargo build --locked --package hello
           cd out/macos
@@ -182,7 +250,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: macos
+          name: macos-${{ strategy.job-index }}
           path: out/macos
           if-no-files-found: warn
           retention-days: 14

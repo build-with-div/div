@@ -121,7 +121,7 @@ fn clip(rects: &[DamageRect], width: u32, height: u32) -> Vec<DamageRect> {
     clipped_rects(rects, width, height).collect()
 }
 
-fn clipped_rects(
+pub(crate) fn clipped_rects(
     rects: &[DamageRect],
     width: u32,
     height: u32,
@@ -157,9 +157,9 @@ pub(crate) fn validate_pixels(
     Ok(())
 }
 
-/// Convert a clipped rect to packed 0RGB rows. Destination starts at
-/// its top left, with a stride measured in pixels.
-pub(crate) fn copy_rows(
+/// Convert a clipped rect to packed rows of `HIGH`, red, green and blue.
+/// Destination starts at its top left, with a stride measured in pixels.
+pub(crate) fn copy_rows<const HIGH: u8>(
     frame: &SoftwareFrame,
     rect: DamageRect,
     destination: &mut [u32],
@@ -172,7 +172,7 @@ pub(crate) fn copy_rows(
         let input = &frame.pixels[start..][..width * 4];
         let output = &mut destination[row * stride..][..width];
         for (out, rgba) in output.iter_mut().zip(input.chunks_exact(4)) {
-            *out = u32::from_be_bytes([0, rgba[0], rgba[1], rgba[2]]);
+            *out = u32::from_be_bytes([HIGH, rgba[0], rgba[1], rgba[2]]);
         }
     }
 }
@@ -197,7 +197,7 @@ pub(crate) fn copy_frame_rects(
     let width = destination_width as usize;
     let mut copy = |rect: DamageRect| {
         let offset = rect.y as usize * width + rect.x as usize;
-        copy_rows(frame, rect, &mut destination[offset..], width);
+        copy_rows::<0>(frame, rect, &mut destination[offset..], width);
     };
     match rects {
         None => copy(DamageRect {

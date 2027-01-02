@@ -60,8 +60,14 @@ if listing:
         print("Formatting " + os.path.join(os.path.dirname(root), "inner.rs"))
     sys.exit(0)
 data = sys.stdin.buffer.read()
-if MODE == "memory":
+if MODE == "memory" and sys.platform == "darwin":
+    # Memory counts there once it is in use, not when it is asked for.
+    hog = b"x" * (1 << 30)
+    time.sleep(30)
+elif MODE == "memory":
     hog = bytearray(1 << 34)
+if MODE == "slow":
+    time.sleep(0.5)
 if MODE in ("abort-check", "kill-check"):
     sys.stdout.buffer.write(data)
     sys.stdout.flush()
@@ -802,6 +808,11 @@ class FakeRustfmt(Base):
         code, output = self.run_check(self.fake_bin("echo"))
         self.assertEqual(code, 0, output)
 
+    def test_a_file_that_takes_longer_than_a_memory_check_passes(self) -> None:
+        self.assertLess(crf.MEMORY_POLL_SECONDS, 0.5)
+        code, output = self.run_check(self.fake_bin("slow"))
+        self.assertEqual(code, 0, output)
+
     def test_timeout_fails(self) -> None:
         code, output = self.run_check(self.fake_bin("sleep"), "--wall-seconds", "2")
         self.assertEqual(code, 1)
@@ -810,7 +821,8 @@ class FakeRustfmt(Base):
     def test_memory_limit_fails(self) -> None:
         code, output = self.run_check(self.fake_bin("memory"), "--memory-limit", str(512 * 1024 * 1024))
         self.assertEqual(code, 1)
-        self.assertFails(output, "src/lib.rs (edition 2021): rustfmt exited 1")
+        cause = "rustfmt exited 1" if crf.KERNEL_MEMORY_LIMIT else "used over 536870912 bytes of memory"
+        self.assertFails(output, f"src/lib.rs (edition 2021): {cause}")
 
     def test_abort_writes_no_core_file(self) -> None:
         workdir = self.repo.root / "src"

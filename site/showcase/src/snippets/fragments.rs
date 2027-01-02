@@ -6,6 +6,7 @@
 //! comments beside the code or its line breaks.
 #![allow(non_snake_case, unused_variables, clippy::let_unit_value)]
 
+use div::app::Opened;
 use div::menu::{Menu, MenuItem};
 use div::prelude::*;
 use div::testing::{TestApp, TrayClick};
@@ -220,6 +221,18 @@ fn desktop_open(path: PathBuf) -> Result<(), Error> {
     div::shell::open_url("https://div.build")?;
     div::shell::reveal(&path)?;
     Ok(())
+}
+
+fn desktop_opened(open_note: fn(&Path), follow: fn(&str)) -> AppSpec {
+    App::new("dev.example.notes").on_open(move |opened| {
+        for item in opened {
+            match item {
+                Opened::File(path) => open_note(&path),
+                Opened::Link(link) => follow(&link),
+                _ => {}
+            }
+        }
+    })
 }
 
 fn desktop_folders(text: &str) -> Result<(), Box<dyn std::error::Error>> {

@@ -19,9 +19,12 @@ INCLUDE = ROOT / "include"
 EXAMPLES = ROOT / "examples/c"
 SYMBOLS = ROOT / "docs/v02/generated/div-ffi-symbols.txt"
 WINDOWS = sys.platform == "win32"
+MACOS = sys.platform == "darwin"
 DEFAULT_LIBRARY = ROOT / "target/debug" / (
-    "div_ffi.dll" if WINDOWS else "libdiv_ffi.so"
+    "div_ffi.dll" if WINDOWS else "libdiv_ffi.dylib" if MACOS else "libdiv_ffi.so"
 )
+# The name the library has for the programs linked with it (crates/div-ffi/build.rs).
+RUNTIME_NAME = "libdivui.0.dylib" if MACOS else "libdivui.so.0"
 PARITY_RUST_CONFIG = ROOT / ".cargo/config.chromium.toml"
 
 
@@ -32,6 +35,8 @@ def run(command: list[str]) -> None:
 def dynamic_symbols(library: Path) -> set[str]:
     if WINDOWS:
         return coff_exports(library)
+    if MACOS:
+        return macho_exports(library)
     output = subprocess.run(
         ["nm", "-D", "--defined-only", "--format=posix", str(library)],
         check=True,
@@ -43,6 +48,14 @@ def dynamic_symbols(library: Path) -> set[str]:
         for line in output.splitlines()
         if line and line.split()[0].startswith("divui_")
     }
+
+
+def macho_exports(library: Path) -> set[str]:
+    """The external names a dylib defines; the compiler puts `_` before each."""
+    output = subprocess.run(
+        ["nm", "-gUj", str(library)], check=True, capture_output=True, text=True,
+    ).stdout
+    return {name[1:] for name in output.split() if name.startswith("_divui_")}
 
 
 def coff_exports(library: Path) -> set[str]:
@@ -81,7 +94,9 @@ def compilers() -> tuple[str | None, str | None, list[str], list[str], list[str]
     system_cc = os.environ.get("CC") or shutil.which("cc")
     system_cxx = os.environ.get("CXX") or shutil.which("c++")
     configured: dict[str, str] = {}
-    use_system = bool(system_cc and system_cxx and Path("/usr/include/stdio.h").is_file())
+    # Apple's compilers find the headers in the SDK.
+    use_system = bool(system_cc and system_cxx
+                      and (MACOS or Path("/usr/include/stdio.h").is_file()))
     if not use_system and PARITY_RUST_CONFIG.is_file():
         configured = tomllib.loads(
             PARITY_RUST_CONFIG.read_text(encoding="utf-8")
@@ -141,9 +156,9 @@ def main() -> None:
             before_object: list[str] = []
             after_object = [str(import_library)]
         else:
-            runnable_library = temporary / "libdivui.so.0"
+            runnable_library = temporary / RUNTIME_NAME
             shutil.copy2(library, runnable_library)
-            before_object = ["-fuse-ld=lld"]
+            before_object = [] if MACOS else ["-fuse-ld=lld"]
             after_object = [str(runnable_library), f"-Wl,-rpath,{temporary}"]
         binaries: dict[str, list[Path]] = {"C": [], "C++": []}
         for language, pattern, compiler, standard, flags in (

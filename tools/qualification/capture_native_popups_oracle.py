@@ -977,10 +977,11 @@ def main() -> int:
                 content = twice(lambda: capture(args.chrome, directory))
                 if part == "boxes":
                     content = {key: {"html": BOXES.get(key), "record": value} for key, value in content.items()}
-            path = args.output / f"{part}-linux.json"
+            platform = offsets.mac_chrome.PLATFORM
+            path = args.output / f"{part}-{platform}.json"
             lines = ",\n".join(f"  {json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}"
                                for key, value in content.items())
-            path.write_text(f'{{\n "chromium": "{offsets.CHROMIUM_VERSION}",\n "platform": "linux",\n'
+            path.write_text(f'{{\n "chromium": "{offsets.CHROMIUM_VERSION}",\n "platform": "{platform}",\n'
                             f' "viewport": {viewport},\n "cases": {{\n{lines}\n }}\n}}\n', encoding="utf-8", newline="\n")
             print(f"wrote {path}")
     return 0

@@ -16,26 +16,7 @@ pub use preparation::VulkanPreparation;
 mod swapchain;
 use swapchain::Swapchain;
 
-/// Which present-capable hardware adapter to try first.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GpuPreference {
-    /// Prefer the display owner on Windows, then integrated graphics.
-    #[default]
-    LowPower,
-    /// Prefer a discrete graphics card.
-    HighPerformance,
-}
-
-/// Outcome of submitting a recording to a window.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WindowFrame {
-    /// The presentation queue accepted the frame.
-    Presented,
-    /// The window has no drawable area.
-    Suspended,
-    /// The surface changed. Refresh the viewport before trying again.
-    Retry,
-}
+pub use crate::gpu::{GpuPreference, WindowFrame};
 
 type Shared = Rc<RefCell<Context>>;
 

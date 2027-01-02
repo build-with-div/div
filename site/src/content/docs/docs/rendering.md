@@ -10,7 +10,8 @@ app. Where it does not yet, the differences are listed below.
 
 ## Window drawing
 
-On Windows and Linux, `Auto` shows the first picture with a software copy.
+`Auto` shows the first picture with a software copy. What this section says of
+Vulkan is true of Metal on macOS, unless it names a system.
 Div measures how long the processor spends drawing each window after that.
 A hover, a blinking caret or a small spinner usually costs so little that
 the app can keep its small memory footprint. Scrolling a long page on a
@@ -45,23 +46,24 @@ again, the window switches to the processor. A line on standard error
 reports the choice.
 
 Use `.backend(BackendPreference::Software)` to keep a window on the processor.
-`Vulkan` and `VulkanHighPerformance` start preparation immediately after the
+`Vulkan`, `VulkanHighPerformance` and, on macOS, `Metal` start preparation immediately after the
 first software picture, even for a still window. `VulkanHighPerformance`
 tries a discrete card first. Both retain the processor fallback.
 Only `OpenGl` asks OpenGL to display processor-drawn frames.
 For troubleshooting, set `DIV_RENDERER` before starting the app. It overrides
-the app setting on Windows and Linux.
+the app setting.
 
 | Value | Window drawing |
 | --- | --- |
 | `processor` | Processor only |
-| `vulkan` | Try Vulkan in the default order |
-| `vulkan-high-performance` | Try Vulkan, preferring discrete graphics |
+| `vulkan` | Windows and Linux: try Vulkan in the default order |
+| `vulkan-high-performance` | Windows and Linux: try Vulkan, preferring discrete graphics |
+| `metal` | macOS: try Metal |
 
 Native popup windows currently use the processor. Headless rendering,
 `DIV_RENDER_PNG`, `TestApp`, printing and browser comparisons also stay on
 the processor. Text smoothing, controls and curved edges can look different
-on Vulkan. The browser comparison numbers below cover processor drawing.
+on Vulkan and Metal. The browser comparison numbers below cover processor drawing.
 
 ## How it is checked
 

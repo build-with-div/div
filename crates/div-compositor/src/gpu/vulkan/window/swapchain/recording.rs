@@ -4,16 +4,9 @@
 //! resources survive. No mutable surface crosses threads.
 use crate::{
     gpu::{vulkan::Context, Target},
-    SceneSnapshot, SoftwareCompositor,
+    SceneSnapshot,
 };
 use skia_safe::{gpu::SyncCpu, IRect};
-
-impl SoftwareCompositor {
-    #[doc(hidden)]
-    pub fn last_window_recording(&self) -> Option<SceneSnapshot> {
-        self.last_frame.as_ref().map(|f| f.scene.clone())
-    }
-}
 
 pub(super) fn prime(context: &mut Context, scene: &SceneSnapshot) -> Result<(), String> {
     let target = Target::for_scene(scene)?;

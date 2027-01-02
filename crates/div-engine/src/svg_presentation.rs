@@ -167,7 +167,7 @@ impl Engine {
                 attribute("width"),
                 attribute("height"),
                 attribute("viewBox"),
-                self.css_px(f64::from(data.style.font_size)) as f32,
+                self.css_px(f64::from(data.style.em_size())) as f32,
                 16.0,
             )
         };

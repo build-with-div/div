@@ -8,6 +8,8 @@ crate::stylesheet!(html_rules, "src/user_agent/html.css");
 crate::stylesheet!(list_rules, "src/user_agent/lists.css");
 crate::stylesheet!(table_rules, "src/user_agent/tables.css");
 crate::stylesheet!(form_rules, "src/user_agent/forms.css");
+#[cfg(target_os = "macos")]
+crate::stylesheet!(macos_rules, "src/user_agent/macos.css");
 #[cfg(target_os = "windows")]
 crate::stylesheet!(windows_rules, "src/user_agent/windows.css");
 crate::stylesheet!(forced_color_rules, "src/user_agent/forced_colors.css");
@@ -18,6 +20,8 @@ pub(super) static SHEET: LazyLock<StyleSheet> = LazyLock::new(|| {
     list_rules::__append_to(&mut sheet);
     table_rules::__append_to(&mut sheet);
     form_rules::__append_to(&mut sheet);
+    #[cfg(target_os = "macos")]
+    macos_rules::__append_to(&mut sheet);
     #[cfg(target_os = "windows")]
     windows_rules::__append_to(&mut sheet);
     forced_color_rules::__append_to(&mut sheet);
@@ -32,6 +36,8 @@ fn single_sheet_matches_the_rules_of_every_part_in_order() {
         &list_rules::SHEET,
         &table_rules::SHEET,
         &form_rules::SHEET,
+        #[cfg(target_os = "macos")]
+        &macos_rules::SHEET,
         #[cfg(target_os = "windows")]
         &windows_rules::SHEET,
         &forced_color_rules::SHEET,

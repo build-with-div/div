@@ -1,11 +1,12 @@
 //! `div build`: a release binary, its assets and the notices of its
-//! third-party code in a `dist/` folder.
+//! third-party code in a `dist/` folder. On macOS the binary and its assets are
+//! in an `.app` folder there.
 
-use std::ffi::OsStr;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use crate::app_bundle;
 use crate::args::BuildOptions;
 use crate::cargo::{self, Build};
 use crate::skia_route::{self, Plan, Skia};
@@ -13,8 +14,9 @@ use crate::Result;
 
 pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
+    let arguments = cargo::resolve_arguments(options.locked, options.features.as_deref());
     // Before the long build: `notices` has no text for ICU.
-    let skia = skia_route::used_by(&app.manifest_path, options.locked)?;
+    let skia = skia_route::used_by(&app.manifest_path, &arguments)?;
     if skia.kind == Skia::WithIcu {
         return Err(
             "this app builds Skia with ICU, as older versions of Div do, and this `div` has no licence text for ICU; \
@@ -33,7 +35,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         bin: &bin,
         release: !options.debug,
         locked: options.locked,
-        features: None,
+        features: options.features.as_deref(),
     })?;
 
     let out = options
@@ -52,27 +54,40 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         .executable
         .file_name()
         .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
-    if options.folder.is_some() && !replaceable(&folder, file_name)? {
+    // Where the program is in the folder.
+    let program = if cfg!(target_os = "macos") {
+        app_bundle::program(Path::new(&app_bundle::folder_name(&app)), file_name)
+    } else {
+        file_name.into()
+    };
+    if options.folder.is_some() && !replaceable(&folder, &program)? {
         return Err(format!(
             "{} has files in it and is not an earlier `div build` of this app, so it is not \
              replaced; choose another --folder or empty it yourself",
             folder.display()
         ));
     }
-    remove_old(&folder, file_name)?;
-    fs::create_dir_all(&folder)
-        .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
+    remove_old(&folder, &program)?;
+    let packaged = folder.join(&program);
+    let place = packaged.parent().unwrap_or(&folder);
+    fs::create_dir_all(place)
+        .map_err(|error| format!("cannot create {}: {error}", place.display()))?;
     // The notices go first: with them and the program, `replaceable` knows the
     // folder again, also when a later step fails.
-    let missing = crate::notices::write(&app, &built, options.locked, &folder)?;
-    let packaged = folder.join(file_name);
+    let missing = crate::notices::write(&app, &built, &arguments, &folder)?;
     copy_file(&built.executable, &packaged)?;
-    crate::icon::apply(&app, &folder, &packaged)?;
-    let assets = app.directory().join(&app.assets);
-    if assets.is_dir() {
-        copy_tree(&assets, &folder.join(&app.assets))?;
-    }
     let file = crate::notices::FILE;
+    if cfg!(target_os = "macos") {
+        let bundle = folder.join(app_bundle::folder_name(&app));
+        app_bundle::finish(&app, &bundle, &packaged, &folder.join(file))?;
+        eprintln!("div: note: {}", app_bundle::SIGNING_NOTE);
+    } else {
+        crate::icon::apply(&app, &folder, &packaged)?;
+        let assets = app.directory().join(&app.assets);
+        if assets.is_dir() {
+            copy_tree(&assets, &folder.join(&app.assets))?;
+        }
+    }
     if !missing.is_empty() {
         let names = missing.join(", ");
         if !options.allow_incomplete_notices {
@@ -92,7 +107,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
 /// Remove what an earlier build left. The program goes first: Windows does
 /// not delete the file of a running program, and then the files that program
 /// uses have to stay as well.
-fn remove_old(folder: &Path, program: &OsStr) -> Result<()> {
+fn remove_old(folder: &Path, program: &Path) -> Result<()> {
     let program = folder.join(program);
     match fs::remove_file(&program) {
         Err(error) if error.kind() != ErrorKind::NotFound => {
@@ -137,9 +152,9 @@ fn check_folder_name(name: &str) -> Result<()> {
 /// it is missing or empty, or an earlier build made it and so put `program`
 /// and the notices into it. The program alone does not say that: Cargo's own
 /// output folder and a folder of installed programs have it too.
-fn replaceable(folder: &Path, program: &OsStr) -> Result<bool> {
-    let has = |name: &OsStr| folder.join(name).is_file();
-    if !folder.exists() || (has(program) && has(OsStr::new(crate::notices::FILE))) {
+fn replaceable(folder: &Path, program: &Path) -> Result<bool> {
+    let has = |name: &Path| folder.join(name).is_file();
+    if !folder.exists() || (has(program) && has(Path::new(crate::notices::FILE))) {
         return Ok(true);
     }
     let mut entries = fs::read_dir(folder)
@@ -147,7 +162,7 @@ fn replaceable(folder: &Path, program: &OsStr) -> Result<bool> {
     Ok(entries.next().is_none())
 }
 
-fn copy_file(from: &Path, to: &Path) -> Result<()> {
+pub(crate) fn copy_file(from: &Path, to: &Path) -> Result<()> {
     fs::copy(from, to).map(drop).map_err(|error| {
         format!(
             "cannot copy {} to {}: {error}",
@@ -157,7 +172,7 @@ fn copy_file(from: &Path, to: &Path) -> Result<()> {
     })
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<()> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to).map_err(|error| format!("cannot create {}: {error}", to.display()))?;
     let entries =
         fs::read_dir(from).map_err(|error| format!("cannot read {}: {error}", from.display()))?;
@@ -197,7 +212,7 @@ mod tests {
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(folder.join("assets")).unwrap();
         fs::write(folder.join("assets/logo.svg"), "<svg/>").unwrap();
-        let name = OsStr::new("notes.exe");
+        let name = Path::new("notes.exe");
         if cfg!(windows) {
             // `sort` waits for its stdin to close.
             fs::copy(r"C:\Windows\System32\sort.exe", folder.join(name)).unwrap();
@@ -236,7 +251,7 @@ mod tests {
     fn only_a_folder_of_an_earlier_build_is_replaced() {
         let root = std::env::temp_dir().join(format!("div-folder-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        let (program, folder) = (OsStr::new("notes.exe"), root.join("app"));
+        let (program, folder) = (Path::new("notes.exe"), root.join("app"));
         assert!(replaceable(&folder, program).unwrap());
         fs::create_dir_all(&folder).unwrap();
         assert!(replaceable(&folder, program).unwrap());

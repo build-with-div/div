@@ -1,7 +1,6 @@
 //! The first successful software present always precedes driver loading.
 //! Subsequent frames keep using software until a complete device is ready.
 use super::*;
-use div_compositor::VulkanPreparation;
 
 impl Drawing {
     pub(in crate::desktop) fn pending(&self) -> bool {
@@ -22,7 +21,7 @@ impl Drawing {
         }
     }
 
-    /// Whether the last frame was part of work that calls for Vulkan: get the
+    /// Whether the last frame was part of work that calls for the graphics card: get the
     /// device ready, or change to the one that is.
     pub(super) fn note(&mut self, busy: bool) {
         if self.waiting {
@@ -98,11 +97,14 @@ impl WindowState {
             });
             #[cfg(all(feature = "startup-timing", windows))]
             crate::startup::mark("preparing");
-            let preparation = VulkanPreparation::start(
-                self.window.as_ref(),
-                self.gpu.preference.ok_or("Vulkan disabled")?,
-                wake,
-            )?;
+            let preference = self.gpu.preference.ok_or_else(disabled)?;
+            #[cfg(target_os = "macos")]
+            let preparation = {
+                let _ = preference;
+                Preparation::start(self.application.window_recording(), wake)?
+            };
+            #[cfg(not(target_os = "macos"))]
+            let preparation = Preparation::start(self.window.as_ref(), preference, wake)?;
             #[cfg(windows)]
             let preparation = preparation.with_recording(self.application.window_recording());
             self.gpu.preparing = Some(preparation);

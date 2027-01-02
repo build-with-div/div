@@ -28,6 +28,9 @@ const ORACLE: &str = include_str!("../../../tests/fidelity/fixtures/print-v1/chr
 const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/print-v1/div-gaps.json");
 const STATE_ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/print-state-v1/chromium-linux.json");
+/// The cases of `STATE_ORACLE` with system colours, on a Mac.
+const STATE_ON_A_MAC: &str =
+    include_str!("../../../tests/fidelity/fixtures/print-state-v1/chromium-macos.json");
 const STATE_GAPS: &str =
     include_str!("../../../tests/fidelity/fixtures/print-state-v1/div-gaps.json");
 const AHEM: &[u8] = include_bytes!("../../div-text/fonts/Ahem.ttf");
@@ -395,7 +398,17 @@ fn printed_pages_are_chromes() {
 
 #[test]
 fn printed_pages_of_a_page_in_use_are_chromes() {
-    compare(STATE_ORACLE, STATE_GAPS);
+    let mut oracle: Value = serde_json::from_str(STATE_ORACLE).unwrap();
+    if cfg!(target_os = "macos") {
+        let mac: Value = serde_json::from_str(STATE_ON_A_MAC).unwrap();
+        assert_eq!(mac["chromium"], oracle["chromium"]);
+        for (name, case) in mac["cases"].as_object().unwrap() {
+            let replaced = &mut oracle["cases"][name];
+            assert_eq!(case["body"], replaced["body"], "{name}");
+            *replaced = case.clone();
+        }
+    }
+    compare(&oracle.to_string(), STATE_GAPS);
 }
 
 /// Print every case of `oracle`; those that differ must be the ones in `gaps`.

@@ -23,6 +23,11 @@ use div::{ComputedStyle, Document, Element, StyleProperty};
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/everyday-css-v1/chromium-linux.json");
+/// The same on a Mac, where system colours and the initial font are others.
+/// The test has Linux's fonts on every system, so only the colours are
+/// compared with this.
+const ON_A_MAC: &str =
+    include_str!("../../../tests/fidelity/fixtures/everyday-css-v1/chromium-macos.json");
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/everyday-css-v1/cases.json");
 const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/everyday-css-v1/div-gaps.json");
 
@@ -375,7 +380,14 @@ fn difference(
 
 #[test]
 fn everyday_declarations_compute_as_in_chromium() {
-    let oracle = json(ORACLE);
+    let mut oracle = json(ORACLE);
+    if cfg!(target_os = "macos") {
+        let mut mac = json(ON_A_MAC);
+        assert_eq!(mac["chromium"], oracle["chromium"]);
+        assert_eq!(mac["cases_sha256"], oracle["cases_sha256"]);
+        oracle["properties"]["color"] = mac["properties"]["color"].take();
+        oracle["blocks"] = mac["blocks"].take();
+    }
     assert_eq!(oracle["chromium"], "147.0.7727.50");
     let gaps: BTreeSet<(String, String)> = json(GAPS)
         .as_array()

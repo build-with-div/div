@@ -40,6 +40,41 @@ fn arrow(width: i32, height: i32) -> (i32, [i32; 2]) {
     (base, [start, start + i32::from(odd_one_out)])
 }
 
+/// The same on macOS, where the arrows have a size of their own on a button
+/// that is higher than they are. Measured at the scales 1 and 2 on halves from
+/// 3 to 64 pixels high (native-popups-v1, `spins-macos.json`, and the test
+/// below).
+fn mac_arrow(width: i32, height: i32) -> (i32, [i32; 2]) {
+    let longer = width.max(height);
+    let half = longer / 2;
+    // Even along an even side and odd along an odd one.
+    let base = (half - (half + longer) % 2).min(width).min(height).max(1);
+    let rows = (base + 1) / 2;
+    let start = (height - rows) / 2 + 1;
+    (base, [start, start - (height + base) % 2])
+}
+
+/// The colours of a half of the button and of its arrow.
+struct Colors {
+    face: [u8; 3],
+    arrow: [u8; 3],
+}
+
+fn mac_colors(dark: bool, pressed: bool, hovered: bool) -> Colors {
+    let (face, arrow) = match (dark, pressed, hovered) {
+        (false, true, _) => (0x78, 0xff),
+        (false, false, true) => (0xd2, 0x50),
+        (false, false, false) => (0xf1, 0x50),
+        (true, true, _) => (0xb1, 0x00),
+        (true, false, true) => (0x4f, 0xff),
+        (true, false, false) => (0x42, 0xff),
+    };
+    Colors {
+        face: [face; 3],
+        arrow: [arrow; 3],
+    }
+}
+
 /// Paint the arrows of a number field that shows them.
 pub(super) fn paint(
     canvas: &Canvas,
@@ -97,16 +132,49 @@ pub(super) fn paint(
         paint.set_anti_alias(false);
         paint
     };
-    let (face, rest, pressed) = match &doc.forced_colors {
-        Some(theme) => (theme.button_face, theme.button_text, theme.button_text),
-        None if control.dark => ([0x2c; 3], [0x9f; 3], [0xd1; 3]),
-        None => ([0xfc; 3], [0x8b; 3], [0x63; 3]),
-    };
-    canvas.draw_rect(area, &paint_of(face));
     let height = (area.height() / 2.0).floor();
-    if doc.forced_colors.is_some() {
+    let mac = cfg!(target_os = "macos") && doc.forced_colors.is_none();
+    let colors = |up: bool| {
+        let pressed = control.spinning == Some(up);
+        let (face, arrow) = match &doc.forced_colors {
+            Some(theme) => (theme.button_face, theme.button_text),
+            None if mac => {
+                return mac_colors(control.dark, pressed, control.spin_hovered == Some(up))
+            }
+            None if control.dark => ([0x2c; 3], if pressed { [0xd1; 3] } else { [0x9f; 3] }),
+            None => ([0xfc; 3], if pressed { [0x63; 3] } else { [0x8b; 3] }),
+        };
+        Colors { face, arrow }
+    };
+    let area = if mac {
+        // Two halves of whole pixels, and only what fits into the field.
+        let border = fragment.border;
+        canvas.save();
+        canvas.clip_rect(
+            Rect::from_ltrb(
+                x + border.left.to_f32(),
+                y + border.top.to_f32(),
+                x + (fragment.size.width - border.right).to_f32(),
+                y + (fragment.size.height - border.bottom).to_f32(),
+            ),
+            None,
+            false,
+        );
+        let middle = area.top + height;
+        let upper = Rect::from_ltrb(area.left, area.top, area.right, middle);
+        canvas.draw_rect(upper, &paint_of(colors(true).face));
+        canvas.draw_rect(
+            upper.with_offset((0.0, height)),
+            &paint_of(colors(false).face),
+        );
+        Rect::from_ltrb(area.left, area.top, area.right, middle + height)
+    } else {
+        canvas.draw_rect(area, &paint_of(colors(true).face));
+        area
+    };
+    if let Some(theme) = &doc.forced_colors {
         // A contrast theme has a line around the arrows and one between them.
-        let (width, line) = (area.width(), paint_of(rest));
+        let (width, line) = (area.width(), paint_of(theme.button_text));
         for (left, top, width, height) in [
             (area.left, area.top, width, 1.0),
             (area.left, area.top + height - 1.0, width, 1.0),
@@ -117,16 +185,13 @@ pub(super) fn paint(
             canvas.draw_rect(Rect::from_xywh(left, top, width, height), &line);
         }
     }
+    let arrow = if mac { mac_arrow } else { arrow };
     let (base, starts) = arrow(area.width() as i32, height as i32);
     let rows = (base + 1) / 2;
-    let start_of_base = area.left + ((area.width() - base as f32) / 2.0).floor();
+    let beside = (area.width() - base as f32) / 2.0;
+    let start_of_base = area.left + if mac { beside.ceil() } else { beside.floor() };
     for (up, start) in [(true, starts[0]), (false, starts[1])] {
-        let color = if control.spinning == Some(up) {
-            pressed
-        } else {
-            rest
-        };
-        let paint = paint_of(color);
+        let paint = paint_of(colors(up).arrow);
         for row in 0..rows.min(height as i32) {
             // The apex is one pixel wide on an odd base, two on an even one.
             let span = 2 - base % 2 + 2 * row;
@@ -139,6 +204,9 @@ pub(super) fn paint(
             };
             canvas.draw_rect(Rect::from_xywh(left, top, span as f32, 1.0), &paint);
         }
+    }
+    if mac {
+        canvas.restore();
     }
 }
 
@@ -184,7 +252,7 @@ fn paint_cancel(
 
 #[cfg(test)]
 mod tests {
-    use super::arrow;
+    use super::{arrow, mac_arrow};
 
     /// Half the button's height, the arrow's base and its apex
     /// (`spins`, the `font_*` cases, 15 pixels wide; `zoom`, 30 wide).
@@ -209,6 +277,48 @@ mod tests {
             assert_eq!(arrow(15, height), (base, [start, lower]), "{height}");
         }
         assert_eq!(arrow(30, 15), (15, [2, 2]));
+    }
+
+    /// The same on a Mac, measured at the scales 1 and 2 with lines from 4 to
+    /// 64 pixels high.
+    #[test]
+    fn arrows_have_the_sizes_chromium_paints_on_a_mac() {
+        for (width, height, base, starts) in [
+            (15, 2, 2, [1, 1]),
+            (15, 3, 3, [1, 1]),
+            (15, 4, 4, [2, 2]),
+            (15, 5, 5, [2, 2]),
+            (15, 6, 6, [2, 2]),
+            (15, 7, 7, [2, 2]),
+            (15, 8, 7, [3, 2]),
+            (15, 16, 8, [7, 7]),
+            (15, 17, 7, [7, 7]),
+            (15, 18, 8, [8, 8]),
+            (15, 19, 9, [8, 8]),
+            (15, 20, 10, [8, 8]),
+            (15, 22, 10, [9, 9]),
+            (15, 24, 12, [10, 10]),
+            (15, 26, 12, [11, 11]),
+            (15, 29, 13, [12, 12]),
+            (15, 31, 15, [12, 12]),
+            (15, 32, 15, [13, 12]),
+            (30, 13, 13, [4, 4]),
+            (30, 15, 14, [5, 4]),
+            (30, 17, 14, [6, 5]),
+            (30, 32, 16, [13, 13]),
+            (30, 34, 16, [14, 14]),
+            (30, 36, 18, [14, 14]),
+            (30, 38, 18, [15, 15]),
+            (30, 40, 20, [16, 16]),
+            (30, 44, 22, [17, 17]),
+            (30, 48, 24, [19, 19]),
+            (30, 52, 26, [20, 20]),
+            (30, 58, 28, [23, 23]),
+            (30, 62, 30, [24, 24]),
+            (30, 64, 30, [25, 25]),
+        ] {
+            assert_eq!(mac_arrow(width, height), (base, starts), "{width} {height}");
+        }
     }
 }
 

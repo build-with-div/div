@@ -240,6 +240,8 @@ mod tests {
             icon: None,
             id: None,
             title: None,
+            files: Vec::new(),
+            link_schemes: Vec::new(),
             skia_from_source: false,
             target_folder: "target".into(),
         };

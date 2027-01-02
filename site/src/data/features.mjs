@@ -774,7 +774,8 @@ export const areas = [
         works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'contrast themes', 'transparency effects setting', 'app identity for the taskbar', 'printing to a PDF file or pictures'],
         partly: [
           ['notifications', 'Title, text, icon, tag, sound, click and close; no buttons or pictures, and a click after the app has ended does not start it'],
-          ['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue'],
+          ['accent color', 'On macOS followed while the app runs; on Windows read when it starts; on Linux the controls keep the default blue'],
+          ['opening files with the app', 'On macOS the running app gets files and links from the Finder; on Windows and Linux they are arguments of a new start'],
           ['tray icon', 'With a tooltip, a menu and clicks; on Linux only in panels that show status notifier items. Tested against stand-ins, not yet tried on real desktops'],
         ],
         notYet: ['global shortcuts', 'print dialog', 'camera, microphone and location'],
@@ -881,9 +882,9 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Windows and Linux on ARM64', 'The demos and new apps run natively. The rendering tests still use Chrome pictures from x64.'], ['Linux on a Wayland desktop', 'XWayland is required. All eleven demos opened and closed through XWayland on Linux ARM64.']], building: [['macOS', 'All three app templates render on Apple Silicon in CI. Desktop integration is still in testing.']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
-      { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Metal and Direct3D'] },
-      { name: 'Other languages', partly: [['C interface', 'C and C++ examples run on Windows and Linux, including ARM64. The SDK is available to build from source.']] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['macOS on Apple silicon', 'There are no demo programs and no finished Skia to download yet.'], ['Windows and Linux on ARM64', 'The demos and new apps run natively. The rendering tests still use Chrome pictures from x64.'], ['Linux on a Wayland desktop', 'XWayland is required. All eleven demos opened and closed through XWayland on Linux ARM64.']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
+      { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'Metal drawing on macOS', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Direct3D'] },
+      { name: 'Other languages', partly: [['C interface', 'C and C++ examples run on Windows, Linux and macOS, including ARM64. The SDK is available to build from source.']] },
     ],
   },
 

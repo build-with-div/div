@@ -247,6 +247,7 @@ impl Engine {
                 size: self.document.attribute(node, "size"),
                 cols: self.document.attribute(node, "cols"),
                 rows: self.document.attribute(node, "rows"),
+                scrollbar_look: self.document.scroll_bar_look(),
                 scrollbar_width: self.intrinsic_scrollbar_width(node),
                 zoom: self.document.zoom(),
                 field_content,

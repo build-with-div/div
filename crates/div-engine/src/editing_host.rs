@@ -1,7 +1,7 @@
 //! Insertion and deletion through the document selection in an HTML editing host.
 
 use crate::page_text::authored_children;
-use crate::text_entry::{next_grapheme, previous_grapheme, word_move};
+use crate::text_entry::{next_grapheme, previous_grapheme, transposed, word_move};
 use crate::{Engine, EngineError, NodeHandle, PagePoint, TextDirection, TextUnit};
 use div_dom::{Document, ElementTag, Namespace, NodeId};
 use div_style::{Display, WhiteSpaceCollapse};
@@ -204,6 +204,8 @@ impl Engine {
                     word_move(&flow.text, at, forward, false)
                 } else if forward {
                     next_grapheme(&flow.text, at)
+                } else if self.mac_editing {
+                    crate::mac_editing::backspace(&flow.text, at)
                 } else {
                     previous_grapheme(&flow.text, at)
                 };

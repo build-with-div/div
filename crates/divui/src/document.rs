@@ -157,6 +157,9 @@ pub(crate) struct DocumentInner {
     keyboard_activation_generation: Cell<u64>,
     /// The keys of text are those of macOS (mac_keys.rs).
     pub(crate) mac_keys: Cell<bool>,
+    /// The left button was last pressed with Control there, which opens a
+    /// menu.
+    pub(crate) control_click: Cell<bool>,
     /// The element that heard `focus` before the document entered its
     /// window, until the first activation (window_focus.rs).
     pub(crate) focus_heard: Cell<Option<NodeHandle>>,
@@ -339,6 +342,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 mac_keys: Cell::new(false),
+                control_click: Cell::new(false),
                 focus_heard: Cell::new(None),
                 window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
@@ -376,6 +380,7 @@ impl Document {
                 foreign_event_handler: RefCell::new(None),
             }),
         };
+        document.set_local_time(crate::shell::local_seconds)?;
         document.install_css_image_loader()?;
         document.install_font_file_loader()?;
         Ok(document)
@@ -384,6 +389,23 @@ impl Document {
     /// Return an owned copy of the document's immutable raster configuration.
     pub fn raster_configuration(&self) -> Result<RasterConfiguration, Error> {
         self.with_engine(Engine::raster_configuration)
+    }
+
+    /// Give the document the scroll bars of macOS: those that lie over the
+    /// content, or those that always show. `track_jumps` is whether a press on
+    /// the track brings the thumb there. An app on a Mac calls it with what its
+    /// user chose.
+    #[doc(hidden)]
+    pub fn set_mac_scroll_bars(&self, overlay: bool, track_jumps: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_scroll_bar_look(if overlay {
+                div_dom::ScrollBarLook::MacOverlay
+            } else {
+                div_dom::ScrollBarLook::MacClassic
+            });
+            engine.set_scroll_bar_track_jumps(track_jumps);
+            Ok(())
+        })
     }
 
     /// Integration boundary for another native language facade over this engine.
@@ -414,6 +436,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 mac_keys: Cell::new(false),
+                control_click: Cell::new(false),
                 focus_heard: Cell::new(None),
                 window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
@@ -450,6 +473,7 @@ impl Document {
                 foreign_event_handler: RefCell::new(None),
             }),
         };
+        document.set_local_time(crate::shell::local_seconds)?;
         document.install_css_image_loader()?;
         document.install_font_file_loader()?;
         Ok(document)
@@ -2522,7 +2546,7 @@ impl Document {
         }
         // An access key runs after its keydown, even a cancelled one, as
         // pinned Windows Chromium 147 runs it (access_key.rs).
-        if event_type == KeyEventType::Down && self.run_access_key(key, modifiers)? {
+        if event_type == KeyEventType::Down && self.run_access_key(key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if event.default_prevented() {
@@ -2594,12 +2618,8 @@ impl Document {
         match self.mac_key(target, key_code, key, modifiers)? {
             MacKey::Same => {}
             MacKey::Like(code, name, held) => (key_code, key, modifiers) = (code, name, held),
-            MacKey::DeleteLine(direction) => {
-                return self.delete_line(direction).map(|_| KeyDefault::Handled);
-            }
-            MacKey::Paragraph(direction) => {
-                let extend = modifiers.contains(Modifiers::SHIFT);
-                if self.move_by_paragraph(target, direction, extend)? {
+            MacKey::Do(action) => {
+                if self.do_mac_action(target, action)? {
                     return Ok(KeyDefault::Handled);
                 }
             }
@@ -2738,6 +2758,15 @@ impl Document {
         if self.extend_page_selection(key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
+        // With the keys of macOS, Command and an arrow scroll to the end.
+        let up = key_code == 38 || key == "ArrowUp";
+        let (key_code, key, modifiers) = match (key_code == 40 || key == "ArrowDown", up) {
+            (down, up) if down != up && self.scrolls_to_an_end(modifiers) => {
+                let (code, name) = if up { (36, "Home") } else { (35, "End") };
+                (code, name, Modifiers::NONE)
+            }
+            _ => (key_code, key, modifiers),
+        };
         if let Some((direction, granularity)) = keyboard_scroll(key_code, key, modifiers) {
             if self.with_engine_mut(|engine| engine.scroll_logical(direction, granularity))? {
                 return Ok(KeyDefault::Handled);

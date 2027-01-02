@@ -38,4 +38,9 @@ fn main() {
         );
         println!("cargo:rustc-cdylib-link-arg=-Wl,-soname,libdivui.so.0");
     }
+    // Without a name of its own a program would look for the library in the
+    // folder it was built in.
+    if std::env::var_os("CARGO_CFG_TARGET_OS").as_deref() == Some(std::ffi::OsStr::new("macos")) {
+        println!("cargo:rustc-cdylib-link-arg=-Wl,-install_name,@rpath/libdivui.0.dylib");
+    }
 }

@@ -102,6 +102,12 @@ fn an_app_without_engine_options_uses_the_system_raster_configuration() {
     if cfg!(all(feature = "windows", target_os = "windows")) {
         assert!(system.is_some(), "Windows reports a configuration");
     }
+    // macOS has one way to draw text, and no setting to read.
+    let system = if cfg!(all(feature = "macos", target_os = "macos")) {
+        Some(RasterConfiguration::macos_grayscale())
+    } else {
+        system
+    };
     // `DIV_RENDER_PNG` would select the default; no test here sets it.
     let app = App::builder()
         .backend(BackendPreference::Software)

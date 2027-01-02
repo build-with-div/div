@@ -4,14 +4,18 @@
     python tools/release/package_demos.py texts --system windows
     python tools/release/package_demos.py pack --system windows \\
         --programs target/release --output dist
+    python tools/release/package_demos.py pack --system macos \\
+        --programs target/release --apps FOLDER --output dist
     python tools/release/package_demos.py check dist/ARCHIVE --unpack NEW_FOLDER --render
 
 `texts` needs no build: it says which licence texts are missing and which
 licence decisions are open (`licensing/package-texts.toml` and
 `licensing/dependencies.toml`), also for the libraries that Skia's build can
 have included. `pack` writes `div-demos-VERSION-SYSTEM-ARCH.zip` (Windows) or
-`.tar.gz` (Linux) and its SHA-256 sum. Linux packing uses `strip` from binutils
-on copies of the programs. Both texts and pack default to the native target.
+`.tar.gz` (Linux and macOS) and its SHA-256 sum. Linux packing uses `strip` from
+binutils on copies of the programs. For macOS, `--apps` names the folder with the
+apps that `div build --folder DEMO` made, `DEMO/TITLE.app`; they are packed as they
+are, because a change would break their signatures. Both texts and pack default to the native target.
 Use --arch aarch64 for an ARM64 build. `check` unpacks an archive into a new
 folder, compares what is in it with what must be, and with `--render` lets each
 program draw its first frame into a picture, without a window.
@@ -52,6 +56,9 @@ from tools.release.demo_programs import PackageError, strip_linux  # noqa: E402
 
 NOTICES = "THIRD-PARTY-NOTICES.txt"
 TEXTS = ("LICENSE", "NOTICE", "README.txt", NOTICES)
+
+
+SYSTEM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
 
 
 @dataclass(frozen=True)
@@ -140,6 +147,9 @@ LINUX_OPTIONAL = {
 }
 LINUX_NAMES = LINUX_LIBRARIES.keys() | LINUX_OPTIONAL.keys()
 
+# Where the libraries are that every Mac has.
+MAC_FOLDERS = ("/System/Library/Frameworks/", "/usr/lib/")
+
 # The accounts that GitHub's runners build under.
 BUILD_ACCOUNTS = frozenset({"runner", "runneradmin"})
 
@@ -218,6 +228,41 @@ def glibc_version(program: bytes) -> tuple[int, int]:
     return max(versions, default=(0, 0))
 
 
+def mac_commands(program: bytes) -> list[tuple[int, bytes]]:
+    """The load commands of a 64-bit Mac program: each one's number and its bytes."""
+    try:
+        if program[:4] != b"\xcf\xfa\xed\xfe":
+            raise PackageError("not a 64-bit Mac program")
+        count, at, found = struct.unpack_from("<I", program, 16)[0], 32, []
+        for _ in range(count):
+            command, size = struct.unpack_from("<II", program, at)
+            if size < 8 or at + size > len(program):
+                raise PackageError("a damaged Mac program: a load command outside it")
+            found.append((command, program[at:at + size]))
+            at += size
+        return found
+    except struct.error as error:
+        raise PackageError(f"a damaged Mac program: {error}") from None
+
+
+def mac_libraries(program: bytes) -> set[str]:
+    """The libraries a Mac program is linked to, those it can do without included."""
+    # LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LAZY_LOAD_DYLIB and
+    # LC_LOAD_UPWARD_DYLIB. The name's place in the command follows its size.
+    linked = {0xC, 0x80000018, 0x8000001F, 0x20, 0x80000023}
+    return {data[struct.unpack_from("<I", data, 8)[0]:].split(b"\0")[0].decode("utf-8", "replace")
+            for command, data in mac_commands(program) if command in linked}
+
+
+def mac_version(program: bytes) -> tuple[int, int]:
+    """The oldest macOS a program says it runs on."""
+    for command, data in mac_commands(program):
+        if command == 0x32 and len(data) >= 16:  # LC_BUILD_VERSION
+            oldest, = struct.unpack_from("<I", data, 12)
+            return oldest >> 16, oldest >> 8 & 0xFF
+    raise PackageError("a Mac program that does not say which macOS it needs")
+
+
 def crates_inside(program: bytes) -> set[tuple[str, str]]:
     """Registry packages whose source paths the program still holds."""
     found = re.findall(rb"index\.crates\.io-[0-9a-f]+[\\/]+([A-Za-z0-9_-]+?)-(\d+\.\d+\.\d+[0-9A-Za-z.+-]*)[\\/]", program)
@@ -227,7 +272,7 @@ def crates_inside(program: bytes) -> set[tuple[str, str]]:
 def private_paths(data: bytes) -> int:
     """How many paths of a person's own folder `data` holds. Runners' accounts
     are nobody's."""
-    accounts = re.findall(rb"(?i)(?:[a-z]:[\\/]+Users[\\/]+|/home/|/mnt/[a-z]/Users/)([\w.-]+)[\\/]", data)
+    accounts = re.findall(rb"(?i)(?:[a-z]:[\\/]+Users[\\/]+|/home/|/mnt/[a-z]/Users/|/Users/)([\w.-]+)[\\/]", data)
     return sum(account.decode("ascii", "replace").lower() not in BUILD_ACCOUNTS for account in accounts)
 
 
@@ -255,6 +300,33 @@ def program_name(demo: str, system: str) -> str:
     return f"{demo}.exe" if system == "windows" else demo
 
 
+def item_name(demo: Demo, system: str) -> str:
+    """What the archive's folder shows for a demo: its program, or its app on macOS."""
+    return f"{demo.title}.app" if system == "macos" else program_name(demo.name, system)
+
+
+def program_path(demo: Demo, system: str) -> str:
+    """Where its program is in that folder."""
+    return f"{item_name(demo, system)}/Contents/MacOS/{demo.name}" if system == "macos" else item_name(demo, system)
+
+
+def app_files(app: Path) -> dict[str, bytes]:
+    """The files of an app, by their paths in the archive."""
+    files = {}
+    for path in sorted(app.rglob("*")):
+        if path.is_symlink():
+            raise PackageError(f"{app.name}: holds a link, which the archive cannot: {path.relative_to(app)}")
+        if path.is_file():
+            files[f"{app.name}/{path.relative_to(app).as_posix()}"] = path.read_bytes()
+    return files
+
+
+def signature_problem(app: Path) -> str | None:
+    """Whether macOS would refuse an app as damaged. Only a Mac can tell."""
+    done = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], capture_output=True, text=True)
+    return f"{app.name}: its signature does not hold" if done.returncode else None
+
+
 def program_problems(programs: dict[str, bytes], system: str, notices: demo_notices.Notices) -> list[str]:
     problems = []
     for name, data in programs.items():
@@ -263,6 +335,8 @@ def program_problems(programs: dict[str, bytes], system: str, notices: demo_noti
                        if not library.startswith(WINDOWS_SETS)}
             if windows_console(data):
                 problems.append(f"{name}: opens a console window beside its own")
+        elif system == "macos":
+            unknown = {library for library in mac_libraries(data) if not library.startswith(MAC_FOLDERS)}
         else:
             unknown = linux_libraries(data) - LINUX_NAMES
         if unknown:
@@ -280,17 +354,18 @@ def program_problems(programs: dict[str, bytes], system: str, notices: demo_noti
 
 def kept(system: str, demos: list[Demo]) -> str:
     """Where programs keep files outside their own folder; empty if none does."""
-    homes = {"notes": ("%APPDATA%", "~/.local/share"), "settings.txt": ("%APPDATA%", "~/.config")}
-    lines = [f"    {homes[demo.keeps][0]}\\{demo.folder}" if system == "windows"
-             else f"    {homes[demo.keeps][1]}/{demo.folder}" for demo in demos if demo.keeps]
+    homes = {"windows": {"notes": "%APPDATA%\\", "settings.txt": "%APPDATA%\\"},
+             "linux": {"notes": "~/.local/share/", "settings.txt": "~/.config/"},
+             "macos": dict.fromkeys(("notes", "settings.txt"), "~/Library/Application Support/")}[system]
+    lines = [f"    {homes[demo.keeps]}{demo.folder}" for demo in demos if demo.keeps]
     return "\nTwo programs keep what you write, in these folders:\n\n" + "\n".join(lines) if lines else ""
 
 
 def readme(system: str, version: str, demos: list[Demo], programs: dict[str, bytes], commit: str | None,
            test_problems: list[str] | None, arch: str = "x86_64") -> str:
-    width = max(len(program_name(demo.name, system)) for demo in demos)
+    width = max(len(item_name(demo, system)) for demo in demos)
     runtime = "arm64" if arch == "aarch64" else "x64"
-    parts = [f"Div demos {version} for {system.capitalize()} ({arch})"]
+    parts = [f"Div demos {version} for {SYSTEM_NAMES[system]} ({arch})"]
     if test_problems is not None:
         parts.append("TEST PACKAGE, NOT FOR SHARING. It was made to try out the packing. What is wrong with it:\n"
                      + "\n".join(f"- {problem}" for problem in test_problems or ["nothing was found"]))
@@ -303,7 +378,7 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
         "https://github.com/build-with-div/div/issues",
         "THE DEMOS\n\n" + "\n\n".join(
             textwrap.fill(f"{demo.title}. {demo.about}", 80,
-                          initial_indent=f"{program_name(demo.name, system):<{width}}  ",
+                          initial_indent=f"{item_name(demo, system):<{width}}  ",
                           subsequent_indent=" " * (width + 2)) for demo in demos)]
     if system == "windows":
         parts.append(
@@ -321,6 +396,22 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 f"Many PCs have that already. If Windows says that {' or '.join(needed)}\n"
                 f"is missing, install the {runtime} \"Visual C++ Redistributable\" from Microsoft:\n\n"
                 f"    https://aka.ms/vs/17/release/vc_redist.{runtime}.exe")
+    elif system == "macos":
+        major, minor = max(map(mac_version, programs.values()))
+        parts.append(
+            "HOW TO START ONE\n\nDouble-click the archive to unpack it, then double-click an app. Nothing is\n"
+            f"installed. To remove the demos, delete the folder.{kept(system, demos)}")
+        parts.append(
+            "THE WARNING macOS SHOWS\n\nApple has not checked these apps, so macOS refuses to open one at first. If you got\n"
+            "the archive from the project's own page and its SHA-256 sum matches, try to open the\n"
+            "app once, then go to System Settings, Privacy & Security, and choose \"Open Anyway\".\n"
+            "Each app needs this once. Apple describes it here:\n\n"
+            "    https://support.apple.com/guide/mac-help/mh40616/mac\n\n"
+            "To check the sum, in Terminal:\n\n"
+            "    shasum -a 256 <the archive>")
+        parts.append(
+            "WHAT ELSE IT NEEDS\n\n"
+            f"A Mac with Apple silicon and macOS {major}{f'.{minor}' if minor else ''} or later. Nothing has to be installed.")
     else:
         libraries = set().union(*map(linux_libraries, programs.values()))
         packages = sorted({LINUX_LIBRARIES[name] for name in libraries & LINUX_LIBRARIES.keys()} - {"libc6"})
@@ -399,17 +490,25 @@ def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
     notices = collect(options, options.skia_libraries or built_skia(options.programs), root)
     list_open_elsewhere(notices)
     problems = list(notices.problems)
-    demos, programs = [], {}
+    demos, programs, others = [], {}, {}
+    mac = options.system == "macos"
+    if mac and not options.apps:
+        raise PackageError("macOS needs --apps, the folder with the apps that `div build` made")
     for demo in DEMOS:
-        name = program_name(demo.name, options.system)
-        path = options.programs / name
-        if path.is_file():
-            demos.append(demo)
-            programs[name] = path.read_bytes()
-        else:
-            problems.append(f"{name}: is not among the built programs")
+        name, item = program_path(demo, options.system), item_name(demo, options.system)
+        path = options.apps / demo.name / name if mac else options.programs / name
+        if not path.is_file():
+            problems.append(f"{item}: is not among the built programs")
+            continue
+        demos.append(demo)
+        programs[name] = path.read_bytes()
+        if mac:
+            app = options.apps / demo.name / item
+            others |= {inside: data for inside, data in app_files(app).items() if inside != name}
+            if problem := signature_problem(app):
+                problems.append(problem)
     if not programs:
-        raise PackageError("there are no built demo programs in the folder given with --programs")
+        raise PackageError(f"there are no built demo programs in the folder given with {'--apps' if mac else '--programs'}")
     demo_arch.verify(programs, options.system, options.arch)
     problems += program_problems(programs, options.system, notices)
     if options.system == "linux":
@@ -429,7 +528,8 @@ def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
     }
     texts["README.txt"] = readme(options.system, release, demos, programs, options.commit,
                                  problems if options.test_package else None, options.arch)
-    for name, text in texts.items():
+    inside = {name: data.decode("utf-8") for name, data in others.items() if name.endswith((".plist", ".txt"))}
+    for name, text in (texts | inside).items():
         if local_paths(text):
             problems.append(f"{name}: names a folder of this machine")
             if name == "README.txt" or not options.test_package:
@@ -443,7 +543,7 @@ def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
     path = options.output / (folder + (".zip" if options.system == "windows" else ".tar.gz"))
     if path.exists():
         raise PackageError(f"{path.name} is already in the output folder")
-    files = programs | {name: "\n".join(text.splitlines()).encode() + b"\n" for name, text in texts.items()}
+    files = programs | others | {name: "\n".join(text.splitlines()).encode() + b"\n" for name, text in texts.items()}
     write_archive(path, folder, files, set(programs), options.epoch)
     total = hashlib.sha256(path.read_bytes()).hexdigest()
     path.with_name(path.name + ".sha256").write_text(f"{total}  {path.name}\n", encoding="utf-8", newline="\n")
@@ -478,45 +578,51 @@ def check(options: argparse.Namespace) -> list[str]:
     line = archive.with_name(archive.name + ".sha256").read_text(encoding="utf-8")
     if line != f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n":
         problems.append("the SHA-256 sum is wrong")
-    folder = unpack(archive, options.unpack)
-    system = "windows" if archive.suffix == ".zip" else "linux"
-    arch = folder.name.removesuffix("-TEST").rsplit("-", 1)[-1]
-    if arch not in native_target.ARCHES or not folder.name.removesuffix("-TEST").endswith(f"-{system}-{arch}"):
+    # `render` starts the programs in another folder.
+    folder = unpack(archive, options.unpack.absolute())
+    system, arch = (["", ""] + folder.name.removesuffix("-TEST").split("-"))[-2:]
+    if (system, arch) not in native_target.HOSTS or (system == "windows") != (archive.suffix == ".zip"):
         raise PackageError("the archive folder lacks its system and architecture")
     test = folder.name.endswith("-TEST")
     names = {path.name for path in folder.iterdir()}
-    programs = {program_name(demo.name, system) for demo in DEMOS}
-    if missing := sorted((set(TEXTS) if test else set(TEXTS) | programs) - names):
+    programs = {item_name(demo, system): program_path(demo, system) for demo in DEMOS}
+    if missing := sorted((set(TEXTS) if test else set(TEXTS) | programs.keys()) - names):
         problems.append(f"missing: {', '.join(missing)}")
-    if strange := sorted(names - programs - set(TEXTS)):
+    if strange := sorted(names - programs.keys() - set(TEXTS)):
         problems.append(f"not expected: {', '.join(strange)}")
     for path in sorted(folder.iterdir()):
-        print(f"{path.stat().st_size:>12,}  {path.name}")
+        size = sum(file.stat().st_size for file in path.rglob("*") if file.is_file()) if path.is_dir() else path.stat().st_size
+        print(f"{size:>12,}  {path.name}")
         if path.name in TEXTS:
             text = path.read_text(encoding="utf-8")
             if local_paths(text):
                 problems.append(f"{path.name}: names a folder of this machine")
             if path.name == NOTICES and "MISSING HERE" in text and not test:
                 problems.append(f"{path.name}: lacks a licence text")
-        elif system == "linux" and os.name == "posix" and not os.access(path, os.X_OK):
+        elif path.name in programs and system != "windows" and os.name == "posix" \
+                and not os.access(folder / programs[path.name], os.X_OK):
             problems.append(f"{path.name}: cannot be started")
-    demo_arch.verify({name: (folder / name).read_bytes() for name in programs & names}, system, arch)
+        elif path.name in programs and system == "macos" and sys.platform == "darwin" \
+                and (problem := signature_problem(path)):
+            problems.append(problem)
+    demo_arch.verify({name: (folder / programs[name]).read_bytes() for name in programs.keys() & names}, system, arch)
     if options.render:
-        problems += [problem for demo in DEMOS if (name := program_name(demo.name, system)) in names
-                     and (problem := render(folder / name, demo.keeps))]
+        problems += [problem for demo in DEMOS if item_name(demo, system) in names
+                     and (problem := render(folder / program_path(demo, system), folder.parent, demo.keeps))]
         if new := sorted({path.name for path in folder.iterdir()} - names):
             problems.append(f"a program wrote into its own folder: {', '.join(new)}")
     return problems
 
 
-def render(program: Path, keeps: str = "") -> str | None:
-    """Let `program` draw its first frame into a picture; no window opens. What
-    it `keeps` goes beside the picture, not into the user's folders."""
-    picture = program.parent.parent / f"{program.stem}.png"
+def render(program: Path, outside: Path, keeps: str = "") -> str | None:
+    """Let `program` draw its first frame into a picture `outside` the unpacked
+    folder; no window opens. What it `keeps` goes beside the picture, not into the
+    user's folders."""
+    picture = outside / f"{program.stem}.png"
     environment = os.environ | {"DIV_RENDER_PNG": str(picture)}
-    command = [str(program), *([str(program.parent.parent / "kept" / keeps)] if keeps else [])]
+    command = [str(program), *([str(outside / "kept" / keeps)] if keeps else [])]
     try:
-        done = subprocess.run(command, cwd=program.parent.parent, env=environment, capture_output=True,
+        done = subprocess.run(command, cwd=outside, env=environment, capture_output=True,
                               timeout=120)
     except subprocess.TimeoutExpired:
         return f"{program.name}: did not end after its first frame"
@@ -546,6 +652,8 @@ def main(argv: list[str] | None = None) -> int:
                              help="other packages that the same cargo command built: their features are joined")
     make.add_argument("--programs", type=Path, required=True,
                       help="the folder with the built programs, for example target/release")
+    make.add_argument("--apps", type=Path,
+                      help="macOS: the folder with the apps that `div build --folder DEMO` made there")
     make.add_argument("--skia-libraries", type=Path,
                       help="the folder with Skia's static libraries (default: found in the build that made the programs)")
     make.add_argument("--output", type=Path, required=True)

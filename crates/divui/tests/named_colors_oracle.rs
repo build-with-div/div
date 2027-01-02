@@ -16,11 +16,22 @@ const WINDOWS: &str =
     include_str!("../../../tests/fidelity/fixtures/named-colors-v1/chromium-windows.json");
 const LINUX: &str =
     include_str!("../../../tests/fidelity/fixtures/named-colors-v1/chromium-linux.json");
+const MACOS: &str =
+    include_str!("../../../tests/fidelity/fixtures/named-colors-v1/chromium-macos.json");
+
+/// What Chromium on macOS computes otherwise than on Linux. Div has the values
+/// of the system it runs on.
+const MAC_SYSTEM_COLORS: [&str; 4] = [
+    "highlight",
+    "highlighttext",
+    "selecteditem",
+    "selecteditemtext",
+];
 
 /// Gap: these system colours have other values in Chromium on Windows than on
 /// Linux in a light colour scheme, those of the user's Windows settings, and
-/// `highlight` has another in a dark one too. Div has the values of Linux on
-/// every system.
+/// `highlight` has another in a dark one too. Div has the values of Linux
+/// there.
 const WINDOWS_SYSTEM_COLORS: [&str; 9] = [
     "activetext",
     "buttonface",
@@ -148,12 +159,17 @@ fn canvas(name: &str) -> Option<[u8; 4]> {
 
 #[test]
 fn colour_names_are_those_of_chromium() {
-    let linux: Value = serde_json::from_str(LINUX).unwrap();
-    let windows: Value = serde_json::from_str(WINDOWS).unwrap();
-    for oracle in [&linux, &windows] {
+    let [linux, macos, windows]: [Value; 3] =
+        [LINUX, MACOS, WINDOWS].map(|oracle| serde_json::from_str(oracle).unwrap());
+    for oracle in [&linux, &macos, &windows] {
         assert_eq!(oracle["chromium"], "147.0.7727.50");
     }
-    let names = linux["names"].as_array().unwrap();
+    let here = if cfg!(target_os = "macos") {
+        &macos
+    } else {
+        &linux
+    };
+    let names = here["names"].as_array().unwrap();
     // Chromium refuses every made-up name.
     let made_up: Vec<_> = names
         .iter()
@@ -186,24 +202,32 @@ fn colour_names_are_those_of_chromium() {
         failures.join("\n")
     );
 
-    let on_windows = windows["names"].as_array().unwrap();
-    assert_eq!(names.len(), on_windows.len());
-    let different: Vec<_> = names
-        .iter()
-        .zip(on_windows)
-        .filter(|(linux, windows)| linux != windows)
-        .map(|(linux, _)| linux["name"].as_str().unwrap())
-        .collect();
-    let mut expected = WINDOWS_SYSTEM_COLORS.to_vec();
-    expected.sort_by_key(|name| names.iter().position(|case| case["name"] == *name));
-    assert_eq!(different, expected);
+    let names = linux["names"].as_array().unwrap();
+    for (other, known) in [
+        (&windows, WINDOWS_SYSTEM_COLORS.as_slice()),
+        (&macos, MAC_SYSTEM_COLORS.as_slice()),
+    ] {
+        let other = other["names"].as_array().unwrap();
+        assert_eq!(names.len(), other.len());
+        let different: Vec<_> = names
+            .iter()
+            .zip(other)
+            .filter(|(linux, other)| linux != other)
+            .map(|(linux, _)| linux["name"].as_str().unwrap())
+            .collect();
+        let mut expected = known.to_vec();
+        expected.sort_by_key(|name| names.iter().position(|case| case["name"] == *name));
+        assert_eq!(different, expected);
+    }
 }
 
 #[test]
 fn every_entry_point_accepts_the_names_it_does_in_chromium() {
     let linux: Value = serde_json::from_str(LINUX).unwrap();
-    let windows: Value = serde_json::from_str(WINDOWS).unwrap();
-    assert_eq!(linux["elsewhere"], windows["elsewhere"]);
+    for other in [WINDOWS, MACOS] {
+        let other: Value = serde_json::from_str(other).unwrap();
+        assert_eq!(linux["elsewhere"], other["elsewhere"]);
+    }
     let document = document();
     for (name, outcomes) in linux["elsewhere"].as_object().unwrap() {
         let mut context = div_canvas::CanvasRenderingContext2D::new(1, 1).unwrap();

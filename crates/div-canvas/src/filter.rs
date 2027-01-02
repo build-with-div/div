@@ -88,7 +88,7 @@ fn parse_operations(
             // initial 16px. The viewport units have no viewport.
             let context = LengthContext::without_font(font_size, 16.0, (0.0, 0.0));
             contextual
-                .bind_colors(current_color, false, None)
+                .bind_colors(current_color, false, div_style::UsedColors::default())
                 .resolve(StyleProperty::Filter, &context)?
         }
         other => other,

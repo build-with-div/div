@@ -36,7 +36,7 @@ pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
 };
-pub use scroll_bar::{ScrollBarHighlight, ScrollBarPart};
+pub use scroll_bar::{OverlayBar, OverlayBars, ScrollBarHighlight, ScrollBarLook, ScrollBarPart};
 pub use selected_text::{
     ComposedPieces, ComposedText, PageCaret, PageCaretOwner, SelectedText, SelectionColors,
 };

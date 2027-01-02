@@ -173,7 +173,7 @@ impl Document {
     }
 
     /// The Enter key in a text area.
-    pub(super) fn enter_line_break(&self) -> Result<(), Error> {
+    pub(crate) fn enter_line_break(&self) -> Result<(), Error> {
         self.enter_text("\n", TextEntry::LineBreak)
     }
 
@@ -242,14 +242,29 @@ impl Document {
     }
 
     pub(crate) fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
+        let input_type = match entry {
+            TextEntry::Typed => InputType::InsertText,
+            TextEntry::Pasted => InputType::InsertFromPaste,
+            TextEntry::LineBreak => InputType::InsertLineBreak,
+        };
+        self.enter_text_as(text, entry, input_type)
+    }
+
+    /// [`Self::enter_text`], with the input type that its events name.
+    pub(crate) fn enter_text_as(
+        &self,
+        text: &str,
+        entry: TextEntry,
+        input_type: InputType,
+    ) -> Result<(), Error> {
         let Some(target) = self.editing_target()? else {
             return Ok(());
         };
         let some = |text: &str| (!text.is_empty()).then(|| text.to_owned());
-        let (input_type, data) = match entry {
-            TextEntry::Typed => (InputType::InsertText, Some(text.to_owned())),
-            TextEntry::Pasted => (InputType::InsertFromPaste, some(text)),
-            TextEntry::LineBreak => (InputType::InsertLineBreak, None),
+        let data = match entry {
+            TextEntry::Typed => Some(text.to_owned()),
+            TextEntry::Pasted => some(text),
+            TextEntry::LineBreak => None,
         };
         if !self.before_edit(target, input_type, data.as_deref(), false)? {
             return Ok(());

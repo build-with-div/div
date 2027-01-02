@@ -30,6 +30,33 @@ pub struct SystemPreferences {
     /// The colours of the contrast theme in use, if one is:
     /// `forced-colors: active`. Only Windows has them.
     pub contrast_theme: Option<ContrastTheme>,
+    /// The colours that the user chose for controls and for selected text.
+    /// Only macOS has them here; Windows has an accent
+    /// ([`system_accent_color`](crate::system_accent_color)).
+    pub colors: Option<SystemColors>,
+    /// How the user wants scroll bars. Only macOS has this setting.
+    pub scroll_bars: Option<SystemScrollBars>,
+}
+
+/// The settings of macOS for scroll bars, in "Appearance".
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct SystemScrollBars {
+    /// They lie over the content and show while it scrolls: "Show scroll
+    /// bars" is "When scrolling", or "Automatically" without a mouse.
+    pub overlay: bool,
+    /// "Click in the scroll bar to" is "Jump to the spot that's clicked".
+    pub track_jumps: bool,
+}
+
+/// The accent and the highlight colour of macOS. Each is there for the light
+/// and the dark appearance, in this order, as red, green and blue.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct SystemColors {
+    /// `NSColor.controlAccentColor`, or `None` for the system's blue, in
+    /// place of which Chromium has its own.
+    pub accent: Option<[[u8; 3]; 2]>,
+    /// `NSColor.selectedTextBackgroundColor`.
+    pub selected_text: Option<[[u8; 3]; 2]>,
 }
 
 /// The colours of a Windows contrast theme, as red, green and blue, by the
@@ -106,6 +133,8 @@ pub(crate) mod windows {
             more_contrast: false,
             reduced_transparency: personalize("EnableTransparency") == Some(0),
             contrast_theme: contrast_theme_is_on().then(contrast_theme),
+            colors: None,
+            scroll_bars: None,
         }
     }
 

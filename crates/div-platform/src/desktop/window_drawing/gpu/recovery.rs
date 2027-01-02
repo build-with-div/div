@@ -17,11 +17,11 @@ impl Recovery {
             if device.is_none() {
                 *device = Some(create()?);
             }
-            let current = device.as_mut().ok_or("missing Vulkan device")?;
+            let current = device.as_mut().ok_or("missing graphics device")?;
             match draw(current) {
                 Ok(frame) => return Ok(frame),
                 Err(e) if !lost(current) => return Err(e),
-                Err(e) if self.replaced => return Err(format!("Vulkan device lost twice ({e})")),
+                Err(e) if self.replaced => return Err(format!("graphics device lost twice ({e})")),
                 Err(_) => {
                     self.replaced = true;
                     *device = None;

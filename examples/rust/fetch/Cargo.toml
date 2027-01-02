@@ -5,6 +5,11 @@ edition = "2024"
 publish = false
 build = "../stack_reserve.rs"
 
+[package.metadata.div]
+id = "build.div.examples.fetch"
+name = "Fetch"
+icon = "../../../brand/icon/app-icon-512.png"
+
 [features]
 default = []
 linux = ["divui/linux"]

@@ -113,7 +113,6 @@ impl App {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 impl App {
     pub(super) fn draw_window(
         &mut self,
@@ -147,50 +146,45 @@ impl App {
 }
 
 pub(super) fn preference(backend: BackendPreference) -> div_platform::BackendPreference {
-    #[cfg(target_os = "macos")]
-    {
-        return match backend {
-            BackendPreference::Software => div_platform::BackendPreference::Software,
-            BackendPreference::OpenGl => div_platform::BackendPreference::OpenGl,
-            _ => div_platform::BackendPreference::Auto,
-        };
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let setting = std::env::var("DIV_RENDERER").ok();
-        let chosen = select(backend, setting.as_deref());
-        match chosen {
-            div_platform::BackendPreference::Software => {
-                crate::reported_error::write_stderr(&"drawing on the processor by request")
-            }
-            div_platform::BackendPreference::OpenGl => crate::reported_error::write_stderr(
-                &"drawing on the processor with OpenGL presentation by request",
-            ),
-            _ => {}
+    let setting = std::env::var("DIV_RENDERER").ok();
+    let chosen = select(backend, setting.as_deref());
+    match chosen {
+        div_platform::BackendPreference::Software => {
+            crate::reported_error::write_stderr(&"drawing on the processor by request")
         }
-        chosen
+        div_platform::BackendPreference::OpenGl => crate::reported_error::write_stderr(
+            &"drawing on the processor with OpenGL presentation by request",
+        ),
+        _ => {}
     }
+    chosen
 }
 
-#[cfg(not(target_os = "macos"))]
 fn select(app: BackendPreference, setting: Option<&str>) -> div_platform::BackendPreference {
     use div_platform::BackendPreference as Native;
+    // macOS has no Vulkan. Metal is its way to the graphics card.
+    let (card, fast_card) = if cfg!(target_os = "macos") {
+        (Native::Metal, Native::Metal)
+    } else {
+        (Native::Vulkan, Native::VulkanHighPerformance)
+    };
     match setting {
         Some("processor") => return Native::Software,
-        Some("vulkan") => return Native::Vulkan,
-        Some("vulkan-high-performance") => return Native::VulkanHighPerformance,
+        Some("metal") if cfg!(target_os = "macos") => return Native::Metal,
+        Some("vulkan") => return card,
+        Some("vulkan-high-performance") => return fast_card,
         _ => {}
     }
     match app {
         BackendPreference::Auto => Native::Auto,
-        BackendPreference::Vulkan => Native::Vulkan,
-        BackendPreference::VulkanHighPerformance => Native::VulkanHighPerformance,
+        BackendPreference::Vulkan => card,
+        BackendPreference::VulkanHighPerformance => fast_card,
         BackendPreference::Software => Native::Software,
         BackendPreference::OpenGl => Native::OpenGl,
     }
 }
 
-#[cfg(all(test, not(target_os = "macos")))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Document, WindowOptions};
@@ -200,20 +194,25 @@ mod tests {
     #[test]
     fn environment_overrides_app_without_changing_default_processor_exports() {
         use BackendPreference::*;
+        let (card, fast_card) = if cfg!(target_os = "macos") {
+            (Native::Metal, Native::Metal)
+        } else {
+            (Native::Vulkan, Native::VulkanHighPerformance)
+        };
         assert_eq!(select(Auto, None), Native::Auto);
-        assert_eq!(select(Vulkan, None), Native::Vulkan);
+        assert_eq!(select(Vulkan, None), card);
         assert_eq!(select(Software, None), Native::Software);
         assert_eq!(select(OpenGl, None), Native::OpenGl);
-        assert_eq!(
-            select(VulkanHighPerformance, None),
-            Native::VulkanHighPerformance
-        );
+        assert_eq!(select(VulkanHighPerformance, None), fast_card);
         assert_eq!(select(Vulkan, Some("processor")), Native::Software);
-        assert_eq!(select(Software, Some("vulkan")), Native::Vulkan);
-        assert_eq!(
-            select(OpenGl, Some("vulkan-high-performance")),
-            Native::VulkanHighPerformance
-        );
+        assert_eq!(select(Software, Some("vulkan")), card);
+        assert_eq!(select(OpenGl, Some("vulkan-high-performance")), fast_card);
+        let metal = if cfg!(target_os = "macos") {
+            Native::Metal
+        } else {
+            Native::Software
+        };
+        assert_eq!(select(Software, Some("metal")), metal);
         assert_eq!(select(Software, Some("unknown")), Native::Software);
     }
 

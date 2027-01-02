@@ -13,7 +13,7 @@ const CASE: &str = "antialiased/text";
 /// recorded on Windows for antialiased text. Where Linux's two kinds of text
 /// differ, Div has these whole-pixel widths there: (scale, step, width). They
 /// are Div's, no evidence of what Chromium does; a capture on Windows decides.
-const UNRECORDED: &[(f64, &str, f32)] = if cfg!(any(windows, target_os = "macos")) {
+const UNRECORDED: &[(f64, &str, f32)] = if cfg!(windows) {
     &[
         (1.25, "before", 20.0),
         (1.5, "after", 48.0),

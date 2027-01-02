@@ -9,9 +9,8 @@ Whole pages are compared with Chrome for Testing 147.0.7727.50, pixel by pixel,
 so a design made for the web can be carried over and checked.
 
 Div is preparing its [first alpha](CHANGELOG.md#010-alpha1). The API may
-change. The targets are Windows and Linux (X11, including XWayland) on
-x64 and ARM64, and [macOS on Apple Silicon](docs/macos.md). The Mac
-runtime is experimental.
+change. Apps run on Windows and on Linux (X11, including XWayland on Wayland
+desktops), on x64 and on ARM64, and on [macOS](docs/macos.md) with Apple silicon.
 [Status](docs/status.md) says what works, what is measured and what is missing,
 and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
 how it differs from other Rust UI frameworks.
@@ -52,7 +51,7 @@ fn main() -> Result<(), Error> {
 
 ## Look at it first
 
-[Demos](docs/demos.md) describes the example apps for Windows and Linux.
+[Demos](docs/demos.md) describes the example apps for Windows, Linux and macOS.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-markdown.png"><img src="site/src/assets/showcase/demo-markdown.webp" alt="The Markdown editor: text typed on the left shows at once on the finished page on the right, a task is ticked, the page scrolls to a table and to coloured code, and the window changes to the dark theme"></picture>
 

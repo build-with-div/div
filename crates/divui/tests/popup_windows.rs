@@ -19,11 +19,15 @@
 //!     cargo test --package divui --features "linux menu" --test popup_windows
 //! ```
 //!
+//! On macOS it posts events to its own windows, so neither the pointer nor
+//! another app is touched, but the window does come to the front.
+//!
 //! On Windows `DIV_POPUP_PICTURES` names a folder that gets what each popup
 //! window drew, as `PrintWindow` returns it.
 
 #[cfg(any(
     all(feature = "windows", target_os = "windows"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "linux", target_os = "linux")
 ))]
 mod check {
@@ -566,6 +570,79 @@ mod system {
     }
 }
 
+#[cfg(all(feature = "macos", target_os = "macos"))]
+#[path = "support/mac_desktop.rs"]
+mod mac_desktop;
+
+#[cfg(all(feature = "macos", target_os = "macos"))]
+mod system {
+    use crate::check::{Area, Button, TITLE};
+    use crate::mac_desktop as mac;
+
+    pub type Window = mac::Window;
+
+    pub fn prepare() {}
+
+    pub fn prepare_user() {}
+
+    pub fn windows() -> Vec<Window> {
+        mac::windows()
+    }
+
+    /// The app's window once it shows a frame.
+    pub fn ready() -> Option<Window> {
+        mac::windows()
+            .into_iter()
+            .find(|window| mac::title(*window) == TITLE && mac::shows_a_frame(*window))
+    }
+
+    pub fn area(window: Window) -> Option<Area> {
+        mac::area(window).map(|[x, y, width, height]| Area {
+            x,
+            y,
+            width,
+            height,
+        })
+    }
+
+    pub fn click(window: Window, button: Button, x: i32, y: i32) {
+        // AppKit drops a press on a window that has only just appeared. A
+        // person takes longer to get there.
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        // An event made for the right button has the number of the left one.
+        // On a Mac the left one with Control held is a right click too.
+        mac::click(window, button == Button::Right, x, y);
+    }
+
+    pub fn escape(window: Window) {
+        mac::press(window, "\u{1b}", 53);
+    }
+
+    pub fn move_by(window: Window, x: i32, y: i32) {
+        mac::move_by(window, x, y);
+    }
+
+    pub fn close(window: Window) {
+        mac::close(window);
+    }
+
+    /// The popup belongs to its owner, cannot take the keyboard and shows its
+    /// content.
+    pub fn check_popup(popup: Window, owner: Window, what: &str) {
+        assert_eq!(mac::parent(popup), Some(owner), "{what}: the popup's owner");
+        assert!(
+            !mac::can_take_the_keyboard(popup),
+            "{what}: the popup can take the keyboard"
+        );
+        // Text: dark pixels on a light ground.
+        let (_, _, pixels) = mac::frame(popup);
+        let dark = |pixel: &&[u8; 4]| pixel[..3].iter().all(|channel| *channel < 110);
+        let dark = pixels.iter().filter(dark).count();
+        assert!(dark > 10, "{what}: {dark} dark pixels");
+        assert!(dark < pixels.len() / 2, "{what}: {dark} dark pixels");
+    }
+}
+
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod system {
     use crate::check::{Area, Button, TITLE};
@@ -671,9 +748,12 @@ fn main() {
     } else {
         println!("popup_windows: skipped, DIV_X11_INPUT is not set");
     }
+    #[cfg(all(feature = "macos", target_os = "macos"))]
+    check::run();
     #[cfg(not(any(
         all(feature = "windows", target_os = "windows"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "linux", target_os = "linux")
     )))]
-    println!("popup_windows: skipped, it needs the feature `windows` or `linux` on its system");
+    println!("popup_windows: skipped, it needs the feature of its system's desktop");
 }

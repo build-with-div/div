@@ -123,6 +123,7 @@ impl Engine {
         self.shift_pan(scroller, moved);
         self.document.node_mut(node).scroll_top = next.1;
         self.invalidate_scroll(node);
+        self.show_overlay_bars(node, (left, top));
         self.sample_progress_animations_after_layout()
     }
 

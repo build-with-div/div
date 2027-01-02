@@ -142,6 +142,8 @@ jobs:
             host: x86_64-pc-windows-msvc
           - os: windows-11-arm
             host: aarch64-pc-windows-msvc
+          - os: macos-26
+            host: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
@@ -171,7 +173,7 @@ jobs:
           echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
 
       - name: Install Ninja
-        if: runner.os == 'Windows'
+        if: runner.os != 'Linux'
         run: python -m pip install ninja==1.13.0
 
       - uses: ./.github/actions/windows-skia
@@ -243,7 +245,7 @@ jobs:
           python3 tools/release/skia_archives.py try out/skia-artifacts \
             --div "$RUNNER_TEMP/cli/debug/div" --work "$RUNNER_TEMP/try" --release
 
-  use-windows:
+  use-windows-and-macos:
     name: use (${{ matrix.os }})
     needs: build
     strategy:
@@ -254,6 +256,8 @@ jobs:
             host: x86_64-pc-windows-msvc
           - os: windows-11-arm
             host: aarch64-pc-windows-msvc
+          - os: macos-26
+            host: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -263,6 +267,7 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - name: Enable long paths before checkout
+        if: runner.os == 'Windows'
         run: git config --global core.longpaths true
 
       - uses: actions/checkout@v6
@@ -276,7 +281,8 @@ jobs:
           name: skia-${{ matrix.os }}
           path: out/skia-artifacts
 
-      # The script takes Ninja, clang and Python out of the project's reach.
+      # The script takes Ninja, clang and Python out of the project's reach. On
+      # a Mac that is Ninja alone: Apple's clang links every Rust program.
       # The image's newest MSVC toolset links a Skia of the older one.
       - name: Create an app, run it and package it
         run: |

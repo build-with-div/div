@@ -11,6 +11,13 @@ linux = ["divui/linux", "divui/dialog", "divui/menu"]
 macos = ["divui/macos", "divui/dialog", "divui/menu"]
 windows = ["divui/windows", "divui/dialog", "divui/menu"]
 
+# What the Finder opens with the app that `div build` makes.
+[package.metadata.div]
+id = "build.div.examples.editor"
+name = "Editor"
+icon = "../../../brand/icon/app-icon-512.png"
+files = [{ name = "Text", extensions = ["txt", "md", "log"] }]
+
 [dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }
 unicode-segmentation = "1.10"

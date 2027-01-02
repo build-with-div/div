@@ -78,16 +78,18 @@ pub(crate) fn paint_for(
         let radius = radius.min(border_box.width() / 2.0);
         ring = RRect::new_rect_xy(ring.rect(), radius, radius);
     }
+    let own = Color4f::new(color.r, color.g, color.b, color.a);
     let (color, edge) = if style.color_scheme.is_dark(look.prefers_dark) {
-        (
-            Color4f::from(Color::WHITE),
-            Color4f::from(Color::from_rgb(16, 16, 16)),
-        )
+        // On macOS Chromium keeps the outline's color in the dark as well
+        // (ua-defaults-v1, cases `dark-look-focus-*`).
+        let color = if cfg!(target_os = "macos") {
+            own
+        } else {
+            Color4f::from(Color::WHITE)
+        };
+        (color, Color4f::from(Color::from_rgb(16, 16, 16)))
     } else {
-        (
-            Color4f::new(color.r, color.g, color.b, color.a),
-            Color4f::from(Color::WHITE),
-        )
+        (own, Color4f::from(Color::WHITE))
     };
     paint(canvas, &around(&ring), edge);
     paint(canvas, &ring, color);

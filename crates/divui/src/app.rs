@@ -7,6 +7,7 @@
 ))]
 mod window_drawing;
 
+pub use crate::app_spec::Opened;
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
@@ -49,9 +50,11 @@ pub enum BackendPreference {
     #[default]
     Auto,
     /// Prefer the display adapter on Windows, then integrated graphics.
-    /// Use the processor if Vulkan is unavailable.
+    /// Use the processor if Vulkan is unavailable. macOS draws with Metal
+    /// instead.
     Vulkan,
     /// Prefer discrete Vulkan hardware, with automatic processor fallback.
+    /// Metal on macOS, whose Macs with Apple silicon have one graphics card.
     VulkanHighPerformance,
     /// Present processor-drawn frames through OpenGL.
     OpenGl,
@@ -264,6 +267,18 @@ pub(crate) fn apply_system_preferences(
         button_face: theme.button_face,
         button_text: theme.button_text,
     }))?;
+    if let Some(colors) = preferences.colors {
+        document.with_engine_mut(|engine| {
+            engine.set_platform_colors(div_style::PlatformColors {
+                accent: colors.accent,
+                selected_text: colors.selected_text,
+            });
+            Ok(())
+        })?;
+    }
+    if let Some(bars) = preferences.scroll_bars {
+        document.set_mac_scroll_bars(bars.overlay, bars.track_jumps)?;
+    }
     document.set_color_scheme(if preferences.dark {
         crate::ColorScheme::Dark
     } else {
@@ -624,6 +639,7 @@ impl App {
                 style_preset: self.document.style_preset(),
                 #[cfg(feature = "menu")]
                 menu: None,
+                on_open: None,
             };
             crate::window::adopt(self);
             crate::app_spec::run_windows(defaults, true)
@@ -927,7 +943,7 @@ impl div_platform::PlatformApplication for App {
         Ok(())
     }
 
-    #[cfg(all(feature = "windows", windows))]
+    #[cfg(any(target_os = "macos", windows))]
     fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
         self.software_compositor.borrow().last_window_recording()
     }
@@ -955,10 +971,6 @@ impl div_platform::PlatformApplication for App {
             .transpose()
     }
 
-    #[cfg(any(
-        all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
-    ))]
     fn render_window(
         &mut self,
         time_ms: f64,
@@ -1321,7 +1333,8 @@ impl Default for RenderOptions {
 
 /// The engine options for a windowed document (RFC 0012): the app's
 /// explicit choice, else the system's text raster configuration where the
-/// platform reports one (Windows), else the default. A `DIV_RENDER_PNG`
+/// platform reports one (Windows) or has a fixed one (macOS), else the
+/// default. A `DIV_RENDER_PNG`
 /// first-frame render keeps the default, so its image does not depend on
 /// the machine.
 pub(crate) fn windowed_engine_options(explicit: Option<EngineOptions>) -> EngineOptions {
@@ -1348,6 +1361,9 @@ fn resolve_engine_options(
 fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
     #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     {
+        if cfg!(target_os = "macos") {
+            return Some(div_engine::RasterConfiguration::macos_grayscale());
+        }
         div_platform::system_raster_configuration()
     }
     #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]

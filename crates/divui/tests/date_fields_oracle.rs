@@ -18,6 +18,8 @@ use std::rc::Rc;
 
 const ORACLE: &str = if cfg!(windows) {
     include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-windows.json")
+} else if cfg!(target_os = "macos") {
+    include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-macos.json")
 } else {
     include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-linux.json")
 };
@@ -100,89 +102,16 @@ fn step(document: &Document, field: &Element, state: &Value) {
     }
 }
 
-// The engine seeds an empty year from the UTC clock. The recording stores
-// the capture year. Only arrow steps that started with a blank year depend
-// on it. In particular, never move literal dates, typed years or limits.
-fn utc_year(mut days: u64) -> i64 {
-    let mut year = 1970;
-    loop {
-        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-        let length = if leap { 366 } else { 365 };
-        if days < length {
-            return year;
-        }
-        days -= length;
-        year += 1;
-    }
-}
-
-fn recording_for_year(recording: &str, year: i64) -> Value {
-    let mut oracle: Value = serde_json::from_str(recording).unwrap();
-    let captured = oracle["year"].as_i64().unwrap();
-    // Run, control, step, key and offset from the initial year. Check the
-    // pinned values before translating the year in the expected result.
-    for (run, kind, index, key, offset) in [
-        (15, "date", 4, "Up", 0),
-        (16, "date", 4, "Down", 0),
-        (16, "date", 5, "Down", -1),
-        (27, "month", 3, "Up", 0),
-        (29, "week", 3, "Up", 0),
-        (105, "month", 2, "Down", 0),
-        (105, "month", 3, "Up", 1),
-    ] {
-        let case = &mut oracle["runs"][run];
-        assert_eq!(case["type"], kind);
-        let state = &mut case["states"][index];
-        assert_eq!(state["step"], key);
-        let part = state["edited"].as_u64().unwrap() as usize;
-        assert_eq!(state["parts"][part], (captured + offset).to_string());
-        state["parts"][part] = json!((year + offset).to_string());
-        let suffix = match run {
-            27 => "-01",
-            29 => "-W01",
-            _ => continue,
-        };
-        for value in ["/value", "/events/0/1", "/events/1/1"] {
-            let recorded = state.pointer_mut(value).unwrap();
-            assert_eq!(*recorded, format!("{captured}{suffix}"));
-            *recorded = json!(format!("{year}{suffix}"));
-        }
-    }
-    oracle
-}
-
-#[test]
-fn only_the_calendar_seed_moves_at_the_utc_year_boundary() {
-    assert_eq!(utc_year(20_818), 2026);
-    assert_eq!(utc_year(20_819), 2027);
-    for recording in [
-        include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-windows.json"),
-        include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-linux.json"),
-    ] {
-        let original: Value = serde_json::from_str(recording).unwrap();
-        assert_eq!(recording_for_year(recording, 2026), original);
-        let shifted = recording_for_year(recording, 2027);
-        let mut changes = 0;
-        for (run, before) in original["runs"].as_array().unwrap().iter().enumerate() {
-            for (index, state) in before["states"].as_array().unwrap().iter().enumerate() {
-                for (key, field) in state.as_object().unwrap() {
-                    if *field != shifted["runs"][run]["states"][index][key] {
-                        changes += 1;
-                    }
-                }
-            }
-        }
-        assert_eq!(changes, 11);
-        assert_eq!(shifted["runs"][16]["states"][5]["parts"][4], "2026");
-        assert_eq!(shifted["runs"][29]["states"][3]["events"][1][1], "2027-W01");
-        assert_eq!(shifted["runs"][105]["states"][3]["parts"][2], "2028");
-    }
+/// Noon on 25 December of the year the recording was made in: an empty year
+/// starts from the current one.
+fn recorded_time() -> i64 {
+    1_798_200_000
 }
 
 #[test]
 fn date_fields_are_edited_as_in_chromium() {
-    let days = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs() / 86_400;
-    let oracle = recording_for_year(ORACLE, utc_year(days));
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    assert_eq!(oracle["year"], 2026, "`recorded_time` is in another year");
     let font = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../div-text/fonts/DejaVuSans.ttf"
@@ -193,6 +122,7 @@ fn date_fields_are_edited_as_in_chromium() {
     let mut compared = 0;
     for run in oracle["runs"].as_array().unwrap() {
         let document = Document::new(800, 600).unwrap();
+        document.set_local_time(recorded_time).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         document
             .register_font_face(font.clone(), FontFaceDescriptor::new("Probe"))
@@ -276,4 +206,29 @@ fn date_fields_are_edited_as_in_chromium() {
         different.len(),
         different.join("\n")
     );
+}
+
+/// An empty year starts from the year on the computer's own clock. UTC's is
+/// another one for hours around New Year.
+#[test]
+fn an_empty_year_is_the_one_on_the_local_clock() {
+    const NEW_YEAR: i64 = 1_798_761_600;
+    for (clock, year) in [
+        ((|| NEW_YEAR - 1) as fn() -> i64, "2026"),
+        (|| NEW_YEAR, "2027"),
+    ] {
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        document.set_local_time(clock).unwrap();
+        let field = Element::create(&document, "input").unwrap();
+        field.set_attribute("type", "date").unwrap();
+        document.body().append_child(&field).unwrap();
+        document.update_all().unwrap();
+        field.focus().unwrap();
+        for (code, name) in [(39, "ArrowRight"), (39, "ArrowRight"), (38, "ArrowUp")] {
+            key(&document, code, name, None, Modifiers::NONE);
+        }
+        let (parts, _) = document.date_field_parts(&field).unwrap();
+        assert_eq!(parts.last().unwrap(), year);
+    }
 }

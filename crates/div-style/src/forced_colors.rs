@@ -84,7 +84,10 @@ impl ForcedColors {
             StyleValue::Contextual(value) => crate::system_colors::used_system_color(
                 value.as_str().trim(),
                 self.color_scheme() == Some(ColorScheme::Dark),
-                Some(self),
+                crate::UsedColors {
+                    forced: Some(self),
+                    ..crate::UsedColors::default()
+                },
             ),
             _ => None,
         }
@@ -439,7 +442,7 @@ fn alpha(value: &StyleValue) -> f32 {
         StyleValue::Contextual(value) => {
             let context = crate::LengthContext::without_font(16.0, 16.0, (0.0, 0.0));
             match value
-                .bind_colors(Color::BLACK, false, None)
+                .bind_colors(Color::BLACK, false, crate::UsedColors::default())
                 .resolve(StyleProperty::BackgroundColor, &context)
             {
                 Some(StyleValue::Color(color)) => color.a,

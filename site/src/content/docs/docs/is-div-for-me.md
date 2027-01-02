@@ -32,8 +32,9 @@ program: no browser inside, no JavaScript.
 
 This is the first alpha, made to be tried and to hear what you think.
 
-- The alpha targets Windows and Linux on x64 and ARM64, and macOS on Apple
-  Silicon. Automated tests run on a Mac. Desktop integration is still in testing.
+- **Platforms:** Windows and Linux, on x64 and on ARM64, and macOS on Apple
+  silicon. [Div on macOS](https://github.com/build-with-div/div/blob/main/docs/macos.md)
+  says what was tested there and what is missing.
 - **API:** it will still change between alphas, so a product that ships this month
   should wait for a later version.
 
@@ -49,7 +50,7 @@ linked here. All of these projects change quickly.
 
 | | Runs on | Licence | How you write the interface |
 | --- | --- | --- | --- |
-| **Div** 0.1.0-alpha.1 | Windows, Linux and experimental macOS on Apple Silicon | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
+| **Div** 0.1.0-alpha.1 | Windows, Linux, macOS | Apache-2.0 | `view!` in Rust with HTML's names, and CSS style sheets |
 | [zgui](https://github.com/zortax/zgui) 0.1.0 | Windows, macOS, Linux (Wayland and X11), browser | Apache-2.0 | `view!` in Rust with its own small set of elements, and CSS |
 | [Blitz](https://github.com/DioxusLabs/blitz) 0.3 beta, with Dioxus Native | Windows, macOS, Linux, Android | MIT or Apache-2.0 | HTML and CSS; with Dioxus as `rsx!` in Rust |
 | [GPUI](https://github.com/zed-industries/gpui) 0.3.0 | macOS, Windows, Linux, FreeBSD, browser; iOS as an experiment | Apache-2.0 | Elements in Rust, styled by [method calls](https://gpui.rs/docs/concepts/views-elements/) |

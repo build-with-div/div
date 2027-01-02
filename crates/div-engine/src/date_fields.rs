@@ -21,6 +21,13 @@ pub(crate) struct DateEdit {
     value: String,
 }
 
+/// Now in UTC, in seconds since 1970.
+pub(crate) fn utc_time() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs() as i64)
+}
+
 impl Engine {
     /// The kind of a date or time field whose parts the engine edits.
     pub(crate) fn date_kind(&self, handle: NodeHandle) -> Option<DateKind> {
@@ -36,13 +43,13 @@ impl Engine {
         let Some(kind) = self.date_kind(handle) else {
             return Ok(None);
         };
-        let steps = self.date_steps(handle)?;
+        let (step, base) = self.date_grid(handle)?;
         let control = &self.controls[&handle.index];
         let type_name = self.input_type(handle)?.unwrap_or_default();
         let value = to_number(type_name, &control.value)
             .map(|_| control.value.as_str())
             .unwrap_or_default();
-        let mut field = DateField::new(kind, value, steps.step, steps.base);
+        let mut field = DateField::new(kind, value, step, base);
         if let Some(edit) = &control.date_edit {
             let units =
                 |field: &DateField| field.parts.iter().map(|part| part.unit).collect::<Vec<_>>();
@@ -55,11 +62,24 @@ impl Engine {
         Ok(Some(field))
     }
 
-    fn date_steps(&self, handle: NodeHandle) -> Result<DateSteps, EngineError> {
+    /// `step` and the time of day its steps start from, in milliseconds.
+    fn date_grid(&self, handle: NodeHandle) -> Result<(u64, u64), EngineError> {
         let type_name = self.input_type(handle)?.unwrap_or_default();
         let (_, _, base, step) = self.scale_limits(handle, type_name)?;
         let timed = matches!(type_name, "time" | "datetime-local");
         let milliseconds = |seconds: f64| (seconds * 1000.0).round() as u64;
+        let step = step.filter(|_| timed).map_or(60_000, milliseconds);
+        let base = if timed {
+            milliseconds(base.rem_euclid(86400.0))
+        } else {
+            0
+        };
+        Ok((step, base))
+    }
+
+    fn date_steps(&self, handle: NodeHandle) -> Result<DateSteps, EngineError> {
+        let type_name = self.input_type(handle)?.unwrap_or_default();
+        let (step, base) = self.date_grid(handle)?;
         // `min` and `max` start with their year.
         let year = |name| {
             Ok::<_, EngineError>(self.attribute(handle, name)?.and_then(|limit| {
@@ -67,21 +87,21 @@ impl Engine {
                 limit.split('-').next()?.parse().ok()
             }))
         };
-        let days = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |time| time.as_secs() / 86400);
         Ok(DateSteps {
-            step: step.filter(|_| timed).map_or(60_000, milliseconds),
-            base: if timed {
-                milliseconds(base.rem_euclid(86400.0))
-            } else {
-                0
-            },
+            step,
+            base,
             first_year: year("min")?,
             last_year: year("max")?,
-            this_year: civil(days as i64).0 as u32,
+            this_year: civil((self.local_time)().div_euclid(86400)).0 as u32,
             now: Instant::now(),
         })
+    }
+
+    /// Where the engine reads the time on the computer's own clock, in
+    /// seconds since 1970. An empty year starts from that clock's year, as in
+    /// Chromium. Without this call the clock is UTC's.
+    pub fn set_local_time(&mut self, local_time: fn() -> i64) {
+        self.local_time = local_time;
     }
 
     /// Whether a part of the field can be changed.

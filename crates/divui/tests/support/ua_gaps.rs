@@ -60,7 +60,8 @@ pub const GAPS: &[Gap] = &[
         "pixels",
         "one smoothed pixel of the outer ring's corner differs by up to seven levels",
     ),
-    // On Windows the same picture differs by two levels.
+    // On Windows the same picture differs by two levels, on a Mac not at all.
+    #[cfg(not(target_os = "macos"))]
     gap(
         "look-disabled",
         "select|noselect",
@@ -101,7 +102,7 @@ pub const GAPS: &[Gap] = &[
         "look-sized",
         "listbox",
         "pixels",
-        "a tall list box's scrollbar corner differs in two pixels",
+        "two corner pixels of a list box that scrolls differ, where Chromium draws its background twice",
     ),
     gap(
         "input-hidden",

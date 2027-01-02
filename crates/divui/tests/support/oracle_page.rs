@@ -12,8 +12,18 @@ const RED: [u8; 3] = [255, 0, 0];
 /// The page on a display with `scale` device pixels to a CSS pixel,
 /// and what of `css` Div does not know.
 pub fn page_and_report(css: &str, scale: f64) -> (Document, String) {
-    let document = Document::with_viewport_metrics(
+    // On a Mac the recordings have the text of the system, whose smoothing
+    // makes a glyph up to a pixel wider on each side.
+    let options = if cfg!(target_os = "macos") {
+        EngineOptions {
+            raster_configuration: RasterConfiguration::chromium(),
+        }
+    } else {
+        EngineOptions::default()
+    };
+    let document = Document::with_options(
         ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap(),
+        options,
     )
     .unwrap();
     for (name, bytes) in [("Ahem", AHEM), ("DejaVu", DEJAVU)] {

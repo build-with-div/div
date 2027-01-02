@@ -28,3 +28,6 @@ skrifa = { version = "0.40.0" }
 # WOFF and WOFF2 are decoded to sfnt before the platform scaler on every
 # platform, as Chromium's OpenType Sanitizer does.
 wuff = "=0.2.9"
+
+[dev-dependencies]
+serde_json = { workspace = true }

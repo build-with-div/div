@@ -4,8 +4,6 @@
 //! keeps its size in CSS pixels on a scaled display, up to the rounding
 //! Chromium does in device pixels.
 
-#[path = "support/mac_controls.rs"]
-mod mac_controls;
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
 
@@ -13,8 +11,11 @@ use div::prelude::*;
 use div::StylePreset;
 use serde_json::Value;
 
-const FIXTURE: &str =
-    include_str!("../../../tests/fidelity/fixtures/native-control-boxes-v1/chromium-linux.json");
+const FIXTURE: &str = if cfg!(target_os = "macos") {
+    include_str!("../../../tests/fidelity/fixtures/native-control-boxes-v1/chromium-macos.json")
+} else {
+    include_str!("../../../tests/fidelity/fixtures/native-control-boxes-v1/chromium-linux.json")
+};
 
 const SCALES: &[f64] = &[1.0, 1.25, 1.5, 1.75, 2.0, 3.0];
 
@@ -41,6 +42,15 @@ fn windows_text_width(name: &str, scale: f64) -> bool {
         .iter()
         .any(|kind| name == format!("input_{kind}"));
     cfg!(windows) && scale > 1.5 && text
+}
+
+/// Chromium on macOS rounds the width of a scrollbar down to whole device
+/// pixels, and Div to the nearest, as Chromium on Linux and Windows. No window
+/// on macOS has such a scale. Div's control is exactly one device pixel wider.
+fn mac_scrollbar_rounded_down(name: &str, scale: f64) -> bool {
+    cfg!(target_os = "macos")
+        && (15.0 * scale).fract() >= 0.5
+        && ["select_multiple", "select_size_3", "textarea"].contains(&name)
 }
 
 /// Gap `linux-ahem-advance`: on Linux, FreeType gives Ahem's glyphs an
@@ -81,7 +91,14 @@ fn compare(
     name: &str,
     actual: (f32, f32),
 ) {
-    let expected = mac_controls::dimensions(name, scale, recorded(fixture, scale, name));
+    let mut expected = recorded(fixture, scale, name);
+    if mac_scrollbar_rounded_down(name, scale) {
+        // In layout units of a 64th of a device pixel.
+        let units = |width: f32| (f64::from(width) * scale * 64.0).round();
+        if units(actual.0) == units(expected.0) + 64.0 {
+            expected.0 = actual.0;
+        }
+    }
     let known = WINDOWS_TEXT
         .iter()
         .find(|(known, ..)| cfg!(windows) && *known == name);

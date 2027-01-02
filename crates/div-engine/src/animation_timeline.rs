@@ -441,12 +441,12 @@ impl Engine {
         if value.depends_on_font_metrics() {
             value.resolve_with_font_metrics(
                 viewport,
-                style.font_size,
+                style.em_size(),
                 root_font,
                 self.native_font_length_metrics(style),
             )
         } else {
-            value.resolve(viewport, style.font_size, root_font)
+            value.resolve(viewport, style.em_size(), root_font)
         }
     }
 

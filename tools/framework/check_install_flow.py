@@ -92,7 +92,7 @@ def finished_skia(lock: str, system: str, arch: str | None = None) -> bool:
     """Whether the lock file has a published Skia for this system."""
     if system.lower() not in native_target.SYSTEMS:
         return False
-    triple = native_target.target(system, arch or native_target.native())
+    triple = native_target.target(system.lower(), arch or native_target.native())
     entries = [entry for entry in json.loads(lock)["archives"] if entry["target"] == triple]
     return any(entry["sha256"] for entry in entries)
 
@@ -188,12 +188,18 @@ def png_pixels(data: bytes) -> tuple[int, int, int, bytes]:
     return width, height, size, b"".join(rows)
 
 
+def app_folder(program: Path, system: str) -> Path:
+    """The folder that `div build` made, with the program or, on macOS, an app that holds it."""
+    return program.parents[3] if system == "macos" else program.parent
+
+
 def check_app(program: Path, system: str, arch: str) -> None:
     """An x64 app may run under emulation even when the install asked for ARM64."""
     if system not in native_target.SYSTEMS:
         return
-    if not program.parent.name.endswith(f"-{system}-{arch}"):
-        raise SystemExit(f"unexpected output folder for {system} {arch}: {program.parent.name}")
+    folder = app_folder(program, system)
+    if not folder.name.endswith(f"-{system}-{arch}"):
+        raise SystemExit(f"unexpected output folder for {system} {arch}: {folder.name}")
     try:
         demo_arch.verify({program.name: program.read_bytes()}, system, arch)
     except demo_arch.PackageError as error:
@@ -247,7 +253,7 @@ def main() -> int:
     args = parser.parse_args()
 
     guide = GUIDE.read_text(encoding="utf-8")
-    finished = args.skia == "finished" or (args.skia is None and finished_skia(LOCK.read_text(encoding="utf-8"), platform.system()))
+    finished = args.skia == "finished" or (args.skia is None and finished_skia(LOCK.read_text(encoding="utf-8"), native_target.native_system()))
     if args.linux_packages:
         print(" ".join(linux_packages(guide, not finished)))
         return 0
@@ -290,15 +296,18 @@ def main() -> int:
     report["build_seconds"] = run([div, "build"], app, env)
     report["total_seconds"] = round(sum(report[f"{step}_seconds"] for step in ("install", "new", "build")), 1)
 
-    programs = list((app / "dist").glob(f"*/{program_name(manifest)}{EXE}"))
+    system = native_target.native_system()
+    inside = "*.app/Contents/MacOS/" if system == "macos" else ""
+    programs = list((app / "dist").glob(f"*/{inside}{program_name(manifest)}{EXE}"))
     if len(programs) != 1:
         raise SystemExit(f"`div build` left {len(programs)} programs in dist, not 1")
-    check_app(programs[0], platform.system().lower(), native_target.native())
+    check_app(programs[0], system, native_target.native())
     picture = args.picture.resolve() if args.picture else work / "first-frame.png"
     # A copy elsewhere shows that the folder in dist is complete by itself.
     moved = work / "moved"
-    shutil.copytree(programs[0].parent, moved)
-    subprocess.run([str(moved / programs[0].name)], cwd=work, env=dict(env, DIV_RENDER_PNG=str(picture)), check=True, timeout=120)
+    built = app_folder(programs[0], system)
+    shutil.copytree(built, moved, symlinks=True)
+    subprocess.run([str(moved / programs[0].relative_to(built))], cwd=work, env=dict(env, DIV_RENDER_PNG=str(picture)), check=True, timeout=120)
     try:
         report["picture"] = check_picture(picture.read_bytes())
     except (OSError, ValueError, zlib.error) as error:

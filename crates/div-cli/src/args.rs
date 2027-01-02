@@ -63,8 +63,10 @@ Usage: div build [options]
 Build a release binary and copy it with the assets to dist/. The `icon` in
 [package.metadata.div], a square PNG or an ICO file, becomes the file's icon.
 THIRD-PARTY-NOTICES.txt beside it holds the licences of the code in the app.
+On macOS dist/ gets an .app folder with all of these, signed for this Mac only.
 
   --debug                  Use the dev profile
+  --features <list>        Features of the app to turn on, as Cargo takes them
   --locked                 Require Cargo.lock to be up to date
   --out <dir>              Output directory (default: <app>/dist)
   --folder <name>          Folder to make in the output directory (default:
@@ -124,6 +126,7 @@ pub struct DevOptions {
 #[derive(Debug, PartialEq, Default)]
 pub struct BuildOptions {
     pub debug: bool,
+    pub features: Option<String>,
     pub locked: bool,
     pub out: Option<PathBuf>,
     pub folder: Option<String>,
@@ -237,6 +240,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
     while let Some(arg) = args.next() {
         match text(&arg)? {
             "--debug" => options.debug = true,
+            "--features" => options.features = Some(value(&mut args, "--features")?),
             "--locked" => options.locked = true,
             "--allow-incomplete-notices" => options.allow_incomplete_notices = true,
             "--out" => options.out = Some(PathBuf::from(os_value(&mut args, "--out")?)),
@@ -372,6 +376,8 @@ mod tests {
             parse_str(&[
                 "build",
                 "--debug",
+                "--features",
+                "macos,menu",
                 "--locked",
                 "--out",
                 "out",
@@ -381,6 +387,7 @@ mod tests {
             ]),
             Ok(Command::Build(BuildOptions {
                 debug: true,
+                features: Some("macos,menu".into()),
                 locked: true,
                 out: Some(PathBuf::from("out")),
                 folder: Some("app".into()),

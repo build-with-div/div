@@ -48,6 +48,14 @@ fn gallery_card_paints_two_lines_with_an_ellipsis() {
     // (`clamp-exact`) ends its second row at x=70 instead.
     for (dy, spans) in [(5, [(0, 30), (40, 70)]), (15, [(0, 30), (40, 80)])] {
         for dx in 0..100 {
+            // CoreText's font smoothing reaches into the pixel beside a glyph,
+            // in Chrome on a Mac too.
+            let beside = spans
+                .iter()
+                .any(|&(start, end)| dx + 1 == start || dx == end);
+            if cfg!(target_os = "macos") && beside {
+                continue;
+            }
             let index = (rect.y as usize + dy) * bitmap.stride() + (rect.x as usize + dx) * 4;
             let expected = if spans.iter().any(|&(start, end)| (start..end).contains(&dx)) {
                 [0, 0, 0, 255]

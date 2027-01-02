@@ -193,7 +193,7 @@ fn font_size_base(
     let size = |handle| {
         engine
             .computed_style(handle)
-            .map(|style| style.font_size)
+            .map(|style| style.em_size())
             .ok()
             .filter(|size| size.is_finite() && *size > 0.0)
     };

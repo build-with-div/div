@@ -170,7 +170,27 @@ impl MatchedFonts {
             .iter()
             .flat_map(|family| family_faces(collection, family, description))
             .collect();
-        Self::from_tried_order(fonts, || default_font(collection, description))
+        let matched = Self::from_tried_order(fonts, || default_font(collection, description));
+        #[cfg(target_os = "macos")]
+        let matched = matched.and_default_font(collection, description);
+        matched
+    }
+
+    /// On macOS Chromium 147 tries its default font, Times, after the families
+    /// and before it asks the system: a Cyrillic letter in Papyrus is one of
+    /// Times, where CoreText would take Helvetica (`mac-text-v1/faces.json`).
+    #[cfg(target_os = "macos")]
+    fn and_default_font(
+        mut self,
+        collection: &FontCollection,
+        description: &FontDescription,
+    ) -> Self {
+        if let Some(times) = installed_times(collection, description) {
+            if !self.fonts.iter().any(|font| Arc::ptr_eq(font, &times)) {
+                self.fonts.push(times);
+            }
+        }
+        self
     }
 
     /// Puts the primary face first. `fonts` holds the faces of all families in
@@ -203,10 +223,50 @@ fn default_font(
     collection: &FontCollection,
     description: &FontDescription,
 ) -> Option<Arc<FontPlatformData>> {
+    #[cfg(target_os = "macos")]
+    if let Some(times) = installed_times(collection, description) {
+        return Some(times);
+    }
     FontFamilyList::default()
         .families
         .iter()
         .find_map(|family| collection.resolve_family(family_name(family), description))
+}
+
+/// Chromium's default font on macOS, unless the application has registered a
+/// font of its own for Div's.
+#[cfg(target_os = "macos")]
+fn installed_times(
+    collection: &FontCollection,
+    description: &FontDescription,
+) -> Option<Arc<FontPlatformData>> {
+    let installed = |face: &Arc<FontPlatformData>| face.source_info().application_face().is_none();
+    let own = (FontFamilyList::default().families.iter())
+        .filter_map(|family| collection.resolve_family(family_name(family), description))
+        .any(|face| !installed(&face));
+    if own {
+        return None;
+    }
+    (collection.resolve_family("Times", description)).filter(installed)
+}
+
+/// The installed family that CoreText starts from when it looks for a font with
+/// a missing character: that of the first available font. It finds others for
+/// Times than for Helvetica, and the interface's own for San Francisco. Empty,
+/// which is CoreText's default, for a font of the application.
+#[cfg(target_os = "macos")]
+pub(super) fn family_to_start_from(
+    collection: &FontCollection,
+    description: &FontDescription,
+) -> String {
+    (description.family.families.iter())
+        .filter_map(|family| collection.resolve_family(family_name(family), description))
+        .find(|face| in_unicode_range(face, ' '))
+        .or_else(|| default_font(collection, description))
+        .filter(|face| face.source_info().application_face().is_none())
+        .map(|face| face.typeface().family_name())
+        .map(super::macos_generics::name_for_coretext)
+        .unwrap_or_default()
 }
 
 /// The faces of the font `family` resolves to, in the order text tries them.
@@ -404,9 +464,12 @@ mod unit_tests {
         FontDescription::with_family_and_size(FontFamilyList { families }, 20.0)
     }
 
+    /// The families of the faces, without the default font that ends each list
+    /// on macOS.
     fn families(list: &FontFallbackList) -> Vec<String> {
         list.iter()
             .map(|font| font.typeface().family_name())
+            .filter(|name| !cfg!(target_os = "macos") || name != "Times")
             .collect()
     }
 

@@ -80,7 +80,7 @@ class MatrixFaultGuards(unittest.TestCase):
                 if path=='/tmp/openui-native-cargo-raster-owner.lock': path=Path(directory)/'test-only-owner.lock'
                 return real_open(path,*args,**kwargs)
             def cleanup(path,*args,**kwargs):
-                if cleanup_fails and str(path).startswith('/dev/shm/openui-collapsed-table-'):
+                if cleanup_fails and Path(path).name.startswith('openui-collapsed-table-'):
                     raise OSError('injected temporary cleanup failure')
                 return real_rmtree(path,*args,**kwargs)
             modules={'renderer_source_identity':identity,'tools.accountability':accountability,'residuals':residuals}

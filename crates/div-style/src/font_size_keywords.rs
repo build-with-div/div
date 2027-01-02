@@ -136,17 +136,66 @@ impl FontKeyword {
 pub struct FontSizeBasis {
     /// The size is this keyword's, unscaled.
     pub keyword: Option<FontSizeKeyword>,
-    /// The size came from an absolute length somewhere up the tree, so the
-    /// family never changes it.
+    /// The size came from an absolute length, or from a `calc()` with a
+    /// length, somewhere up the tree, so the family never changes it.
     pub absolute: bool,
+    /// The bits of the size before it was raised to [`SMALLEST_RELATIVE`].
+    raised_from: Option<u32>,
 }
+
+/// The smallest text on macOS whose size follows from the default one, in CSS
+/// pixels.
+const SMALLEST_RELATIVE: f32 = 9.0;
 
 impl FontSizeBasis {
     /// The initial value, `font-size: medium`.
     pub const INITIAL: Self = Self {
         keyword: Some(FontSizeKeyword::Medium),
         absolute: false,
+        raised_from: None,
     };
+
+    /// The basis of a size that no keyword gives.
+    pub const fn relative(absolute: bool) -> Self {
+        Self {
+            keyword: None,
+            absolute,
+            raised_from: None,
+        }
+    }
+
+    /// The basis of the size that `keyword` stands for.
+    pub const fn of_keyword(keyword: FontSizeKeyword) -> Self {
+        Self {
+            keyword: Some(keyword),
+            ..Self::INITIAL
+        }
+    }
+
+    /// The size of text for which the declarations give `size`.
+    ///
+    /// Chromium on a Mac makes no text smaller than 9px whose size follows
+    /// from the default one: `<rt>`, half as large as its text, is 9px, not
+    /// 8px. Only `em` lengths and the sizes of children still follow from
+    /// 8px ([`ComputedStyle::em_size`](crate::ComputedStyle::em_size)).
+    pub fn raise(&mut self, size: f32) -> f32 {
+        let raised = !self.absolute && size > 0.0 && size < SMALLEST_RELATIVE;
+        self.raised_from = raised.then(|| size.to_bits());
+        if raised {
+            SMALLEST_RELATIVE
+        } else {
+            size
+        }
+    }
+
+    /// What `em` stands for in text of `size`.
+    pub(crate) fn em_size(self, size: f32) -> f32 {
+        match self.raised_from {
+            // An animation can have replaced the size.
+            Some(bits) if size == SMALLEST_RELATIVE => f32::from_bits(bits),
+            _ => size,
+        }
+    }
 
     /// The size `size` becomes on an element whose family is (`monospace`) or
     /// is not only the generic `monospace`, unlike its parent's.

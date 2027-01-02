@@ -150,7 +150,7 @@ class V02PackagingTests(unittest.TestCase):
 
     def test_backport_sdk_source_license_identity_and_example_root_patch(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             rust, first = self.backport_test_root(root / "workspace")
             metadata = self.backport_metadata(first)
             with mock.patch.object(release, "RUST", rust):
@@ -212,7 +212,7 @@ class V02PackagingTests(unittest.TestCase):
     def test_backport_rejects_changed_missing_added_and_symlinked_source(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             for corruption in ("changed", "missing", "added", "symlink", "provenance"):
-                rust, source = self.backport_test_root(Path(temporary) / corruption)
+                rust, source = self.backport_test_root(Path(temporary).resolve() / corruption)
                 if corruption == "changed":
                     (source / "src/lib.rs").write_text("modified source\n")
                 elif corruption == "missing":
@@ -229,7 +229,7 @@ class V02PackagingTests(unittest.TestCase):
     def test_required_backport_rejects_manifest_and_directory_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             for corruption in ("manifest", "directory", "parent"):
-                rust, source = self.backport_test_root(Path(temporary) / corruption)
+                rust, source = self.backport_test_root(Path(temporary).resolve() / corruption)
                 if corruption == "manifest":
                     manifest = source / "Cargo.toml"
                     original = source.parent / "original-manifest.toml"
@@ -248,7 +248,7 @@ class V02PackagingTests(unittest.TestCase):
 
     def test_required_backport_rejects_missing_wrong_and_registry_selection(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            rust, source = self.backport_test_root(Path(temporary))
+            rust, source = self.backport_test_root(Path(temporary).resolve())
             for corruption in ("absent", "version", "license", "registry", "manifest"):
                 metadata = self.backport_metadata(source)
                 if corruption == "absent":
@@ -268,8 +268,8 @@ class V02PackagingTests(unittest.TestCase):
 
     def test_backport_rejects_parent_traversal_before_path_normalization(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            rust, source = self.backport_test_root(Path(temporary))
-            outside = Path(temporary) / "outside/nested"
+            rust, source = self.backport_test_root(Path(temporary).resolve())
+            outside = Path(temporary).resolve() / "outside/nested"
             outside.mkdir(parents=True)
             (rust / "vendor/alias").symlink_to(outside, target_is_directory=True)
             metadata = self.backport_metadata(source)
@@ -289,7 +289,7 @@ class V02PackagingTests(unittest.TestCase):
 
     def test_preexisting_vendor_without_backport_record_remains_supported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            rust, source = self.backport_test_root(Path(temporary))
+            rust, source = self.backport_test_root(Path(temporary).resolve())
             legacy = rust / "vendor/ordinary"
             legacy.mkdir()
             (legacy / "Cargo.toml").write_text('[package]\nname="ordinary"\nversion="1.0.0"\n')
@@ -339,7 +339,7 @@ class V02PackagingTests(unittest.TestCase):
             ]
         }
         with tempfile.TemporaryDirectory() as temporary:
-            rust, source = self.backport_test_root(Path(temporary))
+            rust, source = self.backport_test_root(Path(temporary).resolve())
             metadata["packages"].extend(self.backport_metadata(source)["packages"])
             with mock.patch.object(release, "RUST", rust):
                 first, second = (

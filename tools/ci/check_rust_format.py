@@ -71,6 +71,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -87,6 +88,11 @@ BASELINE_GROUPS = ("frozen-R7", "replacement")
 MEMORY_LIMIT = 4 * 1024 * 1024 * 1024
 CPU_SECONDS = 60
 WALL_SECONDS = 90
+# macOS refuses RLIMIT_AS, RLIMIT_DATA and RLIMIT_RSS below what every process
+# maps at its start, so `run_tool` measures the memory in use there and stops
+# a tool that goes over the limit itself.
+KERNEL_MEMORY_LIMIT = sys.platform != "darwin"
+MEMORY_POLL_SECONDS = 0.2
 PATTERN_CHARACTERS = set("*?[]{}!")
 ROOT_CONFIG = "rustfmt.toml"
 COMMENT_OPTIONS = re.compile(r"^\s*(wrap_comments|normalize_comments)\s*=\s*true\b", re.M)
@@ -144,13 +150,30 @@ class Report:
 def limited(limits: Limits):
     def apply() -> None:
         os.setsid()
-        resource.setrlimit(resource.RLIMIT_AS, (limits.memory, limits.memory))
+        if KERNEL_MEMORY_LIMIT:
+            resource.setrlimit(resource.RLIMIT_AS, (limits.memory, limits.memory))
         # SIGXCPU at the soft limit, SIGKILL one second later.
         resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu, limits.cpu + 1))
         # 1 byte: no core file, and no pipe handler either.
         resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
 
     return apply
+
+
+def resident_memory(group: int) -> int:
+    """The memory in use by a process group, in bytes."""
+    listing = subprocess.run(["/bin/ps", "-Ao", "pgid=,rss="], capture_output=True, text=True, check=True)
+    rows = (line.split() for line in listing.stdout.splitlines())
+    return sum(int(rss) * 1024 for pgid, rss in rows if int(pgid) == group)
+
+
+def stop_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        # macOS answers EPERM for a group that has only zombies left.
+        pass
+    process.communicate()
 
 
 def run_tool(
@@ -174,15 +197,24 @@ def run_tool(
         )
     except OSError as error:
         return Run(None, b"", b"", f"cannot start {Path(argv[0]).name}: {error.strerror}")
-    try:
-        stdout, stderr = process.communicate(stdin, timeout=limits.wall)
-    except subprocess.TimeoutExpired:
+    deadline = time.monotonic() + limits.wall
+    while True:
+        left = max(deadline - time.monotonic(), 0)
         try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        process.communicate()
-        return Run(None, b"", b"", f"timed out after {limits.wall} s")
+            # After a timeout the next call goes on where this one stopped. It
+            # still has the input, and refuses to be given it again.
+            stdout, stderr = process.communicate(
+                stdin, timeout=left if KERNEL_MEMORY_LIMIT else min(left, MEMORY_POLL_SECONDS)
+            )
+            break
+        except subprocess.TimeoutExpired:
+            stdin = None
+            if time.monotonic() >= deadline:
+                stop_group(process)
+                return Run(None, b"", b"", f"timed out after {limits.wall} s")
+            if not KERNEL_MEMORY_LIMIT and resident_memory(process.pid) > limits.memory:
+                stop_group(process)
+                return Run(None, b"", b"", f"used over {limits.memory} bytes of memory")
     code = process.returncode
     if code < 0:
         try:

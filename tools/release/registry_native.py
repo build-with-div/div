@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -58,7 +57,7 @@ def archive_vulkan(meta: dict) -> bool:
     # Only the native key says which of those features went into this Skia.
     host = meta["target"]
     system, _ = TARGETS[host]
-    suffix = "jpegd-jpege-pdf" if system == "macos" else native.SUFFIXES[system]
+    suffix = native.SUFFIXES[system]
     if meta["key"] != f"{REVISION[:20]}-{host}-{suffix}":
         raise ValueError(f"unexpected native key on {host}: {meta['key']}")
     return "vulkan" in suffix.split("-")
@@ -142,7 +141,7 @@ def resolve(project: Path, env: dict, target: str) -> tuple[list[str], Path]:
     if vcs["git"]["sha1"] != REVISION:
         raise ValueError("unexpected registry binding revision")
     node, = [n for n in metadata["resolve"]["nodes"] if n["id"] == binding["id"]]
-    return sorted(node["features"]), folder
+    return native.features_on(target, node["features"]), folder
 
 
 def new(div: Path, app: Path, template: str, env: dict) -> None:
@@ -174,7 +173,9 @@ def build(work: Path, div: Path, env: dict, target: str, out: Path) -> None:
         raise ValueError("expected the registry key followed by a fresh native compile")
     native.check_options(native.ninja_says(output, "commands", "skia"), options, target)
     native.check_path_length(output, ROOT / "crates/div-cli/src/path_length.rs")
-    runtime = {"macos": platform.mac_ver()[0]} if target.endswith("-darwin") else native.libraries_here(target)
+    if native.TARGETS[target] == "macos":
+        native.check_oldest_macos(output, native.oldest_macos())
+    runtime = native.libraries_here(target)
     meta = {
         "target": target, "rust_skia": REVISION, "skia_bindings": crates.SKIA,
         "crate_sha256": crates.BINDINGS_SHA256, "key": match[2], "gn_args": options,

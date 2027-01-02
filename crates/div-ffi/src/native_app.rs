@@ -434,6 +434,7 @@ fn platform_event(event: &div_platform::PlatformEvent) -> Option<DivUiPlatformEv
             raw.backend = match status.active {
                 // The current C ABI has only auto, OpenGL and software.
                 div_platform::BackendPreference::Auto
+                | div_platform::BackendPreference::Metal
                 | div_platform::BackendPreference::Vulkan
                 | div_platform::BackendPreference::VulkanHighPerformance => 0,
                 div_platform::BackendPreference::OpenGl => 1,

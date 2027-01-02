@@ -142,6 +142,7 @@ impl Document {
         if !input.x.is_finite() || !input.y.is_finite() {
             return Err(Error::InvalidArgument("pointer coordinates must be finite"));
         }
+        let input = self.control_click(input);
         // A running drag takes the mouse: its moves are drag steps and its
         // release drops (drag_drop.rs).
         if input.pointer_type == PointerType::Mouse && self.drag_active() {
@@ -213,7 +214,9 @@ impl Document {
             if touch {
                 engine.note_touch_pointer(step.id.engine());
             }
-            engine.set_scroll_bar_jump(step.modifiers.contains(Modifiers::SHIFT));
+            let with = |key| step.modifiers.contains(key);
+            let jumps = engine.scroll_bar_jumps_with(with(Modifiers::SHIFT), with(Modifiers::ALT));
+            engine.set_scroll_bar_jump(jumps);
             engine.pointer_event_with_buttons(
                 step.id.engine(),
                 kind,
@@ -834,6 +837,9 @@ impl Document {
             self.dispatch_click(target, &click)?;
             return self.dispatch_double_click(step, target);
         }
+        if self.inner.control_click.get() {
+            return Ok(());
+        }
         let auxclick = self.pointer_event(step, "auxclick", target, Some(button), false)?;
         self.dispatch_to(target, &auxclick)
     }
@@ -1197,9 +1203,10 @@ impl Document {
         };
         let (offset_x, offset_y) = self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
         let client = Point::new(f64::from(x), f64::from(y));
+        let (button, buttons) = self.told_buttons(button, step.buttons);
         Ok(MouseInfo {
             button,
-            buttons: step.buttons,
+            buttons,
             client,
             offset: Point::new(f64::from(offset_x), f64::from(offset_y)),
             screen: client,

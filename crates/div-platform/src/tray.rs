@@ -1,6 +1,6 @@
 //! Icons in the desktop's tray: the notification area of the Windows taskbar,
-//! or a Linux panel that hosts status notifier items. On macOS there are none
-//! yet.
+//! a Linux panel that hosts status notifier items, or the right end of the
+//! macOS menu bar.
 //!
 //! A [`WindowController`](crate::WindowController) shows an icon with
 //! [`WindowCommand::Tray`](crate::WindowCommand::Tray) and hears of it through
@@ -19,23 +19,29 @@ mod dbus_menu;
 mod linux;
 #[cfg(all(feature = "tray", feature = "linux", target_os = "linux"))]
 pub(crate) use linux::Trays;
+#[cfg(all(feature = "tray", feature = "macos", target_os = "macos"))]
+mod macos;
+#[cfg(all(feature = "tray", feature = "macos", target_os = "macos"))]
+pub(crate) use macos::Trays;
 #[cfg(all(feature = "tray", feature = "windows", target_os = "windows"))]
 mod windows;
 #[cfg(all(feature = "tray", feature = "windows", target_os = "windows"))]
 pub(crate) use windows::Trays;
 
-/// Whether this build has a tray: Windows and Linux with the `tray` feature.
+/// Whether this build has a tray: a desktop runtime with the `tray` feature.
 /// Without one, [`TrayCommand::Show`] is answered with
 /// [`TrayEvent::Available`]`(false)`.
 pub const NATIVE_TRAY: bool = cfg!(any(
     all(feature = "tray", feature = "linux", target_os = "linux"),
+    all(feature = "tray", feature = "macos", target_os = "macos"),
     all(feature = "tray", feature = "windows", target_os = "windows")
 ));
 
 /// The sizes to give an icon in: the Windows notification area at 100 % (16)
 /// to 400 % (64), with a picture of its own for each step of 25 % up to
-/// 200 %, and the 22 and 44 pixels of many Linux panels.
-pub const ICON_SIZES: [u32; 11] = [16, 20, 22, 24, 28, 32, 40, 44, 48, 56, 64];
+/// 200 %, the 22 and 44 pixels of many Linux panels, and the 18 and 36 of the
+/// macOS menu bar.
+pub const ICON_SIZES: [u32; 13] = [16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64];
 
 /// Names a tray icon for the life of the process. The controller chooses it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -87,6 +93,7 @@ pub enum TrayEvent {
 /// Tells the event loop, from any thread, what happened to an icon.
 #[cfg(any(
     all(feature = "tray", feature = "linux", target_os = "linux"),
+    all(feature = "tray", feature = "macos", target_os = "macos"),
     all(feature = "tray", feature = "windows", target_os = "windows")
 ))]
 pub(crate) type Notify = std::sync::Arc<dyn Fn(TrayId, TrayEvent) + Send + Sync>;

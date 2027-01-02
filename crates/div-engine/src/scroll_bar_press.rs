@@ -16,7 +16,7 @@
 //! - The bar keeps the pointer until the pressed button comes up. The element
 //!   gets the press and the release and nothing between them, and no click.
 
-use div_dom::{NodeId, ScrollBarHighlight, ScrollBarPart};
+use div_dom::{NodeId, ScrollBarHighlight, ScrollBarLook, ScrollBarPart};
 use div_geometry::{LayoutUnit, PhysicalOffset};
 use div_paint::ScrollBar;
 use div_style::{Easing, InvalidationClass, ScrollSnapAxis};
@@ -26,6 +26,7 @@ use crate::{Engine, EngineError, NodeHandle, PointerUpdate};
 
 mod candidates;
 mod middle;
+mod overlay;
 mod thumb_drag;
 
 /// The buttons among the DOM's `buttons` bits.
@@ -50,10 +51,12 @@ const LONG_STEP: f64 = 490.0;
 /// How far beside its bar the pointer keeps the thumb, in thicknesses of the
 /// bar.
 const SNAP_BACK: f32 = 8.0;
-/// Whether the thumb goes back while the pointer is far beside its bar.
+/// Whether the thumb goes back while the pointer is far beside its bar. With
+/// the look of macOS it never does (`mac-scrollbars-v1`).
 const SNAPS_BACK: bool = cfg!(target_os = "windows");
 /// Whether the thumb has another colour while the pointer is on it. A held
-/// part has one everywhere (`colours`).
+/// part has one everywhere (`colours`), and with the look of macOS the thumb
+/// under the pointer has it too (`mac-scrollbars-v1`).
 const SHOWS_HOVER: bool = cfg!(target_os = "windows");
 /// Whether the secondary button holds the bar. Where its press opens the
 /// context menu, the pointer is free again (`secondary-moved`).
@@ -145,6 +148,9 @@ pub(crate) struct ScrollBars {
     released: Option<(u64, NodeHandle)>,
     /// A press on the track brings the thumb to the pointer.
     jumps: bool,
+    /// The user's choice for a press without keys.
+    track_jumps: bool,
+    overlay: overlay::Overlay,
 }
 
 /// A scroll bar at a point.
@@ -193,7 +199,8 @@ impl Engine {
     fn scroll_bar_at(&self, target: NodeId, x: f32, y: f32) -> Option<BarAt> {
         self.scroll_bar_candidates(target).find_map(|scroller| {
             let (bars, point) = self.scroll_bars_near(scroller, self.device_point(x, y))?;
-            bars.into_iter().flatten().find_map(|bar| {
+            let bars = bars.into_iter().flatten().filter(|bar| bar.shows);
+            bars.into_iter().find_map(|bar| {
                 let part = bar.part_at(point.0, point.1)?;
                 Some(BarAt {
                     scroller,
@@ -371,11 +378,15 @@ impl Engine {
         if self.holds_scroll_bar() || self.pointers.touches.contains(&pointer_id) {
             return;
         }
+        let look = self.document.scroll_bar_look();
         let on = target
-            .filter(|_| SHOWS_HOVER)
+            .filter(|_| SHOWS_HOVER || look != ScrollBarLook::Fluent)
             .and_then(|target| self.resolve(target).ok())
-            .and_then(|node| self.scroll_bar_at(node, x, y))
-            .filter(|at| at.part == ScrollBarPart::Thumb);
+            .and_then(|node| self.scroll_bar_at(node, x, y));
+        if look.is_overlay() {
+            self.mouse_over_overlay_bar(target.map(|_| (x, y)), on.as_ref());
+        }
+        let on = on.filter(|at| at.part == ScrollBarPart::Thumb);
         self.highlight_scroll_bar(on.map(|at| ScrollBarHighlight {
             node: at.scroller,
             horizontal: at.bar.horizontal,
@@ -600,7 +611,9 @@ impl Engine {
         match &mut held.hold {
             _ if pointer.is_none() => {}
             Hold::Thumb(drag) => {
-                let far = SNAPS_BACK && bar.distance_beside(point.0, point.1) > SNAP_BACK;
+                let far = SNAPS_BACK
+                    && self.document.scroll_bar_look() == ScrollBarLook::Fluent
+                    && bar.distance_beside(point.0, point.1) > SNAP_BACK;
                 let to = drag.offset(along(held.horizontal, point), far);
                 self.move_held(&mut held, to)?;
             }

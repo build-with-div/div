@@ -8,6 +8,7 @@ use div_style::media_query::ColorScheme;
 use div_style::{
     AuthoredStyleContribution, AuthoredStyleDeclarations, CanonicalStyleField, Color,
     ComputedStyle, ForcedColorAdjust, ForcedColors, StyleColor, StyleProperty, StyleValue,
+    UsedColors,
 };
 
 use crate::Engine;
@@ -20,6 +21,14 @@ impl Engine {
             .forced_colors
             .as_ref()
             .or(self.paper_palette.as_ref())
+    }
+
+    /// What system colours have in place of the browser's own values.
+    pub(crate) fn used_colors(&self) -> UsedColors<'_> {
+        UsedColors {
+            forced: self.user_palette(),
+            platform: self.document.platform_colors(),
+        }
     }
 
     /// Whether `color-scheme: light dark` is dark. On paper it is light,
@@ -171,12 +180,19 @@ impl Engine {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {
                 let context = div_style::LengthContext::without_font(
-                    parent.font_size,
-                    parent.font_size,
+                    parent.em_size(),
+                    parent.em_size(),
                     self.css_viewport(),
                 );
                 match value
-                    .bind_colors(inherited, dark, self.document.forced_colors.as_ref())
+                    .bind_colors(
+                        inherited,
+                        dark,
+                        UsedColors {
+                            forced: self.document.forced_colors.as_ref(),
+                            ..self.used_colors()
+                        },
+                    )
                     .resolve(StyleProperty::Color, &context)
                 {
                     Some(StyleValue::Color(color)) => color,
@@ -211,8 +227,10 @@ impl Engine {
             && self.document.node(element).style.forced_color_adjust == ForcedColorAdjust::Auto
     }
 
-    /// The colours of a selection that no rule gives others.
-    pub(crate) fn initial_selection_colors(&self) -> SelectionColors {
-        self.document.initial_selection_colors()
+    /// The colours of a selection on `node` that no rule gives others.
+    pub(crate) fn initial_selection_colors(&self, node: NodeId) -> SelectionColors {
+        let scheme = self.document.node(node).style.color_scheme;
+        self.document
+            .initial_selection_colors(scheme.is_dark(self.prefers_dark_boxes()))
     }
 }

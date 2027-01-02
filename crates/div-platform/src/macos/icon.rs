@@ -13,7 +13,7 @@ use objc2_core_foundation::CGSize;
 use objc2_core_graphics::{CGImage, CGImageAlphaInfo};
 use objc2_foundation::NSBundle;
 
-/// The size of the icon in points. The Dock scales it.
+/// The size of the Dock's icon in points. The Dock scales it.
 const SIZE: f64 = 128.0;
 
 /// Show `icon` in the Dock, unless the app's bundle has the say.
@@ -24,14 +24,16 @@ pub(crate) fn show(icon: &WindowIcon) {
     if NSBundle::mainBundle().bundleIdentifier().is_some() {
         return;
     }
-    if let Some(image) = picture(icon) {
+    if let Some(image) = picture(icon, SIZE) {
         // SAFETY: an image is what the setter takes.
         unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(Some(&image)) };
     }
 }
 
-fn picture(icon: &WindowIcon) -> Option<Retained<NSImage>> {
-    let (size, pixels) = icon.at(2.0 * SIZE);
+/// `icon` as an image of `points` by `points`, from the picture that is right
+/// for a Retina display.
+pub(crate) fn picture(icon: &WindowIcon, points: f64) -> Option<Retained<NSImage>> {
+    let (size, pixels) = icon.at(2.0 * points);
     let side = *size as usize;
     let pixels = Pixels {
         width: side,
@@ -47,7 +49,7 @@ fn picture(icon: &WindowIcon) -> Option<Retained<NSImage>> {
         msg_send![
             NSImage::alloc(),
             initWithCGImage: image,
-            size: CGSize::new(SIZE, SIZE),
+            size: CGSize::new(points, points),
         ]
     })
 }
@@ -57,9 +59,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_icon_becomes_a_picture_of_the_docks_size() {
+    fn an_icon_becomes_a_picture_of_the_wanted_size() {
         let icon = WindowIcon::new(vec![(32, vec![0x7f; 32 * 32 * 4])]).unwrap();
-        let size = picture(&icon).unwrap().size();
-        assert_eq!((size.width, size.height), (SIZE, SIZE));
+        for points in [18.0, SIZE] {
+            let size = picture(&icon, points).unwrap().size();
+            assert_eq!((size.width, size.height), (points, points));
+        }
     }
 }

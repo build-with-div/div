@@ -235,7 +235,8 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
     assert!(field.files().unwrap().is_empty());
 }
 
-/// Cases of `spins-linux.json` where Div differs, and why.
+/// Cases of `spins-linux.json` where Div differs, and why. Of
+/// `spins-macos.json` only the first two do.
 const GAPS: &[(&str, &str)] = &[
     (
         "_date",
@@ -250,23 +251,31 @@ const GAPS: &[(&str, &str)] = &[
     ),
 ];
 
-/// `spins-linux.json`: the arrows of a number field, pixel for pixel. The
-/// `font_*` cases are about the height of a line in Linux's fonts.
+/// `spins-linux.json`, on a Mac `spins-macos.json`: the arrows of a number
+/// field, pixel for pixel. The `font_*` cases are about the height of a line
+/// in the system's fonts, which Windows has no recording of.
 #[test]
 fn number_fields_draw_the_arrows_chromium_draws() {
     let fixture: Value = serde_json::from_str(include_str!(
         "../../../tests/fidelity/fixtures/native-popups-v1/spins-linux.json"
     ))
     .unwrap();
+    let on_a_mac: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/native-popups-v1/spins-macos.json"
+    ))
+    .unwrap();
+    let mouse = cfg!(target_os = "macos");
+    let fixture = if mouse { on_a_mac } else { fixture };
     let mut problems = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {
-        if !cfg!(target_os = "linux") && name.starts_with("font_") {
+        if cfg!(windows) && name.starts_with("font_") {
             continue;
         }
         let mut app = app(400.0, 300.0);
-        // Unlike the UA defaults capture, this Linux capture does not
+        // Unlike the UA defaults capture, the Linux capture does not
         // advertise a mouse. It injects pointer moves to exercise the arrows.
-        app.document().set_mouse_available(false).unwrap();
+        // The Mac of the other capture has one.
+        app.document().set_mouse_available(mouse).unwrap();
         let style = format!(
             "position: absolute; margin: 0; outline: 0; {}",
             case["style"].as_str().unwrap()
@@ -277,7 +286,11 @@ fn number_fields_draw_the_arrows_chromium_draws() {
         if !extra.is_empty() && extra != "autofocus" && kind == "number" {
             attributes.push((extra, ""));
         }
-        element(&app, "input", &attributes);
+        let field = element(&app, "input", &attributes);
+        // `autofocus` had not taken effect yet in Linux's picture.
+        if extra == "autofocus" && mouse {
+            field.focus().unwrap();
+        }
         frame(&mut app);
         if let Some(at) = case["pointer"].as_array() {
             let at = Point::new(at[0].as_f64().unwrap(), at[1].as_f64().unwrap());
@@ -338,7 +351,7 @@ fn number_fields_draw_the_arrows_chromium_draws() {
         }
         let known = GAPS
             .iter()
-            .any(|(gap, _)| name == gap || gap.starts_with('_') && name.contains(gap));
+            .any(|(gap, _)| !mouse && name == gap || gap.starts_with('_') && name.contains(gap));
         if different.is_empty() == known {
             let count = different.len();
             different.truncate(3);

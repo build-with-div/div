@@ -127,7 +127,6 @@ fn checks() -> Vec<Check> {
     }
     if cfg!(target_os = "macos") {
         checks.push(Check::required("xcode", crate::xcode::developer_folder()));
-        checks.push(Check::warning("windows", crate::xcode::windows()));
     }
     if let Some(disk) = crate::host::free_disk(compiled) {
         checks.push(Check::warning("disk", disk));

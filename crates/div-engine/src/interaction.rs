@@ -2,6 +2,7 @@
 
 use crate::active_chain;
 use crate::focus_navigation::NavigationStart;
+use crate::mac_editing::{backspace, extended, moved_end, Reach};
 use crate::scroll_bar_press::ScrollBarInput;
 use crate::text_caret::CaretMove;
 use crate::text_entry::{
@@ -510,34 +511,52 @@ impl ControlState {
         self.composition_original = None;
     }
 
-    fn move_selection(&mut self, direction: TextDirection, unit: TextUnit, extend: bool) {
+    /// `mac` is for the rules of macOS (`mac_editing.rs`).
+    fn move_selection(
+        &mut self,
+        direction: TextDirection,
+        unit: TextUnit,
+        extend: bool,
+        mac: bool,
+    ) {
         self.finish_composition();
         let (start, end) = self.selection();
+        let ends = (self.selection_anchor, self.selection_focus);
+        let forward = direction == TextDirection::Forward;
+        let reach = match unit {
+            TextUnit::Grapheme | TextUnit::Word => Reach::Word,
+            TextUnit::Line => Reach::LineEdge,
+            TextUnit::Document => Reach::Edge,
+        };
+        let (from, from_anchor) = moved_end(mac, ends, forward, (reach, extend));
         let caret = if !extend && start != end && unit == TextUnit::Grapheme {
             match direction {
                 TextDirection::Backward => start,
                 TextDirection::Forward => end,
             }
         } else {
-            move_boundary(
-                &self.value,
-                self.selection_focus,
-                direction,
-                unit,
-                self.password,
-            )
+            move_boundary(&self.value, from, direction, unit, (self.password, mac))
         };
-        self.user_select(if extend { self.selection_anchor } else { caret }, caret);
+        if extend && from_anchor {
+            self.user_select(caret, self.selection_focus);
+        } else if extend {
+            let caret = extended(mac, ends, caret, reach);
+            self.user_select(self.selection_anchor, caret);
+        } else {
+            self.user_select(caret, caret);
+        }
     }
 
-    fn delete(&mut self, direction: TextDirection, unit: TextUnit) -> TextEdit {
+    fn delete(&mut self, direction: TextDirection, unit: TextUnit, mac: bool) -> TextEdit {
         let forward = direction == TextDirection::Forward;
         let (mut start, mut end) = self.selection();
         if start == end {
-            let other = if unit == TextUnit::Word {
-                text_entry::word_deletion(&self.value, start, forward, self.password)
-            } else {
-                move_boundary(&self.value, start, direction, unit, self.password)
+            let other = match unit {
+                TextUnit::Word if !(mac && forward) => {
+                    text_entry::word_deletion(&self.value, start, forward, self.password)
+                }
+                TextUnit::Grapheme if mac && !forward => backspace(&self.value, start),
+                _ => move_boundary(&self.value, start, direction, unit, (self.password, mac)),
             };
             (start, end) = ordered(start, other);
         }
@@ -679,6 +698,7 @@ impl Engine {
         update.capture_changes = capture_changes;
         update.scroll_bar = scroll_bar;
         self.after_scroll_bar_input(pointer_id, (x, y), update.target);
+        self.hover_spin_button(pointer_id, update.target, (x, y))?;
         let target = update.target;
 
         self.follow_range_drag(pointer_id, kind, (x, y), held, &mut update)?;
@@ -862,6 +882,7 @@ impl Engine {
         let mut update = self.route_pointer(pointer_id, x, y, stays, false)?;
         update.capture_changes = capture_changes;
         self.after_scroll_bar_input(pointer_id, (x, y), update.target);
+        self.hover_spin_button(pointer_id, update.target, (x, y))?;
         Ok(update)
     }
 
@@ -937,6 +958,7 @@ impl Engine {
         let (mut left, mut previous_target) = (Vec::new(), None);
         if !self.pointer_stays(pointer_id) {
             self.highlight_scroll_bar(None);
+            self.mouse_left_overlay_bars();
             self.note_selector_state_change();
             left = self.hover_paths.remove(&pointer_id).unwrap_or_default();
             if !self.pointers.hover_target_removed.remove(&pointer_id) {
@@ -1462,7 +1484,7 @@ impl Engine {
     pub fn edit_text_with_result(
         &mut self,
         handle: NodeHandle,
-        command: EditCommand,
+        mut command: EditCommand,
     ) -> Result<TextEdit, EngineError> {
         self.resolve(handle)?;
         if !matches!(command, EditCommand::Move { .. } | EditCommand::SelectAll)
@@ -1506,7 +1528,15 @@ impl Engine {
             };
             if collapsed(self) && self.move_caret(handle, edge, true)?.is_some() && collapsed(self)
             {
-                return Ok(TextEdit::default());
+                if direction == TextDirection::Forward {
+                    return Ok(TextEdit::default());
+                }
+                // Backward from its start, the character before the line goes
+                // (`mac-keys-v1`, `@Backspace`).
+                command = EditCommand::Delete {
+                    direction,
+                    unit: TextUnit::Grapheme,
+                };
             }
         }
         self.text_entry.forget_press();
@@ -1535,11 +1565,13 @@ impl Engine {
                 {
                     text_entry::word_navigation::forward(control, extend);
                 } else {
-                    control.move_selection(direction, unit, extend);
+                    control.move_selection(direction, unit, extend, self.mac_editing);
                 }
                 TextEdit::default()
             }
-            EditCommand::Delete { direction, unit } => control.delete(direction, unit),
+            EditCommand::Delete { direction, unit } => {
+                control.delete(direction, unit, self.mac_editing)
+            }
             EditCommand::SelectAll => {
                 control.user_select(0, control.value.len());
                 TextEdit::default()
@@ -1555,6 +1587,78 @@ impl Engine {
             self.mark_dirty(div_style::InvalidationClass::Paint);
         }
         Ok(edit)
+    }
+
+    /// Delete the selection, or from the caret to the end of its paragraph. At
+    /// the end, delete the line feed there.
+    pub fn delete_to_paragraph_end(&mut self, handle: NodeHandle) -> Result<TextEdit, EngineError> {
+        self.edit_value(handle, |control| {
+            let (start, end) = control.selection();
+            let paragraph = text_entry::line_range(&control.value, start).1;
+            if start != end || paragraph == start {
+                return control.delete(TextDirection::Forward, TextUnit::Grapheme, false);
+            }
+            control.edit(&Replacement {
+                at: start,
+                removed: paragraph - start,
+                inserted: "",
+                kind: EditKind::DeleteForward { word: true },
+                closes: false,
+            });
+            TextEdit {
+                edited: true,
+                ..TextEdit::default()
+            }
+        })
+    }
+
+    /// Exchange the characters before and after the caret and put the caret
+    /// after them, or exchange the two before it at the end of a paragraph.
+    /// Nothing happens at the start, with a selection or in a password.
+    pub fn transpose_text(&mut self, handle: NodeHandle) -> Result<TextEdit, EngineError> {
+        self.edit_value(handle, |control| {
+            let (start, end) = control.selection();
+            let found = (start == end && !control.password)
+                .then(|| text_entry::transposed(&control.value, start))
+                .flatten();
+            let Some((range, turned)) = found else {
+                return TextEdit::default();
+            };
+            control.edit(&Replacement {
+                at: range.start,
+                removed: range.len(),
+                inserted: &turned,
+                kind: EditKind::Single,
+                closes: true,
+            });
+            TextEdit {
+                edited: true,
+                ..TextEdit::default()
+            }
+        })
+    }
+
+    /// Change a text control that the user may edit, and show what changed.
+    fn edit_value(
+        &mut self,
+        handle: NodeHandle,
+        edit: impl FnOnce(&mut ControlState) -> TextEdit,
+    ) -> Result<TextEdit, EngineError> {
+        if !self.can_edit_text(handle)? {
+            return Err(EngineError::NotEditable);
+        }
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        control.finish_composition();
+        let before = control.value.clone();
+        let result = edit(control);
+        control.note_user_edit(&before);
+        if result.edited {
+            self.publish_text_edit(handle)?;
+        }
+        Ok(result)
     }
 
     /// Delete the selection as a cut does, in an undo step of its own.
@@ -2468,10 +2572,14 @@ fn move_boundary(
     offset: usize,
     direction: TextDirection,
     unit: TextUnit,
-    hidden: bool,
+    (hidden, mac): (bool, bool),
 ) -> usize {
     let forward = direction == TextDirection::Forward;
     match unit {
+        // On macOS a word never reaches into the next line.
+        TextUnit::Word if mac && forward && !hidden && value[offset..].starts_with('\n') => {
+            offset + 1
+        }
         TextUnit::Document if forward => value.len(),
         TextUnit::Document => 0,
         TextUnit::Line if forward => value[offset..]

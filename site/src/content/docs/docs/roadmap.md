@@ -29,7 +29,7 @@ The [demos](/demos/) include links to the Rust projects.
 
 ## Next
 
-- Finish testing the experimental macOS desktop runtime on Apple Silicon.
+- **macOS:** demo programs to download.
 - Reloading markup without a restart.
 
 ## Later

@@ -25,6 +25,7 @@ use crate::fixed_background::{viewport_area, ScrolledContents};
 use crate::theme_zoom::{line_width, ThemeScale};
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,
+    ScrollBarLook,
 };
 use div_geometry::{
     BoxStrut, LayoutUnit, PhysicalOffset, PhysicalSize, PhysicalSnap, RasterBackend,
@@ -79,6 +80,10 @@ mod scroll_overflow;
 #[path = "scrollbar_frame.rs"]
 mod scrollbar_frame;
 use scrollbar_frame::native_scrollbar_frame;
+#[path = "mac_scroll_bars.rs"]
+mod mac_scroll_bars;
+#[path = "resizer.rs"]
+mod resizer;
 #[path = "scroll_bar_parts.rs"]
 mod scroll_bar_parts;
 pub use scroll_bar_parts::{scroll_bars, ScrollBar};
@@ -3418,6 +3423,8 @@ fn computed_control_borders(style: &ComputedStyle) -> BoxStrut {
 struct ElementScrollbarPlacement {
     border: BoxStrut,
     offset: PhysicalOffset,
+    /// A resizer takes the corner from a single bar.
+    resizer: bool,
 }
 
 fn native_scrollbar_paint_frame(
@@ -3445,6 +3452,7 @@ fn snapped_native_scrollbar_frame(
     let border = border.map(|border| ElementScrollbarPlacement {
         border,
         offset: first_offset,
+        resizer: false,
     });
     let frame = native_scrollbar_frame(scrollport, border, horizontal, vertical_on_left);
     let snapped = snapped_border_contour_rect(
@@ -3476,6 +3484,7 @@ fn owned_element_scrollport(fragment: &Fragment) -> Option<div_layout::ViewportS
         horizontal_scrollbar: bars.horizontal,
         vertical_scrollbar: bars.vertical,
         scrollbar_thickness: bars.thickness,
+        overlay_scrollbars: bars.overlay,
         overflow_x: area.overflow_x,
         overflow_y: area.overflow_y,
         negative_x: area.negative_x,
@@ -3547,6 +3556,14 @@ fn paint_textarea_resize_grip(
     if !fragment.owns_element_box() || !native_textarea_can_resize(style) {
         return;
     }
+    if doc.scroll_bar_look() != ScrollBarLook::Fluent
+        && fragment
+            .element_scrollbars
+            .is_some_and(|bars| bars.horizontal || bars.vertical)
+    {
+        // The corner beside the bars comes with them.
+        return;
+    }
     // A caller-supplied continuation does not supply a retained first paint
     // offset. Do not infer that operand from its decoration metadata.
     let clip = if overflow_controls_have_monolithic_offset(fragment) {
@@ -3564,15 +3581,15 @@ fn paint_textarea_resize_grip(
     let _controls_clip = OverflowControlsClipScope::new(canvas, clip);
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    let _scale = ThemeScale::around(canvas, doc, (right, bottom));
     if browser_controls::draws(doc, fragment.node_id) {
-        let line = |width: LayoutUnit| width.to_f32() / doc.zoomed(1.0);
-        let corner = (
-            right - line(fragment.border.right),
-            bottom - line(fragment.border.bottom),
+        let inner = (
+            right - fragment.border.right.to_f32(),
+            bottom - fragment.border.bottom.to_f32(),
         );
-        return browser_controls::paint_grip(canvas, corner, opacity_multiplier);
+        let corner = resizer::corner_at(doc, inner, false);
+        return resizer::paint(canvas, doc, corner, false, opacity_multiplier);
     }
+    let _scale = ThemeScale::around(canvas, doc, (right, bottom));
 
     if style.background_color.a > 0.0 && style.background_color != Color::WHITE {
         // On an authored fill Chromium composites the larger native motif
@@ -3684,6 +3701,7 @@ mod overflow_controls_frame_guards {
             horizontal_scrollbar: true,
             vertical_scrollbar: true,
             scrollbar_thickness: t,
+            overlay_scrollbars: false,
             overflow_x: div_style::Overflow::Scroll,
             overflow_y: div_style::Overflow::Scroll,
             negative_x: false,
@@ -3731,6 +3749,7 @@ mod overflow_controls_frame_guards {
     fn element_scrollbar_frames_use_blink_integer_geometry() {
         let placement = |left: f32| {
             Some(ElementScrollbarPlacement {
+                resizer: false,
                 border: BoxStrut::zero(),
                 offset: PhysicalOffset::new(LayoutUnit::from_f32(left), LayoutUnit::zero()),
             })
@@ -3954,6 +3973,7 @@ mod overflow_controls_frame_guards {
             PhysicalSize::new(LayoutUnit::from_i32(4), LayoutUnit::from_i32(4)),
         );
         fragment.element_scrollbars = Some(div_layout::ElementScrollbars {
+            overlay: false,
             insets: BoxStrut::new(
                 LayoutUnit::zero(),
                 LayoutUnit::from_i32(10),
@@ -14706,7 +14726,8 @@ fn paint_element_scrollbars(
     // scroller is composited.
     let _controls_clip = match clip {
         Some(border)
-            if overflow_controls_composited(fragment, style, scrollport, display_scale) =>
+            if doc.scroll_bar_look() == ScrollBarLook::Fluent
+                && overflow_controls_composited(fragment, style, scrollport, display_scale) =>
         {
             // The controls then cover the whole box and form their own opaque
             // tile layer: cc fills its partially covered edge texels with the
@@ -14828,7 +14849,24 @@ fn paint_native_scrollbars(
     vertical_on_left: bool,
     frame_border: Option<BoxStrut>,
 ) {
-    let frame_border = frame_border.map(|border| ElementScrollbarPlacement { border, offset });
+    if doc.scroll_bar_look() != ScrollBarLook::Fluent {
+        mac_scroll_bars::paint(
+            canvas,
+            fragment,
+            doc,
+            offset,
+            scrollport,
+            style,
+            vertical_on_left,
+            frame_border,
+        );
+        return;
+    }
+    let frame_border = frame_border.map(|border| ElementScrollbarPlacement {
+        border,
+        offset,
+        resizer: false,
+    });
     let thickness = scrollport.scrollbar_thickness.to_f32();
     let client_width = scrollport.client_rect.width().to_f32();
     let client_height = scrollport.client_rect.height().to_f32();
@@ -14936,15 +14974,18 @@ fn paint_native_scrollbars(
             );
             continue;
         }
+        // How much of the content is before the client area at offset 0.
+        let (client, content) = (scrollport.client_rect, scrollport.content_rect);
+        let before = |client: LayoutUnit, content: LayoutUnit| (client - content).to_f32();
         let scroll = if horizontal {
             if scrollport.negative_x {
-                node.scroll_left - scrollport.content_rect.x().to_f32()
+                node.scroll_left + before(client.x(), content.x())
             } else {
                 node.scroll_left
             }
         } else {
             if scrollport.negative_y {
-                node.scroll_top - scrollport.content_rect.y().to_f32()
+                node.scroll_top + before(client.y(), content.y())
             } else {
                 node.scroll_top
             }
@@ -15268,48 +15309,9 @@ fn paint_resize_handle_if_needed(
     }
 
     let rtl = style.direction == div_style::Direction::Rtl;
-    let corner_x = if rtl { clip_rect.left } else { clip_rect.right };
-    let _scale = ThemeScale::around(canvas, doc, (corner_x, clip_rect.bottom));
-    let dark_x = |step: i32| {
-        if rtl {
-            clip_rect.left + 1.0 + step as f32
-        } else {
-            clip_rect.right - 2.0 - step as f32
-        }
-    };
-    let mut dark = Paint::default();
-    dark.set_style(PaintStyle::Fill);
-    dark.set_anti_alias(false);
-    dark.set_color4f(Color4f::new(0.0, 0.0, 0.0, 0.6), None::<&ColorSpace>);
-    let mut light = Paint::default();
-    light.set_style(PaintStyle::Fill);
-    light.set_anti_alias(false);
-    light.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.6), None::<&ColorSpace>);
-
-    for step in 0..7 {
-        canvas.draw_rect(
-            Rect::from_xywh(dark_x(step), clip_rect.bottom - 8.0 + step as f32, 1.0, 1.0),
-            &dark,
-        );
-        if step < 6 {
-            canvas.draw_rect(
-                Rect::from_xywh(dark_x(step), clip_rect.bottom - 7.0 + step as f32, 1.0, 1.0),
-                &light,
-            );
-        }
-    }
-    for step in 0..3 {
-        canvas.draw_rect(
-            Rect::from_xywh(dark_x(step), clip_rect.bottom - 4.0 + step as f32, 1.0, 1.0),
-            &dark,
-        );
-        if step < 2 {
-            canvas.draw_rect(
-                Rect::from_xywh(dark_x(step), clip_rect.bottom - 3.0 + step as f32, 1.0, 1.0),
-                &light,
-            );
-        }
-    }
+    let side = if rtl { clip_rect.left } else { clip_rect.right };
+    let corner = resizer::corner_at(doc, (side, clip_rect.bottom), rtl);
+    resizer::paint(canvas, doc, corner, rtl, 1.0);
 }
 
 /// Resolve decoration metrics from the styled font (CSS font-family/size),

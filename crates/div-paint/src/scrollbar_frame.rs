@@ -45,14 +45,35 @@ pub(super) fn native_scrollbar_frame(
 /// A viewport's scrollbar lies outside its client area, along the client
 /// area's bottom edge (horizontal) or its right or left edge (vertical), and
 /// spans the client area's length (CSS Overflow 3 §4.1: the bars take their
-/// room from the box, so the client area ends where a bar begins).
+/// room from the box, so the client area ends where a bar begins). An overlay
+/// bar lies inside the client area, and where both show they leave the corner.
 fn viewport_frame(
     scrollport: ViewportScrollport,
     horizontal: bool,
     vertical_on_left: bool,
 ) -> PhysicalRect {
-    let client = scrollport.client_rect;
     let thickness = scrollport.scrollbar_thickness;
+    let mut client = scrollport.client_rect;
+    if scrollport.overlay_scrollbars {
+        let inside = (client.size, client.bottom());
+        let without = |length: LayoutUnit| (length - thickness).clamp_negative_to_zero();
+        if has_both_bars(scrollport) {
+            client.size = PhysicalSize::new(without(inside.0.width), without(inside.0.height));
+            if vertical_on_left {
+                client.offset.left = client.offset.left + thickness;
+            }
+        }
+        return if horizontal {
+            PhysicalRect::from_xywh(client.x(), inside.1 - thickness, client.width(), thickness)
+        } else {
+            let x = if vertical_on_left {
+                scrollport.client_rect.x()
+            } else {
+                scrollport.client_rect.right() - thickness
+            };
+            PhysicalRect::from_xywh(x, client.y(), thickness, client.height())
+        };
+    }
     if horizontal {
         return PhysicalRect::from_xywh(client.x(), client.bottom(), client.width(), thickness);
     }
@@ -62,6 +83,17 @@ fn viewport_frame(
         client.right()
     };
     PhysicalRect::from_xywh(x, client.y(), thickness, client.height())
+}
+
+/// Whether two bars meet in a corner. An overlay bar is not there for an
+/// `overflow: scroll` without anything to scroll.
+fn has_both_bars(scrollport: ViewportScrollport) -> bool {
+    let (client, content) = (scrollport.client_rect.size, scrollport.content_rect.size);
+    let there = |present: bool, content: LayoutUnit, client: LayoutUnit| {
+        present && (!scrollport.overlay_scrollbars || content.round_i32() > client.round_i32())
+    };
+    there(scrollport.horizontal_scrollbar, content.width, client.width)
+        && there(scrollport.vertical_scrollbar, content.height, client.height)
 }
 
 /// A border box snapped to whole pixels at its paint offset: the snapped
@@ -142,7 +174,7 @@ fn element_frame(
     let thickness = scrollport.scrollbar_thickness.round_i32().max(0);
     // CSS Overflow 3 §4: with both bars the scroll corner takes the square
     // where they meet.
-    let corner = if scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar {
+    let corner = if placement.resizer || has_both_bars(scrollport) {
         thickness
     } else {
         0
@@ -225,6 +257,7 @@ mod tests {
             horizontal_scrollbar: horizontal,
             vertical_scrollbar: vertical,
             scrollbar_thickness: t,
+            overlay_scrollbars: false,
             overflow_x: Overflow::Scroll,
             overflow_y: Overflow::Scroll,
             negative_x: false,
@@ -236,6 +269,7 @@ mod tests {
         Some(ElementScrollbarPlacement {
             border,
             offset: PhysicalOffset::new(lu(left), lu(top)),
+            resizer: false,
         })
     }
 
@@ -347,6 +381,7 @@ mod tests {
         let at = Some(ElementScrollbarPlacement {
             border: BoxStrut::zero(),
             offset: PhysicalOffset::new(far, far),
+            resizer: false,
         });
         let bar = port(100.0, 15.0, 15, false, true);
         let frame = native_scrollbar_frame(bar, at, false, false);
@@ -388,6 +423,7 @@ mod tests {
             let at = Some(ElementScrollbarPlacement {
                 border,
                 offset: PhysicalOffset::new(offset, offset),
+                resizer: false,
             });
             for horizontal in [false, true] {
                 for on_left in [false, true] {

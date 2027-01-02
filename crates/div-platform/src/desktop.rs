@@ -65,7 +65,10 @@ enum UserEvent {
     Accessibility(accesskit_winit::Event),
     #[cfg(all(feature = "startup-timing", windows))]
     ProbeRedraw(WindowId),
-    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+    #[cfg(any(
+        all(feature = "metal", target_os = "macos"),
+        all(feature = "vulkan", not(target_os = "macos"))
+    ))]
     DriverReady,
     /// The `div dev` parent closed the app's stdin: exit as if the window
     /// were closed, so the app shuts down through its normal path.
@@ -82,6 +85,18 @@ enum UserEvent {
     /// logs out.
     #[cfg(target_os = "macos")]
     Quit,
+    /// The system inserted text without a key, into the window with this view.
+    #[cfg(target_os = "macos")]
+    Inserted {
+        view: usize,
+        text: String,
+    },
+    /// The user opens files or links with the app.
+    #[cfg(target_os = "macos")]
+    Open(Vec<crate::OpenRequest>),
+    /// A window has got into or out of fullscreen.
+    #[cfg(target_os = "macos")]
+    FullscreenDone(crate::WindowId),
     /// The operating system's settings changed: re-read the
     /// [`crate::SystemPreferences`].
     #[cfg_attr(not(all(feature = "windows", target_os = "windows")), allow(dead_code))]
@@ -945,7 +960,10 @@ struct WindowState {
     id: crate::WindowId,
     application: Box<dyn PlatformApplication>,
     options: WindowOptions,
-    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+    #[cfg(any(
+        all(feature = "metal", target_os = "macos"),
+        all(feature = "vulkan", not(target_os = "macos"))
+    ))]
     gpu: window_drawing::Drawing,
     window: Arc<Window>,
     presenter: Option<Presenter>,
@@ -972,7 +990,6 @@ struct WindowState {
     /// Where the focused text field's caret was at the last frame.
     text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
-    #[cfg_attr(target_os = "macos", allow(dead_code))]
     occluded: bool,
     presentation_failures: PresentationFailures,
     /// Damage after a discarded frame is not relative to the visible frame.
@@ -993,7 +1010,11 @@ struct WindowState {
     #[cfg(target_os = "macos")]
     menu: Vec<crate::MenuEntry>,
     #[cfg(target_os = "macos")]
-    control_click: crate::click::ControlClick,
+    fullscreen: Option<crate::macos::fullscreen::Transition>,
+    /// What the app asked for while the window was on its way into or out of
+    /// fullscreen.
+    #[cfg(target_os = "macos")]
+    held_changes: Vec<WindowChange>,
 }
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -1030,6 +1051,23 @@ impl WindowState {
                 }),
             );
         }
+        #[cfg(target_os = "macos")]
+        if let Some(view) = crate::macos::view_of(&window) {
+            let proxy = proxy.clone();
+            crate::macos::inserted_text::watch(&view, move |view, text| {
+                let view = view as usize;
+                let _ = proxy.send_event(UserEvent::Inserted { view, text });
+            });
+        }
+        #[cfg(target_os = "macos")]
+        let fullscreen = crate::macos::view_of(&window)
+            .and_then(|view| view.window())
+            .map(|native| {
+                let proxy = proxy.clone();
+                crate::macos::fullscreen::Transition::watch(&native, move || {
+                    let _ = proxy.send_event(UserEvent::FullscreenDone(id));
+                })
+            });
         // AccessKit requires its adapter before the window is first shown.
         let accessibility =
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
@@ -1043,7 +1081,10 @@ impl WindowState {
             Self {
                 id,
                 application,
-                #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+                #[cfg(any(
+                    all(feature = "metal", target_os = "macos"),
+                    all(feature = "vulkan", not(target_os = "macos"))
+                ))]
                 gpu: window_drawing::Drawing::new(options.backend),
                 options,
                 scale_factor: window.scale_factor(),
@@ -1078,7 +1119,9 @@ impl WindowState {
                 #[cfg(target_os = "macos")]
                 menu: Vec::new(),
                 #[cfg(target_os = "macos")]
-                control_click: Default::default(),
+                fullscreen,
+                #[cfg(target_os = "macos")]
+                held_changes: Vec::new(),
             },
             status,
         ))
@@ -1098,7 +1141,7 @@ impl WindowState {
     /// changed.
     fn send_status(&mut self) {
         let status = WindowStatus {
-            maximized: self.window.is_maximized(),
+            maximized: self.is_maximized(),
             minimized: self.window.is_minimized() == Some(true),
             fullscreen: self.window.fullscreen().is_some(),
             focused: self.window.has_focus(),
@@ -1113,6 +1156,14 @@ impl WindowState {
         }
     }
 
+    fn is_maximized(&self) -> bool {
+        #[cfg(all(feature = "macos", target_os = "macos"))]
+        if !crate::macos::fills_its_screen(&self.window) {
+            return false;
+        }
+        self.window.is_maximized()
+    }
+
     fn request_size(&mut self, (width, height): (f64, f64)) {
         let size = LogicalSize::<f64>::new(width, height);
         // Some systems apply the size at once and send no event.
@@ -1124,7 +1175,7 @@ impl WindowState {
     /// Bring the window within new limits. Windows applies them only while
     /// the user drags an edge.
     fn keep_limits(&mut self) {
-        if self.window.is_maximized() || self.window.fullscreen().is_some() {
+        if self.is_maximized() || self.window.fullscreen().is_some() {
             return;
         }
         let size = self
@@ -1139,6 +1190,36 @@ impl WindowState {
     }
 
     fn change(&mut self, change: WindowChange) {
+        #[cfg(target_os = "macos")]
+        {
+            self.held_changes.push(change);
+            self.apply_held_changes();
+        }
+        #[cfg(not(target_os = "macos"))]
+        self.apply_change(change);
+        self.send_status();
+    }
+
+    /// Apply the changes in their order, up to one that sends the window into
+    /// or out of fullscreen: the rest waits until it is there.
+    #[cfg(target_os = "macos")]
+    fn apply_held_changes(&mut self) {
+        let fullscreen = self.fullscreen.take();
+        let under_way = || fullscreen.as_ref().is_some_and(|way| way.is_under_way());
+        while !self.held_changes.is_empty() && !under_way() {
+            let change = self.held_changes.remove(0);
+            let before = self.window.fullscreen().is_some();
+            self.apply_change(change);
+            if let Some(way) = &fullscreen {
+                if self.window.fullscreen().is_some() != before {
+                    way.begin();
+                }
+            }
+        }
+        self.fullscreen = fullscreen;
+    }
+
+    fn apply_change(&mut self, change: WindowChange) {
         let logical = |(width, height)| LogicalSize::<f64>::new(width, height);
         let window = self.window.clone();
         match change {
@@ -1172,7 +1253,6 @@ impl WindowState {
                 window.set_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)));
             }
         }
-        self.send_status();
     }
 
     /// Tell the application where popups may go, when that changed.
@@ -1260,7 +1340,7 @@ impl WindowState {
                     })
                 {
                     if let Some(popup) = self.popups.get(index) {
-                        show_cursor(&popup.window, icon);
+                        popup.show_cursor(icon);
                     }
                 }
                 self.request_redraw();
@@ -1501,7 +1581,10 @@ impl WindowState {
         let Some(mut frame) = self.draw_application(elapsed_ms, allow_skip)? else {
             return Ok(());
         };
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        #[cfg(any(
+            all(feature = "metal", target_os = "macos"),
+            all(feature = "vulkan", not(target_os = "macos"))
+        ))]
         if self.presenter.is_none() {
             self.presenter = Some(software_presenter(display, self.window.clone())?);
             frame.damage = None;
@@ -1854,12 +1937,6 @@ impl WindowState {
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let button = pointer_button(button);
-                #[cfg(target_os = "macos")]
-                let button = self.control_click.button(
-                    button,
-                    state == ElementState::Pressed,
-                    self.modifiers.control,
-                );
                 if state == ElementState::Pressed {
                     let system = self.system_mouse();
                     self.mouse.press(button, system);
@@ -1893,6 +1970,27 @@ impl WindowState {
                     modifiers: self.modifiers,
                 })?;
                 self.request_redraw();
+            }
+            // Two fingers on a trackpad. The web has no event of its own for
+            // that: a page gets a wheel event with Control, which it can use
+            // to zoom.
+            #[cfg(target_os = "macos")]
+            WindowEvent::PinchGesture { delta, .. } => {
+                let delta_y = crate::wheel::pinch_delta(delta);
+                if delta_y != 0.0 {
+                    self.send(PlatformEvent::Wheel {
+                        x: self.cursor.x as f32,
+                        y: self.cursor.y as f32,
+                        delta_x: 0.0,
+                        delta_y,
+                        delta_mode: crate::WheelDeltaMode::Pixel,
+                        modifiers: Modifiers {
+                            control: true,
+                            ..self.modifiers
+                        },
+                    })?;
+                    self.request_redraw();
+                }
             }
             WindowEvent::Touch(touch) => {
                 let logical = touch.location.to_logical::<f64>(self.scale_factor);
@@ -1988,12 +2086,12 @@ struct Runtime<C: WindowController> {
     /// The operating system's preferences, as last reported to the windows.
     preferences: crate::SystemPreferences,
     /// The app's tray icons, from the first one on.
-    #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+    #[cfg(feature = "tray")]
     trays: Option<crate::tray::Trays>,
     #[cfg(target_os = "macos")]
     menu_bar: crate::macos::menu::MenuBar,
     #[cfg(target_os = "macos")]
-    _quit_requests: Option<crate::macos::quit::QuitRequests>,
+    quit_requests: Option<crate::macos::quit::QuitRequests>,
 }
 
 /// A round ends early if a window has not drawn by then, so one window that
@@ -2156,7 +2254,7 @@ impl<C: WindowController> Runtime<C> {
     /// Hand a command to the app's tray icons. A desktop without a tray does
     /// not end the app: the controller is told that the icon is not there.
     fn apply_to_tray(&mut self, id: crate::tray::TrayId, command: crate::tray::TrayCommand) {
-        #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+        #[cfg(feature = "tray")]
         {
             if self.trays.is_none() {
                 let proxy = std::sync::Mutex::new(self.proxy.clone());
@@ -2310,7 +2408,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             self.show_menu_bar(event_loop, None);
             // The app has started, and AppKit's own answer is in place.
             let proxy = self.proxy.clone();
-            self._quit_requests = objc2::MainThreadMarker::new().map(|mtm| {
+            self.quit_requests = objc2::MainThreadMarker::new().map(|mtm| {
                 crate::macos::quit::QuitRequests::take(
                     move || {
                         let _ = proxy.send_event(UserEvent::Quit);
@@ -2331,7 +2429,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 crate::startup::begin_redraw();
                 self.window_event(event_loop, id, WindowEvent::RedrawRequested);
             }
-            #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+            #[cfg(any(
+                all(feature = "metal", target_os = "macos"),
+                all(feature = "vulkan", not(target_os = "macos"))
+            ))]
             UserEvent::DriverReady => {
                 let result = self.prepare_windows();
                 self.check(event_loop, result);
@@ -2382,8 +2483,54 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 self.exit_if_requested(event_loop);
             }
             #[cfg(target_os = "macos")]
+            UserEvent::Inserted { view, text } => {
+                let shows = |state: &&mut WindowState| {
+                    crate::macos::view_of(&state.window)
+                        .is_some_and(|own| objc2::rc::Retained::as_ptr(&own) as usize == view)
+                };
+                // Without a text field to go to, the text is lost, as a key's.
+                let Some(state) = self.windows.iter_mut().find(shows) else {
+                    return;
+                };
+                if state.text_input.is_some() {
+                    let text = PlatformEvent::TextInput(text);
+                    window_recovery::send(state.application.as_mut(), text);
+                    state.request_redraw();
+                }
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
+            }
+            #[cfg(target_os = "macos")]
+            UserEvent::FullscreenDone(id) => {
+                let Some(index) = self.index_of_id(id) else {
+                    return;
+                };
+                let state = &mut self.windows[index];
+                state.apply_held_changes();
+                state.send_status();
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
+            }
+            #[cfg(target_os = "macos")]
+            UserEvent::Open(requests) => {
+                if let Err(error) = self.controller.open_requested(requests) {
+                    window_recovery::stderr("opening files or links", &error);
+                }
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
+            }
+            #[cfg(target_os = "macos")]
             UserEvent::Quit => {
                 self.quit(event_loop);
+                // A window that stays keeps the app, and with it the user's
+                // session: macOS waits for this answer.
+                if let Some(requests) = self
+                    .quit_requests
+                    .as_ref()
+                    .filter(|_| !event_loop.exiting())
+                {
+                    requests.refuse();
+                }
                 self.apply_commands(event_loop);
                 self.exit_if_requested(event_loop);
             }
@@ -2497,7 +2644,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 if redraw {
                     // A busy redraw loop can go straight to the next frame
                     // without ever reaching about_to_wait.
-                    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+                    #[cfg(any(
+                        all(feature = "metal", target_os = "macos"),
+                        all(feature = "vulkan", not(target_os = "macos"))
+                    ))]
                     if self.windows[index].gpu.pending() {
                         let result = self.prepare_windows();
                         if !self.check(event_loop, result) {
@@ -2518,7 +2668,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
     /// The windows close before the loop ends: winit sends the X server what is
     /// still queued only then, and no window may stay on the screen while a
     /// clipboard manager takes the text. Nor may a tray icon.
-    #[cfg(any(target_os = "linux", all(feature = "tray", target_os = "windows")))]
+    #[cfg(any(target_os = "linux", feature = "tray"))]
     fn exiting(&mut self, _: &ActiveEventLoop) {
         #[cfg(target_os = "linux")]
         self.windows.clear();
@@ -2559,7 +2709,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         for window in &mut self.windows {
             file_drag |= window.poll_file_drag();
         }
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        #[cfg(any(
+            all(feature = "metal", target_os = "macos"),
+            all(feature = "vulkan", not(target_os = "macos"))
+        ))]
         if let Err(error) = self.prepare_windows() {
             self.fail(event_loop, error);
             return;
@@ -2676,15 +2829,30 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     crate::macos::menu::route_choices_to({
         let proxy = std::sync::Mutex::new(proxy.clone());
         move |choice| {
-            use crate::macos::menu::Choice;
+            use crate::macos::menu::{Choice, Owner};
             let event = match choice {
-                Choice::Item { window, item } => UserEvent::Menu { window, item },
+                Choice::Item { owner, item } => match owner {
+                    Owner::Window(window) => UserEvent::Menu { window, item },
+                    Owner::Tray(tray) => {
+                        UserEvent::Tray(tray, crate::tray::TrayEvent::MenuItem(item))
+                    }
+                },
                 Choice::Quit => UserEvent::Quit,
             };
             if let Ok(proxy) = proxy.lock() {
                 let _ = proxy.send_event(event);
             }
         }
+    });
+    #[cfg(target_os = "macos")]
+    let _open_requests = objc2::MainThreadMarker::new().map(|mtm| {
+        let proxy = proxy.clone();
+        crate::macos::open_requests::OpenRequests::take(
+            move |requests| {
+                let _ = proxy.send_event(UserEvent::Open(requests));
+            },
+            mtm,
+        )
     });
     #[cfg(target_os = "macos")]
     let _accessibility_settings = crate::macos::preferences::Watch::start({
@@ -2717,12 +2885,12 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
         frame_round_started: Instant::now(),
         wake_pending,
         preferences: crate::SystemPreferences::system(),
-        #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+        #[cfg(feature = "tray")]
         trays: None,
         #[cfg(target_os = "macos")]
         menu_bar: Default::default(),
         #[cfg(target_os = "macos")]
-        _quit_requests: None,
+        quit_requests: None,
     };
     event_loop
         .run_app(&mut runtime)
@@ -2901,7 +3069,7 @@ fn pointer_button(button: MouseButton) -> PointerButton {
 }
 
 /// Show `icon` while the pointer is over `window`, or no cursor at all.
-fn show_cursor(window: &Window, icon: CursorIcon) {
+pub(crate) fn show_cursor(window: &Window, icon: CursorIcon) {
     apply_cursor(
         icon,
         |visible| window.set_cursor_visible(visible),

@@ -4,7 +4,7 @@ use crate::layout_context::LayoutDocument;
 use crate::{block::block_layout_contents, ConstraintSpace, Fragment};
 #[cfg(test)]
 use div_dom::Document;
-use div_dom::NodeId;
+use div_dom::{NodeId, ScrollBarLook};
 use div_geometry::{BoxStrut, LayoutUnit, PhysicalRect};
 use div_style::{ComputedStyle, Display, Overflow, ScrollbarWidth};
 
@@ -14,6 +14,8 @@ pub struct ElementScrollbars {
     pub horizontal: bool,
     pub vertical: bool,
     pub thickness: LayoutUnit,
+    /// Whether the bars lie over the content and have no insets.
+    pub overlay: bool,
 }
 
 impl ElementScrollbars {
@@ -22,24 +24,43 @@ impl ElementScrollbars {
     }
 }
 
-/// The thickness of a classic scrollbar under a root zoom: 15 CSS pixels, or
-/// 10 when thin, rounded to whole device pixels.
-pub fn scrollbar_thickness(width: ScrollbarWidth, zoom: f64) -> LayoutUnit {
-    let css_pixels = match width {
-        ScrollbarWidth::Auto => 15.0,
-        ScrollbarWidth::Thin => 10.0,
-        ScrollbarWidth::None => 0.0,
+/// The thickness of a scrollbar under a root zoom: 15 CSS pixels, or 10 when
+/// thin, and on a Mac 11 when thin, and 16 and 14 over the content (ledger
+/// F0087), in whole device pixels: the nearest, and on a Mac the one below.
+pub fn scrollbar_thickness(look: ScrollBarLook, width: ScrollbarWidth, zoom: f64) -> LayoutUnit {
+    let css_pixels = match (width, look) {
+        (ScrollbarWidth::None, _) => 0.0,
+        (ScrollbarWidth::Auto, ScrollBarLook::MacOverlay) => 16.0,
+        (ScrollbarWidth::Auto, _) => 15.0,
+        (ScrollbarWidth::Thin, ScrollBarLook::Fluent) => 10.0,
+        (ScrollbarWidth::Thin, ScrollBarLook::MacClassic) => 11.0,
+        (ScrollbarWidth::Thin, ScrollBarLook::MacOverlay) => 14.0,
     };
-    LayoutUnit::from_i32((css_pixels * zoom).round() as i32)
+    let pixels = css_pixels * zoom;
+    LayoutUnit::from_i32(match look {
+        ScrollBarLook::Fluent => pixels.round(),
+        // At 125% Chrome's bars on a Mac are 18 and 13 device pixels wide.
+        ScrollBarLook::MacClassic | ScrollBarLook::MacOverlay => pixels.floor(),
+    } as i32)
 }
 
 fn geometry(
     style: &ComputedStyle,
-    zoom: f64,
+    source: &div_dom::Document,
     horizontal: bool,
     vertical: bool,
 ) -> ElementScrollbars {
-    let thickness = scrollbar_thickness(style.scrollbar_width, zoom);
+    let look = source.scroll_bar_look();
+    let thickness = scrollbar_thickness(look, style.scrollbar_width, source.zoom());
+    if look.is_overlay() {
+        return ElementScrollbars {
+            insets: BoxStrut::zero(),
+            horizontal,
+            vertical,
+            thickness,
+            overlay: true,
+        };
+    }
     let stable = style.scrollbar_gutter.is_stable();
     let direction = style.direction.writing_direction(style.writing_mode);
     let (overflow_x, overflow_y) = crate::scroll_area::overflow_pair(style);
@@ -74,6 +95,7 @@ fn geometry(
         horizontal,
         vertical,
         thickness,
+        overlay: false,
     }
 }
 
@@ -120,7 +142,7 @@ fn fixed_insets(doc: &dyn LayoutDocument, node: NodeId) -> BoxStrut {
     let enabled = style.scrollbar_width != ScrollbarWidth::None;
     geometry(
         style,
-        doc.source_document().zoom(),
+        doc.source_document(),
         enabled && overflow_x == Overflow::Scroll,
         enabled && overflow_y == Overflow::Scroll,
     )
@@ -190,7 +212,7 @@ fn with_auto_vertical_scrollbar(
     let overflow_x = crate::scroll_area::overflow_pair(style).0;
     geometry(
         style,
-        doc.source_document().zoom(),
+        doc.source_document(),
         overflow_x == Overflow::Scroll,
         true,
     )
@@ -284,8 +306,8 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
     let enabled = style.scrollbar_width != ScrollbarWidth::None && !replaced;
     let mut horizontal = enabled && overflow_x == Overflow::Scroll;
     let mut vertical = enabled && overflow_y == Overflow::Scroll;
-    let zoom = doc.source_document().zoom();
-    let mut scrollbars = geometry(style, zoom, horizontal, vertical);
+    let source = doc.source_document();
+    let mut scrollbars = geometry(style, source, horizontal, vertical);
     loop {
         let mut current = space.clone();
         current.element_scrollbars = Some((node, scrollbars));
@@ -314,7 +336,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
         }
         horizontal = next_horizontal;
         vertical = next_vertical;
-        scrollbars = geometry(style, zoom, horizontal, vertical);
+        scrollbars = geometry(style, source, horizontal, vertical);
     }
 }
 
@@ -336,7 +358,7 @@ pub(crate) fn retained_requires_layout(doc: &dyn LayoutDocument, fragment: &Frag
         && (area.overflow_x == Overflow::Scroll || area.overflow_x == Overflow::Auto && x.0 != x.1);
     let vertical = enabled
         && (area.overflow_y == Overflow::Scroll || area.overflow_y == Overflow::Auto && y.0 != y.1);
-    let mut next = geometry(style, doc.source_document().zoom(), horizontal, vertical);
+    let mut next = geometry(style, doc.source_document(), horizontal, vertical);
     next.insets.left = next.insets.left.min_of(
         (crate::scroll_area::client_rect(fragment, BoxStrut::zero()).width()
             - crate::ScrollArea::used_padding(fragment).inline_sum())

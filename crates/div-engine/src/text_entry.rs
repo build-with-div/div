@@ -6,6 +6,8 @@
 //! `tools/qualification/capture_text_entry_oracle.py` and
 //! `capture_text_control_oracle.py`. Offsets are UTF-8 bytes of the value.
 
+use std::ops::Range;
+
 use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
 
 use crate::interaction::SelectionDirection;
@@ -210,7 +212,26 @@ pub(crate) fn fitting<'a>(text: &'a str, limit: Option<usize>, kept: [&str; 2]) 
     text
 }
 
-fn line_range(value: &str, offset: usize) -> (usize, usize) {
+/// The characters around a caret, or the two before it at the end of a line,
+/// and the same exchanged. `None` at the start of a line, and beside a character
+/// that is more than one unit of UTF-16, which Chromium leaves alone.
+pub(crate) fn transposed(value: &str, caret: usize) -> Option<(Range<usize>, String)> {
+    let (start, end) = line_range(value, caret);
+    let middle = if caret == end {
+        previous_grapheme(value, caret)
+    } else {
+        caret
+    };
+    if middle <= start {
+        return None;
+    }
+    let range = previous_grapheme(value, middle)..next_grapheme(value, middle);
+    let (left, right) = (&value[range.start..middle], &value[middle..range.end]);
+    let plain = |text: &str| text.encode_utf16().count() == 1;
+    (plain(left) && plain(right)).then(|| (range, format!("{right}{left}")))
+}
+
+pub(crate) fn line_range(value: &str, offset: usize) -> (usize, usize) {
     (
         value[..offset].rfind('\n').map_or(0, |at| at + 1),
         value[offset..]

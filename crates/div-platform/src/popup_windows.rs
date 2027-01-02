@@ -32,6 +32,13 @@ pub(crate) struct PopupWindow {
     frame: SoftwareFrame,
 }
 
+impl PopupWindow {
+    /// Show `icon` for the pointer over this window.
+    pub(crate) fn show_cursor(&self, icon: crate::CursorIcon) {
+        crate::desktop::show_cursor(&self.window, icon);
+    }
+}
+
 /// Whether popups can be windows of their own beside `owner`.
 pub(crate) fn supported(owner: &Window) -> bool {
     matches!(

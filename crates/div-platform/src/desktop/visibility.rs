@@ -1,7 +1,6 @@
 //! A hidden client may still have a nonzero extent and receive redraw events.
 use super::*;
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn drawable(
     occluded: bool,
     presented_frames: u64,
@@ -20,32 +19,30 @@ fn drawable(
 
 impl WindowState {
     pub(super) fn drawable(&self) -> bool {
-        #[cfg(target_os = "macos")]
-        return self.window.is_minimized() != Some(true);
-        #[cfg(not(target_os = "macos"))]
-        {
-            let visible = self.window.is_visible();
-            // The explicit probe simulates a mapped window through its own
-            // redraw events without showing a window on the desktop.
-            #[cfg(all(feature = "startup-timing", windows))]
-            let visible = if crate::startup::hidden() {
-                Some(true)
-            } else {
-                visible
-            };
-            drawable(
-                self.occluded,
-                self.presented_frames,
-                visible,
-                self.window.is_minimized(),
-                self.window.inner_size(),
-            )
-        }
+        let visible = self.window.is_visible();
+        // The explicit probe simulates a mapped window through its own
+        // redraw events without showing a window on the desktop.
+        #[cfg(all(feature = "startup-timing", windows))]
+        let visible = if crate::startup::hidden() {
+            Some(true)
+        } else {
+            visible
+        };
+        drawable(
+            self.occluded,
+            self.presented_frames,
+            visible,
+            self.window.is_minimized(),
+            self.window.inner_size(),
+        )
     }
     pub(super) fn pause_drawing(&mut self) {
         self.redraw_wanted.set(false);
         self.discarded_frame = true;
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        #[cfg(any(
+            all(feature = "metal", target_os = "macos"),
+            all(feature = "vulkan", not(target_os = "macos"))
+        ))]
         self.gpu.suspend(self.presenter.is_some());
     }
 

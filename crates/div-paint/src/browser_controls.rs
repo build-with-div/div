@@ -210,7 +210,8 @@ pub(super) fn dark(doc: &Document, node: NodeId) -> bool {
 }
 
 /// Whether what surrounds the control's accent has the dark scheme's colours:
-/// the control's scheme, unless the accent stands out less than 3:1 from it.
+/// the control's scheme, unless the accent stands out less than 3:1 from it. In
+/// a light scheme that is a white mark or a track's grey.
 fn accent_is_dark_scheme(doc: &Document, node: NodeId) -> bool {
     if control(doc, node).is_none() {
         return false;
@@ -227,7 +228,12 @@ fn accent_is_dark_scheme(doc: &Document, node: NodeId) -> bool {
     if dark(doc, node) {
         contrast(gray(DARK_FACE, 255)) >= 3.0
     } else {
-        contrast(Color::WHITE) < 3.0
+        let around = if has_mark(doc, node) {
+            Color::WHITE
+        } else {
+            light_face(State::Rest)
+        };
+        contrast(around) < 3.0
     }
 }
 
@@ -261,15 +267,55 @@ fn own_accent(doc: &Document, node: NodeId) -> Option<Color> {
 /// Whether the control has the browser's own accent, neither the author's nor
 /// the system's.
 fn has_standard_accent(doc: &Document, node: NodeId) -> bool {
-    own_accent(doc, node).is_none() && doc.platform_accent_color().is_none()
+    own_accent(doc, node).is_none() && doc.platform_accent_color(false).is_none()
 }
 
 /// The accent of a control that nothing points at.
 fn rest_accent(doc: &Document, node: NodeId) -> Color {
-    if dark(doc, node) && has_standard_accent(doc, node) {
+    let dark = dark(doc, node);
+    if dark && has_standard_accent(doc, node) {
         return Color::from_rgba8(153, 200, 255, 255);
     }
-    own_accent(doc, node).unwrap_or_else(|| doc.form_control_accent())
+    own_accent(doc, node)
+        .or_else(|| {
+            let accent = doc.platform_accent_color(dark)?;
+            Some(if cfg!(target_os = "macos") && has_mark(doc, node) {
+                below_white(accent)
+            } else {
+                accent
+            })
+        })
+        .unwrap_or_else(|| doc.form_control_accent())
+}
+
+/// Whether the accent is the ground of a mark, as in a checkbox and a radio
+/// button, and not the filled part of a track.
+fn has_mark(doc: &Document, node: NodeId) -> bool {
+    matches!(
+        doc.node(node).form_control,
+        Some(FormControlRole::Checkbox | FormControlRole::Radio)
+    )
+}
+
+/// The system's accent as Chromium has it below a mark on macOS, in a dark
+/// scheme too: with as little of a dark grey over it as makes white stand out
+/// 3:1 from it (ledger F0086).
+fn below_white(accent: Color) -> Color {
+    const DARK: [f32; 3] = [32.0, 33.0, 36.0];
+    let darker = |alpha: u8| {
+        let part = f32::from(alpha) / 255.0;
+        let mix = |value: f32, dark: f32| (value * 255.0 * (1.0 - part) + dark * part).round();
+        Color::from_rgba8(
+            mix(accent.r, DARK[0]) as u8,
+            mix(accent.g, DARK[1]) as u8,
+            mix(accent.b, DARK[2]) as u8,
+            255,
+        )
+    };
+    (0..=u8::MAX)
+        .map(darker)
+        .find(|color| 1.05 / (luminance(*color) + 0.05) >= 3.0)
+        .unwrap_or(accent)
 }
 
 /// The fill of a checked box or button that is disabled.
@@ -451,19 +497,6 @@ pub(super) fn paint_track_edge(
     );
     canvas.draw_round_rect(middle, inner, inner, &paint);
     canvas.restore();
-}
-
-/// The grip of a resizable text area, two diagonal lines each with a light
-/// line below, in the corner its border leaves.
-pub(super) fn paint_grip(canvas: &Canvas, (right, bottom): (f32, f32), opacity: f32) {
-    for (level, first, length) in [(0, 8, 7), (255, 7, 6), (0, 4, 3), (255, 3, 2)] {
-        let paint = fill_paint(&gray(level, 153), opacity, false);
-        for step in 0..length {
-            let step = step as f32;
-            let at = (right - 2.0 - step, bottom - first as f32 + step);
-            canvas.draw_rect(Rect::from_xywh(at.0, at.1, 1.0, 1.0), &paint);
-        }
-    }
 }
 
 /// Whether the browser draws this control, so that the painting for controls

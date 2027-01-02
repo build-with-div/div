@@ -55,8 +55,8 @@ impl Engine {
         }
         // A `color-scheme` may come from a custom property.
         let lengths = div_style::math::MathResolver {
-            font_size: parent.font_size,
-            root_font_size: parent.font_size,
+            font_size: parent.em_size(),
+            root_font_size: parent.em_size(),
             viewport: self.css_viewport(),
             ch: 0.0,
             ex: 0.0,
