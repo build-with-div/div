@@ -1,8 +1,9 @@
 //! Which installed faces a family name stands for.
 //!
 //! On Linux a name can stand for several families, and for files that text
-//! cannot use; `linux_faces` chooses among them. Elsewhere the font manager's
-//! answer is taken as it is.
+//! cannot use; `linux_faces` chooses among them. On macOS `macos_faces` finds
+//! the face of a style. On Windows the font manager's answer is taken as it
+//! is.
 
 use skia_safe::{FontMgr, FontStyle, FontStyleSet, Typeface};
 
@@ -11,6 +12,9 @@ use super::untrusted_input::installed_family;
 #[cfg(target_os = "linux")]
 #[path = "linux_faces.rs"]
 mod linux_faces;
+#[cfg(target_os = "macos")]
+#[path = "macos_faces.rs"]
+mod macos_faces;
 
 /// The lookup of installed families for one font manager.
 #[derive(Default)]
@@ -59,6 +63,8 @@ impl InstalledFaces {
 
 /// The installed faces of one name.
 pub(super) struct InstalledFamily {
+    #[cfg(target_os = "macos")]
+    name: String,
     styles: FontStyleSet,
     count: usize,
     /// Set if only some of the styles may be used.
@@ -72,6 +78,8 @@ impl InstalledFamily {
         let mut styles = installed_family(fonts, name)?;
         let count = styles.count();
         (count != 0).then_some(Self {
+            #[cfg(target_os = "macos")]
+            name: name.to_owned(),
             styles,
             count,
             #[cfg(target_os = "linux")]
@@ -84,6 +92,10 @@ impl InstalledFamily {
         #[cfg(target_os = "linux")]
         if let Some(usable) = &self.usable {
             return usable.select(&mut self.styles, style);
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(index) = macos_faces::select(&self.name, &mut self.styles, self.count, style) {
+            return self.styles.new_typeface(index);
         }
         let exact = (0..self.count).find(|&index| self.styles.style(index).0 == style);
         exact

@@ -37,6 +37,12 @@ def json_save(path,value):
 def group_members(group):
     """Return live writers, including descendants of an exited group leader."""
     members=[]
+    if not os.path.isdir('/proc'):
+        # macOS has no /proc. ps lists every process of every user there.
+        listing=subprocess.run(['/bin/ps','-Ao','pid=,pgid=,stat='],capture_output=True,text=True,check=True).stdout
+        for pid,pgid,state in (line.split() for line in listing.splitlines()):
+            if int(pgid)==group and state[0]!='Z': members.append(int(pid))
+        return sorted(members)
     for entry in os.scandir('/proc'):
         if not entry.name.isdigit(): continue
         try: fields=(Path(entry.path)/'stat').read_text().rsplit(')',1)[1].split()
@@ -49,8 +55,10 @@ def stop(child):
     # Every owned child starts a new session. Its descendants can remain after
     # child.poll() reaps the leader, so always retire the whole owned group.
     for action in (signal.SIGTERM,signal.SIGKILL):
+        # macOS answers EPERM, not ESRCH, for a group of zombies; whether a
+        # writer is left is what group_members finds out below.
         try: os.killpg(child.pid,action)
-        except ProcessLookupError: pass
+        except (ProcessLookupError,PermissionError): pass
         if action==signal.SIGTERM:
             try: child.wait(timeout=5)
             except subprocess.TimeoutExpired: pass
@@ -216,7 +224,9 @@ def main():
     code=1
     try:
         save()
-        temporary=Path(tempfile.mkdtemp(prefix='openui-collapsed-table-',dir='/dev/shm'))
+        # macOS has no /dev/shm; the system's own temporary folder serves there.
+        memory='/dev/shm' if os.path.isdir('/dev/shm') else None
+        temporary=Path(tempfile.mkdtemp(prefix='openui-collapsed-table-',dir=memory)).resolve()
         report['temporary_directory']=str(temporary);save()
         project=args.output/'consumer';(project/'src').mkdir(parents=True)
         app_source=ROOT/'crates/divui/examples/native_collapsed_table.rs'

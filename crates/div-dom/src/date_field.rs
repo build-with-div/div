@@ -67,7 +67,11 @@ const HALVES: [&str; 2] = ["AM", "PM"];
 /// The text between a date and a time, and the one before AM or PM. On Linux
 /// that is a narrow no-break space (date-fields-v1, one record per platform).
 const DATE_TO_TIME: &str = if cfg!(windows) { " " } else { ", " };
-const TIME_TO_HALF: &str = if cfg!(windows) { " " } else { "\u{202f}" };
+const TIME_TO_HALF: &str = if cfg!(any(windows, target_os = "macos")) {
+    " "
+} else {
+    "\u{202f}"
+};
 
 /// The last year a date can be in (HTML section 2.3.5 with ECMAScript's
 /// time range).

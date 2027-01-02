@@ -1471,6 +1471,12 @@ impl ComputedStyleBuilder {
 include!("generated_computed_accessors.rs");
 
 impl ComputedStyle {
+    /// What `em` stands for, in CSS pixels. It differs from `font_size` only
+    /// for small text on macOS ([`FontSizeBasis::raise`](crate::FontSizeBasis::raise)).
+    pub fn em_size(&self) -> f32 {
+        self.font_size_basis.em_size(self.font_size)
+    }
+
     /// Every property at its initial value (CSS Cascading and Inheritance
     /// Level 5, §7.1 "Initial Values").
     pub fn initial() -> Self {

@@ -130,7 +130,7 @@ impl Engine {
             };
             let selected = SelectedText {
                 rect: piece.highlight(first, last, extra),
-                vertical: piece.is_vertical(),
+                whole: from <= run.first && run.last <= to,
                 background,
                 color,
             };
@@ -200,7 +200,7 @@ impl Engine {
             }
             found = Some((style.background_color, color));
         }
-        let initial = self.initial_selection_colors();
+        let initial = self.initial_selection_colors(element);
         Ok(found.unwrap_or((initial.background, initial.color)))
     }
 }

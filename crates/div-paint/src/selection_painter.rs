@@ -85,23 +85,22 @@ pub(crate) fn paint_selected(
     let Some(color) = selected.color else {
         return paint(canvas, style);
     };
-    // Letters that stand out of the line are selected with it.
-    const BEYOND: f32 = 100_000.0;
-    let letters = if selected.vertical {
-        highlight.with_outset((BEYOND, 0.0))
-    } else {
-        highlight.with_outset((0.0, BEYOND))
-    };
-    canvas.save();
-    canvas.clip_rect(letters, ClipOp::Difference, false);
-    paint(canvas, style);
-    canvas.restore();
     let changed = style.derive(|style| {
         style.color = color;
         style.text_fill_color = div_style::StyleColor::CurrentColor;
     });
+    // Of a piece that is selected in part, only what lies in the highlight
+    // changes: letters that stand out of it, or their smoothed edges, do not
+    // (`letters_out_of_the_highlight` in `text_selection_oracle.rs`).
+    if selected.whole {
+        return paint(canvas, &changed);
+    }
     canvas.save();
-    canvas.clip_rect(letters, ClipOp::Intersect, false);
+    canvas.clip_rect(highlight, ClipOp::Difference, false);
+    paint(canvas, style);
+    canvas.restore();
+    canvas.save();
+    canvas.clip_rect(highlight, ClipOp::Intersect, false);
     paint(canvas, &changed);
     canvas.restore();
 }

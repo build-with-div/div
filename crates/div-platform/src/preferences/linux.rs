@@ -359,6 +359,8 @@ mod tests {
         more_contrast: false,
         reduced_transparency: false,
         contrast_theme: None,
+        colors: None,
+        scroll_bars: None,
     };
     const BOTH: SystemPreferences = SystemPreferences {
         dark: true,
@@ -366,6 +368,8 @@ mod tests {
         more_contrast: false,
         reduced_transparency: false,
         contrast_theme: None,
+        colors: None,
+        scroll_bars: None,
     };
 
     #[test]

@@ -266,6 +266,18 @@ mod costs {
         report.times("one frame of scrolling", times);
         phases(&mut report, &app, "one frame of scrolling", 120);
 
+        // The scroll bars of macOS fade after the last scroll and need frames
+        // until then, which are not the pointer's.
+        let scrolled = Instant::now();
+        while !app.is_settled() && scrolled.elapsed() < Duration::from_secs(5) {
+            draw(&mut app, started);
+            std::thread::sleep(Duration::from_millis(8));
+        }
+        report.add(
+            "from the last scroll to a still page, ms",
+            milliseconds(scrolled),
+        );
+
         // Within one row, and from row to row, which changes the hovered one.
         for (name, step) in [
             ("a pointer move in one row", 0.0),

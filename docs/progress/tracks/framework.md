@@ -4,6 +4,20 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## macOS, 1 January 2027
+
+Div supports macOS on Apple silicon. The repository's tests pass on an M5 with
+macOS 26.6.2, with real windows. Metal, the menu bar icon, notifications, popups
+in windows of their own, `.app` bundles, files and links opened from the Finder,
+and the user's accent color, highlight color, caret and scrollbar settings are
+new. Text, controls, scrollbars, keys and selections are compared with Chrome on
+the same Mac. The display's 120 frames a second are reached by the processor and
+by Metal. See [the record](../2026-12-31-macos-support.md) for the results, what
+was broken, the speed and the known differences. Its changes to `div-text`,
+`div-paint`, `div-engine`, `div-dom` and `div-style` belong to the engine track,
+and several of them hold on every system; the record lists them. The census has
+not run with them.
+
 ## Windows software presentation, 31 December 2026
 
 A large Win32 window converts and presents its software frame in

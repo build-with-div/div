@@ -406,7 +406,7 @@ def main() -> int:
         raise SystemExit("two runs differ")
     document = {
         "chromium": "147.0.7727.50",
-        "platform": "linux",
+        "platform": offsets.mac_chrome.PLATFORM,
         "method": "headless CDP at 1x and 2x, no network; bundled Ahem and DejaVu Sans",
         "inside_base": INSIDE_BASE, "inside_cases": INSIDE,
         "underline_base": UNDERLINE_BASE, "underline_cases": underline_cases(),

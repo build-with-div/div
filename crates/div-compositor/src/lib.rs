@@ -9,14 +9,16 @@ use skia_safe::{Canvas, EncodedImageFormat};
 use std::sync::{Arc, Condvar, Mutex};
 
 mod encode;
-#[cfg(any(test, feature = "vulkan"))]
+#[cfg(any(test, feature = "vulkan", all(feature = "metal", target_os = "macos")))]
 mod gpu;
 #[cfg(any(test, feature = "vulkan-comparison"))]
 pub mod picture_comparison;
+#[cfg(any(feature = "vulkan", all(feature = "metal", target_os = "macos")))]
+pub use gpu::{GpuPreference, WindowFrame, WindowOverlay};
+#[cfg(all(feature = "metal", target_os = "macos"))]
+pub use gpu::{MetalPreparation, MetalWindow};
 #[cfg(feature = "vulkan")]
-pub use gpu::{
-    GpuPreference, VulkanOffscreen, VulkanPreparation, VulkanWindow, WindowFrame, WindowOverlay,
-};
+pub use gpu::{VulkanOffscreen, VulkanPreparation, VulkanWindow};
 mod retained_scene;
 pub use encode::encode_png;
 pub use retained_scene::*;

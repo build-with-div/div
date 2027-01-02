@@ -41,8 +41,8 @@ class RegistryTests(unittest.TestCase):
     @staticmethod
     def archive(root, host):
         system, _ = reg.TARGETS[host]
-        runtime = {"windows": "msvc", "linux": "glibc", "macos": "macos"}[system]
-        suffix = "jpegd-jpege-pdf" if system == "macos" else reg.native.SUFFIXES[system]
+        runtime = reg.native.NEEDS[system]
+        suffix = reg.native.SUFFIXES[system]
         meta = {"target": host, "rust_skia": reg.REVISION, "skia_bindings": reg.crates.SKIA,
                 "crate_sha256": reg.crates.BINDINGS_SHA256, "features": ["pdf", "vulkan"],
                 "gn_args": reg.native.gn_args(host), "key": f"{reg.REVISION[:20]}-{host}-{suffix}",

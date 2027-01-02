@@ -46,7 +46,7 @@ fn inputs(element: &Element) -> Rc<RefCell<Vec<&'static str>>> {
 #[test]
 fn a_field_has_the_keys_of_macos() {
     let document = Document::new(400, 200).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let input = field(&document, "input", "one two three");
     for (from, (code, key, modifiers), to) in [
         (5, (37, "ArrowLeft", OPTION), (4, 4)),
@@ -75,12 +75,13 @@ fn a_field_has_the_keys_of_macos() {
 }
 
 /// Option goes to the edges of the paragraph, not of the line that the reader
-/// sees, and from an edge to the next one. The places are those in the text.
+/// sees, and from an edge to the next one. With Shift it goes up or down by a
+/// paragraph and stays in the column. The places are those in the text.
 #[test]
 fn option_moves_by_paragraphs() {
     const TEXT: &str = "one two three four five six\nseven\n\nten eleven";
     let document = Document::new(400, 300).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let area = field(&document, "textarea", TEXT);
     area.set_attribute("style", "width: 90px; height: 200px")
         .unwrap();
@@ -98,9 +99,9 @@ fn option_moves_by_paragraphs() {
         (at(40), up, OPTION, at(35)),
         (at(35), up, OPTION, at(34)),
         (at(34), up, OPTION, at(28)),
-        (at(30), up, OPTION | SHIFT, (28, 30)),
-        (at(30), down, OPTION | SHIFT, (30, 33)),
-        ((28, 30), down, OPTION | SHIFT, (28, 33)),
+        (at(30), up, OPTION | SHIFT, (22, 30)),
+        (at(30), down, OPTION | SHIFT, (30, 34)),
+        ((28, 30), down, OPTION | SHIFT, (28, 34)),
     ] {
         area.set_selection(from.0, from.1).unwrap();
         press(&document, code, key, modifiers);
@@ -116,7 +117,7 @@ fn option_moves_by_paragraphs() {
 #[test]
 fn a_field_deletes_as_on_macos() {
     let document = Document::new(400, 200).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let input = field(&document, "input", "");
     let heard = inputs(&input);
     for ((code, key, modifiers), left, input_type) in [
@@ -131,7 +132,7 @@ fn a_field_deletes_as_on_macos() {
             "o three",
             "deleteSoftLineBackward",
         ),
-        ((75, "k", CONTROL), "one tw", "deleteSoftLineForward"),
+        ((75, "k", CONTROL), "one tw", "deleteHardLineForward"),
         ((72, "h", CONTROL), "one to three", "deleteContentBackward"),
         ((68, "d", CONTROL), "one tw three", "deleteContentForward"),
     ] {
@@ -156,7 +157,7 @@ fn a_field_deletes_as_on_macos() {
 #[test]
 fn control_with_a_letter_is_no_shortcut_on_macos() {
     let document = Document::new(400, 200).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let input = field(&document, "input", "one");
     document.set_clipboard_text("before").unwrap();
     input.set_selection(0, 3).unwrap();
@@ -177,7 +178,7 @@ fn control_with_a_letter_is_no_shortcut_on_macos() {
 #[test]
 fn a_wrapped_line_is_deleted_alone() {
     let document = Document::new(400, 300).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let text = "one two three four five six seven eight nine ten";
     let area = field(&document, "textarea", text);
     area.set_attribute("style", "width: 90px; height: 200px")
@@ -194,7 +195,7 @@ fn a_wrapped_line_is_deleted_alone() {
 #[test]
 fn an_editing_host_has_the_keys_of_macos() {
     let document = Document::new(400, 200).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let host = Element::create(&document, "div").unwrap();
     host.set_attribute("contenteditable", "").unwrap();
     host.append_text_node("one two three").unwrap();
@@ -212,7 +213,7 @@ fn an_editing_host_has_the_keys_of_macos() {
     assert_eq!(host.text_content().unwrap().trim_end(), "one two");
     assert_eq!(
         *heard.borrow(),
-        ["deleteWordBackward", "deleteSoftLineForward", "historyUndo"]
+        ["deleteWordBackward", "deleteHardLineForward", "historyUndo"]
     );
     press(&document, 39, "ArrowRight", COMMAND);
     press(&document, 8, "Backspace", COMMAND);
@@ -223,7 +224,7 @@ fn an_editing_host_has_the_keys_of_macos() {
 #[test]
 fn option_moves_by_the_paragraphs_of_an_editing_host() {
     let document = Document::new(400, 300).unwrap();
-    document.use_mac_keys();
+    document.use_mac_keys().unwrap();
     let host = Element::create(&document, "div").unwrap();
     host.set_attribute("contenteditable", "").unwrap();
     host.set_attribute("style", "width: 90px").unwrap();
@@ -268,7 +269,7 @@ fn option_types_and_runs_no_access_key() {
     for (mac, typed, clicks) in [(true, "\u{df}", 0), (false, "", 1)] {
         let document = Document::new(400, 200).unwrap();
         if mac {
-            document.use_mac_keys();
+            document.use_mac_keys().unwrap();
         }
         let button = Element::create(&document, "button").unwrap();
         button.set_attribute("accesskey", "\u{df}").unwrap();
@@ -294,6 +295,56 @@ fn option_types_and_runs_no_access_key() {
     }
 }
 
+/// Control with Option runs an access key, whatever Option types; on the
+/// other systems Alt alone does.
+#[test]
+fn control_and_option_run_an_access_key() {
+    for (mac, modifiers, clicks) in [
+        (true, CONTROL | OPTION, 1),
+        (true, CONTROL | OPTION | SHIFT, 1),
+        (true, CONTROL | OPTION | COMMAND, 0),
+        (true, CONTROL, 0),
+        (false, CONTROL | OPTION, 0),
+    ] {
+        let document = Document::new(400, 200).unwrap();
+        if mac {
+            document.use_mac_keys().unwrap();
+        }
+        let button = Element::create(&document, "button").unwrap();
+        button.set_attribute("accesskey", "s").unwrap();
+        document.body().append_child(&button).unwrap();
+        let heard = Rc::new(RefCell::new(0));
+        let into = heard.clone();
+        button
+            .on("click", move |_| *into.borrow_mut() += 1)
+            .unwrap();
+        press(&document, 83, "\u{df}", modifiers);
+        assert_eq!(*heard.borrow(), clicks, "{mac} {modifiers:?}");
+    }
+}
+
+/// Command with Up or Down scrolls to an end of the page where no text has
+/// the caret.
+#[test]
+fn command_and_an_arrow_scroll_to_an_end() {
+    for (mac, bottom) in [(true, 800.0), (false, 0.0)] {
+        let document = Document::new(300, 200).unwrap();
+        if mac {
+            document.use_mac_keys().unwrap();
+        }
+        let long = Element::create(&document, "div").unwrap();
+        long.set_attribute("style", "height: 1000px").unwrap();
+        let body = document.body();
+        body.set_attribute("style", "margin: 0").unwrap();
+        body.append_child(&long).unwrap();
+        document.update_all().unwrap();
+        press(&document, 40, "ArrowDown", COMMAND);
+        assert_eq!(-long.client_rects().unwrap()[0].y, bottom);
+        press(&document, 38, "ArrowUp", COMMAND);
+        assert_eq!(long.client_rects().unwrap()[0].y, 0.0);
+    }
+}
+
 /// Command adds a choice in a list box and takes it back, and with A it
 /// chooses them all. Elsewhere Control does.
 #[test]
@@ -301,7 +352,7 @@ fn command_adds_to_the_choice_in_a_list_box() {
     for (mac, adds) in [(true, COMMAND), (false, CONTROL)] {
         let document = Document::new(400, 300).unwrap();
         if mac {
-            document.use_mac_keys();
+            document.use_mac_keys().unwrap();
         }
         let list = Element::create(&document, "select").unwrap();
         list.set_attribute("multiple", "").unwrap();

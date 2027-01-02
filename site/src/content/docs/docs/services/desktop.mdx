@@ -26,6 +26,35 @@ div::shell::reveal(&path)?;
 
 It shows the file in the file manager, selected in its folder.
 
+## Files opened with the app
+
+On Windows and Linux a file that the user opens with your app starts it with the
+path as an argument: `std::env::args_os()`. macOS hands files and links to the app
+that runs already, and `on_open` gets them:
+
+```rust
+App::new("dev.example.notes").on_open(move |opened| {
+    for item in opened {
+        match item {
+            Opened::File(path) => open_note(&path),
+            Opened::Link(link) => follow(&link),
+            _ => {}
+        }
+    }
+})
+```
+
+`Opened` is `div::app::Opened`. Name the files and the links in `Cargo.toml`, and
+`div build` tells macOS about them:
+
+```toml
+[package.metadata.div]
+files = [{ name = "Note", extensions = ["note", "md"] }]
+link-schemes = ["notes"]
+```
+
+Windows and Linux never call `on_open`; there your installer registers the files.
+
 ## The app's folders
 
 ```rust
@@ -34,11 +63,11 @@ folders.create()?;
 std::fs::write(folders.data.join("notes.json"), text)?;
 ```
 
-| Folder | For | Linux | Windows |
-| --- | --- | --- | --- |
-| `data` | What the user made | `~/.local/share/<id>` | `%APPDATA%\<id>\data` |
-| `config` | Settings | `~/.config/<id>` | `%APPDATA%\<id>\config` |
-| `cache` | What the app can make again | `~/.cache/<id>` | `%LOCALAPPDATA%\<id>\cache` |
+| Folder | For | Linux | Windows | macOS |
+| --- | --- | --- | --- | --- |
+| `data` | What the user made | `~/.local/share/<id>` | `%APPDATA%\<id>\data` | `~/Library/Application Support/<id>/data` |
+| `config` | Settings | `~/.config/<id>` | `%APPDATA%\<id>\config` | `~/Library/Application Support/<id>/config` |
+| `cache` | What the app can make again | `~/.cache/<id>` | `%LOCALAPPDATA%\<id>\cache` | `~/Library/Caches/<id>` |
 
 `<id>` is the id you give `App::new`. `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and
 `XDG_CACHE_HOME` replace the Linux defaults. Asking creates nothing; `create`

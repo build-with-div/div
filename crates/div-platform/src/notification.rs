@@ -4,13 +4,13 @@
 //! notification service never holds up the caller. On Windows it shows toast
 //! notifications for an unpackaged app; on Linux it speaks the Desktop
 //! Notifications Specification over D-Bus (`org.freedesktop.Notifications`).
-//! On macOS it shows none yet: every request for one fails.
+//! On macOS it uses the system's notification center, which serves apps in an
+//! `.app` folder only.
 //!
 //! The caller names each notification with a number of its own. What becomes
 //! of it arrives at the [`Listener`], on another thread.
 
 use std::path::Path;
-#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -33,7 +33,7 @@ mod toast_xml;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotificationApp {
     /// The app's reverse-DNS name. On Windows it is the AppUserModelID, on
-    /// Linux the name of the app's `.desktop` file.
+    /// Linux the name of the app's `.desktop` file. macOS reads the bundle's.
     pub id: String,
     /// The name the user reads.
     pub name: String,
@@ -137,8 +137,7 @@ enum Command<D: Desktop> {
     RequestPermission(Sender<NotificationPermission>),
     Show(u64, NotificationRequest),
     Close(u64),
-    /// From the desktop. macOS shows none that something could happen to.
-    #[cfg_attr(all(target_os = "macos", not(test)), allow(dead_code))]
+    /// From the desktop.
     Happened(D::Id, NotificationEvent),
     Stop,
 }
@@ -194,8 +193,8 @@ impl Notifier {
         })
     }
 
-    /// Whether the app may show notifications now. Windows is asked each
-    /// time. A Linux desktop has no such setting, so there it is
+    /// Whether the app may show notifications now. Windows and macOS are asked
+    /// each time. A Linux desktop has no such setting, so there it is
     /// `Default` until [`Self::request_permission`] has found a
     /// notification service.
     pub fn permission(&self) -> NotificationPermission {
@@ -208,7 +207,7 @@ impl Notifier {
     /// desktop does.
     ///
     /// On Windows this registers the app for the user, unless an installer
-    /// has.
+    /// has. On macOS the system asks the user, once.
     pub fn request_permission(&self) -> Receiver<NotificationPermission> {
         let (answer, receiver) = mpsc::channel();
         self.send(Command::RequestPermission(answer));
@@ -316,7 +315,6 @@ fn work<D: Desktop>(
 
 /// The file with `icon`'s bytes in `folder`, written if it is not there. Its
 /// time of modification is that of its last use.
-#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 fn icon_file(folder: &Path, icon: &NotificationIcon) -> std::io::Result<PathBuf> {
     let path = folder.join(&icon.file_name);
     let there = path

@@ -34,7 +34,14 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintS
     };
     let negative_y = !direction.is_horizontal()
         && (direction.is_rtl() != (style.writing_mode == WritingMode::SidewaysLr));
-    let thickness = scrollbar_thickness(style.scrollbar_width, doc.source_document().zoom());
+    let source = doc.source_document();
+    let look = source.scroll_bar_look();
+    let thickness = scrollbar_thickness(look, style.scrollbar_width, source.zoom());
+    let room = if look.is_overlay() {
+        LayoutUnit::zero()
+    } else {
+        thickness
+    };
     let outer_size = if space.writing_direction.is_horizontal() {
         PhysicalSize::new(space.available_inline_size, space.available_block_size)
     } else {
@@ -46,20 +53,10 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintS
     // against the reduced initial containing block until both agree.
     loop {
         let client = PhysicalSize::new(
-            (outer_size.width
-                - if show_y {
-                    thickness
-                } else {
-                    LayoutUnit::zero()
-                })
-            .clamp_negative_to_zero(),
-            (outer_size.height
-                - if show_x {
-                    thickness
-                } else {
-                    LayoutUnit::zero()
-                })
-            .clamp_negative_to_zero(),
+            (outer_size.width - if show_y { room } else { LayoutUnit::zero() })
+                .clamp_negative_to_zero(),
+            (outer_size.height - if show_x { room } else { LayoutUnit::zero() })
+                .clamp_negative_to_zero(),
         );
         let mut client_space = space.clone();
         let (inline_size, block_size) = if space.writing_direction.is_horizontal() {
@@ -130,6 +127,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintS
             horizontal_scrollbar: show_x,
             vertical_scrollbar: show_y,
             scrollbar_thickness: thickness,
+            overlay_scrollbars: look.is_overlay(),
             overflow_x,
             overflow_y,
             negative_x,

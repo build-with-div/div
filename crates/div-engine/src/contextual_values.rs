@@ -36,18 +36,18 @@ impl Engine {
                 .map(AuthoredStyleContribution::value)
         };
         let dark = self.declares_dark(declarations, style.color_scheme);
-        let forced = self.user_palette();
+        let used = self.used_colors();
         let current = match winner(CanonicalStyleField::Color) {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {
                 let context = div_style::LengthContext::without_font(
-                    parent.font_size,
-                    parent.font_size,
+                    parent.em_size(),
+                    parent.em_size(),
                     self.css_viewport(),
                 );
                 // In `color` itself, `currentcolor` is the inherited colour.
                 match value
-                    .bind_colors(parent.color, dark, forced)
+                    .bind_colors(parent.color, dark, used)
                     .resolve(StyleProperty::Color, &context)
                 {
                     Some(StyleValue::Color(color)) => color,
@@ -65,7 +65,9 @@ impl Engine {
             // The cascade that is under way may have a newer font size than
             // the published style.
             let mut root = self.document.node(self.rem_root()).computed_style().clone();
-            root.update_derived(|root| root.font_size = root_font);
+            if root.em_size() != root_font {
+                root.update_derived(|root| root.font_size = root_font);
+            }
             self.native_font_length_metrics(&root)
         });
         let sizes = containers.then(|| {
@@ -103,7 +105,7 @@ impl Engine {
                         current
                     };
                     let mut value = value
-                        .bind_colors(own, dark, forced)
+                        .bind_colors(own, dark, used)
                         .bind_font_weight(parent.font_weight.0);
                     if let Some(root) = root {
                         value = value.bind_root_metrics(root);

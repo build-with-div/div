@@ -57,7 +57,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
     })?;
     let app = cargo::app(Some(&directory.join("Cargo.toml")))?;
     let route = skia_route::prepare(&Plan::new(&app, true), || {
-        skia_route::used_by(&app.manifest_path, false)
+        skia_route::used_by(&app.manifest_path, &[])
     })
     .map_err(|error| {
         format!(

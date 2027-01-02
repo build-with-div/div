@@ -42,6 +42,7 @@ pub(super) struct NaturalSizeInputs<'a> {
     pub(super) size: Option<&'a str>,
     pub(super) cols: Option<&'a str>,
     pub(super) rows: Option<&'a str>,
+    pub(super) scrollbar_look: div_dom::ScrollBarLook,
     pub(super) scrollbar_width: ScrollbarWidth,
     pub(super) zoom: f64,
     pub(super) field_content: Option<(LayoutUnit, LayoutUnit)>,
@@ -115,7 +116,9 @@ fn textarea_size(inputs: &NaturalSizeInputs<'_>, rasterizer: GlyphRasterizer) ->
     let widths = CharacterWidths::measured_by(inputs.style, inputs.font, rasterizer);
     let cols = area_count(inputs.cols, DEFAULT_COLS);
     let rows = area_count(inputs.rows, DEFAULT_ROWS);
-    let thickness = div_layout::scrollbar_thickness(inputs.scrollbar_width, inputs.zoom).to_f32();
+    let thickness =
+        div_layout::scrollbar_thickness(inputs.scrollbar_look, inputs.scrollbar_width, inputs.zoom)
+            .to_f32();
     let (inline_overflow, block_overflow) = if style.writing_mode.is_horizontal() {
         (style.overflow_x, style.overflow_y)
     } else {
@@ -455,7 +458,7 @@ impl CharacterWidths {
         };
         let table = |tag: [u8; 4]| typeface.copy_table_data(u32::from_be_bytes(tag));
         let by_zero = sized_by_zero(&style.font_family);
-        let (cmap, hhea, hmtx) = if by_zero || rasterizer == GlyphRasterizer::DirectWrite {
+        let (cmap, hhea, hmtx) = if by_zero || rasterizer != GlyphRasterizer::FreeTypeOrFontations {
             (table(*b"cmap"), table(*b"hhea"), table(*b"hmtx"))
         } else {
             (None, None, None)
@@ -517,6 +520,9 @@ impl CharacterWidths {
         // Font units times the size, then divided by units per em. In that
         // order the Linux rows of Ubuntu Mono fit at 20px and at 56.25px; in
         // the other order they land a pixel off.
+        if rasterizer == GlyphRasterizer::CoreText {
+            return Self::on_a_mac(style, font, advance(LATIN_SMALL_X), tables);
+        }
         let size = whole_hundredths(size);
         let scaled = |units: f64| units * size / units_per_em;
         let x_advance = match rasterizer {
@@ -545,6 +551,41 @@ impl CharacterWidths {
             // Widths the font engine alone gives count every character
             // alike, as `measured_by_engine` does.
             uniform: units.is_none() && bounds.is_none(),
+        }
+    }
+
+    /// The widths Chrome takes on macOS. `x` is the advance of `x` in font
+    /// units, with whether the face has a glyph for it.
+    ///
+    /// The average is the advance of `x` in the face as it is drawn: the
+    /// system's own font has other widths at each size and weight than its
+    /// tables say. It is raised to the nearest whole pixel when that is
+    /// larger. No width comes from the face's bounding box: a field of one
+    /// character is as wide as the ascent, in whole pixels, and no narrower
+    /// than the average. Chrome 147 on macOS 26 fits this in every family
+    /// measured at six sizes (`docs/progress/2026-12-31-macos-support.md`).
+    fn on_a_mac(
+        style: &ComputedStyle,
+        font: &Font,
+        x: Option<(bool, u16)>,
+        tables: &FaceTables<'_>,
+    ) -> Self {
+        let drawn = || f64::from(font.width("x"));
+        let units = || average_units(GlyphRasterizer::CoreText, tables.os2?, None);
+        let average = if x.is_some_and(|(mapped, _)| mapped) {
+            Some(drawn())
+        } else {
+            units().map(|units| units * tables.size / tables.units_per_em)
+        };
+        let uniform = average.is_none();
+        let average = average.unwrap_or_else(|| engine_zero_width(style, font));
+        let average = average.max(average.round());
+        let ascent = font.font_metrics().map_or(0.0, |metrics| metrics.ascent);
+        let maximum = average.max(f64::from(ascent.round()));
+        Self {
+            average,
+            maximum: if uniform { average } else { maximum },
+            uniform,
         }
     }
 
@@ -671,15 +712,18 @@ const LATIN_SMALL_X: u32 = 0x78;
 ///   for `x`, the `OS/2` x-height (`sxHeight`, version 2 and later) is
 ///   taken when it is greater than zero, else `xAvgCharWidth`; no recording
 ///   confirms either for such a face.
-/// - macOS (CoreText): `xAvgCharWidth`, as on Linux. No recording covers it.
+/// - macOS (CoreText): the advance of `x`, as on Windows. Chrome 147 on
+///   macOS 26 gives it for all 43 families recorded (`mac-text-v1`).
 ///
 /// `None` when neither is there to read: no `OS/2` table, or one cut short.
 fn average_units(rasterizer: GlyphRasterizer, os2: &[u8], x_advance: Option<u16>) -> Option<f64> {
     let average = be16(os2, 2).map(|units| f64::from(units as i16).max(0.0));
     match (rasterizer, x_advance) {
-        (GlyphRasterizer::FreeTypeOrFontations | GlyphRasterizer::CoreText, _) => average,
-        (GlyphRasterizer::DirectWrite, Some(units)) => Some(f64::from(units)),
-        (GlyphRasterizer::DirectWrite, None) => {
+        (GlyphRasterizer::FreeTypeOrFontations, _) => average,
+        (GlyphRasterizer::DirectWrite | GlyphRasterizer::CoreText, Some(units)) => {
+            Some(f64::from(units))
+        }
+        (GlyphRasterizer::DirectWrite | GlyphRasterizer::CoreText, None) => {
             let version = be16(os2, 0).unwrap_or(0);
             let x_height = be16(os2, 86)
                 .filter(|_| version >= 2)
@@ -956,6 +1000,7 @@ mod tests {
             size: control.size,
             cols: control.cols,
             rows: control.rows,
+            scrollbar_look: Default::default(),
             scrollbar_width: control.scrollbar_width,
             zoom: control.zoom,
             field_content: control.field_content,
@@ -983,6 +1028,7 @@ mod tests {
             size: control.size,
             cols: control.cols,
             rows: control.rows,
+            scrollbar_look: Default::default(),
             scrollbar_width: control.scrollbar_width,
             zoom: control.zoom,
             field_content: control.field_content,
@@ -2673,8 +2719,8 @@ mod tests {
         assert_eq!(natural(&above, input(None)).1, 17.0);
     }
 
-    // The average in font units: `xAvgCharWidth` on Linux and macOS; on
-    // Windows the advance of `x`, else the x-height, else `xAvgCharWidth`.
+    // The average in font units: `xAvgCharWidth` on Linux; on Windows and
+    // macOS the advance of `x`, else the x-height, else `xAvgCharWidth`.
     #[test]
     fn the_average_follows_the_platform() {
         let os2 = |version: u16, average: i16, x_height: i16| -> Vec<u8> {
@@ -2688,7 +2734,7 @@ mod tests {
         let macos = GlyphRasterizer::CoreText;
         let average = |rasterizer, os2: &[u8], x| average_units(rasterizer, os2, x);
         assert_eq!(average(LINUX, &os2(4, 900, 500), Some(1000)), Some(900.0));
-        assert_eq!(average(macos, &os2(4, 900, 500), Some(1000)), Some(900.0));
+        assert_eq!(average(macos, &os2(4, 900, 500), Some(1000)), Some(1000.0));
         assert_eq!(average(LINUX, &os2(4, -5, 500), Some(1000)), Some(0.0));
         assert_eq!(
             average(windows, &os2(4, 900, 500), Some(1000)),

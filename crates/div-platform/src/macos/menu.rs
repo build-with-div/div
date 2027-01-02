@@ -6,6 +6,7 @@
 //! the menu Window with what macOS does to a window.
 
 pub(crate) use super::menu_keys::Choice;
+pub(crate) use super::menu_keys::Owner;
 use super::menu_keys::{accelerator, choice, has_menu, item_id, literal, takes, QUIT};
 use crate::{MenuEntry, PlatformError, WindowId};
 use muda::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
@@ -30,7 +31,7 @@ impl MenuBar {
         menu.append(&app_menu(&literal(&app_name()))?)
             .map_err(failed)?;
         for entry in entries {
-            if let Some(submenu) = top_level(window, entry)? {
+            if let Some(submenu) = top_level(Owner::Window(window), entry)? {
                 menu.append(&submenu).map_err(failed)?;
             }
         }
@@ -102,15 +103,15 @@ fn window_menu(entries: &[MenuEntry]) -> Result<Submenu, PlatformError> {
 
 /// An entry of the bar itself. Only menus work there on macOS, so a plain
 /// item gets a menu that holds it, and a separator has no meaning.
-fn top_level(window: WindowId, entry: &MenuEntry) -> Result<Option<Submenu>, PlatformError> {
+fn top_level(owner: Owner, entry: &MenuEntry) -> Result<Option<Submenu>, PlatformError> {
     Ok(match entry {
         MenuEntry::Submenu {
             label,
             enabled,
             entries,
-        } => Some(submenu(window, label, *enabled, entries)?),
+        } => Some(submenu(owner, label, *enabled, entries)?),
         MenuEntry::Item { label, enabled, .. } => Some(submenu(
-            window,
+            owner,
             label,
             *enabled,
             std::slice::from_ref(entry),
@@ -120,7 +121,7 @@ fn top_level(window: WindowId, entry: &MenuEntry) -> Result<Option<Submenu>, Pla
 }
 
 fn submenu(
-    window: WindowId,
+    owner: Owner,
     label: &str,
     enabled: bool,
     entries: &[MenuEntry],
@@ -128,19 +129,19 @@ fn submenu(
     let submenu = Submenu::new(label, enabled);
     for entry in entries {
         submenu
-            .append(build(window, entry)?.as_ref())
+            .append(build(owner, entry)?.as_ref())
             .map_err(failed)?;
     }
     Ok(submenu)
 }
 
-fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, PlatformError> {
+fn build(owner: Owner, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, PlatformError> {
     Ok(match entry {
         MenuEntry::Submenu {
             label,
             enabled,
             entries,
-        } => Box::new(submenu(window, label, *enabled, entries)?),
+        } => Box::new(submenu(owner, label, *enabled, entries)?),
         MenuEntry::Item {
             id,
             label,
@@ -148,7 +149,7 @@ fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, Pla
             enabled,
             checked,
         } => {
-            let id = item_id(window, *id);
+            let id = item_id(owner, *id);
             let shortcut = shortcut.as_deref().and_then(accelerator);
             match checked {
                 None => Box::new(MenuItem::with_id(id, label, *enabled, shortcut)),
@@ -159,6 +160,20 @@ fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, Pla
         }
         MenuEntry::Separator => Box::new(PredefinedMenuItem::separator()),
     })
+}
+
+/// The menu of a tray icon.
+#[cfg(feature = "tray")]
+pub(crate) fn for_tray(
+    tray: crate::tray::TrayId,
+    entries: &[MenuEntry],
+) -> Result<Menu, PlatformError> {
+    let menu = Menu::new();
+    for entry in entries {
+        menu.append(build(Owner::Tray(tray), entry)?.as_ref())
+            .map_err(failed)?;
+    }
+    Ok(menu)
 }
 
 /// Deliver every choice to `choose`. AppKit runs it on the main thread,

@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import capture_text_selection_oracle as selection
@@ -85,17 +86,18 @@ def main() -> int:
     if first != second:
         print("differs:", [name for name in first if first[name] != second[name]])
         return 1
+    system = "macos" if sys.platform == "darwin" else "linux"
     document = {
         "chromium": selection.CHROMIUM_VERSION,
         "chrome_sha256": hashlib.sha256(chrome.read_bytes()).hexdigest(),
-        "platform": "linux",
+        "platform": system,
         "viewport": [selection.WIDTH, selection.HEIGHT],
         "ahem_sha256": hashlib.sha256(selection.AHEM.read_bytes()).hexdigest(),
         "page": PAGE % ("AHEM", "RULES", "FIELD"),
         "cases": first,
     }
     FIXTURE.mkdir(parents=True, exist_ok=True)
-    (FIXTURE / "chromium-linux.json").write_text(
+    (FIXTURE / f"chromium-{system}.json").write_text(
         json.dumps(document, separators=(",", ":")).replace('},"', '},\n"') + "\n",
         encoding="utf-8", newline="\n")
     print(f"{len(first)} cases, twice the same")

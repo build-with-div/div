@@ -5,15 +5,16 @@
 //! pointer does to a part's colour is recorded in
 //! `tests/fidelity/fixtures/scroll-bar-v1` (`colours`).
 
-use div_dom::{Document, NodeId, ScrollBarPart};
+use div_dom::{Document, NodeId, ScrollBarLook, ScrollBarPart};
 use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
-use div_style::{Color, ComputedStyle, Direction};
+use div_style::{Color, ComputedStyle, Direction, ScrollbarWidth};
 use skia_safe::Paint;
 
 use super::{
-    computed_control_borders, native_scrollbar_frame, native_scrollbar_proportion,
-    owned_element_scrollport, set_paint_css_color, ElementScrollbarPlacement,
+    computed_control_borders, mac_scroll_bars, native_scrollbar_frame, native_scrollbar_proportion,
+    native_textarea_can_resize, owned_element_scrollport, set_paint_css_color,
+    ElementScrollbarPlacement,
 };
 
 /// One scroll bar of a scroll box.
@@ -38,6 +39,8 @@ pub struct ScrollBar {
     room: f32,
     /// How far the box scrolls along the bar, in whole device pixels.
     range: f32,
+    /// Whether it is drawn. An overlay bar is there only while it shows.
+    pub shows: bool,
 }
 
 impl ScrollBar {
@@ -90,6 +93,11 @@ impl ScrollBar {
         } else {
             ScrollBarPart::TrackAfter
         })
+    }
+
+    /// Where the thumb starts in the track, and its length, if there is one.
+    pub(super) fn thumb_slot(&self) -> Option<(f32, f32)> {
+        self.thumb
     }
 
     /// Whether the box can scroll along the bar.
@@ -191,6 +199,8 @@ pub fn scroll_bars(
     let placement = viewport.is_none().then(|| ElementScrollbarPlacement {
         border: computed_control_borders(style),
         offset,
+        resizer: doc.scroll_bar_look() != ScrollBarLook::Fluent
+            && native_textarea_can_resize(style),
     });
     let on_left = viewport.is_none()
         && style.writing_mode.is_horizontal()
@@ -226,16 +236,35 @@ pub fn scroll_bars(
         let frame = native_scrollbar_frame(scrollport, placement, horizontal, on_left);
         let (width, height) = (frame.width().to_f32(), frame.height().to_f32());
         let length = if horizontal { width } else { height };
-        let button = button_length(length, proportion);
+        let look = doc.scroll_bar_look();
+        let button = match look {
+            ScrollBarLook::Fluent => button_length(length, proportion),
+            // The bars of macOS have no arrows.
+            ScrollBarLook::MacClassic | ScrollBarLook::MacOverlay => 0.0,
+        };
         let total = content.1.to_f32();
         let maximum = (total - client.1.to_f32()).max(0.0);
         let scroll = if negative {
-            scrolled - content.0.to_f32()
+            scrolled + (client.0 - content.0).to_f32()
         } else {
             scrolled
         };
-        let thumb = (maximum > 0.0)
-            .then(|| thumb_place(length, button, (total, maximum), scroll, proportion));
+        let thumb = (maximum > 0.0).then(|| match look {
+            ScrollBarLook::Fluent => {
+                thumb_place(length, button, (total, maximum), scroll, proportion)
+            }
+            ScrollBarLook::MacClassic | ScrollBarLook::MacOverlay => {
+                let visible = client.1.to_f32();
+                mac_scroll_bars::thumb_place(
+                    look,
+                    style.scrollbar_width == ScrollbarWidth::Thin,
+                    length,
+                    (visible, total),
+                    scroll,
+                    doc.zoomed(1.0),
+                )
+            }
+        });
         let room = thumb.map_or(0.0, |(_, thumb)| (length - 2.0 * button - thumb).max(0.0));
         // Both ends of the scrollport are on whole pixels.
         let visible = whole((at + client.0).to_f32(), client.1.to_f32());
@@ -254,6 +283,10 @@ pub fn scroll_bars(
             thumb,
             room,
             range,
+            shows: !look.is_overlay()
+                || doc
+                    .overlay_bars
+                    .contains_key(&(fragment.node_id, horizontal)),
         })
     })
 }

@@ -2,8 +2,8 @@
 
 The programs in `examples/rust` show what an app made with Div looks like and
 does. Div draws each window on the processor first. It can switch to
-[Vulkan](../site/src/content/docs/docs/rendering.md#window-drawing) on a
-compatible graphics card. The apps use no web view or JavaScript.
+[the graphics card](../site/src/content/docs/docs/rendering.md#window-drawing),
+with Vulkan or, on a Mac, Metal. The apps use no web view or JavaScript.
 
 ## How to start one
 
@@ -22,6 +22,9 @@ If a graphics overlay appears on Windows, you can
 [run a demo on the processor for one launch](../site/src/content/docs/docs/troubleshooting.mdx#a-graphics-overlay-on-windows)
 or change the overlay's notifications and keep GPU acceleration.
 
+That release has no archive for Macs. On a Mac with Apple silicon, build the
+demos as described next; an app made that way opens from Finder.
+
 To build any demo from source, get a copy of this repository and the
 [development tools](DEVELOPMENT.md#prerequisites). From the repository's
 folder, run the command for your system.
@@ -29,10 +32,17 @@ folder, run the command for your system.
 ```
 cargo run --locked --release --package components-gallery --features windows
 cargo run --locked --release --package components-gallery --features linux
+cargo run --locked --release --package components-gallery --features macos
 ```
 
 For another demo, put its name (in brackets in the headings below) in place of
 `components-gallery`.
+
+On a Mac this makes an app for Finder, `out/demos/notes/Notes.app`:
+
+```
+cargo run --locked --package div-cli -- build --locked --features macos --manifest-path examples/rust/notes/Cargo.toml --out out/demos --folder notes
+```
 
 `--release` matters: a debug build works, but it is several times slower.
 The first build takes a while, because it compiles the graphics library.

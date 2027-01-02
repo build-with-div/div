@@ -11,7 +11,7 @@ from pathlib import Path
 from tools.framework import check_cli_template
 from tools.framework import check_install_flow as flow
 from tools.release.test_demo_arch import arm_program
-from tools.release.test_package_demos import linux_program, windows_program
+from tools.release.test_package_demos import linux_program, mac_program, windows_program
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
@@ -40,6 +40,17 @@ class GuideTest(unittest.TestCase):
                 program.write_bytes(x64)
                 with self.assertRaisesRegex(SystemExit, "built for x86_64"):
                     flow.check_app(program, system, "aarch64")
+
+    def test_a_mac_app_is_in_a_bundle(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            program = Path(temporary) / "app-0.1-macos-aarch64/My App.app/Contents/MacOS/app"
+            program.parent.mkdir(parents=True)
+            program.write_bytes(mac_program())
+            flow.check_app(program, "macos", "aarch64")
+            self.assertEqual(flow.app_folder(program, "macos").name, "app-0.1-macos-aarch64")
+            program.write_bytes(mac_program(arch=0x01000007))
+            with self.assertRaisesRegex(SystemExit, "built for x86_64"):
+                flow.check_app(program, "macos", "aarch64")
 
     def test_the_guide_has_every_command_the_check_runs(self) -> None:
         self.assertEqual(
@@ -77,7 +88,9 @@ class GuideTest(unittest.TestCase):
         self.assertFalse(flow.finished_skia(lock("0" * 64), "Windows", "x86_64"))
         self.assertFalse(flow.finished_skia(lock("0" * 64), "Linux", "aarch64"))
         self.assertTrue(flow.finished_skia(lock("0" * 64).replace("x86_64", "aarch64"), "Linux", "aarch64"))
-        flow.finished_skia(flow.LOCK.read_text(encoding="utf-8"), "Linux")
+        self.assertTrue(flow.finished_skia(lock("0" * 64).replace("x86_64-unknown-linux-gnu", "aarch64-apple-darwin"), "macos", "aarch64"))
+        for system in ("Linux", "macos"):
+            flow.finished_skia(flow.LOCK.read_text(encoding="utf-8"), system)
         self.assertTrue(flow.uses_finished_skia("[env]\nFORCE_SKIA_BINARIES_DOWNLOAD = '1'\n"))
         registry = "SKIA_BINARIES_URL = 'file://../../../../div-skia/abc/skia-binaries-{key}.tar.gz'\n"
         self.assertTrue(flow.uses_finished_skia("[env]\n" + registry))

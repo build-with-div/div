@@ -108,7 +108,7 @@ pub(super) fn scene(sample: Sample, width: f64, height: f64, scale: f64) -> Scen
     SceneSnapshot::new(SceneGeneration(1), picture, Arc::new(fragment), vec![])
 }
 
-fn reference(scene: &SceneSnapshot) -> Vec<u8> {
+pub(super) fn reference(scene: &SceneSnapshot) -> Vec<u8> {
     SoftwareCompositor::default()
         .render(scene)
         .unwrap()
@@ -232,14 +232,14 @@ fn failed_frames_do_not_seed_damage() {
 }
 
 #[derive(Default, Debug, PartialEq)]
-struct Difference {
+pub(super) struct Difference {
     pixels: usize,
     max_rgba: [u8; 4],
     absolute_sum: u64,
     first: Option<(usize, usize)>,
 }
 
-fn compare(cpu: &[u8], actual: &[u8], width: usize) -> Difference {
+pub(super) fn compare(cpu: &[u8], actual: &[u8], width: usize) -> Difference {
     assert_eq!(cpu.len(), actual.len());
     assert_eq!(cpu.len() % (4 * width), 0);
     let mut delta = Difference::default();

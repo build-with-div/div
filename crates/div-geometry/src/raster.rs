@@ -91,6 +91,8 @@ pub struct RasterConfiguration {
     pub contrast_milli: u16,
     /// [`Self::display_scale`] as `f64` bits; zero is a scale of 1.
     display_scale_bits: u64,
+    /// [`Self::has_grayscale_gamma`].
+    grayscale_gamma: bool,
 }
 
 impl RasterConfiguration {
@@ -104,6 +106,7 @@ impl RasterConfiguration {
             gamma_milli: 1200,
             contrast_milli: 200,
             display_scale_bits: 0,
+            grayscale_gamma: false,
         }
     }
 
@@ -131,6 +134,7 @@ impl RasterConfiguration {
             gamma_milli: 1200,
             contrast_milli: 200,
             display_scale_bits: 0,
+            grayscale_gamma: false,
         }
     }
 
@@ -152,20 +156,25 @@ impl RasterConfiguration {
             gamma_milli: 0,
             contrast_milli: 1000,
             display_scale_bits: 0,
+            grayscale_gamma: false,
         }
     }
 
-    /// Grayscale text at subpixel positions, unhinted: Div's own choice for
-    /// macOS, which has drawn its text without colored edges since version
-    /// 10.14. It is not qualified: no recording of Chromium on macOS exists
-    /// yet, and gamma and contrast are those of [`Self::default`]
-    /// (`docs/macos.md`).
+    /// The text of pinned Chromium on macOS: grayscale, as macOS has drawn
+    /// its text without colored edges since version 10.14, at subpixel
+    /// positions, with the font smoothing of the system and Skia's sRGB gamma
+    /// curve. Lines of Helvetica, Times and Menlo in five pairs of colors have
+    /// Chromium's pixels at scales of 1, 1.5 and 2 (`docs/macos.md`).
+    ///
+    /// Skia's port to CoreText has no hinting. It draws with the system's font
+    /// smoothing, which makes strokes a little heavier, for every
+    /// [`TextHinting`] but [`TextHinting::None`].
     ///
     /// Selecting this configuration never reads system settings.
     pub const fn macos_grayscale() -> Self {
         let text = TextRasterConfiguration {
             edging: TextEdging::AntiAlias,
-            hinting: TextHinting::None,
+            hinting: TextHinting::Normal,
             subpixel_positioning: true,
             force_autohint: false,
             lcd_phase_64ths: 0,
@@ -176,16 +185,17 @@ impl RasterConfiguration {
             native_text: text,
             embedded_text: text,
             pixel_geometry: RasterPixelGeometry::Unknown,
-            gamma_milli: 1000,
+            gamma_milli: 0,
             contrast_milli: 0,
             display_scale_bits: 0,
+            grayscale_gamma: true,
         }
     }
 
     /// The LCD text of pinned Chromium on this platform:
     /// [`Self::chromium_windows_lcd`] on Windows,
-    /// [`Self::chromium_linux_lcd`] elsewhere. On macOS, where nothing is
-    /// recorded yet, it is [`Self::macos_grayscale`].
+    /// [`Self::chromium_linux_lcd`] elsewhere. On macOS, where Chromium draws
+    /// no LCD text, it is [`Self::macos_grayscale`].
     ///
     /// [`Self::default`] is grayscale text, which Chromium draws only where
     /// the system names no order of subpixels. A headless render that is
@@ -255,6 +265,14 @@ impl RasterConfiguration {
         self.gamma_milli as f32 / 1000.0
     }
 
+    /// Whether [`Self::gamma`] and [`Self::contrast`] also hold on a surface
+    /// without LCD text. Without this, such a surface keeps the values that
+    /// Skia was built with.
+    #[doc(hidden)]
+    pub const fn has_grayscale_gamma(self) -> bool {
+        self.grayscale_gamma
+    }
+
     pub const fn contrast(self) -> f32 {
         self.contrast_milli as f32 / 1000.0
     }
@@ -277,6 +295,7 @@ impl Default for RasterConfiguration {
             gamma_milli: 1000,
             contrast_milli: 0,
             display_scale_bits: 0,
+            grayscale_gamma: false,
         }
     }
 }
@@ -425,7 +444,7 @@ mod tests {
     }
 
     #[test]
-    fn macos_text_is_grayscale_and_unhinted() {
+    fn macos_text_is_grayscale_with_font_smoothing() {
         let configuration = RasterConfiguration::macos_grayscale();
         assert_eq!(configuration.backend, RasterBackend::Skia);
         for text in [
@@ -434,14 +453,15 @@ mod tests {
             configuration.embedded_text,
         ] {
             assert_eq!(text.edging, TextEdging::AntiAlias);
-            assert_eq!(text.hinting, TextHinting::None);
+            assert_eq!(text.hinting, TextHinting::Normal);
             assert!(text.subpixel_positioning);
         }
         // Without an order of subpixels nothing can draw LCD text.
         assert_eq!(configuration.pixel_geometry, RasterPixelGeometry::Unknown);
-        let unmeasured = RasterConfiguration::default();
-        assert_eq!(configuration.gamma(), unmeasured.gamma());
-        assert_eq!(configuration.contrast(), unmeasured.contrast());
+        // Skia's name for the sRGB curve.
+        assert_eq!(configuration.gamma(), 0.0);
+        assert!(configuration.has_grayscale_gamma());
+        assert!(!RasterConfiguration::default().has_grayscale_gamma());
     }
 
     #[test]

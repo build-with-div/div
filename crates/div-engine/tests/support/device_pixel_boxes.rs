@@ -7,10 +7,27 @@ use std::sync::OnceLock;
 
 const FIXTURE: &str =
     include_str!("../../../../tests/fidelity/fixtures/device-pixel-boxes-v1/chromium-linux.json");
+/// Chromium on macOS, where the widths of text and of text fields are others.
+const ON_A_MAC: &str =
+    include_str!("../../../../tests/fidelity/fixtures/device-pixel-boxes-v1/chromium-macos.json");
+
+/// Chromium rounds the width of a scrollbar down on macOS, and to the nearest
+/// device pixel on Linux and Windows, which Div does everywhere. It matters at
+/// scales that no window has on macOS: there the case is compared with Linux's
+/// recording, which differs from the one for macOS in nothing else.
+fn has_another_scrollbar(scale: f64, case: &str) -> bool {
+    (15.0 * scale).fract() >= 0.5 && !case.ends_with("text")
+}
 
 fn recorded(scale: f64, case: &str, step: &str) -> &'static Value {
     static DOCUMENT: OnceLock<Value> = OnceLock::new();
-    let document = DOCUMENT.get_or_init(|| serde_json::from_str(FIXTURE).unwrap());
+    static MAC_DOCUMENT: OnceLock<Value> = OnceLock::new();
+    let (document, text) = if cfg!(target_os = "macos") && !has_another_scrollbar(scale, case) {
+        (&MAC_DOCUMENT, ON_A_MAC)
+    } else {
+        (&DOCUMENT, FIXTURE)
+    };
+    let document = document.get_or_init(|| serde_json::from_str(text).unwrap());
     let mut page = &document["scales"][scale.to_string()];
     for name in case.split('/') {
         page = &page[name];

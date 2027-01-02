@@ -38,7 +38,7 @@ pub const fn gap(
 
 /// A recording, and how Div builds the pages it was made from.
 pub struct Suite {
-    /// The folder of `chromium-{linux,windows}.json`.
+    /// The folder of `chromium-{linux,macos,windows}.json`.
     pub fixtures: &'static str,
     pub preset: StylePreset,
     /// Registers the font of the cases that say `probe`.
@@ -51,6 +51,8 @@ pub struct Suite {
 fn fixture(folder: &str) -> Value {
     let platform = if cfg!(target_os = "windows") {
         "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
     } else {
         "linux"
     };
@@ -438,6 +440,9 @@ fn case_document(suite: &Suite, case: &Value) -> (Document, Vec<(String, Element
     let height = case["height"].as_f64().unwrap_or(600.0);
     let document = Document::new(800, height as i32).unwrap();
     document.set_style_preset(suite.preset).unwrap();
+    // The recording Mac showed its scroll bars always.
+    #[cfg(target_os = "macos")]
+    document.set_mac_scroll_bars(false, false).unwrap();
     if case["probe"].as_bool() == Some(true) {
         (suite.font)(&document);
     }
@@ -473,12 +478,8 @@ fn case_document(suite: &Suite, case: &Value) -> (Document, Vec<(String, Element
     (document, elements)
 }
 
-#[path = "mac_ua.rs"]
-mod mac_ua;
-
 /// Compare every value of every recorded case.
 pub fn compare(suite: &Suite) {
-    let mut mac = mac_ua::samples(suite.fixtures);
     let gaps = suite.gaps;
     let fixture = fixture(suite.fixtures);
     let reference: BTreeMap<String, String> =
@@ -521,13 +522,9 @@ pub fn compare(suite: &Suite) {
                     Some(index) => {
                         used.insert(index);
                     }
-                    None => {
-                        let key = format!("{case_id}/{id} {property}");
-                        match mac.remove(key.as_str()) {
-                            Some(value) => assert_eq!(div, value, "{key}"),
-                            None => found.push(format!("{key}: Chromium {chromium}, Div {div}")),
-                        }
-                    }
+                    None => found.push(format!(
+                        "{case_id}/{id} {property}: Chromium {chromium}, Div {div}"
+                    )),
                 }
             };
             for name in names {
@@ -618,7 +615,6 @@ pub fn compare(suite: &Suite) {
         }
     }
     if only.is_none() {
-        assert!(mac.is_empty(), "M1 differences no longer present: {mac:?}");
         for (index, gap) in gaps.iter().enumerate() {
             if !used.contains(&index) {
                 found.push(format!(

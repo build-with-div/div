@@ -12,6 +12,8 @@ use div_layout::text_control::{line_scroll_range, value_editor, TextControlEdito
 use div_style::InvalidationClass;
 
 use crate::interaction::SelectionDirection;
+use crate::mac_editing::{extended, moved_end, Reach};
+use crate::paragraph_moves::edge_line;
 use crate::text_entry::{self, EditKind, Replacement, TextKind};
 use crate::{Engine, EngineError, NodeHandle};
 
@@ -24,9 +26,9 @@ pub enum CaretMove {
     LineEnd,
     ParagraphUp,
     ParagraphDown,
-    /// The start of the paragraph, and from there that of the one before.
+    /// The start of the caret's paragraph.
     ParagraphStart,
-    /// The end of the paragraph, and from there that of the one after.
+    /// The end of the caret's paragraph.
     ParagraphEnd,
     PageUp,
     PageDown,
@@ -385,11 +387,35 @@ impl Engine {
         let layout = &editor.layout;
         let control = &self.controls[&handle.index];
         let (anchor, focus) = (control.selection_anchor, control.selection_focus);
-        let line = layout.line_at(focus, control.caret_upstream);
+        let reach = match step {
+            CaretMove::LineStart | CaretMove::LineEnd => Reach::LineEdge,
+            CaretMove::ParagraphStart | CaretMove::ParagraphEnd => Reach::Edge,
+            CaretMove::PageUp | CaretMove::PageDown => Reach::Page,
+            _ => Reach::Line,
+        };
+        let down = matches!(
+            step,
+            CaretMove::LineDown | CaretMove::PageDown | CaretMove::ParagraphDown
+        );
+        let forward = down || matches!(step, CaretMove::LineEnd | CaretMove::ParagraphEnd);
+        let (from, from_anchor) =
+            moved_end(self.mac_editing, (anchor, focus), forward, (reach, extend));
+        let upstream = control.caret_upstream && !from_anchor;
+        let line = layout.line_at(from, upstream);
         let last = layout.lines.len() - 1;
+        // A move by lines stays in the column of the focus, wherever it starts.
+        let own_column = !from_anchor || reach == Reach::Line;
         let column = control
             .caret_column
-            .unwrap_or_else(|| layout.caret_rect(focus, control.caret_upstream, 0.0).x);
+            .filter(|_| own_column)
+            .unwrap_or_else(|| {
+                let at = if own_column {
+                    (focus, control.caret_upstream)
+                } else {
+                    (from, upstream)
+                };
+                layout.caret_rect(at.0, at.1, 0.0).x
+            });
         // Seven eighths of the visible height, in whole lines.
         let visible = editor.viewport.3 - editor.viewport.1;
         let page_lines = ((visible * 0.875 / layout.line_height).floor() as usize).max(1);
@@ -400,8 +426,10 @@ impl Engine {
             | CaretMove::ParagraphEnd => None,
             CaretMove::LineUp => Some(line.checked_sub(1)),
             CaretMove::LineDown => Some(Some(line + 1).filter(|line| *line <= last)),
-            CaretMove::PageUp => Some(line.checked_sub(page_lines)),
-            CaretMove::PageDown => Some(Some(line + page_lines).filter(|line| *line <= last)),
+            // A page that reaches the first or the last line goes to the edge
+            // of the text.
+            CaretMove::PageUp => Some(line.checked_sub(page_lines).filter(|line| *line > 0)),
+            CaretMove::PageDown => Some(Some(line + page_lines).filter(|line| *line < last)),
             CaretMove::ParagraphUp => {
                 Some((0..line).rev().find(|line| layout.lines[*line].hard_break))
             }
@@ -411,26 +439,15 @@ impl Engine {
                     .map(|line| line + 1),
             ),
         };
-        let down = matches!(
-            step,
-            CaretMove::LineDown | CaretMove::PageDown | CaretMove::ParagraphDown
-        );
-        let edge = |forward: bool| {
-            crate::paragraph_moves::paragraph_edge(
-                |line| layout.lines[line].hard_break,
-                |line| layout.line_edge(line, forward).0,
-                last,
-                line,
-                focus,
-                forward,
-            )
-        };
         let ((offset, upstream), column) = match target {
             None => (
                 match step {
-                    CaretMove::ParagraphStart => (edge(false), false),
-                    CaretMove::ParagraphEnd => (edge(true), false),
-                    _ => layout.line_edge(line, step == CaretMove::LineEnd),
+                    CaretMove::ParagraphStart | CaretMove::ParagraphEnd => {
+                        let ends = |line: usize| layout.lines[line].hard_break;
+                        let line = edge_line(ends, last, line, forward);
+                        (layout.line_edge(line, forward).0, false)
+                    }
+                    _ => layout.line_edge(line, forward),
                 },
                 None,
             ),
@@ -439,13 +456,16 @@ impl Engine {
             Some(None) if down => ((layout.len(), false), Some(column)),
             Some(None) => ((0, false), Some(column)),
         };
-        let moved = self.select_text(
-            handle,
-            if extend { anchor } else { offset },
-            offset,
-            upstream,
-            column,
-        )?;
+        let moved = if extend && from_anchor {
+            self.select_text(handle, offset, focus, control.caret_upstream, None)?
+        } else {
+            let to = match extend {
+                true => extended(self.mac_editing, (anchor, focus), offset, reach),
+                false => offset,
+            };
+            let anchor = if extend { anchor } else { to };
+            self.select_text(handle, anchor, to, upstream && to == offset, column)?
+        };
         if page && !extend && moved {
             // The caret's new line goes to the top of the control.
             let top = editor.layout.lines[editor.layout.line_at(offset, upstream)].top;

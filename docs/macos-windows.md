@@ -10,15 +10,15 @@ the dependency, with the version of your `div` command:
 divui = { git = "https://github.com/build-with-div/div", tag = "v0.1.0-alpha.1", features = ["desktop", "menu", "dialog"] }
 ```
 
-**The window runtime is experimental.** On a virtual Apple M1 running
-macOS 15.8.3, two windows presented frames, five wake requests led to
-three frames, and the clipboard test read its Unicode text back. See the
-[run and remaining failures](progress/2026-12-29-arm.md#second-native-runs).
-To repeat the window, wake and clipboard checks on a Mac, run
+The window tests run on a Mac with a screen. Small windows appear for some
+seconds, and some of them take the focus:
 
 ```bash
 cargo test -p div-platform --features macos,menu,dialog \
-  --test multi_window --test wake --test clipboard
+  --test multi_window --test wake --test clipboard --test mac_window_state
+cargo test -p divui --features macos,menu,dialog,tray,notification,testing \
+  --test popup_windows --test mac_window_pixels --test mac_system_input \
+  --test mac_tray --test mac_notification --test mac_open_requests
 ```
 
 ## What an app gets
@@ -26,16 +26,87 @@ cargo test -p div-platform --features macos,menu,dialog \
 | Part | On macOS |
 |---|---|
 | Window and event loop | winit, the same code as on Windows and Linux |
-| Frames | Software frames, shown by a Core Animation layer in the sRGB color space. `BackendPreference::OpenGl` is an error; `Auto` and `Software` are the same |
+| Frames | Drawn by the processor or with Metal, in the sRGB color space ([below](#drawing)) |
+| Popups | A select's list, a menu or a tooltip can leave its window. It takes no focus and no keyboard from it |
+| Notifications (`notification`) | Notification Center, for an app that `div build` made. macOS asks the user the first time. A program without a bundle, such as one `cargo run` starts, has none: the permission is `Denied` and a notification gets an `error` event |
+| Tray icon (`tray`) | An icon in the menu bar, 18 points high, with a tooltip and a menu. The app hears left, middle and double clicks; a right click or one with Control opens the menu |
 | Clipboard | Plain text, HTML (`public.html`) and an app's own formats on the general pasteboard |
 | Cursor | Every CSS cursor winit has for macOS |
 | Input methods | winit's: marked text becomes a composition, its end a commit. They are off in a password field |
+| Other inserted text | A character from the emoji picker (Control-Command-Space) and dictated text go into the focused field |
+| Trackpad | Scrolling, and pinching as in Chrome: a `wheel` event with `ctrl_key`. Chrome gives a page no other gesture, and neither does Div |
+| Mouse wheel | 40 pixels for each line that macOS reports, which speeds up when the wheel turns fast |
+| Files and links | What the user opens with the app in the Finder, on the Dock's icon or by a link reaches it ([below](#files-and-links)) |
+| Maximize, minimize, fullscreen | The system's zoom, Dock and fullscreen space. What an app changes while macOS animates fullscreen is done after it |
 | File dialogs (`dialog`) | The system's open and save panels, as a sheet of the window they belong to |
 | Menus (`menu`) | The menu bar at the top of the screen shows the menus of the window that has the focus |
 | Dark mode, Reduce motion, Increase contrast, Reduce transparency | Read at the start and followed while the app runs |
+| Accent and highlight color, scrollbars, caret | The user's choices, followed while the app runs ([below](#the-users-settings)) |
 | Links, "show in folder" | The user's browser and the Finder, through `/usr/bin/open` |
-| Icon | A program without a bundle, such as one `cargo run` starts, shows its windows' icon in the Dock. In a bundle the icon is the bundle's |
+| Icon | A program without a bundle, such as one `cargo run` starts, shows its windows' icon in the Dock, from the picture for a Retina display. In a bundle the icon is the bundle's |
 | App folders | `~/Library/Application Support/<id>/data` and `/config`, and `~/Library/Caches/<id>` |
+
+## Drawing
+
+An app starts with the processor, which shows its first frame soonest. It moves
+to the graphics card, through Metal, when its frames keep the processor busy.
+`BackendPreference::Metal` or `Software` in the app's options chooses one, and
+`DIV_RENDERER=metal` or `DIV_RENDERER=processor` in the environment does so for
+one run. `BackendPreference::OpenGl` is an error on macOS.
+
+Both draw at the display's rate, 120 frames a second on a display that has it. A
+frame of the processor is shown in tiles, and only those that changed are made
+again. The [record](progress/2026-12-31-macos-support.md#speed) has the
+measurements.
+
+## The user's settings
+
+Each is Chrome's way of following System Settings, as recorded on a Mac:
+
+- **Accent color.** Checkboxes, radio buttons, sliders and progress bars have it,
+  unless it is blue: then they keep Chrome's own blue. `accent-color` in a style
+  sheet goes before it. Focus rings stay blue.
+- **Highlight color.** Selected text lies on it. The CSS color `Highlight` does not
+  change.
+- **Scrollbars.** "When scrolling", or "automatically" with a trackpad, gives bars
+  that lie over the page, show while it scrolls and then fade. "Always" gives
+  bars that take up room. A click in the track jumps to the next page or to the
+  spot, as the user has chosen, and Option with the click does the other.
+- **Caret.** It blinks at the speed that the two user defaults
+  `NSTextInsertionPointBlinkPeriodOn` and `...Off` set, and stays still with
+  "Prefer non-blinking cursor" of macOS 15 and later.
+
+## Files and links
+
+Name what the app opens in `Cargo.toml`. `div build` writes it into the app, and
+macOS then offers the app for these files and links:
+
+```toml
+[package.metadata.div]
+files = [{ name = "Note", extensions = ["note", "md"] }]
+link-schemes = ["notes"]
+```
+
+The running app gets them in `on_open`. One that is not running is started first,
+and `on_open` gets them as soon as it runs:
+
+```rust
+App::new("dev.example.notes")
+    .on_open(move |opened| {
+        for item in opened {
+            match item {
+                Opened::File(path) => { /* a file or a folder */ }
+                Opened::Link(link) => { /* such as notes:today */ }
+                _ => {}
+            }
+        }
+    })
+```
+
+Windows and Linux start the program again with the path or the link as an
+argument, and never call `on_open`. Add `role = "viewer"` to files that the app
+only shows. The [editor](../examples/rust/editor) demo opens text files this
+way.
 
 ## The app's own menu
 
@@ -46,7 +117,8 @@ bundle.
 
 Quit (Command-Q) asks every window to close, as its close button does. If one
 of them stays open, for example to ask about unsaved text, the app stays too.
-Quit in the Dock's menu and logging out do the same.
+Quit in the Dock's menu and logging out do the same. An app that stays says so
+to macOS, and can be asked again.
 
 The menus of a window follow behind it:
 
@@ -67,9 +139,8 @@ with Command-W takes the place of Close Window.
 ## Keys in text
 
 A window on macOS has the keys of the Mac in text fields and in elements with
-`contenteditable`. They follow the "Document shortcuts" of Apple's guide [Mac
-keyboard shortcuts](https://support.apple.com/102650); no recording of Chrome on
-macOS confirms them yet.
+`contenteditable`: those of the system's own list, each with the effect that it
+has in Chrome 147, recorded on a Mac (`mac-keys-v1`).
 
 | Keys | What they do |
 |---|---|
@@ -77,19 +148,35 @@ macOS confirms them yet.
 | Option with Left, Right | Move by a word |
 | Option with Up, Down | Move to the start or end of the paragraph, then to the next one's |
 | Command with Left, Right | Move to the edge of the line |
-| Command with Up, Down | Move to the start or end of the text |
+| Command with Up, Down | Move to the start or end of the text. Without a caret the page scrolls to its start or end |
 | the same with Shift | Select |
-| Option with Delete or Forward Delete | Delete a word |
-| Command with Delete, Control-K | Delete to the start or the end of the line |
-| Control with A, E, F, B, P, N, H, D | Start and end of the line, one character on or back, one line up or down, delete back or forward |
-| Home, End, Page Up, Page Down | Scroll; the caret stays |
+| Option with Delete or Forward Delete, Control-Option-Delete | Delete a word |
+| Command with Delete | Delete to the start of the line |
+| Control-K | Delete to the end of the paragraph, or the line break at its end |
+| Control-Y | Insert what the keys of the last three rows deleted |
+| Control with Left, Right | Move to the edge of the line |
+| Control with A, E | Start and end of the paragraph |
+| Control with F, B, P, N, H, D | One character on or back, one line up or down, delete back or forward |
+| Control-Option with F, B | Move by a word |
+| Control-O, Control-T | Insert a line break after the caret; exchange the two characters around it |
+| Home, End, Page Up, Page Down | Scroll; the caret stays. With Shift they select |
+| Option with Page Up, Page Down | Move the caret by a page |
+
+The access key of an element (`accesskey`) is its letter with Control and
+Option, as in Chrome on a Mac.
 
 Control with C, X, V or Z does nothing there. Option with a letter types the
 character that the keyboard layout gives. In a test without a window an app has
 the same keys on every system, and Command works as Control does.
 
-A press of the left button with Control held is one of the right button: it
-opens the context menu and clicks nothing. In a `<select multiple>` a click
+A key that moves the caret out of a selection, or extends one, starts at the end
+that macOS takes, which is not always the one that the other systems take.
+Delete takes the last accent of a letter that has some, and the whole of an
+emoji.
+
+A press of the left button with Control held opens the context menu and clicks
+nothing. As in Chrome the page sees `mousedown` and `mouseup` with `button` 0 and
+`ctrl_key`, and `contextmenu`. In a `<select multiple>` a click
 with Command adds an option to the choice or takes it back, and Command-A
 chooses them all.
 
@@ -106,24 +193,6 @@ panel with a loop of its own.
 
 ## What is missing
 
-- Notifications (`notification`) and tray icons (`tray`). An app that uses them
-  compiles. The permission for notifications is `Denied` and one that is made
-  all the same gets an `error` event; `TrayHandle::is_available` stays `false`.
-- Popups, such as a select's list, stay inside their window. A borderless
-  window would take the keyboard from its owner.
-- The Dock's icon is drawn from a picture of 128 pixels, so it is not sharp
-  where it is shown larger.
-- Command with Up and Down scrolls nothing while no text has the caret.
-- Text that the system inserts without composing it first does not arrive, such
-  as a character from the emoji picker (Control-Command-Space): winit passes on
-  composed text and keys only.
-- Control with O and T does nothing. Access keys (`accesskey`) do not work.
-- `mousedown` for a click with Control has `button` 2. Which one Chrome has on
-  macOS is not recorded.
-- Pinching and the other gestures of a trackpad do nothing. Scrolling works.
-- An app that stays open does not tell macOS so: a logout waits for it until
-  macOS gives up.
-- Files that the user opens with the app in the Finder do not reach it.
-- The accent color and the blinking speed of the caret are not read.
-- A mouse wheel without precise scrolling moves 100/3 pixels per line, the size
-  of a line on Windows. Chrome's own value on macOS is not measured.
+Nothing known. Two things work in the code and need a person to confirm them: a
+notification that appears after the user has allowed it, and a pinch with real
+fingers.

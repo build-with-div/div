@@ -25,12 +25,26 @@ pub struct AppSpec {
     icon: Option<crate::Image>,
     #[cfg(feature = "menu")]
     menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
+    on_open: Option<OpenHandler>,
     windows: Vec<(WindowSpec, ViewFn)>,
     exit_on_last_window_closed: bool,
     backend: BackendPreference,
     engine_options: Option<EngineOptions>,
     style_preset: crate::StylePreset,
 }
+
+/// Something that the user opens with the app from outside it, as
+/// [`AppSpec::on_open`] gets it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Opened {
+    /// A file or a folder.
+    File(std::path::PathBuf),
+    /// A link whose scheme is the app's, such as `notes:today`.
+    Link(String),
+}
+
+type OpenHandler = Box<dyn Fn(Vec<Opened>)>;
 
 impl App {
     /// Declare an app. `id` is a reverse-DNS name such as
@@ -45,6 +59,7 @@ impl App {
             icon: None,
             #[cfg(feature = "menu")]
             menu: None,
+            on_open: None,
             windows: Vec::new(),
             exit_on_last_window_closed: true,
             backend: BackendPreference::Auto,
@@ -103,6 +118,47 @@ impl AppSpec {
     #[cfg(feature = "menu")]
     pub fn menu(mut self, menu: impl Fn() -> crate::menu::Menu + 'static) -> Self {
         self.menu = Some(std::rc::Rc::new(menu));
+        self
+    }
+
+    /// Call `handler` with the files and links that the user opens with the
+    /// app on macOS: in the Finder, on the Dock's icon, or as a link with a
+    /// scheme of the app's. Things opened together come in one call. A file
+    /// that starts the app comes after the declared windows are there.
+    ///
+    /// The Finder offers the app for the file types and schemes that
+    /// `[package.metadata.div]` names in `Cargo.toml`, once `div build` has
+    /// made the app:
+    ///
+    /// ```toml
+    /// [package.metadata.div]
+    /// files = [{ name = "Note", extensions = ["note", "md"] }]
+    /// link-schemes = ["notes"]
+    /// ```
+    ///
+    /// Windows and Linux start the program again for each of them, with the
+    /// path or the link as an argument ([`std::env::args_os`]), and never
+    /// call `handler`.
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::{app::Opened, window::WindowSpec};
+    ///
+    /// let note = create_signal(String::new());
+    /// App::new("dev.example.notes")
+    ///     .on_open(move |opened| {
+    ///         for item in opened {
+    ///             if let Opened::File(path) = item {
+    ///                 note.set(path.display().to_string());
+    ///             }
+    ///         }
+    ///     })
+    ///     .window(WindowSpec::new("main"), move || view! { <p>{note.get()}</p> })
+    ///     .run()
+    /// # .unwrap();
+    /// ```
+    pub fn on_open(mut self, handler: impl Fn(Vec<Opened>) + 'static) -> Self {
+        self.on_open = Some(Box::new(handler));
         self
     }
 
@@ -171,6 +227,7 @@ impl AppSpec {
             style_preset: self.style_preset,
             #[cfg(feature = "menu")]
             menu: self.menu,
+            on_open: self.on_open,
         };
         if let Some(path) = std::env::var_os(RENDER_PNG_ENV) {
             let (spec, view) = self
@@ -221,6 +278,9 @@ pub(crate) struct Defaults {
     pub(crate) style_preset: crate::StylePreset,
     #[cfg(feature = "menu")]
     pub(crate) menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
+    /// Only macOS calls it.
+    #[cfg_attr(not(all(feature = "macos", target_os = "macos")), allow(dead_code))]
+    pub(crate) on_open: Option<OpenHandler>,
 }
 
 impl Defaults {
@@ -461,7 +521,10 @@ mod desktop {
                 native.fullscreen = spec.fullscreen;
             }
             #[cfg(target_os = "macos")]
-            app.app.document().use_mac_keys();
+            app.app
+                .document()
+                .use_mac_keys()
+                .map_err(|error| error.to_string())?;
             Ok(WindowCommand::Open {
                 id: WindowId(id),
                 options: native,
@@ -572,6 +635,27 @@ mod desktop {
                 // The menu has every other role disabled.
                 _ => {}
             }
+            Ok(())
+        }
+
+        #[cfg(target_os = "macos")]
+        fn open_requested(
+            &mut self,
+            requests: Vec<div_platform::OpenRequest>,
+        ) -> Result<(), String> {
+            use super::Opened;
+            use div_platform::OpenRequest;
+            let Some(handler) = &self.defaults.on_open else {
+                return Err("`on_open` of the app is not set".into());
+            };
+            let opened = requests
+                .into_iter()
+                .map(|request| match request {
+                    OpenRequest::File(path) => Opened::File(path),
+                    OpenRequest::Link(link) => Opened::Link(link),
+                })
+                .collect();
+            crate::panics::guard(None, || "opening a file".into(), || handler(opened));
             Ok(())
         }
 
@@ -714,7 +798,7 @@ mod desktop {
             Ok(())
         }
 
-        #[cfg(all(feature = "windows", windows))]
+        #[cfg(any(target_os = "macos", windows))]
         fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
             self.app.window_recording()
         }
@@ -727,10 +811,6 @@ mod desktop {
             self.with(|app| app.render(time_ms))
         }
 
-        #[cfg(any(
-            all(feature = "linux", target_os = "linux"),
-            all(feature = "windows", target_os = "windows")
-        ))]
         fn render_window(
             &mut self,
             time_ms: f64,
@@ -874,6 +954,7 @@ mod desktop {
                     style_preset: crate::StylePreset::NONE,
                     #[cfg(feature = "menu")]
                     menu: None,
+                    on_open: None,
                 },
                 exit_on_last_window_closed: true,
                 accent: None,

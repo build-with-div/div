@@ -34,10 +34,12 @@ Vulkan. The headless workspace defaults omit Vulkan.
 | Ubuntu 24.04 ARM64 | `aarch64-unknown-linux-gnu` | glibc |
 | Windows Server 2025 | `x86_64-pc-windows-msvc` | MSVC |
 | Windows 11 ARM64 | `aarch64-pc-windows-msvc` | MSVC |
+| macOS 15 on Apple silicon | `aarch64-apple-darwin` | macOS |
 
 Each target has its own archive and Skia options hash. Only x64 uses
-`-msse3`. The lock generator rejects a missing or duplicate target, a different
-rust-skia revision or options that disagree with that target's build.
+`-msse3`. The Mac's has Metal in place of Vulkan and runs on macOS 11 and later.
+The lock generator rejects a missing or duplicate target, a different rust-skia
+revision or options that disagree with that target's build.
 
 **One archive for all profiles.** On Linux rust-skia hands Cargo's optimization
 level to Skia's compiler and leaves it out of an archive's name
@@ -48,8 +50,10 @@ project of `div new` and stops if a compiler command of Skia's lacks one of Div'
 options or does not end up at `-O2` after Cargo's `-O3`.
 
 **The C++ library.** An archive needs the glibc it was compiled against or a
-later one, and on Windows the MSVC toolset or a later one. The lock file has both
-versions, and `div` compares them with the system's.
+later one, and on Windows the MSVC toolset or a later one. On a Mac the library
+belongs to the system, and the archive needs the macOS it was compiled for or a
+later one. The lock file has these versions, and `div` compares them with the
+system's.
 
 ## How a project uses one
 
@@ -77,7 +81,7 @@ limits:
 ## Publish archives
 
 1. Start the workflow: `gh workflow run skia-archives.yml --ref main`. It compiles
-   Skia on all four native runners, packs it, and builds and runs an app with
+   Skia on all five native runners, packs it, and builds and runs an app with
    each archive with Ninja and clang out of reach.
 2. Read the artifacts and write the lock:
 
@@ -95,7 +99,7 @@ limits:
    python tools/release/skia_archives.py try out/skia-artifacts --div target/debug/div --work <new folder> --release
    ```
 
-4. Make the release with that tag and the four `.tar.gz` files, not marked as the
+4. Make the release with that tag and the five `.tar.gz` files, not marked as the
    latest one. Only then merge the new lock: until the files are public, a `div` with
    these hashes tries to download them, says that it cannot, and compiles Skia.
 

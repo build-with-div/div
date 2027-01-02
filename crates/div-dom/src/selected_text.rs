@@ -11,8 +11,8 @@ pub struct SelectedText {
     /// Left, top, right and bottom of the highlight, from the top left corner
     /// of the text's fragment.
     pub rect: [f32; 4],
-    /// The line runs down the page.
-    pub vertical: bool,
+    /// The whole piece is selected.
+    pub whole: bool,
     /// The highlight.
     pub background: Color,
     /// The colour of the text on it, unless it keeps its own.
@@ -30,9 +30,22 @@ pub struct SelectionColors {
 
 impl SelectionColors {
     /// Chromium's colours where no rule sets others and the user has none of
-    /// their own. The highlight is opaque
-    /// over white, and lets other backgrounds show.
-    pub fn initial() -> Self {
+    /// their own, on an element with a dark `color-scheme` or a light one.
+    /// The highlight is opaque over white, and lets other backgrounds show.
+    ///
+    /// On macOS the highlight is the one of the system's own text fields with
+    /// the blue accent colour, and the text keeps its colour.
+    pub fn initial(dark: bool) -> Self {
+        if cfg!(target_os = "macos") {
+            return Self {
+                background: if dark {
+                    Color::from_rgba8(63, 99, 139, 204)
+                } else {
+                    Color::from_rgba8(128, 188, 254, 153)
+                },
+                color: None,
+            };
+        }
         Self {
             background: Color::from_rgba8(0, 65, 198, 204),
             color: Some(Color::from_rgba8(255, 255, 255, 255)),
@@ -126,14 +139,24 @@ impl Document {
         self.selected_text = pieces;
     }
 
-    /// The colours of a selection that no rule gives others.
-    pub fn initial_selection_colors(&self) -> SelectionColors {
+    /// The colours of a selection that no rule gives others, on an element
+    /// with a dark `color-scheme` or a light one.
+    pub fn initial_selection_colors(&self, dark: bool) -> SelectionColors {
         match &self.forced_colors {
             Some(forced) => SelectionColors {
                 background: forced.highlight_color(),
                 color: Some(forced.highlight_text_color()),
             },
-            None => SelectionColors::initial(),
+            None => {
+                let initial = SelectionColors::initial(dark);
+                SelectionColors {
+                    background: self
+                        .platform_colors()
+                        .highlight(dark)
+                        .unwrap_or(initial.background),
+                    ..initial
+                }
+            }
         }
     }
 

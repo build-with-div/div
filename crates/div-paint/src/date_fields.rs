@@ -99,7 +99,7 @@ fn highlight(doc: &Document, dark: bool) -> (Color, Color) {
         (Color::from_rgba8(153, 200, 255, 255), Color::BLACK)
     } else {
         let ground = doc
-            .platform_accent_color()
+            .platform_accent_color(false)
             .unwrap_or(Color::from_rgba8(51, 103, 209, 255));
         (ground, Color::WHITE)
     }

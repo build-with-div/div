@@ -334,6 +334,27 @@ struct SendFontMgr(FontMgr);
 unsafe impl Send for SendFontMgr {}
 unsafe impl Sync for SendFontMgr {}
 
+impl SendFontMgr {
+    /// The manager of the installed fonts.
+    ///
+    /// On macOS the process has one. To make one there asks the system's font
+    /// service for the names of all families, and waits for it: with several
+    /// documents being opened at once, most of their time. A family is looked
+    /// up with CoreText each time, so a font that is installed later is found
+    /// (`tests/macos_later_font.rs`).
+    fn installed_fonts() -> Self {
+        #[cfg(target_os = "macos")]
+        {
+            static MANAGER: std::sync::OnceLock<SendFontMgr> = std::sync::OnceLock::new();
+            Self(MANAGER.get_or_init(|| Self(FontMgr::default())).0.clone())
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            Self(FontMgr::default())
+        }
+    }
+}
+
 struct RegisteredFace {
     info: FontFaceInfo,
     bytes: Arc<[u8]>,
@@ -410,7 +431,7 @@ impl FontCollection {
         let cache_lifetime = FontCacheLifetime::new();
         Arc::new(Self {
             id: NEXT_COLLECTION_ID.fetch_add(1, Ordering::Relaxed),
-            system: SendFontMgr(FontMgr::default()),
+            system: SendFontMgr::installed_fonts(),
             installed: InstalledFaces::default(),
             hyphenation_registry: HyphenationRegistry::bundled(),
             state: Mutex::new(CollectionState {
@@ -1035,6 +1056,19 @@ impl FontCollection {
             return Some(data);
         }
         state.cache_misses = state.cache_misses.saturating_add(1);
+        #[cfg(target_os = "macos")]
+        let (start, mut state) = {
+            // Resolving a family takes the lock too.
+            drop(state);
+            let start = super::fallback::family_to_start_from(self, description);
+            let state = self.state.lock();
+            (
+                start,
+                state.unwrap_or_else(|poisoned| poisoned.into_inner()),
+            )
+        };
+        #[cfg(not(target_os = "macos"))]
+        let start = "";
         let requested = FontPlatformData::to_sk_font_style(
             description.weight.0,
             description.stretch.0,
@@ -1073,7 +1107,7 @@ impl FontCollection {
                     let families: &[&str] = match description.variant_emoji {
                         FontVariantEmoji::Emoji => &["emoji", ""],
                         FontVariantEmoji::Text => &["sans-serif", ""],
-                        FontVariantEmoji::Normal | FontVariantEmoji::Unicode => &[""],
+                        FontVariantEmoji::Normal | FontVariantEmoji::Unicode => &[&start],
                     };
                     families.iter().find_map(|family| {
                         painted.iter().find_map(|codepoint| {
@@ -1160,7 +1194,7 @@ impl Default for FontCollection {
         let cache_lifetime = FontCacheLifetime::new();
         Self {
             id: NEXT_COLLECTION_ID.fetch_add(1, Ordering::Relaxed),
-            system: SendFontMgr(FontMgr::default()),
+            system: SendFontMgr::installed_fonts(),
             installed: InstalledFaces::default(),
             hyphenation_registry: HyphenationRegistry::bundled(),
             state: Mutex::new(CollectionState {
@@ -2409,12 +2443,13 @@ mod tests {
         let first = collection
             .fallback_for_character('A', &description)
             .unwrap();
+        let before = collection.stats();
         let second = collection
             .fallback_for_character('A', &description)
             .unwrap();
         assert!(Arc::ptr_eq(&first, &second));
-        assert_eq!(collection.stats().cache_hits, 1);
-        assert_eq!(collection.stats().cache_misses, 1);
+        assert_eq!(collection.stats().cache_hits, before.cache_hits + 1);
+        assert_eq!(collection.stats().cache_misses, before.cache_misses);
         collection.unregister(handle).unwrap();
         assert_eq!(collection.stats().cached_instances, 0);
     }

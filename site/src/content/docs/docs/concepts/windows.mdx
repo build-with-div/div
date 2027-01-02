@@ -59,7 +59,7 @@ The app exits when its last window closes (turn this off with
 | Feature | Adds |
 | --- | --- |
 | (none) | Headless rendering only: views, signals and `HeadlessApp`, no windows |
-| `desktop` | The native runtime for Windows and Linux, plus async tasks |
+| `desktop` | The native runtime for Windows, macOS and Linux, plus async tasks |
 | `menu` | Menu bars ([Menus](/docs/services/menus/)) |
 | `tray` | Tray icons, with `menu` ([Tray icon](/docs/services/tray/)) |
 | `dialog` | File dialogs ([Dialogs](/docs/services/dialogs/)) |
@@ -78,16 +78,16 @@ Use the same exact version for every Div dependency. When adding Div to an
 existing app, [initialize its native settings](/docs/getting-started/#adding-div-to-an-existing-app).
 
 <Aside type="note">
-`windows` and `linux` are also features, but on their own they do not
+`windows`, `macos` and `linux` are also features, but on their own they do not
 include async tasks. Use `desktop`, which selects the right platform when
 you build.
 </Aside>
 
 ## Platforms
 
-Windows and Linux are supported on `main`. macOS is not yet:
-its windows are written, and nobody has run them on a Mac. On Linux, Div
-opens X11 windows; on a Wayland desktop they need XWayland. At fractional
+Windows, Linux and macOS on Apple silicon are supported on `main`.
+[Div on macOS](https://github.com/build-with-div/div/blob/main/docs/macos.md)
+says what was tested there and what is missing. On Linux, Div opens X11 windows; on a Wayland desktop they need XWayland. At fractional
 display scales such a desktop may scale them itself, so they can look less
 sharp. On Linux the menu bar is drawn by Div inside the window; on
-Windows it is the native menu bar.
+Windows and macOS it is the native menu bar.

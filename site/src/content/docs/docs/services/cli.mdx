@@ -165,12 +165,21 @@ when a text is missing on your machine; with `--allow-incomplete-notices` it
 only warns, and you add the text yourself before you ship. Add the licences of
 your own fonts and pictures yourself.
 
+On macOS the folder holds an app, `<name>.app`, with the assets and the notices
+inside. It opens from the Finder on your Mac and runs on macOS 11 and later. As
+with any Mac app, signing a release is up to you: other Macs stop an app until it
+is signed with your Developer ID and Apple has
+[notarized it](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+`files` and `link-schemes` under `[package.metadata.div]` name
+[what the app opens](/docs/services/desktop/#files-opened-with-the-app).
+
 On Windows `build` reminds you that your users need Microsoft's Visual C++
 runtime: see [What your users need](/docs/guides/packaging/#what-your-users-need).
 
 <Aside type="note">
 `dev` and `build` turn on none of the app's own features, so its `Cargo.toml`
-must enable a desktop runtime by default. All three templates do.
+must enable a desktop runtime by default. All three templates do. For an app that
+does not, name them: `div build --features desktop`.
 </Aside>
 
 ## App settings
@@ -189,7 +198,8 @@ name = "Notes"             # the name people see
 The icon is a square PNG, best 256 pixels or more, or an ICO file. On Windows
 it goes into the `.exe`, and into `<id>.ico` beside it, for your installer. On
 Linux, where a program file has no icon, `build` writes `<id>.desktop` and
-`<id>.png` beside the program, for your package to install. The icon of the
+`<id>.png` beside the program, for your package to install. On macOS it goes
+into the app, and has to be a PNG. The icon of the
 running window is [`App::icon`](/docs/services/images/#icons).
 
 `build` produces a folder you can zip. It makes no installer and signs nothing;

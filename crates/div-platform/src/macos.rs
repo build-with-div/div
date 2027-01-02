@@ -6,13 +6,17 @@
 //! settings, through the `objc2` bindings of the public AppKit, Core
 //! Animation and Core Graphics interfaces.
 
+pub(crate) mod caret;
 pub(crate) mod clipboard;
 #[cfg(feature = "dialog")]
 pub(crate) mod dialog;
+pub(crate) mod fullscreen;
 pub(crate) mod icon;
+pub(crate) mod inserted_text;
 pub(crate) mod layer;
 pub(crate) mod menu;
 pub(crate) mod menu_keys;
+pub(crate) mod open_requests;
 pub(crate) mod popup_windows;
 pub(crate) mod preferences;
 pub(crate) mod quit;
@@ -65,6 +69,20 @@ pub(crate) fn cursor_position(window: &Window) -> Option<LogicalPosition<f64>> {
     // Window coordinates grow upwards; the view's own grow downwards.
     let point = view.convertPoint_fromView(in_window, None);
     Some(LogicalPosition::new(point.x, point.y))
+}
+
+/// Whether `window` is as wide or as high as the part of its screen that
+/// windows may use. AppKit calls every window at its largest size zoomed, also
+/// a small one whose limit it has just reached.
+pub(crate) fn fills_its_screen(window: &Window) -> bool {
+    let Some(native) = view_of(window).and_then(|view| view.window()) else {
+        return false;
+    };
+    let Some(screen) = native.screen() else {
+        return false;
+    };
+    let (own, room) = (native.frame().size, screen.visibleFrame().size);
+    own.width >= room.width || own.height >= room.height
 }
 
 /// The longest time between the presses of a double click, in milliseconds,

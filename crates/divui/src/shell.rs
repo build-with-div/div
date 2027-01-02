@@ -181,6 +181,14 @@ pub fn system_time_zone() -> Option<String> {
     None
 }
 
+/// Now on the clock of this computer's time zone, in seconds since 1970.
+pub(crate) fn local_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs() as i64)
+        + i64::from(utc_offset_seconds())
+}
+
 /// How far this computer's clock is ahead of UTC now, in seconds. Zero where
 /// the system doesn't say it.
 pub(crate) fn utc_offset_seconds() -> i32 {

@@ -56,8 +56,9 @@ struct Text {
 
 /// Write the notices of `built` into `folder`. Returns the components whose
 /// licence text is not on this machine.
-pub fn write(app: &App, built: &Built, locked: bool, folder: &Path) -> Result<Vec<String>> {
-    let arguments: &[&str] = if locked { &["--locked"] } else { &[] };
+///
+/// `arguments` are the ones Cargo built the app with.
+pub fn write(app: &App, built: &Built, arguments: &[&str], folder: &Path) -> Result<Vec<String>> {
     let metadata = crate::cargo::metadata(&app.manifest_path, arguments)?;
     let mut components = packages(&metadata, &app.manifest_path, Some(&built.packages))?;
     components.extend(skia(&metadata, built)?);

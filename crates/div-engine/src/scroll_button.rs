@@ -1574,10 +1574,12 @@ impl Engine {
                 (position[0] + geometry.minimum[0]) as f64,
                 (position[1] + geometry.minimum[1]) as f64,
             );
-            if next != (data.scroll_left, data.scroll_top) {
+            let before = (data.scroll_left, data.scroll_top);
+            if next != before {
                 let data = self.document.node_mut(node);
                 data.scroll_left = next.0;
                 data.scroll_top = next.1;
+                self.show_overlay_bars(node, before);
                 self.enqueue_scroll_notification(node);
                 self.end_scroll(origin);
                 changed = true;

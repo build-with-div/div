@@ -4,7 +4,12 @@
 /// The first line of the paragraph with `line`, or its last if `forward`.
 /// `ends` tells whether a paragraph ends with a line; the `last` line always
 /// ends one.
-fn edge_line(ends: impl Fn(usize) -> bool, last: usize, line: usize, forward: bool) -> usize {
+pub(crate) fn edge_line(
+    ends: impl Fn(usize) -> bool,
+    last: usize,
+    line: usize,
+    forward: bool,
+) -> usize {
     if forward {
         (line..last).find(|line| ends(*line)).unwrap_or(last)
     } else {
@@ -15,54 +20,17 @@ fn edge_line(ends: impl Fn(usize) -> bool, last: usize, line: usize, forward: bo
     }
 }
 
-/// Where the caret goes from `line`: to the edge of its paragraph, or from
-/// there to that of the next one in the same direction. `edge` gives the place
-/// of a line's edge on that side, and `from` is the caret's.
-pub(crate) fn paragraph_edge<P: PartialEq>(
-    ends: impl Fn(usize) -> bool,
-    edge: impl Fn(usize) -> P,
-    last: usize,
-    line: usize,
-    from: P,
-    forward: bool,
-) -> P {
-    let own = edge_line(&ends, last, line, forward);
-    let place = edge(own);
-    let next = if forward {
-        Some(own + 1).filter(|line| *line <= last)
-    } else {
-        own.checked_sub(1)
-    };
-    match next {
-        Some(next) if place == from => edge(edge_line(&ends, last, next, forward)),
-        _ => place,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Lines of ten places each: 0 and 1 are a paragraph, 2 and 3 to 5 others.
+    /// Lines 0 and 1 are a paragraph, and 2 and 3 to 5 are others.
     #[test]
-    fn a_move_stops_at_every_edge_of_a_paragraph() {
+    fn a_paragraph_reaches_to_the_lines_that_end_one() {
         let ends = |line| [1, 2].contains(&line);
-        let go = |line: usize, from: usize, forward: bool| {
-            let edge = |line: usize| line * 10 + if forward { 9 } else { 0 };
-            paragraph_edge(ends, edge, 5, line, from, forward)
-        };
-        for (line, from, back, on) in [
-            (0, 0, 0, 19),
-            (0, 4, 0, 19),
-            (1, 19, 0, 29),
-            (2, 20, 0, 29),
-            (2, 25, 20, 29),
-            (2, 29, 20, 59),
-            (3, 30, 20, 59),
-            (5, 55, 30, 59),
-            (5, 59, 30, 59),
-        ] {
-            assert_eq!((go(line, from, false), go(line, from, true)), (back, on));
+        for (line, first, last) in [(0, 0, 1), (1, 0, 1), (2, 2, 2), (3, 3, 5), (5, 3, 5)] {
+            let found = [false, true].map(|forward| edge_line(ends, 5, line, forward));
+            assert_eq!(found, [first, last], "{line}");
         }
     }
 }

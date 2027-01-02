@@ -3,14 +3,28 @@ mod recovery;
 mod startup;
 use super::*;
 use crate::WindowDrawing;
-use div_compositor::{GpuPreference, SceneSnapshot, VulkanWindow, WindowFrame, WindowOverlay};
+use div_compositor::{GpuPreference, SceneSnapshot, WindowFrame, WindowOverlay};
+#[cfg(target_os = "macos")]
+use div_compositor::{MetalPreparation as Preparation, MetalWindow as Renderer};
+#[cfg(not(target_os = "macos"))]
+use div_compositor::{VulkanPreparation as Preparation, VulkanWindow as Renderer};
+
+/// What draws on the graphics card here, and its name in messages.
+#[cfg(target_os = "macos")]
+const ACTIVE: (BackendPreference, &str) = (BackendPreference::Metal, "Metal");
+#[cfg(not(target_os = "macos"))]
+const ACTIVE: (BackendPreference, &str) = (BackendPreference::Vulkan, "Vulkan");
+
+fn disabled() -> String {
+    format!("{} disabled", ACTIVE.1)
+}
 
 pub(in crate::desktop) struct Drawing {
     cost: cost::Cost,
     requested: bool,
-    preparing: Option<div_compositor::VulkanPreparation>,
+    preparing: Option<Preparation>,
     preference: Option<GpuPreference>,
-    device: Option<VulkanWindow>,
+    device: Option<Renderer>,
     /// The device is ready, and the next lasting work changes to it.
     waiting: bool,
     recovery: recovery::Recovery,
@@ -21,7 +35,9 @@ pub(in crate::desktop) struct Drawing {
 impl Drawing {
     pub(in crate::desktop) fn new(backend: BackendPreference) -> Self {
         let preference = match backend {
-            BackendPreference::Vulkan | BackendPreference::Auto => Some(GpuPreference::LowPower),
+            BackendPreference::Auto | BackendPreference::Metal | BackendPreference::Vulkan => {
+                Some(GpuPreference::LowPower)
+            }
             BackendPreference::VulkanHighPerformance => Some(GpuPreference::HighPerformance),
             _ => None,
         };
@@ -40,9 +56,7 @@ impl Drawing {
 
     #[cfg(windows)]
     pub(in crate::desktop) fn monitor_changed(&mut self) -> bool {
-        self.device
-            .as_mut()
-            .is_some_and(VulkanWindow::monitor_changed)
+        self.device.as_mut().is_some_and(Renderer::monitor_changed)
     }
 
     pub(super) fn enabled(&self) -> bool {
@@ -69,16 +83,24 @@ impl Drawing {
         if (cfg!(windows) || self.device.is_none()) && remote_session() {
             return Err("remote desktop session".into());
         }
-        let preference = self.preference.ok_or("Vulkan disabled")?;
+        let preference = self.preference.ok_or_else(disabled)?;
         self.recovery.render(
             &mut self.device,
             || {
                 // SAFETY: this renderer retains winit's window on the event thread
                 // and drops before it. Recovery releases the old chain first.
-                unsafe { VulkanWindow::new(Arc::clone(window), preference) }
+                #[cfg(not(target_os = "macos"))]
+                return unsafe { Renderer::new(Arc::clone(window), preference) };
+                // The Macs that Div supports have one graphics card.
+                #[cfg(target_os = "macos")]
+                {
+                    let _ = preference;
+                    // SAFETY: as above; winit's event thread is the main one.
+                    unsafe { Renderer::new(Arc::clone(window)) }
+                }
             },
             |device| device.render_with_overlays(scene, (size.width, size.height), overlays),
-            VulkanWindow::is_device_lost,
+            Renderer::is_device_lost,
         )
     }
 
@@ -92,7 +114,7 @@ impl Drawing {
     fn attempt(&mut self, result: Result<WindowFrame, String>) -> Result<WindowFrame, String> {
         match result {
             Ok(WindowFrame::Retry) if self.retries >= 2 => {
-                Err("Vulkan surface remained out of date".into())
+                Err(format!("{} surface remained out of date", ACTIVE.1))
             }
             Ok(WindowFrame::Retry) => {
                 self.retries += 1;
@@ -160,13 +182,14 @@ impl WindowState {
                         use std::io::Write;
                         let _ = writeln!(
                             std::io::stderr(),
-                            "div: drawing with Vulkan on {} ({:?})",
+                            "div: drawing with {} on {} ({:?})",
+                            ACTIVE.1,
                             device.device_name(),
                             self.gpu.preference.unwrap_or_default()
                         );
                     }
                     self.send(PlatformEvent::BackendChanged(BackendStatus {
-                        active: BackendPreference::Vulkan,
+                        active: ACTIVE.0,
                         fallback_reason: None,
                     }))?;
                 }
@@ -190,6 +213,12 @@ fn remote_session() -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION};
     // SAFETY: a system metric query takes no pointers.
     unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
+}
+
+/// Screen sharing shows a Mac's own screen, drawn as without it.
+#[cfg(target_os = "macos")]
+fn remote_session() -> bool {
+    false
 }
 
 #[cfg(target_os = "linux")]

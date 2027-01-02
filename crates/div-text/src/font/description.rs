@@ -4,7 +4,7 @@
 //! "Spacing", for the spacing properties, and CSS Writing Modes 4, §5.1
 //! "Orienting Text", for the orientation.
 
-use div_geometry::RasterConfiguration;
+use div_geometry::{RasterConfiguration, TextEdging, TextHinting};
 use div_style::{
     ComputedStyle, FontFamilyList, FontFeature, FontKerning, FontLanguageOverride,
     FontOpticalSizing, FontOrientation, FontPalette, FontSizeAdjust, FontSmoothing, FontStretch,
@@ -161,6 +161,33 @@ impl Default for FontDescription {
     }
 }
 
+/// `configuration` with what `-webkit-font-smoothing` asks for.
+///
+/// The property has an effect on macOS only, as in Chromium: `antialiased`
+/// draws glyphs without the font smoothing of the system, so strokes are
+/// thinner, and `none` without soft edges. Lines of Helvetica, Times and Menlo
+/// have the pixels of Chromium 147 on macOS 26 at scales of 1 and 2.
+fn smoothed(
+    mut configuration: RasterConfiguration,
+    smoothing: FontSmoothing,
+) -> RasterConfiguration {
+    if !cfg!(target_os = "macos") {
+        return configuration;
+    }
+    for text in [
+        &mut configuration.author_text,
+        &mut configuration.native_text,
+        &mut configuration.embedded_text,
+    ] {
+        match smoothing {
+            FontSmoothing::Auto | FontSmoothing::SubpixelAntialiased => {}
+            FontSmoothing::Antialiased => text.hinting = TextHinting::None,
+            FontSmoothing::None => text.edging = TextEdging::Alias,
+        }
+    }
+    configuration
+}
+
 impl FontDescription {
     /// What `style` asks of its fonts.
     ///
@@ -202,7 +229,7 @@ impl FontDescription {
             text_rendering: style.text_rendering,
             font_smoothing: style.font_smoothing,
             device_scale_factor: style.device_scale_factor,
-            raster_configuration: style.raster_configuration,
+            raster_configuration: smoothed(style.raster_configuration, style.font_smoothing),
             embedded_document_text: style.embedded_document_text,
             native_control_text: style.native_control_text,
             native_button_text_metrics: style.native_button_text_metrics,

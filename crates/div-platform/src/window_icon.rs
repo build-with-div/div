@@ -17,7 +17,11 @@ impl std::fmt::Debug for WindowIcon {
 impl WindowIcon {
     /// The sizes to give: Windows' small and large icon at 100 % to 250 %,
     /// and larger ones for X11 window managers.
+    #[cfg(not(target_os = "macos"))]
     pub const SIZES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 80, 128];
+    /// The sizes to give: that of the Dock, 128 points, at both scales.
+    #[cfg(target_os = "macos")]
+    pub const SIZES: [u32; 2] = [128, 256];
 
     /// `images` is each size with its rows of straight-alpha RGBA. `None`
     /// when there is none, or a picture does not have its size.

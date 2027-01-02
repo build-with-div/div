@@ -6,8 +6,8 @@ description: An icon beside the clock with a tooltip, a menu and clicks, for an 
 import { Aside } from '@astrojs/starlight/components';
 import Snippet from '../../../../components/Snippet.astro';
 
-`div::tray` shows an icon in the notification area of the Windows taskbar, or
-in a Linux panel. It needs the `tray` feature.
+`div::tray` shows an icon in the notification area of the Windows taskbar, in
+the menu bar of macOS, or in a Linux panel. It needs the `tray` feature.
 
 <Snippet name="tray" title="src/main.rs" />
 
@@ -24,7 +24,7 @@ from the icon.
 | `.menu(\|\| Menu)` | The menu of a secondary click, built as in [Menus](/docs/services/menus/). It is rebuilt when a signal it reads changes. |
 | `.on_click(f)` | A click with the primary button, or choosing the icon with the keyboard. |
 | `.menu_on_click(true)` | A primary click opens the menu instead. |
-| `.on_double_click(f)` | Windows only. The first click of the pair has already run `on_click`. |
+| `.on_double_click(f)` | Windows and macOS only. The first click of the pair has already run `on_click`. |
 | `.on_middle_click(f)` | A click with the middle button. |
 | `.on_secondary_click(f)` | A secondary click on an icon without a menu. |
 | `.show()` | Shows it and returns a `TrayHandle`. An image that cannot be an icon, such as SVG, is an error. |
@@ -54,7 +54,7 @@ Otherwise the user has no way back to it.
 ## Try it
 
 `cargo run --locked --release --package tray --features windows` in Div's
-repository, or `--features linux`, starts a small example.
+repository, or `--features macos` or `linux`, starts a small example.
 
 ## In tests
 
@@ -66,7 +66,8 @@ A test shows no icon. `TestApp::trays()` returns what the app would show, and
 
 On **Windows** the menu is a native Win32 menu. It does not change while it is
 open: a choice does what the item said when the menu opened. Windows may put a new icon in
-the overflow area; only the user can move it out. On **Linux** the icon is a
+the overflow area; only the user can move it out. On **macOS** the icon is 18
+points high, and its menu is the system's own. On **Linux** the icon is a
 status notifier item and the panel draws its menu. KDE Plasma shows such items;
 GNOME needs an extension for them. Panels differ in which click opens the menu,
 so put everything the user needs in the menu.

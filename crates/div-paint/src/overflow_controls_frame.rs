@@ -312,6 +312,7 @@ mod tests {
                     horizontal_scrollbar: horizontal,
                     vertical_scrollbar: true,
                     scrollbar_thickness: thickness,
+                    overlay_scrollbars: false,
                     overflow_x: Overflow::Auto,
                     overflow_y: Overflow::Auto,
                     negative_x: false,

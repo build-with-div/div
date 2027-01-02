@@ -1,4 +1,4 @@
-//! Deterministic Linux/headless v0.2 performance qualification harness.
+//! Deterministic headless v0.2 performance qualification harness.
 //!
 //! Run with `cargo run -p div-engine --release --example v02_perf`.
 
@@ -15,6 +15,8 @@ const WARMUP_INTERACTIONS: usize = 50_000;
 const LATENCY_SAMPLES: usize = 200;
 const ANIMATION_FRAMES: usize = 120;
 
+/// The resident memory of this process, or `None` where it cannot be read.
+#[cfg(not(target_os = "macos"))]
 fn resident_kib() -> Option<u64> {
     std::fs::read_to_string("/proc/self/status")
         .ok()?
@@ -22,6 +24,19 @@ fn resident_kib() -> Option<u64> {
         .find_map(|line| line.strip_prefix("VmRSS:"))?
         .split_whitespace()
         .next()?
+        .parse()
+        .ok()
+}
+
+#[cfg(target_os = "macos")]
+fn resident_kib() -> Option<u64> {
+    let output = std::process::Command::new("/bin/ps")
+        .args(["-p", &std::process::id().to_string(), "-o", "rss="])
+        .output()
+        .ok()?;
+    std::str::from_utf8(&output.stdout)
+        .ok()?
+        .trim()
         .parse()
         .ok()
 }
@@ -124,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         concat!(
             "{{\n",
             "  \"schema_version\": 1,\n",
-            "  \"profile\": \"local-linux-headless-smoke\",\n",
+            "  \"profile\": \"local-{os}-headless-smoke\",\n",
             "  \"warmup_interactions\": {WARMUP_INTERACTIONS},\n",
             "  \"interactions\": {INTERACTIONS},\n",
             "  \"interactions_per_second\": {interactions_per_second:.3},\n",
@@ -148,6 +163,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         unchanged_work_is_zero = unchanged_work_is_zero,
         unchanged_raster_is_zero = unchanged_raster_is_zero,
         owned_object_leak = owned_object_leak,
+        os = std::env::consts::OS,
         rss_before = rss_before.map_or("null".to_owned(), |value| value.to_string()),
         rss_after = rss_after.map_or("null".to_owned(), |value| value.to_string()),
         rss_growth_percent =

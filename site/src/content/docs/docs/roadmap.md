@@ -29,8 +29,8 @@ has eleven demo programs to try without building anything.
 
 ## Next
 
-- **macOS.** The code is written and compiles; the next step is running it on Macs.
-- **ARM**, on Windows, Linux and Apple silicon.
+- **macOS:** demo programs and a finished Skia to download.
+- **ARM**, on Windows and Linux.
 - Reloading markup without a restart.
 
 ## Later

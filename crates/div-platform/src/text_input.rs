@@ -15,7 +15,8 @@ pub struct TextInputArea {
 }
 
 /// How long the caret stays shown, and then hidden. `None` if it doesn't
-/// blink. On Windows this is the user's setting, elsewhere half a second.
+/// blink. On Windows and macOS this is the user's setting, elsewhere half a
+/// second.
 pub fn caret_blink_interval() -> Option<Duration> {
     #[cfg(all(feature = "windows", target_os = "windows"))]
     {
@@ -29,7 +30,14 @@ pub fn caret_blink_interval() -> Option<Duration> {
             milliseconds => Some(Duration::from_millis(u64::from(milliseconds))),
         }
     }
-    #[cfg(not(all(feature = "windows", target_os = "windows")))]
+    #[cfg(all(feature = "macos", target_os = "macos"))]
+    {
+        crate::macos::caret::blink_interval()
+    }
+    #[cfg(not(any(
+        all(feature = "windows", target_os = "windows"),
+        all(feature = "macos", target_os = "macos")
+    )))]
     {
         Some(Duration::from_millis(500))
     }

@@ -1,11 +1,12 @@
 //! Tray icons: a small icon beside the clock, with a menu, for an app that
 //! keeps running without a window.
 //!
-//! On Windows the icon is in the taskbar's notification area. On Linux it is
-//! a status notifier item, which KDE Plasma and most panels show; GNOME needs
-//! an extension for it. On macOS Div shows none yet. On a desktop without a tray the user could not get
-//! back to an app without a window. So ask [`TrayHandle::is_available`] when
-//! the last window closes, as here.
+//! On Windows the icon is in the taskbar's notification area, and on macOS at
+//! the right end of the menu bar. On Linux it is a status notifier item, which
+//! KDE Plasma and most panels show; GNOME needs an extension for it. On a
+//! desktop without a tray the user could not get back to an app without a
+//! window. So ask [`TrayHandle::is_available`] when the last window closes, as
+//! here.
 //!
 //! ```no_run
 //! use div::menu::{Menu, MenuItem, Role};

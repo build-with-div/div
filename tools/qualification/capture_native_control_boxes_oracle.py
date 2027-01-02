@@ -14,6 +14,8 @@ loopback:
 
     unshare --user --map-root-user --net sh -c 'ip link set lo up && exec \\
         python3 tools/qualification/capture_native_control_boxes_oracle.py --chrome ...'
+
+On a Mac it runs as it is and writes `chromium-macos.json`.
 """
 
 from __future__ import annotations
@@ -22,11 +24,15 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/qualification"))
+import mac_chrome  # noqa: E402
+
 BOXES = ROOT / "tools/qualification/capture_device_pixel_boxes_oracle.py"
-FIXTURE = ROOT / "tests/fidelity/fixtures/native-control-boxes-v1/chromium-linux.json"
+FIXTURE = ROOT / "tests/fidelity/fixtures/native-control-boxes-v1" / f"chromium-{mac_chrome.PLATFORM}.json"
 
 # name: (tag, attributes, text content or option labels)
 CONTROLS = [
@@ -105,7 +111,7 @@ def main() -> int:
             scales[f"{scale:g}"] = pair[0]
     document = {
         "chromium": boxes.CHROMIUM_VERSION,
-        "platform": "linux",
+        "platform": mac_chrome.PLATFORM,
         "method": "headless CDP, --force-device-scale-factor above 1, two equal captures",
         "sha256": {"chrome": boxes.sha256(args.chrome), "Ahem.ttf": boxes.sha256(boxes.AHEM),
                    "ahem_noaa.conf": boxes.sha256(boxes.FONTS / "ahem_noaa.conf"),

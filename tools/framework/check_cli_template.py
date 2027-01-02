@@ -13,7 +13,8 @@ For each template:
 3. Run both executables with DIV_RENDER_PNG and require a PNG that is
    byte for byte the same in dev and release, because the template keeps
    Skia's opt-level equal in both profiles. The notices beside the release
-   build must list Div, Skia and Rust with their texts.
+   build must list Div, Skia and Rust with their texts. On macOS the release
+   build is an app, whose signature must cover all its files.
 4. If the template has UI tests: `cargo test` must fail on the missing
    snapshot, `DIV_UPDATE_SNAPSHOTS=1 cargo test` must record it, and a
    plain `cargo test` must then pass against it. The tests must use the
@@ -35,7 +36,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -70,8 +70,20 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> float:
 
 
 def host() -> tuple[str, str]:
-    system = platform.system().lower()
-    return system, native_target.native()
+    """The system and processor as Rust, and so `div build`, names them."""
+    return native_target.native_system(), native_target.native()
+
+
+def release_program(dist: Path, name: str) -> Path:
+    """Where `div build` puts the program in its folder."""
+    if sys.platform != "darwin":
+        return dist / f"{name}{EXE}"
+    (bundle,) = dist.glob("*.app")
+    subprocess.run(["codesign", "--verify", "--strict", "--deep", str(bundle)], check=True)
+    notices = "THIRD-PARTY-NOTICES.txt"
+    if (bundle / "Contents/Resources" / notices).read_bytes() != (dist / notices).read_bytes():
+        raise SystemExit(f"{bundle.name} does not have the notices beside it")
+    return bundle / "Contents/MacOS" / name
 
 
 def from_source(manifest: str) -> str:
@@ -104,7 +116,7 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
     dist = app / "dist" / f"demo-0.1.0-{system}-{machine}"
     check_notices(template, dist / "THIRD-PARTY-NOTICES.txt")
     executables = {
-        "release": dist / f"demo{EXE}",
+        "release": release_program(dist, "demo"),
         "dev": app_target / "debug" / f"demo{EXE}",
     }
     renders = {}

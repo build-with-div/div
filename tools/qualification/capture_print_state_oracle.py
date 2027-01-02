@@ -369,7 +369,7 @@ def main() -> int:
     for problem in problems:
         print(problem, file=sys.stderr)
     rows = [f" {json.dumps(name)}: {json.dumps(value, separators=(',', ':'))}" for name, value in results.items()]
-    head = json.dumps({"chromium": base.CHROMIUM_VERSION, "platform": "linux", **shared,
+    head = json.dumps({"chromium": base.CHROMIUM_VERSION, "platform": "macos" if sys.platform == "darwin" else "linux", **shared,
                        "chrome_sha256": hashlib.sha256(args.chrome.read_bytes()).hexdigest()})[:-1]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with open(args.output, "x", encoding="utf-8", newline="\n") as output:

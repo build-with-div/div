@@ -61,7 +61,16 @@ impl Project {
 
     fn program(&self) -> PathBuf {
         let name = format!("notes{}", std::env::consts::EXE_SUFFIX);
-        self.0.join("dist/app").join(name)
+        self.beside().join(name)
+    }
+
+    /// The folder that the program is in, and finds its assets in.
+    fn beside(&self) -> PathBuf {
+        let folder = self.0.join("dist/app");
+        if cfg!(target_os = "macos") {
+            return folder.join("Notes.app/Contents/MacOS");
+        }
+        folder
     }
 
     /// What the packaged program prints.
@@ -101,6 +110,37 @@ fn files(folder: &Path) -> BTreeSet<String> {
     files
 }
 
+/// macOS's own tools read the app: the signature counts every file, the
+/// property list is one, and the icon has its pictures.
+#[cfg(target_os = "macos")]
+fn a_mac_accepts(app: &Path) {
+    let run = |program: &str, arguments: &[&str]| {
+        let output = Command::new(program).args(arguments).output().unwrap();
+        succeeded(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    let contents = app.join("Contents");
+    let app = app.to_str().unwrap();
+    run(
+        "/usr/bin/codesign",
+        &["--verify", "--deep", "--strict", app],
+    );
+    let plist = contents.join("Info.plist");
+    let read = |key| {
+        let arguments = ["-extract", key, "raw", plist.to_str().unwrap()];
+        run("/usr/bin/plutil", &arguments)
+    };
+    assert_eq!(read("CFBundleIdentifier"), "dev.example.notes");
+    assert_eq!(read("CFBundleName"), "Notes");
+    assert_eq!(read("CFBundleShortVersionString"), "0.1.0");
+    let icon = contents.join("Resources/AppIcon.icns");
+    let size = run(
+        "/usr/bin/sips",
+        &["-g", "pixelWidth", icon.to_str().unwrap()],
+    );
+    assert!(size.ends_with("pixelWidth: 64"), "{size}");
+}
+
 #[test]
 fn a_packager_finds_each_release_in_the_same_folder() {
     let project = Project::new();
@@ -109,34 +149,53 @@ fn a_packager_finds_each_release_in_the_same_folder() {
     succeeded(&build);
     let printed = String::from_utf8(build.stdout).unwrap();
     assert!(Path::new(printed.trim()).ends_with("dist/app"), "{printed}");
-    let mut expected = vec![
-        "THIRD-PARTY-NOTICES.txt",
-        "assets/icon.png",
-        "assets/texts/hello.txt",
-    ];
-    expected.extend(match cfg!(windows) {
-        true => ["notes.exe", "dev.example.notes.ico"].as_slice(),
-        false if cfg!(target_os = "macos") => &["notes"],
-        false => &[
-            "notes",
-            "dev.example.notes.desktop",
-            "dev.example.notes.png",
-        ],
-    });
+    let expected = if cfg!(target_os = "macos") {
+        vec![
+            "THIRD-PARTY-NOTICES.txt",
+            "Notes.app/Contents/Info.plist",
+            "Notes.app/Contents/MacOS/assets",
+            "Notes.app/Contents/MacOS/notes",
+            "Notes.app/Contents/Resources/AppIcon.icns",
+            "Notes.app/Contents/Resources/THIRD-PARTY-NOTICES.txt",
+            "Notes.app/Contents/Resources/assets/icon.png",
+            "Notes.app/Contents/Resources/assets/texts/hello.txt",
+            "Notes.app/Contents/_CodeSignature/CodeResources",
+        ]
+    } else {
+        let mut files = vec![
+            "THIRD-PARTY-NOTICES.txt",
+            "assets/icon.png",
+            "assets/texts/hello.txt",
+        ];
+        files.extend(match cfg!(windows) {
+            true => ["notes.exe", "dev.example.notes.ico"].as_slice(),
+            false => &[
+                "notes",
+                "dev.example.notes.desktop",
+                "dev.example.notes.png",
+            ],
+        });
+        files
+    };
     let expected: BTreeSet<_> = expected.into_iter().map(str::to_owned).collect();
     assert_eq!(files(&folder), expected);
     assert_eq!(project.says(), "notes 0.1.0");
+    let text = project.beside().join("assets/texts/hello.txt");
+    assert_eq!(fs::read_to_string(text).unwrap(), "hello");
+    #[cfg(target_os = "macos")]
+    a_mac_accepts(&folder.join("Notes.app"));
 
     // The next release. Cargo.lock has the version too, so a locked build
     // stops, and leaves the old folder as it is.
-    fs::write(folder.join("assets/old.txt"), "from 0.1.0").unwrap();
+    let old = project.beside().join("assets/old.txt");
+    fs::write(&old, "from 0.1.0").unwrap();
     project.release("0.2.0");
     assert!(!project
         .build(&["--locked", "--folder", "app"])
         .status
         .success());
     assert_eq!(project.says(), "notes 0.1.0");
-    assert!(folder.join("assets/old.txt").exists());
+    assert!(old.exists());
 
     // The guide's command settles that, and nothing old stays.
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());

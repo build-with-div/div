@@ -48,7 +48,10 @@ use macos::popup_windows;
 mod macos_menu_keys;
 mod scale;
 mod window_drawing;
-#[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
+#[cfg(any(
+    all(feature = "metal", target_os = "macos"),
+    all(feature = "vulkan", any(target_os = "linux", target_os = "windows"))
+))]
 pub use window_drawing::DrawScene;
 pub use window_drawing::{WindowDrawing, WindowWorkload};
 mod window_icon;
@@ -134,7 +137,7 @@ pub use linux_text_raster::fontconfig_raster_configuration;
 mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;
-pub use preferences::{ContrastTheme, SystemPreferences};
+pub use preferences::{ContrastTheme, SystemColors, SystemPreferences, SystemScrollBars};
 mod damage;
 pub use damage::DamageRect;
 
@@ -152,6 +155,8 @@ pub enum BackendPreference {
     Vulkan,
     /// Try discrete hardware before integrated hardware.
     VulkanHighPerformance,
+    /// As [`Self::Vulkan`], with the graphics interface of macOS.
+    Metal,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -508,6 +513,14 @@ impl std::fmt::Debug for Clipboard {
 /// Owns the set of windows in [`run_windows`]. Every method runs on the
 /// event-loop thread between window events, never inside one.
 pub trait WindowController: 'static {
+    /// The user opens files or links with the app, which may be why it
+    /// starts: then the call comes after its first windows are there. An
+    /// error is written to stderr, and the loop goes on. Only macOS sends
+    /// them; elsewhere the program is started again with them as arguments.
+    fn open_requested(&mut self, _requests: Vec<OpenRequest>) -> Result<(), String> {
+        Err("the app has no handler for them".into())
+    }
+
     /// Commands queued since the last call, applied in order. Called when
     /// the loop starts, after every event and before the loop waits, and
     /// again until it returns none, so return each command only once.
@@ -550,6 +563,15 @@ pub trait WindowController: 'static {
     fn exit_requested(&self, open_windows: usize) -> bool {
         open_windows == 0
     }
+}
+
+/// What the user opens with the app from outside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpenRequest {
+    /// A file or a folder.
+    File(PathBuf),
+    /// A link with a scheme of the app's, as the system gives it.
+    Link(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -809,14 +831,20 @@ pub trait PlatformApplication: 'static {
     }
 
     /// Last completed software recording for asynchronous pipeline setup.
-    #[cfg(all(feature = "vulkan", windows))]
+    #[cfg(any(
+        all(feature = "metal", target_os = "macos"),
+        all(feature = "vulkan", windows)
+    ))]
     fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
         None
     }
 
     /// Present a retained recording or rasterize it if the window cannot use it.
     /// `allow_skip` has the meaning it has in [`Self::render_frame`].
-    #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
+    #[cfg(any(
+        all(feature = "metal", target_os = "macos"),
+        all(feature = "vulkan", any(target_os = "linux", target_os = "windows"))
+    ))]
     fn render_window(
         &mut self,
         time_ms: f64,

@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 
 [package.metadata.div]
+id = "build.div.examples.canvas-game"
 name = "Canvas game"
 icon = "../../../brand/icon/app-icon-512.png"
 

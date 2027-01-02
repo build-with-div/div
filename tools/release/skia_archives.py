@@ -47,10 +47,12 @@ ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "skia-archives.lock"
 RELEASES = "https://github.com/build-with-div/div/releases/download"
 TEMPLATES = ("minimal", "default", "shadcn")
-TARGETS = {native_target.target(system, arch): system
-           for system in native_target.SYSTEMS for arch in native_target.ARCHES}
+MACOS = "aarch64-apple-darwin"
+TARGETS = {native_target.target(system, arch): system for system, arch in native_target.HOSTS}
 # How rust-skia ends the name of the archive for the Skia features Div uses.
-SUFFIXES = {"windows": "jpegd-jpege-pdf-vulkan", "linux": "ftwoff2-jpegd-jpege-pdf-vulkan"}
+SUFFIXES = {"windows": "jpegd-jpege-pdf-vulkan", "linux": "ftwoff2-jpegd-jpege-pdf-vulkan", "macos": "jpegd-jpege-metal-pdf"}
+# What an archive needs at least, by the name in the lock: the C library, the C++ toolset or the system.
+NEEDS = {"windows": "msvc", "linux": "glibc", "macos": "macos"}
 EXE = ".exe" if os.name == "nt" else ""
 FOLDER = "skia-binaries"  # rust-skia unpacks a folder of this name.
 NOTICES = "THIRD-PARTY-NOTICES.txt"
@@ -74,9 +76,13 @@ def key_of(target: str, revision: str) -> str:
     return f"{revision[:20]}-{target}-{SUFFIXES[TARGETS[target]]}"
 
 
-def host() -> str:
+def rust_host() -> str:
     text = subprocess.run(["rustc", "-vV"], capture_output=True, text=True, check=True).stdout
-    target = next(line.split(": ")[1] for line in text.splitlines() if line.startswith("host: "))
+    return next(line.split(": ")[1] for line in text.splitlines() if line.startswith("host: "))
+
+
+def host() -> str:
+    target = rust_host()
     if target not in TARGETS:
         raise ArchiveError(f"there are no archives for {target}")
     return target
@@ -95,6 +101,12 @@ def new_project(div: Path, template: str, folder: Path, env: dict[str, str]) -> 
     return folder
 
 
+def features_on(target: str, features: list[str]) -> list[str]:
+    """What Skia has of these features on a system. Cargo's metadata also list Metal, which Div asks for on macOS, for the
+    others. `div` leaves it out as well (`exists_on` in crates/div-cli/src/skia_route.rs)."""
+    return sorted(feature for feature in features if feature != "metal" or target == MACOS)
+
+
 def skia_package(project: Path, env: dict[str, str]) -> tuple[list[str], Path]:
     """The features of `skia-bindings` in a project, and its folder."""
     target = host()
@@ -107,7 +119,7 @@ def skia_package(project: Path, env: dict[str, str]) -> tuple[list[str], Path]:
     metadata = json.loads(text)
     package = next(entry for entry in metadata["packages"] if entry["name"] == "skia-bindings")
     node = next(entry for entry in metadata["resolve"]["nodes"] if entry["id"] == package["id"])
-    return sorted(node["features"]), Path(package["manifest_path"]).parent
+    return features_on(target, node["features"]), Path(package["manifest_path"]).parent
 
 
 # --------------------------------------------------------------------------
@@ -131,6 +143,10 @@ def requested_key(project: Path, target: Path, env: dict[str, str]) -> str:
     return match.group(2)
 
 
+def flags(_: argparse.Namespace) -> None:
+    print(gn_args(host()))
+
+
 def flags_in(options: str) -> list[str]:
     return re.findall(r'"([^"]*)"', options)
 
@@ -142,7 +158,7 @@ def ninja_says(skia: Path, *tool: str) -> str:
 def check_options(commands: str, options: str, target: str) -> int:
     """Every compiler command of Skia itself in `ninja -t commands` has the project's options.
 
-    On Linux the optimization level is the one that its Cargo.toml gives in
+    Off Windows the optimization level is the one that its Cargo.toml gives in
     every profile, and Div's after it. Returns how many commands there are.
     """
     wanted, count = flags_in(options), 0
@@ -157,7 +173,7 @@ def check_options(commands: str, options: str, target: str) -> int:
         levels = [word for word in words if re.fullmatch(r"-O\w", word)]
         if target.startswith("aarch64-") and "-msse3" in words:
             raise ArchiveError(f"ARM64 Skia was compiled with -msse3: {command}")
-        if TARGETS.get(target) == "linux" and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
+        if TARGETS.get(target) != "windows" and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
             raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it: {command}")
     if not count:
         raise ArchiveError("Ninja names no compiler command of Skia")
@@ -233,8 +249,25 @@ def pack(skia: Path, licence: str, about: dict, out: Path, *, notice_text: str |
     return archive
 
 
+def oldest_macos() -> str:
+    """The first macOS that Div's apps run on, which is also in the options of `div` (crates/div-cli/src/skia.rs)."""
+    job = (ROOT / ".github/workflows/macos.yml").read_text(encoding="utf-8")
+    return re.search(r'^ +MACOSX_DEPLOYMENT_TARGET: "(\d+\.\d+)"$', job, re.M).group(1)
+
+
+def check_oldest_macos(skia: Path, oldest: str) -> None:
+    """Every object in Skia's libraries is for that macOS. One for a later system can call what earlier ones lack."""
+    for library in sorted(skia.glob("*.a")):
+        text = subprocess.run(["otool", "-l", str(library)], capture_output=True, text=True, check=True).stdout
+        found = set(re.findall(r"^ +minos (\S+)$", text, re.M))
+        if found - {oldest}:
+            raise ArchiveError(f"{library.name} was compiled for macOS {', '.join(sorted(found))}, not {oldest}")
+
+
 def libraries_here(target: str) -> dict[str, str]:
-    """The C++ library Skia is compiled against. A program with it needs that version or a later one."""
+    """The C++ library Skia is compiled against, or the macOS. A program with it needs that version or a later one."""
+    if TARGETS[target] == "macos":
+        return {"macos": oldest_macos()}
     if TARGETS[target] == "linux":
         name, version = platform.libc_ver()
         if name != "glibc":
@@ -275,6 +308,8 @@ def build(args: argparse.Namespace) -> None:
     skia = skia_prebuilt.skia_out_dir(result.stdout)
     print(f"{check_options(ninja_says(skia, 'commands', 'skia'), options, target)} compiler commands have Div's options", flush=True)
     check_path_length(skia, ROOT / "crates/div-cli/src/path_length.rs")
+    if TARGETS[target] == "macos":
+        check_oldest_macos(skia, oldest_macos())
     licence = (skia_package(project, env)[1].parent / "LICENSE").read_text(encoding="utf-8")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     pack(skia, licence, {
@@ -330,8 +365,7 @@ def read_run(folder: Path) -> list[tuple[Path, dict]]:
 
 
 def entry_of(archive: Path, manifest: dict, address: str) -> dict:
-    library = {"linux": "glibc", "windows": "msvc", "macos": "macos"}[
-        "macos" if manifest["target"] == "aarch64-apple-darwin" else TARGETS[manifest["target"]]]
+    library = NEEDS[TARGETS[manifest["target"]]]
     return {
         "target": manifest["target"],
         "url": address,
@@ -374,23 +408,27 @@ def unlock(args: argparse.Namespace) -> None:
     revision = rust_skia()
     tag = release_tag(revision, args.number)
     old = json.loads(args.lock.read_text(encoding="utf-8")) if args.lock.is_file() else {"archives": []}
-    features = next((entry["features"] for entry in old["archives"]), [])
+    features = {entry["target"]: entry["features"] for entry in old["archives"]}
+    for target in TARGETS.keys() - features.keys():
+        if target != rust_host():
+            raise ArchiveError(f"{args.lock} has nothing about {target}: run this once on such a machine")
+        features[target] = skia_package(ROOT, project_env())[0]
     entries = [{
         "target": target,
         "url": f"{RELEASES}/{tag}/skia-binaries-{key_of(target, revision)}.tar.gz",
         "sha256": None,
         "bytes": None,
-        "features": features,
+        "features": features[target],
         "gn_args_sha256": hashlib.sha256(gn_args(target).encode()).hexdigest(),
         "compiler": None,
-        "glibc" if system == "linux" else "msvc": None,
+        NEEDS[system]: None,
     } for target, system in TARGETS.items()]
     write_lock(lock_text(entries, revision), args.lock)
 
 
 def gn_args(target: str) -> str:
     """Div's options for Skia, as CI's jobs have them; the tests of div-cli hold the crate's to these."""
-    if target == "aarch64-apple-darwin":
+    if target == MACOS:
         job = (ROOT / ".github/workflows/macos.yml").read_text(encoding="utf-8")
     else:
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -413,7 +451,10 @@ def gn_args(target: str) -> str:
 
 def without_skia_tools(env: dict[str, str], empty: Path) -> dict[str, str]:
     """`env` without the folders of PATH that hold Ninja, clang or Python. On Linux everything is in one folder: use a
-    system without the tools there."""
+    system without the tools there. On a Mac Apple's clang links every Rust program, so only Ninja has to go."""
+    if sys.platform == "darwin":
+        kept = [folder for folder in env["PATH"].split(os.pathsep) if folder and not (Path(folder) / "ninja").is_file()]
+        return {**env, "PATH": os.pathsep.join(kept)}
     if os.name != "nt":
         return env
     empty.mkdir(parents=True, exist_ok=True)
@@ -490,7 +531,8 @@ def try_out(args: argparse.Namespace) -> None:
             if component.name not in text:
                 raise ArchiveError(f"the app's notices do not name {component.name}")
         released = work / "first-frame-release.png"
-        subprocess.run([str(project / f"dist/app/archive_app{EXE}")], cwd=work, env={**env, "DIV_RENDER_PNG": str(released)}, check=True)
+        program = "archive_app.app/Contents/MacOS/archive_app" if TARGETS[target] == "macos" else f"archive_app{EXE}"
+        subprocess.run([str(project / "dist/app" / program)], cwd=work, env={**env, "DIV_RENDER_PNG": str(released)}, check=True)
         if released.read_bytes() != picture.read_bytes():
             raise ArchiveError("the dev and the release build draw different first frames")
     server.shutdown()
@@ -514,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("flags", help="print SKIA_GN_ARGS for the active Rust host")
-    one.set_defaults(run=lambda _: print(gn_args(host())))
+    one.set_defaults(run=flags)
     one = commands.add_parser("build", help="compile Skia as a new project does and pack it")
     one.add_argument("--div", type=Path, required=True, help="the `div` program")
     one.add_argument("--work", type=Path, required=True, help="a new folder for the projects and the build; a short path on Windows")

@@ -5,8 +5,6 @@
 //! What still differs is listed by name, and a listed difference that goes
 //! away fails too.
 
-#[path = "support/mac_text.rs"]
-mod mac_text;
 #[path = "support/oracle_page.rs"]
 #[allow(dead_code)]
 mod oracle_page;
@@ -15,8 +13,16 @@ use div::{Element, StylePreset};
 use oracle_page::{fill, finish, is_unread_picture, items, page_and_report, red_bounds, Node};
 use serde_json::{json, Value};
 
+#[cfg(not(target_os = "macos"))]
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/text-details-v1/chromium-linux.json");
+#[cfg(target_os = "macos")]
+const ORACLE: &str =
+    include_str!("../../../tests/fidelity/fixtures/text-details-v1/chromium-macos.json");
+
+/// Chromium on Linux smooths letters for an LCD, so the outermost pixel on the
+/// left and on the right of a marker is not quite red. On a Mac it is.
+const LCD_EDGE: usize = if cfg!(target_os = "macos") { 0 } else { 1 };
 
 fn oracle() -> Value {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
@@ -72,7 +78,7 @@ fn text_stands_beside_or_under_an_inside_marker_as_in_chromium() {
         // The recorded letters are smoothed for an LCD, which colours the first
         // and the last column of a square. Div's picture has them all red.
         let marker = (red_bounds(&document, 1))
-            .map(|[left, top, right, bottom]| [left + 1, top, right - 1, bottom]);
+            .map(|[left, top, right, bottom]| [left + LCD_EDGE, top, right - LCD_EDGE, bottom]);
         let found = json!({
             "item": rect(&nodes[item].element),
             "lines": text_lines(&nodes, item),
@@ -122,9 +128,7 @@ fn compare_underlines(group: &str, cases: &str, scale: f64, gaps: &[(&str, &str)
             Some(bounds) => json!([bounds[0], bounds[2]]),
             None => Value::Null,
         };
-        if let Some(expected) = mac_text::overline(group, scale, name) {
-            assert_eq!(found, expected, "{name}");
-        } else if part(&found) != part(&chromium["red"]) {
+        if part(&found) != part(&chromium["red"]) {
             wrong.push((
                 name.clone(),
                 format!("Chromium {}, Div {found}", chromium["red"]),
@@ -228,9 +232,7 @@ fn boxes_stand_where_chromium_puts_them() {
             let chromium: Vec<_> = (expected[1].as_array().unwrap().iter())
                 .map(|rect| part(&units(rect)))
                 .collect();
-            if let Some(expected) = mac_text::boxes(name, index, &node.tag) {
-                assert_eq!(json!(rects), expected, "{name} node {index} ({})", node.tag);
-            } else if rects != chromium {
+            if rects != chromium {
                 found.push(format!(
                     "{} in sixty-fourths: Chromium {}, Div {}",
                     node.tag,
@@ -243,7 +245,7 @@ fn boxes_stand_where_chromium_puts_them() {
         // above), and the edges of a triangle are soft.
         let red = red_bounds(&document, 1).map(|[left, top, right, bottom]| match is_lines {
             true => [left, top, right, bottom],
-            false => [left + 1, top, right - 1, bottom],
+            false => [left + LCD_EDGE, top, right - LCD_EDGE, bottom],
         });
         if part(&json!(red)) != part(&chromium["red"]) && !markup.contains("<summary>") {
             found.push(format!("red: Chromium {}, Div {red:?}", chromium["red"]));

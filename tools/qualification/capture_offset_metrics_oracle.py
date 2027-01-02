@@ -53,6 +53,9 @@ import sys
 import tempfile
 import urllib.request
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mac_chrome  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fidelity/fixtures/offset-metrics-v1/chromium-linux.json"
 HARNESS = ROOT / "tools/accountability/run_all_pixel_comparisons.py"
@@ -211,10 +214,12 @@ class LinuxChrome:
     def __enter__(self) -> "LinuxChrome":
         flags, override = self.harness.device_scale_launch(WIDTH, HEIGHT, self.scale)
         self.process = subprocess.Popen(
-            [str(self.chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
-             "--no-default-browser-check", "--disable-background-networking",
-             "--disable-component-update", "--remote-debugging-port=0",
-             f"--user-data-dir={self.profile}", *flags, "about:blank"],
+            mac_chrome.launch_command([
+                str(self.chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
+                "--no-default-browser-check", "--disable-background-networking",
+                "--disable-component-update", "--remote-debugging-port=0",
+                f"--user-data-dir={self.profile}", *flags, "about:blank",
+            ]),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         h = self.harness

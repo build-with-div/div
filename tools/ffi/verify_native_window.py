@@ -18,7 +18,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from verify_abi import DEFAULT_LIBRARY, INCLUDE, ROOT, WINDOWS, compilers
+from verify_abi import DEFAULT_LIBRARY, INCLUDE, MACOS, ROOT, RUNTIME_NAME, WINDOWS, compilers
 
 
 # What each consumer prints last, whole. A changed line is a missing one.
@@ -83,7 +83,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, default=DEFAULT_LIBRARY)
     parser.add_argument("--backend", choices=("software", "opengl"), default="software")
-    parser.add_argument("--protocol", choices=("x11", "xwayland", "win32"), required=True)
+    parser.add_argument("--protocol", choices=("x11", "xwayland", "win32", "cocoa"), required=True)
     parser.add_argument("--report", type=Path, help="write a source-bound functional smoke report")
     parser.add_argument("--require-active-window", action="store_true",
                         help="wait for the system's focus, and fail when a window does not get it")
@@ -94,8 +94,10 @@ def main() -> None:
     if not cc or not cxx:
         raise SystemExit("a C/C++ compiler is required")
     environment = dict(os.environ)
-    if (args.protocol == "win32") != WINDOWS:
-        raise SystemExit("the win32 protocol runs on Windows; x11 and xwayland on Linux")
+    if (args.protocol == "win32") != WINDOWS or (args.protocol == "cocoa") != MACOS:
+        raise SystemExit("the win32 protocol runs on Windows, cocoa on macOS; x11 and xwayland on Linux")
+    if MACOS and args.backend == "opengl":
+        raise SystemExit("Div draws with Metal or in software on macOS, and the C ABI names neither Metal nor Vulkan")
     if args.protocol == "x11":
         if not environment.get("DISPLAY"):
             raise SystemExit("X11 smoke requires DISPLAY")
@@ -134,9 +136,9 @@ def main() -> None:
             import_library = args.library.resolve().with_name(args.library.name + ".lib")
             link_inputs = [str(import_library)]
         else:
-            library = temporary / "libdivui.so.0"
+            library = temporary / RUNTIME_NAME
             shutil.copy2(args.library.resolve(), library)
-            link_inputs = ["-fuse-ld=lld", str(library), f"-Wl,-rpath,{temporary}"]
+            link_inputs = [str(library), f"-Wl,-rpath,{temporary}"]
         for suffix, compiler, flags, standard in (
             ("c", cc, c_flags, "c11"), ("cc", cxx, cxx_flags, "c++17")
         ):
@@ -149,8 +151,8 @@ def main() -> None:
             if WINDOWS:
                 link = [cxx, *cxx_flags, *link_flags, str(object_file), *link_inputs]
             else:
-                link = [cxx, *cxx_flags, *link_flags, link_inputs[0], str(object_file),
-                        *link_inputs[1:]]
+                linker = [] if MACOS else ["-fuse-ld=lld"]
+                link = [cxx, *cxx_flags, *link_flags, *linker, str(object_file), *link_inputs]
             subprocess.run([*link, "-o", str(binary)], check=True)
             consumer = {
                 "source": str(source.relative_to(ROOT)),

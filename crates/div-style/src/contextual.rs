@@ -17,7 +17,7 @@ use crate::anchor_functions;
 use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
 use crate::custom_property::matching_close;
-use crate::forced_colors::ForcedColors;
+use crate::platform_colors::UsedColors;
 use crate::system_colors::{system_color, used_system_color};
 use crate::{Color, FontRelativeLengthMetrics, Longhands, Shorthand, StyleProperty, StyleValue};
 
@@ -171,7 +171,7 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
     let probe = value
-        .bind_colors(Color::BLACK, false, None)
+        .bind_colors(Color::BLACK, false, UsedColors::default())
         .resolve(property, &sample)?;
     // A calculation of absolute values is the same for every element.
     let has_tree = ["min(", "max(", "clamp("]
@@ -211,7 +211,7 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
         shorthand: Some(shorthand),
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
-    let probe = value.bind_colors(Color::BLACK, false, None);
+    let probe = value.bind_colors(Color::BLACK, false, UsedColors::default());
     shorthand
         .longhands()
         .iter()
@@ -321,12 +321,12 @@ impl ContextualValue {
 
     /// The value with the element's colours written into it.
     #[doc(hidden)]
-    pub fn bind_colors(&self, current: Color, dark: bool, forced: Option<&ForcedColors>) -> Self {
+    pub fn bind_colors(&self, current: Color, dark: bool, used: UsedColors<'_>) -> Self {
         if !self.depends_on_colors() {
             return self.clone();
         }
         let mut out = String::with_capacity(self.text.len());
-        write_colors(&self.text, current, dark, forced, &mut out);
+        write_colors(&self.text, current, dark, used, &mut out);
         Self {
             text: Arc::from(out),
             needs: self.needs & !COLORS,
@@ -476,7 +476,7 @@ impl ContextualValue {
         }
         let bound;
         let text = if self.depends_on_colors() {
-            bound = self.bind_colors(Color::BLACK, false, None);
+            bound = self.bind_colors(Color::BLACK, false, UsedColors::default());
             &bound.text
         } else {
             &self.text
@@ -597,13 +597,7 @@ fn light_dark<'a>(
     Some((chosen.trim(), close))
 }
 
-fn write_colors(
-    text: &str,
-    current: Color,
-    dark: bool,
-    forced: Option<&ForcedColors>,
-    out: &mut String,
-) {
+fn write_colors(text: &str, current: Color, dark: bool, used: UsedColors<'_>, out: &mut String) {
     let tokens = tokenize_spans(text);
     let mut copied = 0;
     let mut index = 0;
@@ -613,7 +607,7 @@ fn write_colors(
                 let color = if name.eq_ignore_ascii_case("currentcolor") {
                     Some(current)
                 } else {
-                    used_system_color(name, dark, forced)
+                    used_system_color(name, dark, used)
                 };
                 if let Some(color) = color {
                     out.push_str(&text[copied..range.start]);
@@ -624,7 +618,7 @@ fn write_colors(
             Token::Function(name) if name.eq_ignore_ascii_case("light-dark") => {
                 if let Some((chosen, close)) = light_dark(text, &tokens, index, dark) {
                     out.push_str(&text[copied..range.start]);
-                    write_colors(chosen, current, dark, forced, out);
+                    write_colors(chosen, current, dark, used, out);
                     copied = tokens.get(close).map_or(text.len(), |(_, close)| close.end);
                     index = close;
                 }
@@ -720,7 +714,11 @@ mod tests {
     fn colors_are_written_into_the_text() {
         let bind = |text, dark| {
             ContextualValue::from_checked(text)
-                .bind_colors(Color::from_rgba8(10, 20, 30, 255), dark, None)
+                .bind_colors(
+                    Color::from_rgba8(10, 20, 30, 255),
+                    dark,
+                    UsedColors::default(),
+                )
                 .text
                 .to_string()
         };

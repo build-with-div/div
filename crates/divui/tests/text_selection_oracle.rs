@@ -140,7 +140,11 @@ impl Page {
         let document = Document::with_options(
             ViewportMetrics::from_logical_size(480.0, 320.0, 1.0).unwrap(),
             EngineOptions {
-                raster_configuration: RasterConfiguration::chromium_linux_lcd(),
+                raster_configuration: if cfg!(target_os = "macos") {
+                    RasterConfiguration::macos_grayscale()
+                } else {
+                    RasterConfiguration::chromium_linux_lcd()
+                },
             },
         )
         .unwrap();
@@ -393,7 +397,13 @@ fn pixel(document: &Document, x: u64, y: u64) -> String {
 
 #[test]
 fn selected_text_is_painted_in_its_colours() {
-    let oracle = oracle();
+    let mac =
+        include_str!("../../../tests/fidelity/fixtures/text-selection-v1/chromium-macos.json");
+    let oracle = if cfg!(target_os = "macos") {
+        serde_json::from_str(mac).unwrap()
+    } else {
+        oracle()
+    };
     let mut differences = Vec::new();
     for (style, capture) in oracle["paint"].as_object().unwrap() {
         let page = Page::new(&oracle["paint_page"], sheet(style), None);
@@ -441,6 +451,66 @@ fn selected_text_is_painted_in_its_colours() {
     );
 }
 
+/// Letters that stand out of the highlight, above and below it, change with it
+/// only if their whole text is selected. The colours are those of Chromium 147
+/// on macOS for this page: `K` is the text's black, `B` and `R` the selection's
+/// blue letters on red. The engine paints this alike on every system.
+#[test]
+fn letters_out_of_the_highlight() {
+    const PARTLY: [&str; 4] = ["KKKK..KKKK", "KKBBRRBBKK", "KKBBRRBBKK", "KKKK..KKKK"];
+    const WHOLLY: [&str; 4] = ["BBBB..BBBB", "BBBBRRBBBB", "BBBBRRBBBB", "BBBB..BBBB"];
+    let document = Document::new(300, 300).unwrap();
+    let mut descriptor = FontFaceDescriptor::new("Tall");
+    descriptor.metric_overrides.ascent = Some(0.4);
+    descriptor.metric_overrides.descent = Some(0.1);
+    descriptor.metric_overrides.line_gap = Some(0.0);
+    let ahem = include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice();
+    document
+        .register_font_face(std::sync::Arc::<[u8]>::from(ahem), descriptor)
+        .unwrap();
+    document.adopt_stylesheet(&author::SHEET).unwrap();
+    document.body().append_text_node("XX XX").unwrap();
+    let text = Node::from(document.body()).child_nodes().unwrap().remove(0);
+    for (style, across) in [
+        ("margin:40px 0 0;font:40px/20px Tall", true),
+        (
+            "margin:0 0 0 40px;font:40px/20px Tall;writing-mode:vertical-lr",
+            false,
+        ),
+    ] {
+        document.body().set_attribute("style", style).unwrap();
+        for (from, to, expected) in [(1, 4, PARTLY), (0, 5, WHOLLY)] {
+            let node = text.clone();
+            document
+                .selection()
+                .set_base_and_extent(node.clone(), from, node, to)
+                .unwrap();
+            let box_ = document.body().bounding_rect().unwrap().unwrap();
+            let rows = [-10.0, 5.0, 15.0, 22.0].map(|beyond: f32| {
+                (0..10)
+                    .map(|column| {
+                        let along = column as f32 * 20.0 + 10.0;
+                        let (x, y) = if across {
+                            (along, box_.y + beyond)
+                        } else {
+                            // The line's top is its right side.
+                            (box_.x + 20.0 - beyond, along)
+                        };
+                        match pixel(&document, x as u64, y as u64).as_str() {
+                            "#000000" => 'K',
+                            "#ff0000" => 'R',
+                            "#0000ff" => 'B',
+                            "#ffffff" => '.',
+                            _ => '?',
+                        }
+                    })
+                    .collect::<String>()
+            });
+            assert_eq!(rows, expected, "{style}, {from} to {to}");
+        }
+    }
+}
+
 #[test]
 fn script_selects_and_clears() {
     let oracle = oracle();
@@ -453,11 +523,11 @@ fn script_selects_and_clears() {
     assert!(selection
         .set_base_and_extent(page.node("a/0"), 0, page.node("a/0"), 99)
         .is_err());
-    let highlighted = pixel(&page.document, 150, 42);
+    let highlighted = pixel(&page.document, 290, 42);
     selection.clear().unwrap();
     assert!(selection.is_collapsed().unwrap());
     assert_eq!(selection.text().unwrap(), "");
-    assert_ne!(pixel(&page.document, 150, 42), highlighted);
+    assert_ne!(pixel(&page.document, 290, 42), highlighted);
     // With its text gone, the selection is a caret where the text was
     // (`row_with_the_range_goes` in `list-rows-v1`).
     selection.select_all_children(&page.element("a")).unwrap();

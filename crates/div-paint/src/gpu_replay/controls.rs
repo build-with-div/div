@@ -36,14 +36,20 @@ impl RecordedPicture {
                 limit
             }
         };
+        // Overlay bars lie inside the client area.
+        let inside = if port.overlay_scrollbars {
+            port.scrollbar_thickness.to_f32()
+        } else {
+            0.0
+        };
         let x = edge(
             port.vertical_scrollbar,
-            port.client_rect.right().to_f32(),
+            port.client_rect.right().to_f32() - inside,
             width,
         );
         let y = edge(
             port.horizontal_scrollbar,
-            port.client_rect.bottom().to_f32(),
+            port.client_rect.bottom().to_f32() - inside,
             height,
         );
         // The vertical strip includes the corner. Disjoint strips avoid

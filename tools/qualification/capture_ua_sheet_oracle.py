@@ -39,8 +39,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import urllib.request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mac_chrome  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests/fidelity/fixtures/ua-text-sections-v1"
@@ -158,9 +162,11 @@ class LinuxChrome:
         h = self.harness
         flags, override = h.device_scale_launch(WIDTH, HEIGHT, 1.0)
         self.process = subprocess.Popen(
-            [str(self.chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
-             "--no-default-browser-check", "--remote-debugging-port=0",
-             f"--user-data-dir={self.profile.name}", *flags, "about:blank"],
+            mac_chrome.launch_command([
+                str(self.chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
+                "--no-default-browser-check", "--remote-debugging-port=0",
+                f"--user-data-dir={self.profile.name}", *flags, "about:blank",
+            ]),
             env=h.chrome_environment(str(self.chrome.parent)),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
@@ -246,7 +252,7 @@ def main() -> int:
                 cases[case_id] = case
     record = {
         "chromium": CHROMIUM_VERSION,
-        "platform": "linux",
+        "platform": mac_chrome.PLATFORM,
         "viewport": [WIDTH, HEIGHT],
         "reference": reference,
         "cases": cases,

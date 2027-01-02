@@ -12,14 +12,44 @@ mod overlay;
 mod startup;
 pub use overlay::WindowOverlay;
 
+#[cfg(all(feature = "metal", target_os = "macos"))]
+mod metal;
+#[cfg(all(feature = "metal", target_os = "macos"))]
+pub use metal::{MetalPreparation, MetalWindow};
+#[cfg(any(
+    all(feature = "metal", target_os = "macos"),
+    all(feature = "vulkan", windows)
+))]
+mod recording;
 #[cfg(feature = "vulkan")]
 mod vulkan;
 #[cfg(feature = "vulkan")]
-pub use vulkan::{GpuPreference, VulkanOffscreen, VulkanPreparation, VulkanWindow, WindowFrame};
+pub use vulkan::{VulkanOffscreen, VulkanPreparation, VulkanWindow};
 #[cfg(windows)]
 mod windows_display;
 #[cfg(windows)]
 mod windows_loader;
+
+/// Which present-capable hardware adapter to try first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GpuPreference {
+    /// Prefer the display owner on Windows, then integrated graphics.
+    #[default]
+    LowPower,
+    /// Prefer a discrete graphics card.
+    HighPerformance,
+}
+
+/// Outcome of submitting a recording to a window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowFrame {
+    /// The presentation queue accepted the frame.
+    Presented,
+    /// The window has no drawable area.
+    Suspended,
+    /// The surface changed. Refresh the viewport before trying again.
+    Retry,
+}
 
 #[derive(Clone, Copy, PartialEq)]
 struct Target {
@@ -66,6 +96,13 @@ impl Target {
     }
 }
 
+/// Cover `frame` with the document, whatever it held before.
+fn copy_document(document: &mut Surface, frame: &mut Surface) {
+    let mut copy = Paint::default();
+    copy.set_blend_mode(BlendMode::Src);
+    document.draw(frame.canvas(), (0.0, 0.0), FilterMode::Nearest, Some(&copy));
+}
+
 // Construction is backend-specific. Drop releases the target. A backend
 // must keep its context alive until all document surfaces are gone.
 trait Device {
@@ -100,6 +137,7 @@ impl<D: Device> Compositor<D> {
 
     /// Even when no document paint changed, the acquired buffer can have
     /// arbitrary contents. Cover it completely before adding viewport ink.
+    #[cfg(any(feature = "vulkan", test))]
     fn draw(&mut self, scene: &SceneSnapshot) -> Result<Option<IRect>, String> {
         self.draw_with_overlays(scene, &[])
     }
@@ -147,9 +185,7 @@ impl<D: Device> Compositor<D> {
         }
         #[cfg(all(windows, feature = "startup-timing"))]
         startup::mark("acquire");
-        let mut copy = Paint::default();
-        copy.set_blend_mode(BlendMode::Src);
-        surface.draw(frame.canvas(), (0.0, 0.0), FilterMode::Nearest, Some(&copy));
+        copy_document(&mut surface, frame);
         scene.picture.replay_window_controls(
             frame,
             scene.fragments.viewport_scrollport,

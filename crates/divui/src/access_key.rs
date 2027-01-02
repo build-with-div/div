@@ -10,6 +10,12 @@
 //!   only. Any other element that can take focus takes it, as from the
 //!   keyboard, and is clicked with `detail` 0 at (0, 0). An element that
 //!   can't take focus is only clicked. A disabled control does nothing.
+//!
+//! On macOS Option alone types characters, so Control is held with it, as in
+//! the browsers there
+//! (<https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/accesskey>).
+//! The letter is the one of the key's code, as Option gives the key another
+//! character.
 
 use div_dom::FormControlRole;
 use div_engine::{FocusOrigin, NodeHandle};
@@ -19,18 +25,27 @@ use crate::{Document, Error, Modifiers};
 impl Document {
     /// Run the access key that `key` names with `modifiers`, after its
     /// `keydown`. Returns whether one ran.
-    pub(crate) fn run_access_key(&self, key: &str, modifiers: Modifiers) -> Result<bool, Error> {
-        // Option types characters on macOS, so it is no access key there.
-        if self.inner.mac_keys.get()
-            || !modifiers.contains(Modifiers::ALT)
-            || modifiers.contains(Modifiers::CTRL)
+    pub(crate) fn run_access_key(
+        &self,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        let mac = self.inner.mac_keys.get();
+        if !modifiers.contains(Modifiers::ALT)
+            || modifiers.contains(Modifiers::CTRL) != mac
             || modifiers.contains(Modifiers::META)
         {
             return Ok(false);
         }
         let mut characters = key.chars();
-        let (Some(letter), None) = (characters.next(), characters.next()) else {
-            return Ok(false);
+        let of_the_code = u8::try_from(key_code)
+            .ok()
+            .filter(|code| mac && matches!(code, b'0'..=b'9' | b'A'..=b'Z'));
+        let letter = match (of_the_code, characters.next(), characters.next()) {
+            (Some(code), ..) => char::from(code),
+            (None, Some(letter), None) => letter,
+            _ => return Ok(false),
         };
         if !letter.is_alphanumeric() {
             return Ok(false);

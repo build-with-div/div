@@ -66,6 +66,16 @@ impl Document {
         Ok(changed.is_some())
     }
 
+    /// Where date fields read the time on this computer's clock, in seconds
+    /// since 1970. A test can set a date of its own.
+    #[doc(hidden)]
+    pub fn set_local_time(&self, local_time: fn() -> i64) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_local_time(local_time);
+            Ok(())
+        })
+    }
+
     /// The texts a date or time field shows, and the index of the one that is
     /// edited.
     #[cfg(feature = "testing")]

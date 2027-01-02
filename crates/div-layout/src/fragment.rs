@@ -116,6 +116,8 @@ pub struct ViewportScrollport {
     pub horizontal_scrollbar: bool,
     pub vertical_scrollbar: bool,
     pub scrollbar_thickness: LayoutUnit,
+    /// Whether the scrollbars lie over the client area and take no room.
+    pub overlay_scrollbars: bool,
     pub overflow_x: Overflow,
     pub overflow_y: Overflow,
     pub negative_x: bool,

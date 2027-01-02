@@ -1134,12 +1134,13 @@ pub fn raster_surface_properties(
     configuration: RasterConfiguration,
     lcd_surface: bool,
 ) -> Option<SurfaceProps> {
-    if !lcd_surface {
+    if !lcd_surface && !configuration.has_grayscale_gamma() {
         return None;
     }
     Some(SurfaceProps::new_with_text_properties(
         SurfacePropsFlags::default(),
         match configuration.pixel_geometry {
+            _ if !lcd_surface => PixelGeometry::Unknown,
             RasterPixelGeometry::Unknown => PixelGeometry::Unknown,
             RasterPixelGeometry::RgbHorizontal => PixelGeometry::RGBH,
             RasterPixelGeometry::BgrHorizontal => PixelGeometry::BGRH,

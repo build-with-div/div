@@ -564,6 +564,15 @@ def set_state(browser, state: str, box: list[float]) -> None:
                                {"type": "mousePressed", "button": "left", "clickCount": 1, **move})
 
 
+# Chromium may lay out a select before the page's font is there, and then keeps
+# half of that: its text stood half a pixel too high on a Mac.
+LAY_OUT_AGAIN = """document.fonts.ready.then(() => {
+    const root = document.documentElement, display = root.style.display;
+    root.style.display = 'none'; root.offsetHeight; root.style.display = display;
+    if (!root.getAttribute('style')) root.removeAttribute('style');
+    root.offsetHeight; return ''; })"""
+
+
 def capture(browser_class, chrome: Path) -> dict:
     from PIL import Image
 
@@ -586,6 +595,7 @@ def capture(browser_class, chrome: Path) -> dict:
                     page.write_text(f"<!DOCTYPE html><html{scheme}><head><title>ua</title>{face}</head>"
                                     f"<body>{case['html']}<x-ref>x</x-ref></body></html>", encoding="utf-8")
                     browser.load(page)
+                    browser.evaluate(LAY_OUT_AGAIN, await_promise=True)
                     result = json.loads(browser.evaluate(SCRIPT % json.dumps(case.get("focus")), await_promise=True))
                     current = {k: v for k, v in result["reference"].items()
                                if not DERIVED.match(k) and k not in ("height", "width")}
@@ -654,7 +664,7 @@ def main() -> int:
                                 "primaryPointerType=4,availablePointerTypes=4"], override
             browser.harness.device_scale_launch = with_mouse
             return browser
-        platform, version = "linux", module.CHROMIUM_VERSION
+        platform, version = module.mac_chrome.PLATFORM, module.CHROMIUM_VERSION
     result = capture(browser_class, args.chrome)
     record = {"chromium": version, "platform": platform, "width": WIDTH, **result}
     args.output.parent.mkdir(parents=True, exist_ok=True)

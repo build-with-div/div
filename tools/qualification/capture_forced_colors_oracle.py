@@ -32,6 +32,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "tests/fidelity/components/harness"))
+sys.path.insert(0, str(ROOT / "tools/qualification"))
+import mac_chrome  # noqa: E402
 from reference_harness import chromium_page, chromium_version  # noqa: E402
 
 FIXTURES = ROOT / "tests/fidelity/fixtures/forced-colors-v1"
@@ -225,7 +227,7 @@ def main() -> int:
         "casesSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "environments": first,
     }
-    output = FIXTURES / "chromium-linux.json"
+    output = FIXTURES / f"chromium-{mac_chrome.PLATFORM}.json"
     output.write_text(
         json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )

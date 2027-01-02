@@ -44,8 +44,11 @@
 //! [`request_permission`](Notification::request_permission) writes it for the
 //! user where none has. On **Linux** they go to the desktop's notification
 //! service, `org.freedesktop.Notifications`, and `<id>.desktop` is the
-//! installed file that names the app. On **macOS** there are none yet: the
-//! permission is `Denied`, and a notification made all the same is an `error`.
+//! installed file that names the app. On **macOS** they go to Notification
+//! Center, which knows an app by its bundle: the `.app` that `div build` makes
+//! has them. In a program without a bundle, such as one that `cargo run`
+//! starts, the permission is `Denied`, and a notification made all the same is
+//! an `error`.
 //!
 //! A notification stays when the app ends. A click on it then reaches nobody.
 //!
@@ -266,8 +269,10 @@ impl Notification {
     /// Ask for permission to show notifications. Call it each time the app
     /// starts to use them.
     ///
-    /// Neither Windows nor a Linux desktop asks the user a question, so the
-    /// answer comes at once: `Granted`, unless the user turned the app's
+    /// macOS asks the user the first time, and the answer comes when they have
+    /// given it. Later it is the one they gave, or what they chose in the
+    /// system's settings. Neither Windows nor a Linux desktop asks the user a
+    /// question, so there the answer comes at once: `Granted`, unless the user turned the app's
     /// notifications off in the system's settings or the desktop has none.
     /// On Windows this also registers the app for the user where no
     /// installer has; see the [module's page](self).

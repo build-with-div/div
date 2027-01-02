@@ -3,32 +3,48 @@
 //! Nothing here calls the system, so the tests also run on Windows, which has
 //! the same menu crate.
 
+use crate::tray::TrayId;
 use crate::{MenuEntry, WindowId};
 use muda::accelerator::Accelerator;
 use muda::MenuId;
 
-/// What the user chose in the menu bar.
+/// Whose menu an item is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Owner {
+    Window(WindowId),
+    #[cfg_attr(not(feature = "tray"), allow(dead_code))]
+    Tray(TrayId),
+}
+
+/// What the user chose in a menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Choice {
-    Item { window: WindowId, item: u32 },
+    Item { owner: Owner, item: u32 },
     Quit,
 }
 
 pub(crate) const QUIT: &str = "quit";
 
-pub(crate) fn item_id(window: WindowId, item: u32) -> MenuId {
-    MenuId::new(format!("{}:{item}", window.0))
+pub(crate) fn item_id(owner: Owner, item: u32) -> MenuId {
+    MenuId::new(match owner {
+        Owner::Window(window) => format!("window:{}:{item}", window.0),
+        Owner::Tray(tray) => format!("tray:{}:{item}", tray.0),
+    })
 }
 
 pub(crate) fn choice(id: &MenuId) -> Option<Choice> {
     if id.as_ref() == QUIT {
         return Some(Choice::Quit);
     }
-    let (window, item) = id.as_ref().split_once(':')?;
-    Some(Choice::Item {
-        window: WindowId(window.parse().ok()?),
-        item: item.parse().ok()?,
-    })
+    let (kind, rest) = id.as_ref().split_once(':')?;
+    let (owner, item) = rest.split_once(':')?;
+    let owner = match kind {
+        "window" => Owner::Window(WindowId(owner.parse().ok()?)),
+        "tray" => Owner::Tray(TrayId(owner.parse().ok()?)),
+        _ => return None,
+    };
+    let item = item.parse().ok()?;
+    Some(Choice::Item { owner, item })
 }
 
 /// The key equivalent for a shortcut such as `Ctrl+Shift+N`. macOS chooses
@@ -104,14 +120,14 @@ mod tests {
     use muda::accelerator::{Code, Modifiers};
 
     #[test]
-    fn an_id_names_the_window_and_the_item() {
-        assert_eq!(
-            choice(&item_id(WindowId(7), 42)),
-            Some(Choice::Item {
-                window: WindowId(7),
-                item: 42
-            })
-        );
+    fn an_id_names_the_owner_and_the_item() {
+        for owner in [Owner::Window(WindowId(7)), Owner::Tray(TrayId(7))] {
+            let item = 42;
+            assert_eq!(
+                choice(&item_id(owner, item)),
+                Some(Choice::Item { owner, item })
+            );
+        }
         assert_eq!(choice(&MenuId::new(QUIT)), Some(Choice::Quit));
         assert_eq!(choice(&MenuId::new("other")), None);
     }

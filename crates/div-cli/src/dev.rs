@@ -26,7 +26,7 @@ const MAX_COPIES: u32 = 32;
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
     let route = skia_route::prepare(&Plan::new(&app, options.release), || {
-        skia_route::used_by(&app.manifest_path, false)
+        skia_route::used_by(&app.manifest_path, &[])
     })?;
     skia_route::report(&route);
     let bin = app.bin(options.bin.as_deref())?;

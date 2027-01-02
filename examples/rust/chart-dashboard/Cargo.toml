@@ -6,6 +6,7 @@ publish = false
 build = "../demo_build.rs"
 
 [package.metadata.div]
+id = "build.div.examples.chart-dashboard"
 name = "Chart dashboard"
 icon = "../../../brand/icon/app-icon-512.png"
 

@@ -114,7 +114,7 @@ impl Bands {
         while rect.height > 0 {
             let height = rect.height.min(rows);
             let band = DamageRect { height, ..rect };
-            copy_rows(frame, band, &mut self.scratch, width);
+            copy_rows::<0>(frame, band, &mut self.scratch, width);
             info.bmiHeader.biHeight = -(height as i32);
             // SAFETY: A live client DC and a 32-bit, uncompressed, top-down
             // image. Width * height u32s were just written. Each row is

@@ -32,7 +32,9 @@ impl Cost {
         raster: Duration,
     ) -> bool {
         match backend {
-            BackendPreference::Vulkan | BackendPreference::VulkanHighPerformance => return true,
+            BackendPreference::Metal
+            | BackendPreference::Vulkan
+            | BackendPreference::VulkanHighPerformance => return true,
             BackendPreference::Auto => {}
             _ => return false,
         }
@@ -76,7 +78,7 @@ mod tests {
         let mut cost = Cost::default();
         let slow = Duration::from_millis(9);
         assert!(!cost.observe(Auto, now, true, 800_000, 800_000, slow));
-        for backend in [Vulkan, VulkanHighPerformance] {
+        for backend in [Metal, Vulkan, VulkanHighPerformance] {
             assert!(cost.observe(backend, now, true, 0, 0, Duration::ZERO));
         }
         for backend in [Software, OpenGl] {

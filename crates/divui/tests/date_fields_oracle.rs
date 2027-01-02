@@ -18,6 +18,8 @@ use std::rc::Rc;
 
 const ORACLE: &str = if cfg!(windows) {
     include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-windows.json")
+} else if cfg!(target_os = "macos") {
+    include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-macos.json")
 } else {
     include_str!("../../../tests/fidelity/fixtures/date-fields-v1/chromium-linux.json")
 };
@@ -100,9 +102,16 @@ fn step(document: &Document, field: &Element, state: &Value) {
     }
 }
 
+/// Noon on 25 December of the year the recording was made in: an empty year
+/// starts from the current one.
+fn recorded_time() -> i64 {
+    1_798_200_000
+}
+
 #[test]
 fn date_fields_are_edited_as_in_chromium() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    assert_eq!(oracle["year"], 2026, "`recorded_time` is in another year");
     let font = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../div-text/fonts/DejaVuSans.ttf"
@@ -113,6 +122,7 @@ fn date_fields_are_edited_as_in_chromium() {
     let mut compared = 0;
     for run in oracle["runs"].as_array().unwrap() {
         let document = Document::new(800, 600).unwrap();
+        document.set_local_time(recorded_time).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         document
             .register_font_face(font.clone(), FontFaceDescriptor::new("Probe"))
@@ -196,4 +206,29 @@ fn date_fields_are_edited_as_in_chromium() {
         different.len(),
         different.join("\n")
     );
+}
+
+/// An empty year starts from the year on the computer's own clock. UTC's is
+/// another one for hours around New Year.
+#[test]
+fn an_empty_year_is_the_one_on_the_local_clock() {
+    const NEW_YEAR: i64 = 1_798_761_600;
+    for (clock, year) in [
+        ((|| NEW_YEAR - 1) as fn() -> i64, "2026"),
+        (|| NEW_YEAR, "2027"),
+    ] {
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        document.set_local_time(clock).unwrap();
+        let field = Element::create(&document, "input").unwrap();
+        field.set_attribute("type", "date").unwrap();
+        document.body().append_child(&field).unwrap();
+        document.update_all().unwrap();
+        field.focus().unwrap();
+        for (code, name) in [(39, "ArrowRight"), (39, "ArrowRight"), (38, "ArrowUp")] {
+            key(&document, code, name, None, Modifiers::NONE);
+        }
+        let (parts, _) = document.date_field_parts(&field).unwrap();
+        assert_eq!(parts.last().unwrap(), year);
+    }
 }

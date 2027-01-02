@@ -133,12 +133,12 @@ impl Engine {
                 let root_font = if node == self.rem_root() {
                     initial.font_size
                 } else if let Some(position) = staged.get(&self.rem_root()) {
-                    updates[*position].style.font_size
+                    updates[*position].style.em_size()
                 } else {
                     self.document
                         .node(self.rem_root())
                         .computed_style()
-                        .font_size
+                        .em_size()
                 };
                 let shared_base = self.shared_base(index, node, parent, root_font)?;
                 let inherited;
@@ -216,7 +216,7 @@ impl Engine {
                     });
                 }
                 let pseudo_root_font = if node == self.rem_root() {
-                    style.font_size
+                    style.em_size()
                 } else {
                     root_font
                 };
@@ -601,7 +601,7 @@ impl Engine {
             self.document
                 .node(self.rem_root())
                 .computed_style()
-                .font_size
+                .em_size()
         };
         let mut style = slot.native_source.style().clone();
         style.set_raster_context(
@@ -652,6 +652,7 @@ impl Engine {
 /// `rex`, `rch`) can differ between two of its styles.
 fn root_units_differ(old: &ComputedStyle, new: &ComputedStyle) -> bool {
     old.font_size != new.font_size
+        || old.em_size() != new.em_size()
         || old.line_height != new.line_height
         || old.font_family != new.font_family
         || old.font_weight != new.font_weight

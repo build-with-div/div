@@ -282,21 +282,31 @@ workflow does not measure Chrome fidelity or qualify a release.
 
 ## macOS
 
-`.github/workflows/macos.yml` is started by hand only and is no required check.
-On Apple silicon it compiles test programs and examples separately. A broken
+`.github/workflows/macos.yml` runs for pull requests that touch the paths listed
+in it, mostly native platform code, and by hand. It is no required check. Its
+runners have Apple silicon and macOS 26, the system on which Chrome was recorded
+for [the comparisons](macos.md#compared-with-chrome-on-a-mac).
+
+Two jobs share the workspace, because one runner's disk does not hold all test
+programs: one has the framework's crates, the other the components, the examples
+and the C library. Each compiles test programs and examples separately. A broken
 example leaves the job red and the tests still run. If a test program fails
 to build, `tools/ci/ready_tests.py` runs the executables Cargo reported from
 that build in their package directories. The summary lists build errors.
 Documentation tests and the `window_costs` memory check run separately.
-The workflow also creates an app from the default template, tests it and
-draws its first frame, then draws the `hello` example.
-Three tests of `div-platform` are the check of the
-window runtime: `multi_window` and `wake` open small windows, and `clipboard`
-writes a line and puts the old text back. The run's summary lists the
+
+- **Framework:** it also creates an app from the default template, tests it,
+  draws its first frame and packages it as an `.app`.
+- **Components, examples and C:** it also opens the examples, drawn by the
+  processor and with Metal, and runs the C and C++ consumers with their windows.
+
+Some tests need the screen: `multi_window`, `wake`, `popup_windows` and the tests
+whose names begin with `mac_` open small windows, and `clipboard` writes a line
+and puts the old text back. The run's summary lists the
 failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
 artifacts, kept for 14 days. Skia is compiled from source each time. A red run
-fails nothing else: which tests can fail, and why, is in
-[Div on macOS](macos.md) and the plan it links to.
+fails nothing else. `pixel-compare`, whose compiler needs over 11 GiB, is not
+built there.
 
 ```bash
 gh workflow run macos.yml --ref main
@@ -340,7 +350,7 @@ crates must be published in the dependency order documented in
 ## Demo package
 
 `.github/workflows/demo-package.yml` is started by hand only. It uses the
-same four native runners as the [Skia archives](skia-archives.md). It verifies
+same five native runners as the [Skia archives](skia-archives.md). It verifies
 the Rust host and selects that target's Skia flags and licence texts. It builds
 the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
@@ -348,15 +358,17 @@ program draw its first frame. A program that keeps files gets a folder beside
 the pictures for them, not the user's. For Linux the packer runs `strip`
 from binutils on temporary copies. It checks the programs before and after
 stripping. The workflow uses `readelf` to check the unpacked programs for
-remaining static symbol tables. The archive and
+remaining static symbol tables. For macOS `div build` makes the apps that Finder
+opens, and the packer takes them as they are, because a change would break their
+signatures; it has `codesign` check those before and after. The archive and
 its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
 uploads nothing elsewhere and can only read the repository. For a release, the
 archives of a run on the released commit are attached to it by hand.
 
 The x64 artifacts keep the names `div-demos-windows` and `div-demos-linux`.
-The ARM64 artifacts add `-aarch64`. The file inside each artifact names the
-Rust architecture. The packer checks that architecture in every PE or ELF
-header, including after unpacking.
+The ARM64 artifacts add `-aarch64`, also `div-demos-macos-aarch64`. The file inside
+each artifact names the Rust architecture. The packer checks that architecture in
+every PE, ELF or Mach-O header, including after unpacking.
 
 An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 `THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into

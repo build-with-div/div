@@ -6,11 +6,17 @@
 //! at 20px; its letters are squares, and the selected space shows the highlight.
 
 use div::prelude::*;
-use div::{FontFaceDescriptor, SelectionDirection, StyleSheet};
+use div::{
+    EngineOptions, FontFaceDescriptor, RasterConfiguration, SelectionDirection, StyleSheet,
+    ViewportMetrics,
+};
 use serde_json::Value;
 
-const ORACLE: &str =
-    include_str!("../../../tests/fidelity/fixtures/text-control-selection-v1/chromium-linux.json");
+const ORACLE: &str = if cfg!(target_os = "macos") {
+    include_str!("../../../tests/fidelity/fixtures/text-control-selection-v1/chromium-macos.json")
+} else {
+    include_str!("../../../tests/fidelity/fixtures/text-control-selection-v1/chromium-linux.json")
+};
 
 div::stylesheet!(none {});
 div::stylesheet!(both {
@@ -70,8 +76,19 @@ fn sheet(rule: &str) -> &'static StyleSheet {
 /// The page of the capture. The rest of a field's style is inline, so that
 /// the sheets hold only what each case adds.
 fn page(oracle: &Value, field: &str) -> (Document, Element) {
-    let size = |index: usize| oracle["viewport"][index].as_i64().unwrap() as i32;
-    let document = Document::new(size(0), size(1)).unwrap();
+    let size = |index: usize| oracle["viewport"][index].as_f64().unwrap();
+    let viewport = ViewportMetrics::from_logical_size(size(0), size(1), 1.0).unwrap();
+    let document = Document::with_options(
+        viewport,
+        EngineOptions {
+            raster_configuration: if cfg!(target_os = "macos") {
+                RasterConfiguration::macos_grayscale()
+            } else {
+                RasterConfiguration::default()
+            },
+        },
+    )
+    .unwrap();
     let ahem = include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice();
     document
         .register_font_face(
@@ -162,7 +179,12 @@ fn a_changed_rule_repaints_the_selection() {
         .unwrap();
     // The selected space.
     let shown = || pixel(&document.render_to_bitmap().unwrap(), 60, 20);
-    assert_eq!(shown(), "#33679e");
+    let highlight = if cfg!(target_os = "macos") {
+        "#b3d798"
+    } else {
+        "#33679e"
+    };
+    assert_eq!(shown(), highlight);
     document.adopt_stylesheet(&both::SHEET).unwrap();
     assert_eq!(shown(), "#ff0000");
     element

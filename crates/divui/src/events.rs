@@ -31,6 +31,8 @@ pub enum InputType {
     DeleteSoftLineBackward,
     /// Delete to the end of the visual line, as DOM `deleteSoftLineForward`.
     DeleteSoftLineForward,
+    /// Delete to the end of the paragraph, as DOM `deleteHardLineForward`.
+    DeleteHardLineForward,
     /// Remove the cut selection, as DOM `deleteByCut`.
     DeleteByCut,
     /// Insert clipboard text, as DOM `insertFromPaste`.
@@ -43,6 +45,12 @@ pub enum InputType {
     InsertFromDrop,
     /// A suggestion that replaced the text, as DOM `insertReplacementText`.
     InsertReplacementText,
+    /// The characters around the caret changed places, as DOM
+    /// `insertTranspose`.
+    InsertTranspose,
+    /// Text that a key deleted comes back at the caret, as DOM
+    /// `insertFromYank`.
+    InsertFromYank,
 }
 
 impl InputType {
@@ -60,12 +68,15 @@ impl InputType {
             Self::DeleteWordForward => "deleteWordForward",
             Self::DeleteSoftLineBackward => "deleteSoftLineBackward",
             Self::DeleteSoftLineForward => "deleteSoftLineForward",
+            Self::DeleteHardLineForward => "deleteHardLineForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
             Self::InsertCompositionText => "insertCompositionText",
             Self::DeleteByDrag => "deleteByDrag",
             Self::InsertFromDrop => "insertFromDrop",
             Self::InsertReplacementText => "insertReplacementText",
+            Self::InsertTranspose => "insertTranspose",
+            Self::InsertFromYank => "insertFromYank",
         }
     }
 }
