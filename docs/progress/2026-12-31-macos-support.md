@@ -158,15 +158,15 @@ when drawing is worth it.
 | Found here, the same on every system, not repaired | A line outside of a clamped block does not grow for a ruby annotation (18 px, in Chrome 27 px; [issue 283](https://github.com/build-with-div/div/issues/283)). Chrome paints an outline over the content of its box but under positioned children; Div differs in 39 of 60 cases tried ([issue 284](https://github.com/build-with-div/div/issues/284)). The button that clears a search field shows only with the focus, in Chrome also under the mouse ([issue 285](https://github.com/build-with-div/div/issues/285)) |
 | The census, coverage gates and `pixel-compare` runs | They compare with Chrome on Linux and did not run on this Mac. The repairs for every system above were not measured with them: [issue 282](https://github.com/build-with-div/div/issues/282). Nor were they tested on Windows and Linux ([issue 280](https://github.com/build-with-div/div/issues/280)), nor the Vulkan code that moved ([issue 281](https://github.com/build-with-div/div/issues/281)) |
 | Not seen by a person | A notification after the user has allowed it; a pinch with real fingers; VoiceOver |
-| Maximizing and fullscreen | `mac_window_state` takes the whole screen for them, so only with `DIV_WINDOW_STATE=all`. They passed on 1 January, and were not run again after the last changes to `div-platform` |
-| Other Macs | One machine and one version of macOS |
+| Maximizing and fullscreen | `mac_window_state` takes the whole screen for them, so only with `DIV_WINDOW_STATE=all`. They passed here on 1 January, and on GitHub's Mac on 2 January with all changes |
+| Other Macs | One machine with macOS 26.6.2, and GitHub's virtual one with 26.7.3, which has no graphics card: Metal was seen on the M5 only |
+| PingFang | macOS downloads the version in the recordings of Chrome (`PingFang.ttc`, 21.0d1e1). A Mac without it, as GitHub's, has `PingFangUI.ttc` (21.4d1e1), whose characters have other widths. 16 of the 688 fonts in `mac_text_oracle` and a case of `text_details_oracle` are not compared there. How Chrome measures text with that version was not recorded |
 | `check_dependency_licences.py` for `site/showcase` | 23 crates of its lock file were not on this machine and not fetched |
 | The leak sanitizer | Does not exist for this target. `leaks` checked `div-ffi`'s tests instead |
 | HarfBuzz | When two threads use one of Apple's fonts for the first time at the same moment, both prepare its tables (`hb_aat_layout_chain_accelerator_t`) and the sets of one copy are not freed. 30 threads one after the other left nothing; 15 pairs left 1,760 bytes, and none once the font was in use. An app lays out text on one thread |
 
-The dependency audit fails here with RUSTSEC-2026-0752 in `zbus` 5.19.2. `main`
-has 5.19.3 since, which repairs it, and this work takes it over when it is brought
-up to date.
+The dependency audit first failed here with RUSTSEC-2026-0752 in `zbus` 5.19.2.
+This work now has 5.19.3 from `main`, which repairs it.
 
 ## Apps for the Finder and the finished Skia
 

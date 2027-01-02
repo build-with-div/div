@@ -1,6 +1,7 @@
 //! What a window shows on a Mac's screen is what Div draws without a window,
 //! whether the processor or Metal draws it, also after a change that covers
-//! only a part of the window and after the window got another size.
+//! only a part of the window and after the window got another size. On a
+//! virtual Mac the processor draws it also where Metal is asked for.
 //!
 //! Each renderer has a process of its own, as winit has one event loop in a
 //! process. The window comes to the front for about a second. Without the
@@ -139,12 +140,12 @@ mod check {
     }
 
     pub fn run(renderer: &str) {
-        let metal = renderer == "metal";
-        let backend = if metal {
+        let backend = if renderer == "metal" {
             BackendPreference::Vulkan
         } else {
             BackendPreference::Software
         };
+        let metal = renderer == "metal" && !mac::is_virtual();
         let app = App::builder()
             .title(TITLE)
             .size(LogicalSize::new(SIZE.0, SIZE.1))

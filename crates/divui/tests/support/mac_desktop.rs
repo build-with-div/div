@@ -186,6 +186,16 @@ pub fn close(window: Window) {
     with(window, |native, _| native.performClose(None)).expect("the window to close");
 }
 
+/// Whether this Mac is a virtual machine. Its graphics card is a virtual one,
+/// and Div draws windows there with the processor.
+pub fn is_virtual() -> bool {
+    let found = std::process::Command::new("/usr/sbin/sysctl")
+        .args(["-n", "kern.hv_vmm_present"])
+        .output()
+        .unwrap();
+    String::from_utf8(found.stdout).unwrap().trim() == "1"
+}
+
 pub fn shows_a_frame(window: Window) -> bool {
     !frame(window).2.is_empty()
 }

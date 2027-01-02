@@ -9,6 +9,10 @@
 #[allow(dead_code)]
 mod oracle_page;
 
+#[cfg(target_os = "macos")]
+#[path = "support/mac_fonts.rs"]
+mod mac_fonts;
+
 use div::{Element, StylePreset};
 use oracle_page::{fill, finish, is_unread_picture, items, page_and_report, red_bounds, Node};
 use serde_json::{json, Value};
@@ -257,7 +261,8 @@ fn boxes_stand_where_chromium_puts_them() {
     }
     let float = "Chromium puts a float beside the line that an inside marker has alone";
     let place = "a box out of the flow counts the line of an item without its marker";
-    let gaps = [
+    #[allow(unused_mut)]
+    let mut gaps = vec![
         ("in-float-after", float),
         ("in-float-only", float),
         ("in-float-p", float),
@@ -299,5 +304,9 @@ fn boxes_stand_where_chromium_puts_them() {
             "a smaller text in vertical text has its own line in Chromium",
         ),
     ];
+    #[cfg(target_os = "macos")]
+    if !mac_fonts::has_recorded_ping_fang() {
+        gaps.push(("wrap-b-cjk", "this Mac has another PingFang"));
+    }
     finish(wrong, &gaps);
 }

@@ -3,9 +3,13 @@
 //! `tests/fidelity/fixtures/mac-text-v1` has the heights and widths of lines,
 //! text fields and the units `ex` and `ch` in 43 font families, and pictures of text for each value of
 //! `-webkit-font-smoothing`. The fonts come with macOS, so a Mac with another
-//! major version compares nothing and says so.
+//! major version compares nothing and says so. PingFang is a font that macOS
+//! downloads; a Mac without it compares the other families.
 //! `tools/qualification/capture_mac_text_oracle.py` makes the recording.
 #![cfg(target_os = "macos")]
+
+#[path = "support/mac_fonts.rs"]
+mod mac_fonts;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -77,7 +81,13 @@ fn lines_and_fields_are_as_large_as_in_chromium() {
     let app = app(800.0, 600.0, 1.0);
     let body = app.document().body();
     body.set_attribute("style", "margin:0").unwrap();
-    let fonts = record["metrics"].as_object().unwrap();
+    let mut fonts = record["metrics"].as_object().unwrap().clone();
+    if !mac_fonts::has_recorded_ping_fang() {
+        let all = fonts.len();
+        fonts.retain(|font, _| !font.contains("'PingFang SC'"));
+        let left_out = all - fonts.len();
+        eprintln!("{left_out} of {all} not compared: this Mac has another PingFang");
+    }
     let bare = "display:block;padding:0;border:0;overflow:hidden";
     let groups: Vec<[Element; 7]> = (fonts.keys())
         .map(|font| {
