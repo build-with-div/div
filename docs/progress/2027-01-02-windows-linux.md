@@ -20,7 +20,9 @@ is independent of Div. On Windows ARM64, running the new tests on
   its content clip and translation for those entries. The bar and
   outline stay fixed. Of 60 checks, 39 failed before and none after.
   These compare order over the child and scrollbar. They do not
-  establish the shape of the automatic focus ring.
+  establish the shape of the automatic focus ring. Another test scrolls
+  a positioned box into and out of a rounded clip and checks that
+  the outline stays in place.
 - **Native controls, #285.** In `div-paint/src/spin_button.rs`, a
   nonempty search input now shows its clear button on hover as well
   as focus. Leaving before focus hides it. Empty, disabled and read-only
@@ -29,8 +31,14 @@ is independent of Div. On Windows ARM64, running the new tests on
   The public input tests also cover the emitted events.
   In the four search crops in `native-popups-v1/spins-linux.json`,
   Chrome's blue gradient still differs from the monochrome cross.
-  The test checks the ink on each scanline and compares the rest
-  exactly. It reports the nine rows of differing artwork separately.
+  The test compares the silhouette at every pixel of the seven
+  visible columns (red channel below 176 on white) and every byte
+  outside them. Nine rows still differ in RGB. Insetting the strokes
+  by half their width keeps their tips inside the icon.
+
+On Windows ARM64, `cargo test --locked --no-fail-fast -p div-layout
+-p div-paint -p div-engine` at `6f3e103c` passed 8,559 tests and ignored
+nine. The later changes to the stroke inset and test are checked separately.
 
 Reproduce with the pinned Linux browser, Pillow 12.2.0 and the
 platform feature for the current machine. Use `linux,testing` on Linux.
@@ -48,6 +56,13 @@ separately. Its shared changes were absent from the main checkout
 used for the fixes above.
 
 ### Shared behavior, #280
+
+On [Linux x64](https://github.com/build-with-div/div/actions/runs/53239051291/job/164869796427)
+the same seven programs passed all 16 tests and the engine packages
+passed 10,294 with four ignored. This job lacked xprop for the separate
+X11 commands. The [rerun](https://github.com/build-with-div/div/actions/runs/53241675432)
+uses `021b9fe5` and adds x11-utils and dbus-x11. The Linux commands use
+`linux,testing` and run the UI suite under Xvfb and Openbox.
 
 On Windows ARM64 all 16 tests in the seven programs below passed.
 The six engine packages had 10,286 passes and 10 ignored tests.
@@ -70,7 +85,8 @@ On Windows ARM64 the compositor passed 25 tests without Vulkan and
 31 with it. The platform library passed 101 and 111 respectively,
 with one ignored in each configuration. The recovery tests exercise
 a lost device, the limit of one replacement and fallback to software.
-No physical GPU reset was induced.
+No physical GPU reset was induced. Linux x64 passed 23 and 29 compositor
+tests and 105 and 115 platform tests, each platform run ignoring one.
 
 On a 60 Hz NVIDIA RTX Spark N1X, both release components galleries
 opened and drew after resize on isolated desktops. I also repeated
@@ -85,8 +101,8 @@ Each delivered all 132 wheel messages and kept presenting after 12 resizes.
 | 2 | 60.01 | 13.75 | 0.95 |
 | 3 | 59.98 | 12.87 | 0.99 |
 
-The 1280 × 900 logical client ran at 150%. These are application
-callbacks, not physical scanout measurements. The public gallery
+The 1280 × 900 logical client ran at 150%. These measurements stop
+at the application callback before physical scanout. The public gallery
 commands below exercise startup and drawing. They do not reproduce
 the private event log.
 

@@ -11,7 +11,7 @@ went from 116.7 to 40.3 MB. CPU time per update changed by
 -37.9% in the short run and +21.1% after a long warmup.
 See the [tradeoffs and tests](../2027-01-01-partial-transfers.md).
 
-## Windows and Linux checks, 2 January 2027
+## Windows and Linux checks, 2 January 2027 (#289)
 
 A search input shows its clear button under the pointer before it
 has focus. The four recorded crops still differ on the cross itself.

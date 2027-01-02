@@ -129,6 +129,44 @@ fn outline_is_above_flow_and_scrollbars_but_below_positioned_children() {
 }
 
 #[test]
+fn positioned_content_scrolls_inside_the_rounded_clip_while_the_outline_stays_fixed() {
+    let mut app = TestApp::new(LogicalSize::new(100.0, 100.0)).style_preset(StylePreset::BROWSER);
+    let doc = app.document().clone();
+    doc.body()
+        .set_attribute("style", "margin:0;background:white")
+        .unwrap();
+    let owner = child(
+        &doc,
+        &doc.body(),
+        "div",
+        "position:absolute;left:10px;top:10px;width:60px;height:60px;overflow:hidden;\
+         border-radius:15px;outline:4px solid red;outline-offset:-6px",
+    );
+    child(&doc, &owner, "div", "height:80px");
+    child(
+        &doc,
+        &owner,
+        "div",
+        "position:relative;height:24px;background:#0f0",
+    );
+    child(&doc, &owner, "div", "height:60px");
+    for scroll in [0, 80, 0] {
+        app.advance_frame(16.0);
+        owner.scroll_to(0.0, f64::from(scroll)).unwrap();
+        app.advance_frame(16.0);
+        let bitmap = doc.render_to_bitmap().unwrap();
+        let rgb = |x: usize, y: usize| {
+            let i = y * bitmap.stride() + x * 4;
+            &bitmap.pixels()[i..i + 3]
+        };
+        let red = [255, 0, 0];
+        assert_eq!(rgb(40, 14), if scroll == 0 { red } else { [0, 255, 0] });
+        assert_eq!(rgb(40, 66), red);
+        assert_eq!(rgb(10, 10), [255, 255, 255]);
+    }
+}
+
+#[test]
 fn search_clear_button_tracks_hover_before_focus() {
     for (state, expected) in fixture()["search"].as_object().unwrap() {
         let mut app =

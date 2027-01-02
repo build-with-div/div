@@ -309,14 +309,20 @@ fn number_fields_draw_the_arrows_chromium_draws() {
                 .collect();
             let expected = expected.as_str().unwrap();
             if kind == "search" {
-                // The crop begins two pixels into the 9px icon. Compare
-                // the presence of ink on each scanline, including after a
-                // focused field loses hover. The rest must match exactly.
+                // The crop includes seven columns of the cross. Compare its
+                // silhouette pixel by pixel. Chrome uses a blue gradient and
+                // Div uses grey, so measure contrast against white in red,
+                // the darkest channel of both. Keep every other byte exact.
                 let end = 7 * channels * 2;
                 let (mark, edge) = actual.split_at(end);
                 let (reference, border) = expected.split_at(end);
-                let ink = |s: &str| s.bytes().any(|b| b != b'f');
-                assert_eq!(ink(mark), ink(reference), "{name} row {row}");
+                let silhouette = |s: &str| {
+                    (0..end)
+                        .step_by(2 * channels)
+                        .map(|at| u8::from_str_radix(&s[at..at + 2], 16).unwrap() < 0xb0)
+                        .collect::<Vec<_>>()
+                };
+                assert_eq!(silhouette(mark), silhouette(reference), "{name} row {row}");
                 assert_eq!(edge, border, "{name} row {row}");
             }
             if actual != expected {
