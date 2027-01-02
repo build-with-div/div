@@ -281,8 +281,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   of a horizontal scrollbar stands where Chrome has it in a box that runs from
   right to left.
 - On Linux, Div talks to the system's message bus with `zbus` 5.19 and
-  `zvariant` 5.15, which repair RUSTSEC-2026-0724 and RUSTSEC-2026-0741. A
-  message from another program can no longer take up a gigabyte of memory.
+  `zvariant` 5.15, which repair RUSTSEC-2026-0724, RUSTSEC-2026-0741 and
+  RUSTSEC-2026-0752. A message from another program can no longer take up a
+  gigabyte of memory.
   If `div new` made your project before, remove the lines for `zbus` and
   `zbus_xml` from its `[patch.crates-io]` table.
 - A scroll box counts the margins at the end of its content and all tracks of

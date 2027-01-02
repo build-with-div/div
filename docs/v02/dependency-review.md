@@ -83,14 +83,16 @@ crate is packaged as the native SDK after the same dependency review.
 
 On Linux, Div uses `zbus` itself, for file dialogs, the appearance settings,
 opening links and showing a file in its folder, and through AccessKit for
-screen readers. It uses `zbus` 5.19.2 and `zvariant` 5.15.2 from crates.io.
-These have the repairs of two notices:
+screen readers. It uses `zbus` 5.19.3 and `zvariant` 5.15.2 from crates.io.
+These have the repairs of three notices:
 
 - RUSTSEC-2026-0724: one message with an unknown header field or flag cut a
   program off from the bus. The test `zbus_unknown_header` of `div-platform`
   covers it.
 - RUSTSEC-2026-0741: a message of 1 MiB could take up 1 GiB of memory, and some
   conversions of received values could end the program.
+- RUSTSEC-2026-0752: a service that registers, removes or looks up objects
+  while it answers calls could deadlock and answer no more.
 
 They need Rust 1.87. Until 29 December 2026 Div's floor was 1.85, and Div carried
 its own corrected copies of `zbus` 5.13.0 and `zbus_xml` 5.1.0. An app did not
