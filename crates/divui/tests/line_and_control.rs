@@ -1,0 +1,176 @@
+//! Linux Chrome 147, captured by tools/qualification/capture_line_and_control_oracle.py.
+#![cfg(feature = "testing")]
+
+use div::prelude::*;
+use div::testing::TestApp;
+use div::{
+    EngineOptions, HeadlessApp, LogicalSize, Modifiers, MouseButton, Point, StylePreset,
+    ViewportMetrics,
+};
+use serde_json::Value;
+
+fn fixture() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/line-and-control-v1/linux.json"
+    ))
+    .unwrap()
+}
+
+fn child(doc: &Document, parent: &Element, tag: &str, style: &str) -> Element {
+    let element = Element::create(doc, tag).unwrap();
+    element.set_attribute("style", style).unwrap();
+    parent.append_child(&element).unwrap();
+    element
+}
+
+#[test]
+fn unclamped_ruby_reserves_space_on_the_annotation_side() {
+    let records = fixture();
+    let cases = records["ruby"].as_array().unwrap();
+    assert_eq!(cases.len(), 40);
+    let mut problems = Vec::new();
+    for group in cases.chunks_exact(10) {
+        let scale = group[0]["scale"].as_f64().unwrap();
+        let mut app = HeadlessApp::with_options(
+            ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap(),
+            EngineOptions::default(),
+        )
+        .unwrap();
+        let doc = app.document().clone();
+        doc.set_style_preset(StylePreset::BROWSER).unwrap();
+        doc.register_font_face(
+            std::sync::Arc::<[u8]>::from(
+                include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice(),
+            ),
+            FontFaceDescriptor::new("Ahem"),
+        )
+        .unwrap();
+        let mut rows = Vec::new();
+        for case in group {
+            let block = child(
+                &doc,
+                &doc.body(),
+                "div",
+                &format!("font:{}px Ahem", case["size"]),
+            );
+            let ruby = child(
+                &doc,
+                &block,
+                "ruby",
+                &format!("ruby-position:{}", case["side"].as_str().unwrap()),
+            );
+            ruby.set_text("Line").unwrap();
+            let rt = child(&doc, &ruby, "rt", "");
+            rt.set_text("ruby").unwrap();
+            rows.push((block, rt));
+        }
+        app.run_until_idle().unwrap();
+        for (case, (block, rt)) in group.iter().zip(rows) {
+            for (element, key) in [(block, "height"), (rt, "rt")] {
+                let actual = element.bounding_rect().unwrap().unwrap().height;
+                let expected = case[key].as_f64().unwrap();
+                // Compare in 1/64 device pixel layout units, before CSS float conversion.
+                let units = |n: f64| (n * scale * 64.0).round();
+                if units(f64::from(actual)) != units(expected) {
+                    problems.push(format!("{case} {key}: {actual}"));
+                }
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn outline_is_above_flow_and_scrollbars_but_below_positioned_children() {
+    let records = fixture();
+    let cases = records["outlines"].as_array().unwrap();
+    assert_eq!(cases.len(), 60);
+    let mut app = TestApp::new(LogicalSize::new(800.0, 600.0)).style_preset(StylePreset::BROWSER);
+    let doc = app.document().clone();
+    doc.body()
+        .set_attribute("style", "margin:0;background:white")
+        .unwrap();
+    for case in cases {
+        let owner = child(&doc, &doc.body(), "div", case["box"].as_str().unwrap());
+        child(&doc, &owner, "div", case["child"].as_str().unwrap());
+    }
+    app.advance_frame(16.0);
+    let bitmap = doc.render_to_bitmap().unwrap();
+    let mut problems = Vec::new();
+    for case in cases {
+        let x = case["x"].as_u64().unwrap() as usize;
+        let y = case["y"].as_u64().unwrap() as usize;
+        let red = |left: usize, top: usize, width: usize, height: usize| {
+            (y + top..y + top + height).any(|row| {
+                (x + left..x + left + width).any(|col| {
+                    let i = row * bitmap.stride() + col * 4;
+                    bitmap.pixels()[i] > bitmap.pixels()[i + 2].saturating_add(32)
+                })
+            })
+        };
+        if case["over_child"] != red(10, 0, 30, 7)
+            || case["over_bar"]
+                .as_bool()
+                .is_some_and(|expected| expected != red(53, 10, 7, 40))
+        {
+            problems.push(format!(
+                "{case} child={} bar={}",
+                red(10, 0, 30, 7),
+                red(53, 10, 7, 40)
+            ));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "{} cases differ:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
+}
+
+#[test]
+fn search_clear_button_tracks_hover_before_focus() {
+    for (state, expected) in fixture()["search"].as_object().unwrap() {
+        let mut app =
+            TestApp::new(LogicalSize::new(800.0, 600.0)).style_preset(StylePreset::BROWSER);
+        let doc = app.document().clone();
+        let field = child(&doc,&doc.body(),"input","position:absolute;left:10px;top:10px;width:100px;height:20px;font:13px Arial;outline:none");
+        field.set_attribute("type", "search").unwrap();
+        if state != "empty" {
+            field.set_attribute("value", "Text").unwrap();
+        }
+        if matches!(state.as_str(), "disabled" | "readonly") {
+            field.set_attribute(state, "").unwrap();
+        }
+        app.advance_frame(16.0);
+        let seen = [200., 30., 200.].map(|x| {
+            app.pointer_move(Point::new(x, 20.), Modifiers::NONE);
+            app.advance_frame(16.0);
+            assert!(doc.focused_element().unwrap().is_none());
+            let bitmap = doc.render_to_bitmap().unwrap();
+            (14..26).any(|row| {
+                (91..106).any(|col| bitmap.pixels()[row * bitmap.stride() + col * 4] < 128)
+            })
+        });
+        assert_eq!(serde_json::json!(seen), *expected, "{state}");
+        let at = Point::new(100., 20.);
+        app.pointer_move(at, Modifiers::NONE);
+        app.pointer_down(at, MouseButton::Main, Modifiers::NONE);
+        app.pointer_up(at, MouseButton::Main, Modifiers::NONE);
+        if state == "enabled" {
+            assert!(field
+                .is_same_node(&doc.focused_element().unwrap().unwrap())
+                .unwrap());
+        }
+        let value = if matches!(state.as_str(), "disabled" | "readonly") {
+            "Text"
+        } else {
+            ""
+        };
+        assert_eq!(
+            field.control_value().unwrap().as_deref(),
+            Some(value),
+            "{state}"
+        );
+    }
+}

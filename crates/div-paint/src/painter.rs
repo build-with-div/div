@@ -2521,7 +2521,6 @@ fn paint_fragment_contents(
         paint_editing_caret(canvas, fragment, doc, abs_offset);
     }
 
-    let paint_outline_after_children = should_paint_outline_after_children(fragment, doc, style);
     // A column rule borrows the originating multicol style for its rule
     // width/style/color, but it is not another principal box and must not
     // duplicate that element's outline around the synthetic rule fragment.
@@ -2533,21 +2532,16 @@ fn paint_fragment_contents(
     let should_outline = fragment.kind != FragmentKind::ColumnRule
         && should_paint_outline(fragment, doc, style)
         && !outline_occluded_by_ancestor;
-    if style.visibility == Visibility::Visible && should_outline && !paint_outline_after_children {
-        paint_outline(
-            canvas,
-            fragment,
-            style,
-            abs_offset,
-            crate::focus_ring::Look::of(doc, fragment.node_id),
-        );
-    }
+    // An outline belongs above normal flow and the fixed scroll controls,
+    // but below non-negative stacking entries. Keep those entries until
+    // the outline can be painted outside the owner's scroll clip.
+    let mut positioned =
+        (should_outline && style.visibility == Visibility::Visible).then(PositionedPhase::default);
 
     // ── Overflow clipping + children ──────────────────────────────────
     let needs_clip =
         needs_overflow_clip(fragment, style, doc) && !has_fixed_fragmentation_transform_clip;
     let deferred_outline_cover = (should_outline
-        && paint_outline_after_children
         && style.outline_style == BorderStyle::Solid
         && style.outline_color.resolve(&style.color).is_opaque()
         && !style_has_transform(style))
@@ -2693,11 +2687,18 @@ fn paint_fragment_contents(
             paint_viewport_scrollbars(canvas, fragment, doc, abs_offset);
         }
     } else if needs_clip {
-        paint_with_overflow_clip(canvas, fragment, doc, abs_offset, style);
+        paint_with_overflow_clip(
+            canvas,
+            fragment,
+            doc,
+            abs_offset,
+            style,
+            positioned.as_mut(),
+        );
     } else {
         // Paint children with CSS stacking order (z-index aware).
         let is_sc = is_fragment_stacking_context(fragment, doc);
-        paint_children_with_stacking_order(
+        paint_child_phases(
             canvas,
             &fragment.children,
             doc,
@@ -2705,6 +2706,7 @@ fn paint_fragment_contents(
             is_sc,
             style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
             Some(fragment),
+            positioned.as_mut(),
         );
     }
     if deferred_outline_cover.is_some() {
@@ -2771,7 +2773,7 @@ fn paint_fragment_contents(
         }
     }
 
-    if style.visibility == Visibility::Visible && should_outline && paint_outline_after_children {
+    if let Some(phase) = positioned {
         paint_outline(
             canvas,
             fragment,
@@ -2779,6 +2781,7 @@ fn paint_fragment_contents(
             abs_offset,
             crate::focus_ring::Look::of(doc, fragment.node_id),
         );
+        phase.paint(canvas, &fragment.children, doc, abs_offset);
     }
 
     if needs_mask_layer {
@@ -7085,37 +7088,6 @@ fn should_paint_outline(fragment: &Fragment, doc: &Document, style: &ComputedSty
         && !zero_block_spanner_in_outside_list_item)
 }
 
-fn should_paint_outline_after_children(
-    fragment: &Fragment,
-    doc: &Document,
-    style: &ComputedStyle,
-) -> bool {
-    fn subtree_has_outline(fragment: &Fragment, doc: &Document) -> bool {
-        (!fragment.node_id.is_none()
-            && fragment.kind == FragmentKind::Box
-            && doc.node(fragment.node_id).style.has_outline())
-            || fragment
-                .children
-                .iter()
-                .any(|child| subtree_has_outline(child, doc))
-    }
-
-    style.outline_style == BorderStyle::Solid
-        && (fragment
-            .children
-            .iter()
-            .any(|child| subtree_has_outline(child, doc))
-            || (style.overflow_x == Overflow::Visible
-                && style.overflow_y == Overflow::Visible
-                && !fragment.children.iter().any(|child| {
-                    if child.node_id.is_none() {
-                        return false;
-                    }
-                    let child_style = &doc.node(child.node_id).style;
-                    child_style.overflow_x.is_clipping() || child_style.overflow_y.is_clipping()
-                })))
-}
-
 fn outline_coverage_key(
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -7688,6 +7660,68 @@ fn paint_children_with_stacking_order(
     is_stacking_context: bool,
     fragmented_flex_items: bool,
     table_owner: Option<&Fragment>,
+) {
+    paint_child_phases(
+        canvas,
+        children,
+        doc,
+        offset,
+        is_stacking_context,
+        fragmented_flex_items,
+        table_owner,
+        None,
+    );
+}
+
+#[derive(Default)]
+struct PositionedPhase<'a> {
+    entries: Vec<(i32, usize, StackingEntry<'a>)>,
+    hoisted: Vec<usize>,
+    negative_hoisted: Vec<usize>,
+    clip: Option<(Rect, bool)>,
+    rounded_clip: Option<RRect>,
+    translation: (f32, f32),
+}
+
+impl PositionedPhase<'_> {
+    fn paint(self, canvas: &Canvas, children: &[Fragment], doc: &Document, offset: PhysicalOffset) {
+        if !self.entries.is_empty() {
+            // Reapply only the contents clip and scroll, leaving the
+            // outline and the scrollbar in the owner's coordinate space.
+            let clipped = self.clip.is_some() || self.rounded_clip.is_some();
+            let _scope = clipped.then(|| OverflowContentClipScope::new(canvas));
+            if let Some(rrect) = self.rounded_clip {
+                canvas.clip_rrect(rrect, ClipOp::Intersect, true);
+            } else if let Some((rect, antialias)) = self.clip {
+                canvas.clip_rect(rect, ClipOp::Intersect, antialias);
+            }
+            let _scroll = (self.translation != (0., 0.)).then(|| {
+                canvas.translate(self.translation);
+                ScrolledContents::enter(self.translation)
+            });
+            paint_positioned_entries(canvas, children, doc, offset, &self.entries);
+        }
+        // Preserve entries claimed by an ancestor.
+        if !self.hoisted.is_empty() || !self.negative_hoisted.is_empty() {
+            HOIST_SKIP.with(|skip| {
+                let mut skip = skip.borrow_mut();
+                for pointer in self.hoisted.iter().chain(&self.negative_hoisted) {
+                    skip.remove(pointer);
+                }
+            });
+        }
+    }
+}
+
+fn paint_child_phases<'a>(
+    canvas: &Canvas,
+    children: &'a [Fragment],
+    doc: &Document,
+    offset: PhysicalOffset,
+    is_stacking_context: bool,
+    fragmented_flex_items: bool,
+    table_owner: Option<&'a Fragment>,
+    defer: Option<&mut PositionedPhase<'a>>,
 ) {
     use div_style::Position;
 
@@ -8316,6 +8350,26 @@ fn paint_children_with_stacking_order(
         });
     }
 
+    let phase = PositionedPhase {
+        entries: non_negative_z,
+        hoisted: hoisted_ptrs,
+        negative_hoisted: negative_hoisted_ptrs,
+        ..PositionedPhase::default()
+    };
+    if let Some(deferred) = defer {
+        *deferred = phase;
+    } else {
+        phase.paint(canvas, children, doc, offset);
+    }
+}
+
+fn paint_positioned_entries(
+    canvas: &Canvas,
+    children: &[Fragment],
+    doc: &Document,
+    offset: PhysicalOffset,
+    non_negative_z: &[(i32, usize, StackingEntry<'_>)],
+) {
     // Phase 3: Non-negative z-index positioned elements (+ hoisted z:auto).
     let mut positioned_index = 0;
     while positioned_index < non_negative_z.len() {
@@ -8524,24 +8578,6 @@ fn paint_children_with_stacking_order(
             });
         }
         positioned_index = group_end;
-    }
-
-    if !hoisted_ptrs.is_empty() {
-        HOIST_SKIP.with(|s| {
-            let mut set = s.borrow_mut();
-            for &p in &hoisted_ptrs {
-                set.remove(&p);
-            }
-        });
-    }
-
-    if !negative_hoisted_ptrs.is_empty() {
-        HOIST_SKIP.with(|s| {
-            let mut set = s.borrow_mut();
-            for &p in &negative_hoisted_ptrs {
-                set.remove(&p);
-            }
-        });
     }
 }
 
@@ -12301,14 +12337,15 @@ fn scroll_quad_has_opaque_samples(
     opaque.contains_rect(samples)
 }
 
-fn paint_composited_scroll_contents(
+fn paint_composited_scroll_contents<'a>(
     canvas: &Canvas,
-    fragment: &Fragment,
+    fragment: &'a Fragment,
     doc: &Document,
     offset: PhysicalOffset,
     style: &ComputedStyle,
     clip_rect: Rect,
     is_stacking_context: bool,
+    defer: Option<&mut PositionedPhase<'a>>,
 ) -> bool {
     let backing_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
     let overflow = fragment.scrollable_overflow();
@@ -12399,7 +12436,7 @@ fn paint_composited_scroll_contents(
         surface.canvas().translate(translation);
     }
     let scrolled = ScrolledContents::enter(translation);
-    paint_children_with_stacking_order(
+    paint_child_phases(
         surface.canvas(),
         &fragment.children,
         doc,
@@ -12407,6 +12444,7 @@ fn paint_composited_scroll_contents(
         is_stacking_context,
         style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
         Some(fragment),
+        defer,
     );
     drop(scrolled);
     surface.canvas().restore();
@@ -12875,12 +12913,13 @@ impl Drop for OverflowContentClipScope<'_> {
     }
 }
 
-fn paint_with_overflow_clip(
+fn paint_with_overflow_clip<'a>(
     canvas: &Canvas,
-    fragment: &Fragment,
+    fragment: &'a Fragment,
     doc: &Document,
     offset: PhysicalOffset,
     style: &ComputedStyle,
+    mut defer: Option<&mut PositionedPhase<'a>>,
 ) {
     let used_style = paint_style_with_used_overflow(fragment, style, doc);
     let style = used_style.as_ref().unwrap_or(style);
@@ -13124,6 +13163,7 @@ fn paint_with_overflow_clip(
             crate::PaintPropertyDecision::OverflowClip,
         );
     }
+    let mut hard_clip = None;
     let content_clip_scope =
         (!omit_structural_scope).then(|| OverflowContentClipScope::new(canvas));
 
@@ -13182,6 +13222,7 @@ fn paint_with_overflow_clip(
         } else {
             clip_rect
         };
+        hard_clip = Some((raster_clip_rect, antialias_transformed_clip));
         canvas.clip_rect(
             raster_clip_rect,
             ClipOp::Intersect,
@@ -13192,7 +13233,16 @@ fn paint_with_overflow_clip(
     // Paint children inside the clip (with stacking order).
     let is_sc = is_fragment_stacking_context(fragment, doc);
     let composited_scroll_contents = composited_scroll_layer
-        && paint_composited_scroll_contents(canvas, fragment, doc, offset, style, clip_rect, is_sc);
+        && paint_composited_scroll_contents(
+            canvas,
+            fragment,
+            doc,
+            offset,
+            style,
+            clip_rect,
+            is_sc,
+            defer.as_deref_mut(),
+        );
     if !composited_scroll_contents {
         // Scrollable descendants paint in scrolled content coordinates.
         // Sticky offsets were resolved against the same document-owned scroll
@@ -13213,7 +13263,7 @@ fn paint_with_overflow_clip(
             crate::damage::scrolled_items(canvas.raw_tracking_target(), clip_rect, translation);
         }
         let _scrolled = ScrolledContents::enter(translation);
-        paint_children_with_stacking_order(
+        paint_child_phases(
             canvas,
             &fragment.children,
             doc,
@@ -13221,6 +13271,7 @@ fn paint_with_overflow_clip(
             is_sc,
             style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
             Some(fragment),
+            defer.as_deref_mut(),
         );
         if !omit_structural_scope {
             canvas.restore();
@@ -13295,6 +13346,11 @@ fn paint_with_overflow_clip(
         paint_resize_handle_if_needed(canvas, doc, style, &clip_rect);
     }
 
+    if let Some(phase) = defer {
+        phase.clip = hard_clip;
+        phase.rounded_clip = rounded_clip_rrect;
+        phase.translation = translation;
+    }
     drop(content_clip_scope);
     paint_element_scrollbars(canvas, fragment, doc, offset);
 }
