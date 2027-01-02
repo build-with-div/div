@@ -81,6 +81,25 @@ fn unclamped_ruby_reserves_space_on_the_annotation_side() {
 }
 
 #[test]
+fn explicit_leading_can_fit_the_annotation_without_growing_the_line() {
+    let mut app = TestApp::new(LogicalSize::new(200.0, 120.0)).style_preset(StylePreset::BROWSER);
+    let doc = app.document().clone();
+    doc.register_font_face(
+        std::sync::Arc::<[u8]>::from(include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice()),
+        FontFaceDescriptor::new("Ahem"),
+    )
+    .unwrap();
+    let block = child(&doc, &doc.body(), "div", "font:16px/32px Ahem");
+    let ruby = child(&doc, &block, "ruby", "");
+    ruby.set_text("Line").unwrap();
+    child(&doc, &ruby, "rt", "line-height:32px")
+        .set_text("ruby")
+        .unwrap();
+    app.advance_frame(16.0);
+    assert_eq!(block.bounding_rect().unwrap().unwrap().height, 32.0);
+}
+
+#[test]
 fn outline_is_above_flow_and_scrollbars_but_below_positioned_children() {
     let records = fixture();
     let cases = records["outlines"].as_array().unwrap();
@@ -163,6 +182,42 @@ fn positioned_content_scrolls_inside_the_rounded_clip_while_the_outline_stays_fi
         assert_eq!(rgb(40, 14), if scroll == 0 { red } else { [0, 255, 0] });
         assert_eq!(rgb(40, 66), red);
         assert_eq!(rgb(10, 10), [255, 255, 255]);
+    }
+}
+
+#[test]
+fn positioned_grandchild_keeps_its_one_axis_clip_above_the_outline() {
+    for axis in ["x", "y"] {
+        let mut app =
+            TestApp::new(LogicalSize::new(160.0, 160.0)).style_preset(StylePreset::BROWSER);
+        let doc = app.document().clone();
+        doc.body()
+            .set_attribute("style", "margin:20px;background:white")
+            .unwrap();
+        let owner = child(
+            &doc,
+            &doc.body(),
+            "div",
+            "width:50px;height:50px;outline:3px solid black",
+        );
+        let clip = child(
+            &doc,
+            &owner,
+            "div",
+            &format!("width:50px;height:50px;overflow-{axis}:clip;background:black"),
+        );
+        child(
+            &doc,
+            &clip,
+            "div",
+            "position:relative;width:100px;height:100px;background:blue;opacity:.5",
+        );
+        app.advance_frame(16.0);
+        let bitmap = doc.render_to_bitmap().unwrap();
+        let blue = |x: usize, y: usize| bitmap.pixels()[y * bitmap.stride() + x * 4 + 2];
+        // The unclipped axis crosses the black outline. The clipped axis stops at it.
+        assert_eq!(blue(40, 71), if axis == "x" { 128 } else { 0 });
+        assert_eq!(blue(71, 40), if axis == "y" { 128 } else { 0 });
     }
 }
 

@@ -7838,7 +7838,7 @@ fn paint_child_phases<'a>(
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
     let direct = non_negative_z.len();
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
-    if !ordinary && (is_stacking_context || collects || item_flow) {
+    if !ordinary && (is_stacking_context || collects || item_flow || defer.is_some()) {
         for &idx in &in_flow {
             let child = &children[idx];
             if (is_stacking_context || collects)
@@ -7854,16 +7854,35 @@ fn paint_child_phases<'a>(
                     &mut negative_hoisted_ptrs,
                 );
             }
-            // A column is searched too, unless it clips.
-            if !groups_or_clips_descendants(child, doc) {
-                collect_positioned_z_auto_descendants(
-                    child,
-                    doc,
-                    offset,
-                    item_flow,
-                    &mut non_negative_z,
-                    &mut hoisted_ptrs,
-                );
+            // A single-axis clip can let positioned ink cross the
+            // owner's outline on the visible axis. Carry the other axis
+            // into the positioned phase, even for a static outline owner.
+            let clip = if groups_or_clips_descendants(child, doc) {
+                let Some(rect) = defer
+                    .as_ref()
+                    .and_then(|_| positioned_descendant_clip(child, doc, offset))
+                else {
+                    continue;
+                };
+                Some(rect)
+            } else {
+                None
+            };
+            let first = non_negative_z.len();
+            collect_positioned_z_auto_descendants(
+                child,
+                doc,
+                offset,
+                item_flow,
+                &mut non_negative_z,
+                &mut hoisted_ptrs,
+            );
+            if let Some(rect) = clip {
+                for (_, _, entry) in &mut non_negative_z[first..] {
+                    if let StackingEntry::Descendant(descendant, origin) = *entry {
+                        *entry = StackingEntry::DescendantWithClip(descendant, origin, rect);
+                    }
+                }
             }
         }
         if item_flow {
@@ -9885,6 +9904,36 @@ fn groups_or_clips_descendants(fragment: &Fragment, doc: &Document) -> bool {
     }
     is_fragment_stacking_context(fragment, doc)
         || needs_overflow_clip(fragment, &doc.node(fragment.node_id).style, doc)
+}
+
+/// Only a rectangular, non-scrolling clip can travel with a stacking entry.
+/// Preserve the paint scope of grouping boxes and fragmentation boundaries.
+fn positioned_descendant_clip(
+    fragment: &Fragment,
+    doc: &Document,
+    parent: PhysicalOffset,
+) -> Option<Rect> {
+    if fragment.node_id.is_none()
+        || !fragment.owns_element_box()
+        || is_fragment_stacking_context(fragment, doc)
+        || fragment.decoration_slice.is_some()
+    {
+        return None;
+    }
+    let style = &doc.node(fragment.node_id).style;
+    if !matches!(
+        paint_overflow_pair(fragment, style, doc),
+        (Overflow::Clip, Overflow::Visible) | (Overflow::Visible, Overflow::Clip)
+    ) || style.has_border_radius()
+        || style.has_paint_containment()
+    {
+        return None;
+    }
+    let origin = PhysicalOffset::new(
+        parent.left + fragment.offset.left,
+        parent.top + fragment.offset.top,
+    );
+    Some(overflow_clip_base_geometry(fragment, doc, origin, style).0)
 }
 
 /// Walk an in-flow fragment subtree, collecting zero-or-positive stacking

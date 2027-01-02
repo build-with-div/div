@@ -4373,7 +4373,10 @@ fn create_line_box(
                         let active_clamp = block_style.used_line_clamp()
                             != div_style::LineClamp::None
                             || space.line_clamp_context.is_some();
-                        if !active_clamp {
+                        // Explicit leading can already accommodate annotation
+                        // ink. Use the compact metrics from layout_ruby_atomic
+                        // for those lines, including nested ruby.
+                        if !active_clamp && style.line_height == LineHeight::Normal {
                             // The atomic fragment already includes both levels
                             // and exports the baseline of the base.
                             return None;
@@ -4388,6 +4391,12 @@ fn create_line_box(
                         let annotation_ink = annotation
                             .map(fragment_text_ink_height)
                             .unwrap_or(LayoutUnit::zero());
+                        if !active_clamp
+                            && base_ink == LayoutUnit::zero()
+                            && annotation_ink == LayoutUnit::zero()
+                        {
+                            return None;
+                        }
                         let auto_block_size_clamp =
                             block_style.used_line_clamp() == div_style::LineClamp::Auto
                                 || space.line_clamp_context.as_ref().is_some_and(|context| {
@@ -4424,7 +4433,7 @@ fn create_line_box(
                         ))
                     });
                 let item_height = if let Some((base_height, _)) = ruby_base_metrics {
-                    // In clamped blocks annotations overflow the base line;
+                    // With compact metrics annotations overflow the base line;
                     // they do not replace the originating line-height strut.
                     // Keeping only the base area in line metrics lets leading
                     // and authored padding absorb over/under annotations while
