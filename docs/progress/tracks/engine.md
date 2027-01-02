@@ -10,6 +10,15 @@ Unclamped ruby now contributes both levels to the line. Outlines paint
 after floats and scrollbars and before positioned children.
 [Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
 
+## Sharing fonts during inline layout, 2 January 2027
+
+In paired local tests of the implementation before integration,
+2,000 rich rows needed 21.4% fewer allocations and reallocations to
+reach first content. The median first scene took 226.5 ms before and
+203.6 ms after. Peak Rust memory fell from 42.09 to 40.90 MB.
+Live Rust memory at first content stayed at 35.21 MB.
+The [record](../2027-01-02-inline-fonts.md) includes the scope, tradeoffs and verification.
+
 ## Vertical scrolling across tile edges, 1 January 2027
 
 On a private Windows ARM64 build, software drawing at 4K went

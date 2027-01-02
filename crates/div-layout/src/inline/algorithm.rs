@@ -1976,9 +1976,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         )
     };
     // Get block's font metrics for the strut.
-    let block_font_desc = style_to_font_description(style);
-    let block_font =
-        Font::new_in_collection(block_font_desc, Arc::clone(&items_data.font_collection));
+    let block_font = collected_items::resolve_font(style, &items_data.font_collection);
     let block_metrics = block_font.font_metrics().copied().unwrap_or_default();
 
     // Step 4: Layout each line.
@@ -3563,9 +3561,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
         .then(|| crate::list_marker::extent(doc.source_document(), style))
         .flatten();
 
-    let block_font_desc = style_to_font_description(style);
-    let block_font = doc.resolve_font(block_font_desc);
-    let block_metrics = block_font.font_metrics().copied().unwrap_or_default();
+    let block_metrics = collected_items::primary_font_metrics(doc, style);
 
     let mut line_fragments: Vec<Fragment> = Vec::new();
     let mut line_item_bounds: Vec<Option<(usize, usize)>> = Vec::new();
