@@ -7,7 +7,9 @@ Results here are from this branch's tests unless marked otherwise.
 ## Windows and Linux checks, 2 January 2027 (#289)
 
 Unclamped ruby now contributes both levels to the line. Outlines paint
-after floats and scrollbars and before positioned children.
+after floats and scrollbars and before positioned children. The
+integrated tests require exact RGB for both 125% resize grips. The
+combined trial gained 11 exact frames without regressions.
 [Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
 
 ## Sharing fonts during inline layout, 2 January 2027

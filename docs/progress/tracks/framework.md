@@ -29,6 +29,8 @@ See the [tradeoffs and tests](../2027-01-01-partial-transfers.md).
 
 A search input shows its clear button under the pointer before it
 has focus. The four recorded crops still differ on the cross itself.
+The compositor and platform tests passed with and without Vulkan on
+Windows and Linux after the drawing code moved in #287.
 [Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
 
 ## Storage for measured virtual rows, 1 January 2027

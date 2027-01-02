@@ -14,7 +14,7 @@ is independent of Div. On Windows ARM64, running the new tests on
   bottom of a text fragment for the annotation. All 40 Ahem cases
   match in layout units, including the annotation itself. For example,
   18px at 125% takes 23 device pixels plus 11, or 27.2 CSS pixels.
-  The counted clamp test still passes. With explicit leading, the base
+  The line-clamp test still passes. With explicit leading, the base
   strut can already fit the annotation. In a level made of inline blocks,
   the box edge determines its extent. The strut's descent would leave
   a gap between the levels.
@@ -234,15 +234,16 @@ In each disposable diagnostic worktree
 from the pinned December source before the renderer build. The harness
 diff accompanies the registration diff. The comparator still rejects
 a different browser image, identity or raster configuration.
-Only this diagnostic used the pinned driver. The normal qualification
-runner and the comparison workflow on main are unchanged.
+The first use of this pin was in the separate diagnostic branch.
+The qualification runner is unchanged.
 
 To reproduce that run, use a dedicated Linux checkout with the workflow's
 pinned Chrome, toolchain and Skia flags. Fetch the test revision by its
 full ID. Its tree differs from `b9b53690` only in the three files below.
-Use a fresh checkout for each group, 0 through 6.
+Use a fresh checkout for each group, setting `group` to 0 through 6.
 
 ```sh
+group=0
 revision=d01e8ac31e5d23c22bec613242083c96ae54e1da
 git fetch origin "$revision"
 git switch --detach "$revision"
@@ -257,6 +258,7 @@ python3 tools/qualification/census_lock.py run --wait --write-dir out -- \
 | main `8be26963` | 22,836 | 3,699 | 234 | 0 |
 | Windows and Linux `1bbfbd1a` | 22,838 | 3,699 | 234 | 0 |
 | Separate corrected macOS code `d01e8ac3` | 22,848 | 3,699 | 234 | 0 |
+| Combined trial `7b5bff17` | 22,849 | 3,699 | 234 | 0 |
 
 Each row compares against `ca2dacb8` built and measured in the same run.
 The corrected macOS code improved all 15 changed frames, gaining 11
@@ -267,12 +269,73 @@ overflow suite's resizable boxes. The count includes all residuals.
 
 Between independent runs Chrome varied on
 `css_overflow/overflow-replaced-element-002-ref`. Relative to main
-the variation affected two frames on `1bbfbd1a` and one on `d01e8ac3`.
+the variation affected two frames on `1bbfbd1a`, one on `d01e8ac3` and
+two on `7b5bff17` (1× and 2×).
 The Div hashes on those frames were identical. This accounts for
 the different exact totals despite unchanged Div frames on
 `1bbfbd1a`. Recheck each run independently with
 `python tools/site/paired_support.py --artifacts out/measurements --candidate <full-sha> --date 2027-01-02 --output out/checked`
 after downloading its seven comparison artifacts.
+
+## Updated #287 and combined trial
+
+In [`56e57ac9`](https://github.com/build-with-div/div/commit/56e57ac9),
+#287 adopted the two guards and rounded the grip's stroke and inset up.
+It also put light strokes over dark ones and changed how Mac scrollbar
+widths round. The Windows and Linux widths still round to the nearest
+pixel. The trial combined `a83a1fd1` with `74fb3213` in a disposable
+checkout, keeping the general outline order and the exact list-box test.
+The new test in `line_and_control` checks every RGB channel of both
+15 × 15 grip crops at 125% against the Linux recording (F0090).
+
+[Linux x64](https://github.com/build-with-div/div/actions/runs/53269523368)
+and Windows ARM64 passed the 44 tests in the 12 focused programs at
+`dc1acfef`. Use the seven tests from #280, the four from #283–285 and
+`--test mac_scrollbars_oracle` in one invocation. For the remaining rows,
+run the commands for #281 above and
+`cargo test --locked -p div-engine --test native_resize_control_clip`.
+The platform library ignored one test in each configuration.
+
+| Combined trial | Windows ARM64 | Linux x64 |
+| --- | ---: | ---: |
+| `cargo test --locked -p div-paint --lib resizer::` | 2 | 2 |
+| Native clipping | 9 | 9 |
+| Compositor without / with Vulkan | 25 / 31 | 23 / 29 |
+| Platform without / with Vulkan | 101 / 114 | 105 / 116 |
+
+On Windows the broader filter `cargo test --locked -p div-paint resizer`
+ran four tests, including the two grip recordings. The combined Linux
+job also exercised the X11 windows. On `a83a1fd1` alone it repeated the
+two grip tests, nine clipping tests, both compositor configurations
+and the 15 native control and scrollbar tests. All passed.
+
+The [full combined trial](https://github.com/build-with-div/div/actions/runs/53269866515)
+at `7b5bff17` adds the common capture driver to `dc1acfef`.
+The same 15 frames improved by the same amounts as on `d01e8ac3`.
+Against `8be26963`, comparing per-frame hashes found exactly 15 changes
+to Div's pixels, all closer to the same Chrome pixels. Four expanded
+reports still flag unowned residuals. These are diagnostic counts.
+
+For the paired Linux comparison, `tools/qualification/alpha_comparison.py`
+accepts the baseline capture script and the reviewed macOS cleanup
+revision. For the latter it installs the baseline script in the
+disposable worktree and records the diff before building. Any other
+revision stops the comparison for review. Browser identity, image
+and raster comparisons still run. All six tests passed with
+`python -m unittest tools.site.test_paired_support tools.site.test_support_matrix`.
+
+## Integration with main
+
+Merge `258fe820` brings in #290 and #287 through `dd6e1fde`. The GPU
+guards and grip corrections are inherited from main. The Windows and
+Linux changes add the Linux recording, the exact RGB regression test
+and the paired capture check described above. At `bf656d8d` the
+integrated Windows ARM64 build passed all 44 focused UI tests. The
+platform test ledger, generated notices, style inventory, repository
+audit and Linux release source check passed. For the final Linux
+comparison use `gh workflow run alpha-comparison.yml --ref parity/windows-linux`.
+A PR-triggered run of the workflow measures the merge base. The
+manual run measures the head of this branch.
 
 ## Sources
 
