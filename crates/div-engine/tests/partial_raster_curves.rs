@@ -387,3 +387,46 @@ fn moving_one_rounded_edge_inside_a_tile_matches_full_rasters() {
         });
     }
 }
+
+/// Without the second draw, opacity can be folded into the fill. With
+/// both draws, clipping the tile can move the layer's raster origin.
+#[test]
+fn moving_a_rounded_layer_uses_the_full_tile_origin() {
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        let viewport = ViewportMetrics::from_logical_size(640., 480., scale).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let root = engine.root();
+        let outer = element(&mut engine, root, "");
+        element(
+            &mut engine,
+            outer,
+            "width:8px;height:8px;margin:11px;background:white",
+        );
+        let mut compositor = SoftwareCompositor::default();
+        for (x, y) in [
+            (20, 6.5),
+            (21, 6.5),
+            (22, 6.5),
+            (25, 7.5),
+            (22, -0.5),
+            (228, 244.5),
+            (229, 243.5),
+            (281, 260.5),
+            (282, 260.5),
+        ] {
+            let style = format!(
+                "position:absolute;left:{x}px;top:{y}px;width:36px;height:36px;\
+                 background:#2563eb;border-radius:5px;opacity:0.7"
+            );
+            engine.set_attribute(outer, "style", &style).unwrap();
+            let scene = engine.scene().unwrap();
+            let frame = compositor.render(&scene).unwrap();
+            assert_same(&frame, &full(&scene), &format!("{x},{y} at {scale}"));
+            if x == 21 {
+                let damage = compositor.last_render_damage().expect("a partial update");
+                let area: u32 = damage.iter().map(|r| r.width * r.height).sum();
+                assert!(area > 0 && area < 100 * 100, "unexpected damage {damage:?}");
+            }
+        }
+    }
+}
