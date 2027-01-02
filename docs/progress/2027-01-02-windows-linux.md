@@ -61,11 +61,14 @@ On [Linux x64](https://github.com/build-with-div/div/actions/runs/53239051291/jo
 the same seven programs passed all 16 tests and the engine packages
 passed 10,294 with four ignored. This job lacked xprop for the separate
 X11 commands. The [rerun](https://github.com/build-with-div/div/actions/runs/53241675432)
-uses `021b9fe5` and adds x11-utils and dbus-x11. The Linux commands use
-`linux,testing` and run the UI suite under Xvfb and Openbox.
+uses `021b9fe5` and adds x11-utils and dbus-x11. The full UI suite
+under Xvfb, Openbox and a session bus passed 1,660 with 12 ignored.
+Use `linux,testing` on Linux. The two standalone X11 programs in the
+same job lacked libxkbcommon-x11-0. See #281 below.
 
 On Windows ARM64 all 16 tests in the seven programs below passed.
 The six engine packages had 10,286 passes and 10 ignored tests.
+The full UI suite passed 1,640 with 20 ignored, including doctests.
 The checks cover partial selection, the local date seed, absolute
 font sizes in calc(), list-box focus, text-area paging and scaled
 native controls. In a separate visual check at 125%, 150% and 200%,
@@ -92,7 +95,8 @@ On a 60 Hz NVIDIA RTX Spark N1X, both release components galleries
 opened and drew after resize on isolated desktops. I also repeated
 the [January pacing measurement](2027-01-01-windows-pacing.md)
 with the same private animated Fluent gallery and optimized dependencies.
-The app reported a switch from software to Vulkan in all three processes.
+This first check went straight to the wheel burst after moving the
+window into place. All three processes switched from software to Vulkan.
 Each delivered all 132 wheel messages and kept presenting after 12 resizes.
 
 | Median per process | Presentations/s | Wheel to presentation (ms) | Move (ms) |
@@ -101,10 +105,38 @@ Each delivered all 132 wheel messages and kept presenting after 12 resizes.
 | 2 | 60.01 | 13.75 | 0.95 |
 | 3 | 59.98 | 12.87 | 0.99 |
 
-The 1280 × 900 logical client ran at 150%. These measurements stop
+After the Windows transfer changes landed on `main`, I repeated the
+checks at `021b9fe5`. The Windows Vulkan library passed 114 tests
+with one ignored. The three native tests exited successfully on
+isolated desktops. Automatic selection also reached Vulkan. The
+initial three Vulkan runs still presented at 59.83/s, but the median
+move took 4.04 ms. Three alternating pairs with this short startup
+gave 2.61 ms on each revision.
+
+I then used the full 1 January sequence with both builds, including
+the initial idle period and 132 window moves before the 132-message
+wheel burst. Nine fresh processes per build ran in alternating order.
+Each delivered all 132 messages. Values below are medians across
+processes. The last column measures the 132 moves after the burst.
+
+| Revision | Presentations/s | Wheel to presentation (ms) | Move (ms) |
+| --- | ---: | ---: | ---: |
+| main `8be26963` | 59.94 | 15.08 | 2.33 |
+| #287 `021b9fe5` | 59.98 | 14.88 | 2.14 |
+
+Neither median reached the historical 1.7 ms. This comparison found
+no slowdown relative to the current main. The 95th percentiles of
+move time were 11.20 and 10.99 ms respectively. The 1280 × 900
+logical client ran at 150%. These measurements stop
 at the application callback before physical scanout. The public gallery
 commands below exercise startup and drawing. They do not reproduce
 the private event log.
+
+The non-Vulkan test build of `div-compositor` in #287 warns that
+`GpuPreference` and `WindowFrame` are unused. I tested the same
+configuration guard as their re-export in a separate build.
+On Windows this removed both new warnings, leaving the four already
+in the main compositor test build.
 
 ```sh
 cargo test --locked -p div-compositor
@@ -121,7 +153,9 @@ DIV_RENDERER=processor cargo run --locked --release -p components-gallery --feat
 The [macOS branch run](https://github.com/build-with-div/div/actions/runs/53236122954)
 uses `1081df46`. The [shared fixes run](https://github.com/build-with-div/div/actions/runs/53239817785)
 uses `6f3e103c`. Both use the workflow's December baseline.
-Keep focused checks separate from those diagnostic comparisons.
+The [main comparison](https://github.com/build-with-div/div/actions/runs/53244796176)
+uses `8be26963`. Keep focused checks separate from those diagnostic
+comparisons.
 
 ## Sources
 

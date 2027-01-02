@@ -103,13 +103,6 @@ pub const GAPS: &[Gap] = &[
         "pixels",
         "a tall list box's scrollbar corner differs in two pixels",
     ),
-    #[cfg(not(windows))]
-    gap(
-        "look-focus-listbox",
-        "listbox",
-        "pixels",
-        "a list box has its focus ring outside its border, not on it",
-    ),
     gap(
         "input-hidden",
         "*",
