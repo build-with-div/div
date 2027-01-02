@@ -141,8 +141,6 @@ runs on Linux only. Known differences on a Mac:
 - As on every system, the small pictures in date, time and search fields are
   Div's own, and the button that clears a search field shows only while the field
   has the focus.
-- At scales that no Mac window has, such as 1.25, a scrollbar is one device
-  pixel wider than Chrome's.
 
 ## What is missing
 
