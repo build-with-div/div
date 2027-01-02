@@ -2880,41 +2880,18 @@ fn resolve_atomic_inline_size(
 /// Replaces repeated O(n) `byte_to_char_offset` calls with a single O(n)
 /// build step followed by O(1) queries, eliminating O(n²) behavior when
 /// the line breaker queries many offsets within the same text.
-pub struct ByteToCharMap {
-    /// For each valid byte-boundary position, the cumulative char count.
-    map: Vec<usize>,
-}
+pub struct ByteToCharMap(div_text::shaping::ByteOffsets);
 
 impl ByteToCharMap {
     /// Build the map in O(n) time.
     pub fn new(text: &str) -> Self {
-        let mut map = vec![0usize; text.len() + 1];
-        let mut char_count = 0;
-        for (byte_pos, ch) in text.char_indices() {
-            map[byte_pos] = char_count;
-            char_count += 1;
-            // Fill interior bytes of multi-byte chars with the same count
-            // so that lookups at any byte position within the char are safe.
-            for i in 1..ch.len_utf8() {
-                if byte_pos + i < map.len() {
-                    map[byte_pos + i] = char_count;
-                }
-            }
-        }
-        map[text.len()] = char_count;
-        Self { map }
+        Self(div_text::shaping::ByteOffsets::new(text))
     }
 
     /// O(1) lookup.
     #[inline]
     pub fn get(&self, byte_offset: usize) -> usize {
-        debug_assert!(
-            byte_offset < self.map.len(),
-            "ByteToCharMap::get: byte_offset {} out of bounds (len {})",
-            byte_offset,
-            self.map.len(),
-        );
-        self.map[byte_offset.min(self.map.len() - 1)]
+        self.0.at_or_after(byte_offset)
     }
 }
 

@@ -1980,6 +1980,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let mut line_fragments: Vec<Fragment> = Vec::new();
     let mut line_item_bounds: Vec<Option<(usize, usize)>> = Vec::new();
     let mut line_static_inline_data: Vec<(LineInfo, LayoutUnit)> = Vec::new();
+    // The saved items serve positioned descendants and the clamp boundary.
+    let keep_line_data =
+        !working_items_data.oof_children.is_empty() || space.line_clamp_context.is_some();
     let mut block_offset = LayoutUnit::zero();
     let mut is_first_line = true;
     let (clamp_budget, clamp_block_budget, clamp_ellipsis) = effective_line_clamp(style, space);
@@ -1992,8 +1995,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let marker_lines = usize::from(marker_alone.is_some());
     if let Some(alone) = marker_alone {
         block_offset = alone.line.offset.top + alone.line.size.height;
-        line_item_bounds.push(None);
-        line_static_inline_data.push((alone.info, alone.inline_start));
+        if keep_line_data {
+            line_item_bounds.push(None);
+            line_static_inline_data.push((alone.info, alone.inline_start));
+        }
         line_fragments.push(alone.line);
         is_first_line = false;
         if let Some(context) = &space.first_line_context {
@@ -2135,15 +2140,17 @@ pub(crate) fn inline_layout_from_items_with_layout(
             if is_first_line && first_line_breaker.is_some() {
                 line_breaker.seek_after_line(&line_info);
             }
-            line_item_bounds.push(line_info.items.iter().map(|item| item.item_index).fold(
-                None,
-                |bounds, index| {
-                    Some(match bounds {
-                        Some((first, last)) => (first.min(index), last.max(index)),
-                        None => (index, index),
-                    })
-                },
-            ));
+            if keep_line_data {
+                line_item_bounds.push(line_info.items.iter().map(|item| item.item_index).fold(
+                    None,
+                    |bounds, index| {
+                        Some(match bounds {
+                            Some((first, last)) => (first.min(index), last.max(index)),
+                            None => (index, index),
+                        })
+                    },
+                ));
+            }
             // Step 4b: BiDi reorder items on this line for visual display.
             bidi_reorder_line(&mut line_info.items, line_items_data);
 
@@ -2249,15 +2256,17 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 continue;
             }
             line_extent = LineExtent::default();
-            let static_inline_origin = line_avail.inline_start
-                + compute_text_align_offset(
-                    &line_info,
-                    line_avail.available_inline_size - line_indent,
-                    style.direction,
-                    style.text_align_last,
-                )
-                + physical_text_indent_offset(style.direction, line_indent);
-            line_static_inline_data.push((line_info.clone(), static_inline_origin));
+            if keep_line_data {
+                let static_inline_origin = line_avail.inline_start
+                    + compute_text_align_offset(
+                        &line_info,
+                        line_avail.available_inline_size - line_indent,
+                        style.direction,
+                        style.text_align_last,
+                    )
+                    + physical_text_indent_offset(style.direction, line_indent);
+                line_static_inline_data.push((line_info.clone(), static_inline_origin));
+            }
 
             // Update open inline box state for the next line:
             // replay OpenTag/CloseTag items on this line to determine which
@@ -2449,6 +2458,11 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 }
             }
             block_offset = next_block_offset;
+            // Avoid space for several fragments on a single line.
+            // An empty paragraph keeps no allocation.
+            if line_fragments.is_empty() && line_info.is_last_line {
+                line_fragments.reserve_exact(1);
+            }
             line_fragments.push(positioned_line);
             if clamp_after_this_line || physical_clamp_after_this_line {
                 if is_first_line {
@@ -3557,6 +3571,8 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let mut line_fragments: Vec<Fragment> = Vec::new();
     let mut line_item_bounds: Vec<Option<(usize, usize)>> = Vec::new();
     let mut line_static_inline_data: Vec<(LineInfo, LayoutUnit)> = Vec::new();
+    // The saved items serve positioned descendants and the clamp boundary.
+    let keep_line_data = !items_data.oof_children.is_empty() || space.line_clamp_context.is_some();
     let mut block_offset = LayoutUnit::zero();
     let mut is_first_line = true;
     let (clamp_budget, clamp_block_budget, clamp_ellipsis) = effective_line_clamp(style, space);
@@ -3566,8 +3582,10 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     if let Some(alone) = marker_alone {
         block_offset = alone.line.offset.top + alone.line.size.height;
-        line_item_bounds.push(None);
-        line_static_inline_data.push((alone.info, alone.inline_start));
+        if keep_line_data {
+            line_item_bounds.push(None);
+            line_static_inline_data.push((alone.info, alone.inline_start));
+        }
         line_fragments.push(alone.line);
         is_first_line = false;
         if let Some(context) = &space.first_line_context {
@@ -3621,15 +3639,17 @@ pub(crate) fn inline_layout_for_children_with_layout(
             }
             produced
         } {
-            line_item_bounds.push(line_info.items.iter().map(|item| item.item_index).fold(
-                None,
-                |bounds, index| {
-                    Some(match bounds {
-                        Some((first, last)) => (first.min(index), last.max(index)),
-                        None => (index, index),
-                    })
-                },
-            ));
+            if keep_line_data {
+                line_item_bounds.push(line_info.items.iter().map(|item| item.item_index).fold(
+                    None,
+                    |bounds, index| {
+                        Some(match bounds {
+                            Some((first, last)) => (first.min(index), last.max(index)),
+                            None => (index, index),
+                        })
+                    },
+                ));
+            }
             bidi_reorder_line(&mut line_info.items, &items_data);
 
             if super::text_overflow::clips_inline_overflow(style) {
@@ -3656,15 +3676,17 @@ pub(crate) fn inline_layout_for_children_with_layout(
             } else {
                 LayoutUnit::zero()
             };
-            let static_inline_origin = line_avail.inline_start
-                + compute_text_align_offset(
-                    &line_info,
-                    line_avail.available_inline_size - line_indent,
-                    style.direction,
-                    style.text_align_last,
-                )
-                + physical_text_indent_offset(style.direction, line_indent);
-            line_static_inline_data.push((line_info.clone(), static_inline_origin));
+            if keep_line_data {
+                let static_inline_origin = line_avail.inline_start
+                    + compute_text_align_offset(
+                        &line_info,
+                        line_avail.available_inline_size - line_indent,
+                        style.direction,
+                        style.text_align_last,
+                    )
+                    + physical_text_indent_offset(style.direction, line_indent);
+                line_static_inline_data.push((line_info.clone(), static_inline_origin));
+            }
 
             let break_clear = line_break_clear(&line_info, &items_data);
             let clearance_target = if break_clear == Clear::None {
@@ -3914,6 +3936,11 @@ pub(crate) fn inline_layout_for_children_with_layout(
                 }
             }
             block_offset = next_block_offset;
+            // Avoid space for several fragments on a single line.
+            // An empty paragraph keeps no allocation.
+            if line_fragments.is_empty() && line_info.is_last_line {
+                line_fragments.reserve_exact(1);
+            }
             line_fragments.push(positioned_line);
             if clamp_after_this_line || physical_clamp_after_this_line {
                 break;
@@ -4199,9 +4226,17 @@ fn create_line_box(
     // Per CSS 2.1 §10.6.1, inline-block/inline-flex/inline-grid establish a new
     // block formatting context. We pre-compute their layout so the result's
     // dimensions are authoritative for both line metrics and fragment creation.
-    let mut atomic_layout_results: Vec<Option<Fragment>> =
-        (0..line_info.items.len()).map(|_| None).collect();
+    let mut atomic_layout_results: Vec<Option<Fragment>> = Vec::new();
     for (idx, item_result) in line_info.items.iter().enumerate() {
+        // Positioning reads the table for both item kinds, even when
+        // no atomic layout is available. Text-only lines need no table.
+        if matches!(
+            item_result.item_type,
+            InlineItemType::AtomicInline | InlineItemType::BlockInInline
+        ) && atomic_layout_results.is_empty()
+        {
+            atomic_layout_results.resize_with(line_info.items.len(), || None);
+        }
         if item_result.item_type == InlineItemType::AtomicInline {
             let item = &items_data.items[item_result.item_index];
             if !item.node_id.is_none() {
@@ -4959,7 +4994,9 @@ fn create_line_box(
     }
 
     // === STEP 4: Position each item ===
-    let mut children: Vec<Fragment> = Vec::new();
+    let single_text =
+        matches!(line_info.items.as_slice(), [item] if item.item_type == InlineItemType::Text);
+    let mut children: Vec<Fragment> = Vec::with_capacity(usize::from(single_text));
     let mut line_oof_candidates: Vec<OutOfFlowCandidate> = Vec::new();
     let mut inline_boxes: Vec<InlineLineBox> = Vec::new();
     let mut line_forced_break = None;
@@ -5813,26 +5850,38 @@ fn create_line_box(
         }
     }
 
-    // Replace the flat text/atomic list with paintable per-line inline box
-    // fragments. Descendant offsets are converted from line coordinates to
-    // their nearest inline fragment's local coordinate space.
-    let mut flat_fragments: Vec<Option<Fragment>> = children.into_iter().map(Some).collect();
-    let children = inline_box_roots
-        .into_iter()
-        .map(|child| {
-            materialize_inline_line_child(
-                child,
-                &inline_boxes,
-                &mut flat_fragments,
-                items_data,
-                percentage_base,
-                baseline,
-                block_metrics,
-                block_style.font_size,
-                ifc_baseline,
-            )
-        })
-        .collect();
+    // With no inline boxes, roots in insertion order already form
+    // the line's children. Preserve the small allocation in that case.
+    let children = if children.len() == children.capacity()
+        && inline_box_roots.len() == children.len()
+        && inline_box_roots
+            .iter()
+            .enumerate()
+            .all(|(i, child)| matches!(child, InlineLineChild::Fragment(j) if *j == i))
+    {
+        children.into()
+    } else {
+        // Replace the flat text/atomic list with paintable per-line inline box
+        // fragments. Descendant offsets are converted from line coordinates to
+        // their nearest inline fragment's local coordinate space.
+        let mut flat_fragments: Vec<Option<Fragment>> = children.into_iter().map(Some).collect();
+        inline_box_roots
+            .into_iter()
+            .map(|child| {
+                materialize_inline_line_child(
+                    child,
+                    &inline_boxes,
+                    &mut flat_fragments,
+                    items_data,
+                    percentage_base,
+                    baseline,
+                    block_metrics,
+                    block_style.font_size,
+                    ifc_baseline,
+                )
+            })
+            .collect()
+    };
 
     // Build the line box fragment.
     let mut line_fragment = Fragment::new_box(

@@ -51,7 +51,7 @@ pub(crate) fn regroup(doc: &dyn LayoutDocument, container: &mut Fragment) {
     // The translucent boxes around each absolutely positioned child, from the
     // inside out, and all boxes on the way to one.
     let mut children: Vec<(usize, Vec<NodeId>)> = Vec::new();
-    let mut around = HashSet::from([holder]);
+    let mut around = HashSet::new();
     for (index, child) in container.children.iter().enumerate() {
         if child.node_id.is_none()
             || !child.owns_element_box()
@@ -83,6 +83,7 @@ pub(crate) fn regroup(doc: &dyn LayoutDocument, container: &mut Fragment) {
         return;
     }
 
+    around.insert(holder);
     let wanted = children.iter().flat_map(|(_, groups)| groups).copied();
     let mut search = Search {
         wanted: wanted.collect(),

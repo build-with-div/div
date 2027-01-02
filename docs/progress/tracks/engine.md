@@ -13,6 +13,14 @@ reach first content. The median first scene took 226.5 ms before and
 Live Rust memory at first content stayed at 35.21 MB.
 The [record](../2027-01-02-inline-fonts.md) includes the scope, tradeoffs and verification.
 
+## Temporary memory during text layout, 2 January 2027
+
+In a private Windows ARM64 trial, peak Rust bytes during shaping fell
+in all 18 text cases. The median reduction on long strings was
+17.7%. Initial allocation requests for 2,000 rich rows went from
+1,134,191 to 955,810. The list's peak stayed at about 40.4 MB.
+The [record](../2027-01-02-text-scratch.md) includes the scope, tradeoffs and verification.
+
 ## Vertical scrolling across tile edges, 1 January 2027
 
 On a private Windows ARM64 build, software drawing at 4K went

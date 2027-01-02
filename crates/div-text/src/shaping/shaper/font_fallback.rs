@@ -248,8 +248,11 @@ impl TextShaper {
         if replacements.is_empty() {
             return;
         }
-        let mut runs = Vec::with_capacity(result.runs.len() + 2 * replacements.len());
-        for run in std::mem::take(&mut result.runs) {
+        // Reuse the run buffer. Consume each input once and append its
+        // surviving pieces behind the unprocessed runs, in the same order.
+        let mut runs = std::collections::VecDeque::from(std::mem::take(&mut result.runs));
+        for _ in 0..runs.len() {
+            let run = runs.pop_front().expect("an original run remains");
             let end = run.start_index + run.num_characters;
             let first = replacements
                 .partition_point(|replacement| replacement.characters.end <= run.start_index);
@@ -269,12 +272,18 @@ impl TextShaper {
                 kept = characters.end;
             }
             if is_whole {
-                runs.push(run);
+                runs.push_back(run);
             } else if kept < end {
                 let part = kept - run.start_index..run.num_characters;
                 runs.extend(part_of_run(&run, part, kept));
             }
         }
+        // A replacement may cover several runs or produce several.
+        // Size the result once the exact counts are known.
+        let mut runs = Vec::from(runs);
+        let additional: usize = replacements.iter().map(|r| r.runs.len()).sum();
+        runs.shrink_to(runs.len() + additional);
+        runs.reserve_exact(additional);
         for Replacement {
             characters,
             runs: new,
@@ -293,7 +302,13 @@ impl TextShaper {
 
     /// Runs are kept from left to right, the order they are painted in.
     pub(super) fn sort_runs(runs: &mut [ShapeResultRun], direction: TextDirection) {
-        runs.sort_by_key(|run| run.start_index);
+        // For long paragraphs, sort indices instead of allocating
+        // temporary storage for many full runs. Both sorts are stable.
+        if runs.len() <= 32 {
+            runs.sort_by_key(|run| run.start_index);
+        } else if !runs.is_sorted_by_key(|run| run.start_index) {
+            runs.sort_by_cached_key(|run| run.start_index);
+        }
         if direction == TextDirection::Rtl {
             runs.reverse();
         }

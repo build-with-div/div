@@ -11,6 +11,7 @@
 //! - `ShapeResult` holds the output: glyph IDs, positions, and metadata.
 
 mod bidi_runs;
+mod byte_offsets;
 mod clusters;
 mod compatible_typefaces;
 mod coordinates;
@@ -29,6 +30,8 @@ mod spacing;
 pub(crate) mod steps;
 mod web_font_outlines;
 
+#[doc(hidden)]
+pub use byte_offsets::ByteOffsets;
 pub(crate) use compatible_typefaces::release_compatible_typefaces;
 pub(crate) use harfbuzz::release_parent_fonts;
 pub use segmenter::{RunSegment, RunSegmenter, Script};
