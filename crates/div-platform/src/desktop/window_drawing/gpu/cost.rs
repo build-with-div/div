@@ -19,6 +19,8 @@ pub(super) struct Cost {
     recent: VecDeque<(Instant, Duration)>,
     /// The first counted frame since the last pause of [`WINDOW`].
     since: Option<Instant>,
+    #[cfg(windows)]
+    last_light: Option<Instant>,
 }
 
 impl Cost {
@@ -47,7 +49,16 @@ impl Cost {
         {
             return false;
         }
-        if changed >= pixels.div_ceil(4) && raster > Duration::from_millis(8) {
+        // After inexpensive Win32 updates, a jump or two can
+        // expose a whole page. Give the new load one sampling window
+        // before allocating a device. A busy window cannot extend this.
+        #[cfg(windows)]
+        let ready = self
+            .last_light
+            .is_none_or(|last| now.duration_since(last) >= WINDOW);
+        #[cfg(not(windows))]
+        let ready = true;
+        if ready && changed >= pixels.div_ceil(4) && raster > Duration::from_millis(8) {
             return true;
         }
         while self
@@ -61,10 +72,21 @@ impl Cost {
             self.since = None;
         }
         let since = *self.since.get_or_insert(now);
-        self.recent.push_back((now, raster));
-        now.duration_since(since) >= LASTING
-            && self.recent.len() >= 4
-            && self.recent.iter().map(|(_, cost)| *cost).sum::<Duration>() >= BUDGET
+        // Win32 can transfer just the changed areas. Preparing Vulkan
+        // costs memory and each acquired image still needs full coverage.
+        // Allow 30% of one core when less than half the window changes.
+        let partial = cfg!(windows) && changed < pixels.div_ceil(2);
+        let charge = if partial { raster / 3 } else { raster };
+        self.recent.push_back((now, charge));
+        if self.recent.len() < 4 {
+            return false;
+        }
+        let over = self.recent.iter().map(|(_, cost)| *cost).sum::<Duration>() >= BUDGET;
+        #[cfg(windows)]
+        if partial && !over && raster <= Duration::from_millis(8) {
+            self.last_light = Some(now);
+        }
+        ready && over && now.duration_since(since) >= LASTING
     }
 }
 
@@ -88,6 +110,70 @@ mod tests {
         assert!(!cost.observe(Auto, now, false, 800_000, 199_999, slow));
         assert!(!cost.observe(Auto, now, false, 800_000, 200_000, Duration::from_millis(8)));
         assert!(cost.observe(Auto, now, false, 800_000, 200_000, slow));
+    }
+
+    #[test]
+    fn partial_transfers_still_switch_for_lasting_expensive_work() {
+        let start = Instant::now();
+        let switch_at = |changed, frame_us, raster_ms| {
+            let mut cost = Cost::default();
+            (1u64..=90).find(|&i| {
+                cost.observe(
+                    Auto,
+                    start + Duration::from_micros(i * frame_us),
+                    false,
+                    1000,
+                    changed,
+                    Duration::from_millis(raster_ms),
+                )
+            })
+        };
+        let partial = switch_at(499, 16_667, 2);
+        if cfg!(windows) {
+            assert_eq!(partial, None);
+        } else {
+            assert_eq!(partial, Some(25));
+        }
+        // Exactly half the window pays the full cost. Even a partial
+        // transfer can sustain enough load at 60 Hz or 120 Hz.
+        assert_eq!(switch_at(500, 16_667, 2), Some(25));
+        let delay = if cfg!(windows) { (27, 54) } else { (25, 49) };
+        assert_eq!(switch_at(499, 16_667, 6), Some(delay.0));
+        assert_eq!(switch_at(499, 8_334, 3), Some(delay.1));
+        assert_eq!(switch_at(250, 16_667, 9), Some(1));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_short_jump_after_partial_transfers_does_not_start_a_device() {
+        let mut cost = Cost::default();
+        let mut now = Instant::now();
+        for _ in 0..40 {
+            now += Duration::from_millis(16);
+            assert!(!cost.observe(Auto, now, false, 1000, 300, Duration::from_millis(2)));
+        }
+        // The burst is expensive enough to exceed both the single-frame
+        // and rolling limits. Ongoing expensive work cannot renew the delay.
+        let jump = |cost: &mut Cost, time| {
+            cost.observe(Auto, time, false, 1000, 1000, Duration::from_millis(12))
+        };
+        for ms in (20..250).step_by(20) {
+            assert!(!jump(&mut cost, now + Duration::from_millis(ms)));
+        }
+        assert!(jump(&mut cost, now + WINDOW));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_pause_restores_the_immediate_switch_for_a_slow_frame() {
+        let mut cost = Cost::default();
+        let mut now = Instant::now();
+        for _ in 0..40 {
+            now += Duration::from_millis(16);
+            assert!(!cost.observe(Auto, now, false, 1000, 300, Duration::from_millis(2)));
+        }
+        let slow = Duration::from_millis(9);
+        assert!(cost.observe(Auto, now + LASTING, false, 1000, 250, slow));
     }
 
     #[test]
