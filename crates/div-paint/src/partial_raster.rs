@@ -270,7 +270,10 @@ fn replay_damage(
                 }
                 bounds = Some(bounds.map_or(inside, |old| IRect::join(&old, &inside)));
             }
-            Some(enclose(tile, bounds?, &dependent))
+            Some(enclose(tile, bounds?, &dependent, |i| {
+                let edge = &recording.chunks.dependent[i];
+                edge.layered && edge.curved
+            }))
         })?
     };
     Ok(drawn)
@@ -283,7 +286,14 @@ fn replay_damage(
 ///
 /// Enlarging the clip can touch another draw. Bound the search and
 /// fall back to the original complete tile if the edges still change.
-fn enclose(tile: IRect, mut clip: IRect, dependent: &[(IRect, IRect)]) -> TileClip {
+fn enclose(
+    tile: IRect,
+    damage: IRect,
+    dependent: &[(IRect, IRect)],
+    needs_layer_origin: impl Fn(usize) -> bool,
+) -> TileClip {
+    let mut clip = damage;
+    let mut anchor = false;
     if dependent.is_empty() {
         return TileClip::Part(clip);
     }
@@ -296,11 +306,14 @@ fn enclose(tile: IRect, mut clip: IRect, dependent: &[(IRect, IRect)]) -> TileCl
     let full = crate::render::raster_tile_bounds(tile);
     for _ in 0..3 {
         let old = clip;
-        for (bounds, inside) in dependent {
-            if !overlaps(&clip, bounds)
-                || holds(&clip, bounds)
-                || (!inside.is_empty() && holds(inside, &clip))
-            {
+        for (i, (bounds, inside)) in dependent.iter().enumerate() {
+            if !overlaps(&clip, bounds) || (!inside.is_empty() && holds(inside, &clip)) {
+                continue;
+            }
+            // A smaller tile clip can move a layer's origin even if
+            // the entire curve fits. Its coverage then rounds differently.
+            anchor |= needs_layer_origin(i);
+            if holds(&clip, bounds) {
                 continue;
             }
             if let Some(region) = IRect::intersect(&full, bounds) {
@@ -311,6 +324,13 @@ fn enclose(tile: IRect, mut clip: IRect, dependent: &[(IRect, IRect)]) -> TileCl
             }
         }
         if old == clip {
+            if anchor {
+                // Retain the origin but stop at the far edges of the
+                // enclosed draws. Only the damage needs copying back.
+                clip.left = full.left;
+                clip.top = full.top;
+                return TileClip::Anchored { clip, damage };
+            }
             return TileClip::Part(clip);
         }
     }
@@ -430,10 +450,13 @@ fn a_partial_replay_includes_the_bleed_but_stops_at_the_next_tile() {
     let corner = IRect::from_ltrb(15, 242, 69, 296);
     let patch = IRect::from_ltrb(23, 260, 50, 280);
     let sensitive = (corner, IRect::default());
-    let clipped = |dependencies: &[(IRect, IRect)]| match enclose(tile, patch, dependencies) {
-        TileClip::Part(actual) => actual,
-        TileClip::Whole => panic!("expected a single bounded rectangle"),
-    };
+    let clipped =
+        |dependencies: &[(IRect, IRect)]| match enclose(tile, patch, dependencies, |_| false) {
+            TileClip::Part(actual) => actual,
+            TileClip::Whole | TileClip::Anchored { .. } => {
+                panic!("expected a single bounded rectangle")
+            }
+        };
     assert_eq!(clipped(&[sensitive]), IRect::from_ltrb(15, 254, 69, 296));
     assert_eq!(clipped(&[(corner, patch)]), patch);
     let near = IRect::from_ltrb(65, 288, 91, 330);
@@ -446,12 +469,31 @@ fn a_partial_replay_includes_the_bleed_but_stops_at_the_next_tile() {
         enclose(
             tile,
             patch,
-            &[(far, IRect::default()), (near, IRect::default()), sensitive]
+            &[(far, IRect::default()), (near, IRect::default()), sensitive],
+            |_| false
         ),
         TileClip::Whole
     ));
     assert!(matches!(
-        enclose(tile, patch, &[(tile, IRect::default())]),
+        enclose(tile, patch, &[(tile, IRect::default())], |_| false),
         TileClip::Whole
     ));
+}
+
+#[test]
+fn a_layered_curve_keeps_the_tile_origin_even_when_the_damage_contains_it() {
+    let tile = IRect::from_ltrb(255, 509, 509, 763);
+    let patch = IRect::from_ltrb(310, 576, 361, 619);
+    let curve = IRect::from_ltrb(311, 580, 360, 618);
+    let edges = [(curve, IRect::default())];
+
+    assert!(matches!(
+        enclose(tile, patch, &edges, |_| false),
+        TileClip::Part(clip) if clip == patch
+    ));
+    let TileClip::Anchored { clip, damage } = enclose(tile, patch, &edges, |_| true) else {
+        panic!("expected the original raster origin and a partial transfer");
+    };
+    assert_eq!(clip, IRect::from_ltrb(254, 508, 361, 619));
+    assert_eq!(damage, patch);
 }

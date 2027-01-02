@@ -151,12 +151,13 @@ impl std::fmt::Debug for PaintChunks {
     }
 }
 
-/// A draw or clip whose pixels can depend on where a clip cuts it. A clip that
-/// misses it, holds all of it or lies inside its solid inside changes none
-/// of its pixels (`tests/clip_edge_aa.rs` measures this on Skia).
+/// A draw or clip sensitive to the raster clip. A clip that misses the
+/// draw or lies inside its solid interior is safe. Other clips must keep
+/// its edges intact (see `tests/clip_edge_aa.rs`). A curve in a layer
+/// can also need the original raster origin even when all its edges fit.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ClipDependent {
-    /// Ganesh can rasterize this edge in coordinates relative to a layer.
+    /// This edge can be rasterized in coordinates relative to a layer.
     pub(crate) layered: bool,
     /// A curved edge whose coverage can depend on its origin.
     pub(crate) curved: bool,

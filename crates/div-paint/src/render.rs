@@ -944,6 +944,11 @@ fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
 pub(crate) enum TileClip {
     Whole,
     Part(IRect),
+    /// Keep the tile origin and transfer just the changed pixels.
+    Anchored {
+        clip: IRect,
+        damage: IRect,
+    },
 }
 
 /// The original surface, including its one-pixel margins. The first
@@ -996,6 +1001,7 @@ pub(crate) fn replay_tiles(
             let (bounds, region) = match select(visible) {
                 None => continue,
                 Some(TileClip::Whole) => (visible, None),
+                Some(TileClip::Anchored { clip, damage }) => (damage, Some(clip)),
                 Some(TileClip::Part(clip)) => {
                     let bounds =
                         IRect::intersect(&clip, &visible).expect("selected inside the tile");
