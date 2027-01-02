@@ -589,11 +589,22 @@ pub(crate) fn inline_float_source_positions(
 /// formatting context. They share the wider inline size and stack in the
 /// block direction. Exporting the base's baseline lets adjacent over/under
 /// ruby objects expand one common line box on opposite sides of that base.
-fn ruby_internal_content_height(fragment: &Fragment) -> LayoutUnit {
+fn ruby_internal_content_height(fragment: &Fragment, compact: bool) -> LayoutUnit {
     fragment
         .children
         .iter()
         .map(|line| {
+            // A normal text line uses rounded font metrics. In a line
+            // made of atomic boxes, the strut's descent would leave a
+            // gap between levels. Measure those boxes to their edges.
+            if !compact
+                && line
+                    .children
+                    .iter()
+                    .any(|child| child.kind == FragmentKind::Text)
+            {
+                return line.offset.top + line.size.height;
+            }
             let line_content_height = line
                 .children
                 .iter()
@@ -960,11 +971,12 @@ fn layout_ruby_atomic(
     // inline formatting retains the parent strut and its below-baseline
     // leading, but that leading must not become a gap between the two ruby
     // levels (CSS Ruby Layout §3.3).
-    let base_height = ruby_internal_content_height(&base);
+    let level_height = |level: &Fragment| ruby_internal_content_height(level, compact_for_clamp);
+    let base_height = level_height(&base);
     base.size.height = base_height;
     let annotation_height = annotation
         .as_ref()
-        .map(ruby_internal_content_height)
+        .map(level_height)
         .unwrap_or(LayoutUnit::zero());
     if let Some(annotation) = annotation.as_mut() {
         annotation.size.height = annotation_height;
@@ -4396,6 +4408,17 @@ fn create_line_box(
                     .as_ref()
                     .filter(|_| doc.node(item.node_id).tag == ElementTag::Ruby)
                     .and_then(|result| {
+                        let active_clamp = block_style.used_line_clamp()
+                            != div_style::LineClamp::None
+                            || space.line_clamp_context.is_some();
+                        // Explicit leading can already accommodate annotation
+                        // ink. Use the compact metrics from layout_ruby_atomic
+                        // for those lines, including nested ruby.
+                        if !active_clamp && style.line_height == LineHeight::Normal {
+                            // The atomic fragment already includes both levels
+                            // and exports the baseline of the base.
+                            return None;
+                        }
                         let (base, annotation) = if style.ruby_position.is_over() {
                             (result.children.last()?, result.children.first())
                         } else {
@@ -4406,9 +4429,6 @@ fn create_line_box(
                         let annotation_ink = annotation
                             .map(fragment_text_ink_height)
                             .unwrap_or(LayoutUnit::zero());
-                        let active_clamp = block_style.used_line_clamp()
-                            != div_style::LineClamp::None
-                            || space.line_clamp_context.is_some();
                         if !active_clamp
                             && base_ink == LayoutUnit::zero()
                             && annotation_ink == LayoutUnit::zero()
@@ -4451,7 +4471,7 @@ fn create_line_box(
                         ))
                     });
                 let item_height = if let Some((base_height, _)) = ruby_base_metrics {
-                    // Ruby annotations are ink overflow around the base line;
+                    // With compact metrics annotations overflow the base line;
                     // they do not replace the originating line-height strut.
                     // Keeping only the base area in line metrics lets leading
                     // and authored padding absorb over/under annotations while

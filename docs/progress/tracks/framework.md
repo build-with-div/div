@@ -25,6 +25,14 @@ went from 116.7 to 40.3 MB. CPU time per update changed by
 -37.9% in the short run and +21.1% after a long warmup.
 See the [tradeoffs and tests](../2027-01-01-partial-transfers.md).
 
+## Windows and Linux checks, 2 January 2027 (#289)
+
+A search input shows its clear button under the pointer before it
+has focus. The four recorded crops still differ on the cross itself.
+The compositor and platform tests passed with and without Vulkan on
+Windows and Linux after the drawing code moved in #287.
+[Chrome measurements and separate checks of the macOS work](../2027-01-02-windows-linux.md).
+
 ## Storage for measured virtual rows, 1 January 2027
 
 After measuring 500,000 rows at the estimate, the height index
