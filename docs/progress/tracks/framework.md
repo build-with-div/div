@@ -4,6 +4,13 @@ Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
 crate, `div-platform` and the CLI and tooling crates. Older entries use the
 working name `openui`.
 
+## Automatic Vulkan preparation during partial Win32 updates, 1 January 2027
+
+In a private 4K virtual list trial, the median private working set
+went from 116.7 to 40.3 MB. CPU time per update changed by
+-37.9% in the short run and +21.1% after a long warmup.
+See the [tradeoffs and tests](../2027-01-01-partial-transfers.md).
+
 ## Storage for measured virtual rows, 1 January 2027
 
 After measuring 500,000 rows at the estimate, the height index
