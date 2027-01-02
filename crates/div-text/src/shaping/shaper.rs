@@ -15,6 +15,7 @@ use crate::font::features::{collect_font_features, tag_to_u32};
 use crate::font::{Font, FontPlatformData};
 use div_style::{FontFeature, FontOrientation, TextAutospace, TextSpacingTrim};
 
+use super::byte_offsets::ByteOffsets;
 use super::clusters::character_advances;
 use super::harfbuzz;
 use super::spacing::SpacingContext;
@@ -148,15 +149,26 @@ impl ShapeCollector {
         let mut result_runs = Vec::with_capacity(self.runs.len());
 
         // Build a byte-offset-to-char-index table for cluster mapping.
-        let byte_to_char: Vec<usize> = Self::build_byte_to_char_map(text);
-        let chars: Vec<char> = text.chars().collect();
+        let byte_to_char = ByteOffsets::new(text);
 
         // Per-character advance accumulator, in 1/65536 px.
         let mut char_units = vec![0i64; num_characters];
 
-        // Determine cluster bases from cluster info.
-        let cluster_bases = Self::compute_cluster_bases(text, &self.runs, &byte_to_char);
-        let safe_breaks = Self::compute_safe_breaks(&self.runs, &chars, &byte_to_char);
+        let mut character_data = Vec::new();
+        Self::reset_characters(&mut character_data, num_characters);
+        let mut had_clusters = false;
+        for run in &self.runs {
+            had_clusters |= Self::mark_run(&mut character_data, &run.clusters, |byte| {
+                byte_to_char.containing(byte as usize)
+            });
+        }
+        let mut controls = Vec::new();
+        Self::finish_flags(&mut character_data, text, had_clusters, |i| {
+            if controls.is_empty() {
+                controls.resize(num_characters, false);
+            }
+            controls[i] = true;
+        });
 
         // Only the advances of bidi controls change. Keep the existing
         // glyph, position and advance buffers as the output arrays.
@@ -164,63 +176,29 @@ impl ShapeCollector {
             let mut run_advances = Vec::with_capacity(collected.glyphs.len());
             let mut run_clusters = Vec::with_capacity(collected.glyphs.len());
 
+            let start_char = byte_to_char
+                .containing(collected.utf8_range.start)
+                .unwrap_or(0);
+            let end_char = byte_to_char
+                .containing(collected.utf8_range.end)
+                .unwrap_or(num_characters);
             for i in 0..collected.glyphs.len() {
-                if !collected.clusters.is_empty() {
-                    let cluster_byte = collected.clusters[i] as usize;
-                    if cluster_byte < byte_to_char.len()
-                        && chars
-                            .get(byte_to_char[cluster_byte])
-                            .is_some_and(|ch| is_bidi_embedding_control(*ch))
-                    {
+                if collected.clusters.is_empty() {
+                    // Without cluster data, retain the one-to-one mapping.
+                    run_clusters.push(i);
+                } else if let Some(index) = byte_to_char.containing(collected.clusters[i] as usize)
+                {
+                    run_clusters.push(index.saturating_sub(start_char));
+                    if controls.get(index) == Some(&true) {
                         collected.advance_units[i] = 0;
                     }
-                }
-                let units = collected.advance_units[i];
-                run_advances.push(units_to_px(i64::from(units)));
-
-                // Map this glyph's cluster (byte offset) to a character index
-                // and distribute the advance to that character.
-                if !collected.clusters.is_empty() {
-                    let cluster_byte = collected.clusters[i] as usize;
-                    if cluster_byte < byte_to_char.len() {
-                        let char_idx = byte_to_char[cluster_byte];
-                        if char_idx < num_characters {
-                            char_units[char_idx] += i64::from(units);
-                        }
-                    }
-                }
-            }
-
-            // Determine start character index from the run's utf8 range.
-            let start_char = if collected.utf8_range.start < byte_to_char.len() {
-                byte_to_char[collected.utf8_range.start]
-            } else {
-                0
-            };
-            let end_char = if collected.utf8_range.end <= byte_to_char.len() {
-                if collected.utf8_range.end == byte_to_char.len() {
-                    num_characters
-                } else {
-                    byte_to_char[collected.utf8_range.end]
-                }
-            } else {
-                num_characters
-            };
-
-            // Build per-glyph cluster mapping (character index relative to run start).
-            for i in 0..collected.glyphs.len() {
-                if !collected.clusters.is_empty() {
-                    let cluster_byte = collected.clusters[i] as usize;
-                    if cluster_byte < byte_to_char.len() {
-                        let char_idx = byte_to_char[cluster_byte];
-                        run_clusters.push(char_idx.saturating_sub(start_char));
-                    } else {
-                        run_clusters.push(0);
+                    if let Some(total) = char_units.get_mut(index) {
+                        *total += i64::from(collected.advance_units[i]);
                     }
                 } else {
-                    // No cluster data: assume 1:1 mapping.
-                    run_clusters.push(i);
+                    run_clusters.push(0);
                 }
+                run_advances.push(units_to_px(i64::from(collected.advance_units[i])));
             }
 
             let run_num_chars = end_char.saturating_sub(start_char);
@@ -251,16 +229,10 @@ impl ShapeCollector {
             }
         }
 
-        // Build character data from accumulated advances.
-        let mut character_data = Vec::with_capacity(num_characters);
         let mut x = 0i64;
-        for i in 0..num_characters {
-            character_data.push(ShapeResultCharacterData {
-                x_position: units_to_px(x),
-                is_cluster_base: cluster_bases.get(i).copied().unwrap_or(true),
-                safe_to_break_before: safe_breaks.get(i).copied().unwrap_or(true),
-            });
-            x += char_units[i];
+        for (data, units) in character_data.iter_mut().zip(char_units) {
+            data.x_position = units_to_px(x);
+            x += units;
         }
 
         // Blink shapes a text's segments in logical order.
@@ -281,27 +253,17 @@ impl ShapeCollector {
         }
     }
 
-    /// Build a mapping from byte offset to character index.
-    fn build_byte_to_char_map(text: &str) -> Vec<usize> {
-        let mut map = vec![0usize; text.len() + 1];
-        let mut char_idx = 0;
-        for (byte_idx, _) in text.char_indices() {
-            map[byte_idx] = char_idx;
-            char_idx += 1;
-        }
-        // Fill in byte offsets within multi-byte characters.
-        if !text.is_empty() {
-            map[text.len()] = char_idx;
-            let mut last = 0;
-            for i in 0..=text.len() {
-                if i == 0 || map[i] != 0 || i == text.len() {
-                    last = map[i];
-                } else {
-                    map[i] = last;
-                }
-            }
-        }
-        map
+    fn reset_characters(data: &mut Vec<ShapeResultCharacterData>, length: usize) {
+        // Clear flags from the previous shaping but reuse its storage.
+        data.clear();
+        data.resize(
+            length,
+            ShapeResultCharacterData {
+                x_position: 0.0,
+                is_cluster_base: false,
+                safe_to_break_before: false,
+            },
+        );
     }
 
     /// Determine which characters are cluster bases.
@@ -310,48 +272,27 @@ impl ShapeCollector {
     /// maps to it. Characters that no glyph points to (e.g., the second
     /// character in a ligature) are non-base. This matches HarfBuzz's
     /// cluster model used by Blink's `ShapeResult`.
-    fn compute_cluster_bases(
-        text: &str,
-        runs: &[harfbuzz::ShapedRun],
-        byte_to_char: &[usize],
-    ) -> Vec<bool> {
-        let num_chars = text.chars().count();
-        if num_chars == 0 {
-            return Vec::new();
-        }
-
-        let mut bases = vec![false; num_chars];
-        let mut had_clusters = false;
-
-        for run in runs {
-            if run.clusters.is_empty() {
-                continue;
-            }
-            had_clusters = true;
-
-            // Each unique cluster value maps to a cluster-base character.
-            let mut seen_clusters = std::collections::HashSet::new();
-            for &cluster in &run.clusters {
-                if seen_clusters.insert(cluster) {
-                    let byte_off = cluster as usize;
-                    if byte_off < byte_to_char.len() {
-                        let char_idx = byte_to_char[byte_off];
-                        if char_idx < num_chars {
-                            bases[char_idx] = true;
-                        }
-                    }
-                }
+    ///
+    /// Initial shaping supplies UTF-8 offsets. A run rebuilt after fallback
+    /// already has character indices relative to the start of that run.
+    fn mark_run<T: Copy + Eq>(
+        data: &mut [ShapeResultCharacterData],
+        clusters: &[T],
+        index: impl Fn(T) -> Option<usize>,
+    ) -> bool {
+        let mut previous = None;
+        for &cluster in clusters {
+            let boundary = previous
+                .replace(cluster)
+                .is_some_and(|last| last != cluster);
+            if let Some(base) = index(cluster).and_then(|i| data.get_mut(i)) {
+                base.is_cluster_base = true;
+                // Keep a candidate until the script is known. Several
+                // glyphs, or several runs, can mark the same character.
+                base.safe_to_break_before |= boundary;
             }
         }
-
-        // If no cluster data was available, treat all characters as bases.
-        if !had_clusters {
-            for b in &mut bases {
-                *b = true;
-            }
-        }
-
-        bases
+        !clusters.is_empty()
     }
 
     /// Determine safe-to-break points.
@@ -367,47 +308,23 @@ impl ShapeCollector {
     ///   NOT safe because reshaping would change glyph forms (joining,
     ///   reordering, contextual substitutions). Only word/space boundaries
     ///   are considered safe.
-    fn compute_safe_breaks(
-        runs: &[harfbuzz::ShapedRun],
-        chars: &[char],
-        byte_to_char: &[usize],
-    ) -> Vec<bool> {
-        let mut safe = vec![false; chars.len()];
-        if safe.is_empty() {
-            return safe;
-        }
-        // Always safe to break at start.
-        safe[0] = true;
-
-        // Safe at whitespace boundaries.
-        for (i, &ch) in chars.iter().enumerate() {
-            if ch.is_whitespace() {
-                safe[i] = true;
-                if i + 1 < chars.len() {
-                    safe[i + 1] = true;
-                }
+    fn finish_flags(
+        data: &mut [ShapeResultCharacterData],
+        text: &str,
+        had_clusters: bool,
+        mut control: impl FnMut(usize),
+    ) {
+        let mut after_space = true;
+        for (i, (info, ch)) in data.iter_mut().zip(text.chars()).enumerate() {
+            let space = ch.is_whitespace();
+            info.is_cluster_base |= !had_clusters;
+            info.safe_to_break_before =
+                after_space || space || (info.safe_to_break_before && !is_complex_script(ch));
+            after_space = space;
+            if is_bidi_embedding_control(ch) {
+                control(i);
             }
         }
-
-        // Safe at cluster boundaries within runs — but only for simple
-        // scripts where cluster boundaries don't affect glyph forms.
-        for run in runs {
-            if run.clusters.len() > 1 {
-                for i in 1..run.clusters.len() {
-                    if run.clusters[i] != run.clusters[i - 1] {
-                        let byte_off = run.clusters[i] as usize;
-                        if byte_off < byte_to_char.len() {
-                            let char_idx = byte_to_char[byte_off];
-                            if char_idx < chars.len() && !is_complex_script(chars[char_idx]) {
-                                safe[char_idx] = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        safe
     }
 }
 
@@ -729,74 +646,20 @@ impl TextShaper {
         result.width = ShapeResult::width_from_runs(&result.runs);
         result.num_characters = num_characters;
 
-        // Recompute cluster-base flags from actual run cluster data.
-        let mut is_cluster_base = vec![false; num_characters];
-        let mut has_cluster_data = false;
+        let data = &mut result.character_data;
+        ShapeCollector::reset_characters(data, num_characters);
+        let mut had_clusters = false;
         for run in &result.runs {
-            if run.clusters.is_empty() {
-                continue;
-            }
-            has_cluster_data = true;
-            let mut seen_clusters = std::collections::HashSet::new();
-            for &cluster in &run.clusters {
-                if seen_clusters.insert(cluster) {
-                    let char_idx = run.start_index + cluster;
-                    if char_idx < num_characters {
-                        is_cluster_base[char_idx] = true;
-                    }
-                }
-            }
-        }
-        // If no cluster data available, treat all characters as bases.
-        if !has_cluster_data {
-            for b in &mut is_cluster_base {
-                *b = true;
-            }
-        }
-
-        // Recompute safe-to-break flags from run cluster boundaries.
-        // Use the same script-aware logic as compute_safe_breaks: for
-        // complex scripts, cluster boundaries are NOT safe.
-        let chars: Vec<char> = text.chars().collect();
-        let mut safe_to_break = vec![false; num_characters];
-        if num_characters > 0 {
-            // Always safe at start.
-            safe_to_break[0] = true;
-            // Safe at whitespace boundaries.
-            for (i, &ch) in chars.iter().enumerate() {
-                if ch.is_whitespace() {
-                    safe_to_break[i] = true;
-                    if i + 1 < num_characters {
-                        safe_to_break[i + 1] = true;
-                    }
-                }
-            }
-            // Safe at cluster boundaries — only for simple scripts.
-            for run in &result.runs {
-                if run.clusters.len() > 1 {
-                    for i in 1..run.clusters.len() {
-                        if run.clusters[i] != run.clusters[i - 1] {
-                            let char_idx = run.start_index + run.clusters[i];
-                            if char_idx < num_characters && !is_complex_script(chars[char_idx]) {
-                                safe_to_break[char_idx] = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        let mut character_data = Vec::with_capacity(num_characters);
-        let mut x = 0i64;
-        for i in 0..num_characters {
-            character_data.push(ShapeResultCharacterData {
-                x_position: units_to_px(x),
-                is_cluster_base: is_cluster_base[i],
-                safe_to_break_before: safe_to_break[i],
+            had_clusters |= ShapeCollector::mark_run(data, &run.clusters, |cluster| {
+                run.start_index.checked_add(cluster)
             });
-            x += char_units[i];
         }
-        result.character_data = character_data;
+        ShapeCollector::finish_flags(data, text, had_clusters, |_| {});
+        let mut x = 0i64;
+        for (entry, units) in data.iter_mut().zip(char_units) {
+            entry.x_position = units_to_px(x);
+            x += units;
+        }
     }
 
     /// Apply letter spacing and word spacing after shaping.
@@ -1032,6 +895,125 @@ impl std::fmt::Debug for TextShaper {
 mod tests {
     use super::*;
     use crate::font::{Font, FontDescription};
+
+    #[test]
+    fn flags_preserve_cluster_gaps_run_edges_and_bidi_controls() {
+        let text = "aéxبz \u{202e}";
+        let offsets = ByteOffsets::new(text);
+        let mut data = Vec::new();
+        ShapeCollector::reset_characters(&mut data, text.chars().count());
+        // Two glyphs refer to é. The gap is a ligature component, the
+        // next boundary is Arabic and z starts a new run.
+        for run in [&[0, 1, 1, 4][..], &[6, 6][..]] {
+            assert!(ShapeCollector::mark_run(&mut data, run, |byte| offsets.containing(byte)));
+        }
+        let mut controls = Vec::new();
+        ShapeCollector::finish_flags(&mut data, text, true, |i| controls.push(i));
+        assert_eq!(controls, [6]);
+        let flags = |data: &[ShapeResultCharacterData]| {
+            data.iter()
+                .map(|d| (d.is_cluster_base, d.safe_to_break_before))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            flags(&data),
+            [
+                (true, true),
+                (true, true),
+                (false, false),
+                (true, false),
+                (true, false),
+                (false, true),
+                (false, true),
+            ]
+        );
+        // No cluster information. Resetting the same buffer must clear the
+        // old break candidates and treat every character as a base.
+        ShapeCollector::reset_characters(&mut data, 3);
+        ShapeCollector::finish_flags(&mut data, "abc", false, |_| unreachable!());
+        assert_eq!(flags(&data), [(true, true), (true, false), (true, false)]);
+    }
+
+    #[test]
+    fn fallback_replacements_can_split_remove_and_retain_runs() {
+        let font = composite_font(&["Latin"], 16.0);
+        let sample = TextShaper::new().shape("A", &font, TextDirection::Ltr);
+        let face = &sample.runs[0].font_data;
+        let run = |start_index, glyphs: &[u16]| {
+            let n = glyphs.len();
+            ShapeResultRun {
+                font_data: Arc::clone(face),
+                glyphs: glyphs.to_vec(),
+                advance_units: vec![65536; n],
+                advances: vec![1.0; n],
+                offsets: vec![(0.0, 0.0); n],
+                clusters: (0..n).collect(),
+                start_index,
+                num_characters: n,
+                num_glyphs: n,
+                direction: TextDirection::Ltr,
+            }
+        };
+        let mut result = ShapeResult::empty(TextDirection::Ltr);
+        result.runs = vec![
+            run(0, &[1, 2, 3, 4, 5, 6]),
+            run(6, &[7, 8]),
+            run(8, &[9, 10]),
+            run(10, &[11, 12]),
+        ];
+        let replace = |characters, runs| Replacement {
+            characters,
+            runs,
+            face: Arc::clone(face),
+        };
+        TextShaper::replace_runs(
+            &mut result,
+            vec![
+                replace(1..2, vec![run(0, &[21])]),
+                replace(3..8, vec![run(0, &[31, 32, 33]), run(3, &[34, 35])]),
+                replace(9..10, vec![run(0, &[41])]),
+            ],
+        );
+        assert_eq!(
+            result
+                .runs
+                .iter()
+                .map(|r| r.start_index)
+                .collect::<Vec<_>>(),
+            [0, 1, 2, 3, 6, 8, 9, 10]
+        );
+        assert_eq!(
+            result
+                .runs
+                .iter()
+                .flat_map(|r| r.glyphs.iter().copied())
+                .collect::<Vec<_>>(),
+            [1, 21, 3, 31, 32, 33, 34, 35, 9, 41, 11, 12]
+        );
+
+        // Equal starts keep their order under either stable sort and
+        // reverse with the rest for RTL.
+        for len in [8, 97] {
+            let mut runs = (0..len)
+                .map(|i| run((i * 7) % 4, &[i as u16]))
+                .collect::<Vec<_>>();
+            let mut expected = runs
+                .iter()
+                .map(|r| (r.start_index, r.glyphs[0]))
+                .collect::<Vec<_>>();
+            expected.sort_by_key(|&(index, _)| index);
+            TextShaper::sort_runs(&mut runs, TextDirection::Ltr);
+            let actual = |runs: &[ShapeResultRun]| {
+                runs.iter()
+                    .map(|r| (r.start_index, r.glyphs[0]))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(actual(&runs), expected);
+            TextShaper::sort_runs(&mut runs, TextDirection::Rtl);
+            expected.reverse();
+            assert_eq!(actual(&runs), expected);
+        }
+    }
 
     /// A collection with "Latin" (DejaVu Sans for U+20-7E), "Letters"
     /// (DejaVu Sans for A-Z and a-z) and "Fb" (DejaVu Serif, every
