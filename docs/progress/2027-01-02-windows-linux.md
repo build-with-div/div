@@ -1,6 +1,6 @@
 # Windows and Linux checks from the macOS work, 2 January 2027
 
-## Shared fixes on main
+## Shared fixes based on main
 
 [Linux Chrome 147.0.7727.50](https://github.com/build-with-div/div/actions/runs/53239051291)
 gave the same results twice. [The recording](../../tests/fidelity/fixtures/line-and-control-v1/linux.json)
@@ -98,6 +98,15 @@ cargo test --locked --no-fail-fast -p div-style -p div-dom -p div-layout -p div-
 cargo test --locked --no-fail-fast -p divui --features windows,testing
 ```
 
+For a separate integration check I combined `e2e18d19` and `b9b53690`
+locally with the two feature guards, the grip correction and its
+125% test. The same Windows commands passed 10,289 engine and
+1,648 UI tests, with 10 and 20 ignored respectively. All 44 tests
+across the seven focused programs, the four from the first section
+and `mac_scrollbars_oracle` passed. The three desktop test binaries
+also passed on isolated desktops after correcting the path to the
+local launcher.
+
 ### Window drawing, #281
 
 On Windows ARM64 the compositor passed 25 tests without Vulkan and
@@ -192,7 +201,14 @@ frames were lost. In `6a146126` the one-axis clip fix addresses
 `css_overflow/line-clamp_line-clamp-026`. In `1bbfbd1a` measuring inline
 blocks to their edges addresses `css_break/ruby-003`. All three
 have new public API regression tests.
-[Second comparison](https://github.com/build-with-div/div/actions/runs/53248948330).
+The [second comparison](https://github.com/build-with-div/div/actions/runs/53248948330)
+at `1bbfbd1a` had no changed Div frames.
+
+The initial macOS report failed its oracle identity check. The macOS
+process cleanup change in `tools/accountability/run_all_pixel_comparisons.py`
+changed the capture script hash. Three Chrome frames also differed.
+The raw frames helped locate the grip issue below, but the rejected
+comparison supplies no paired totals.
 
 Five 125% frames in `css_overflow` moved further away on the macOS
 branch. They are `scrollbar-gutter-002`, `scrollbar-gutter-003`,
@@ -205,7 +221,58 @@ on Windows. On each system the separate fix passed the existing
 grip test, nine native clipping tests, and 15 tests in
 `native_control_scales`, `native_popups_draw` and `mac_scrollbars_oracle`.
 [Group 3 recheck](https://github.com/build-with-div/div/actions/runs/53247231694)
-measures the two repairs on independent checkouts.
+measured the two repairs on independent checkouts. The five
+125% cases then differed by 0, 0, 0, 0 and 14 pixels respectively.
+
+### Full comparisons
+
+The [separate corrected run](https://github.com/build-with-div/div/actions/runs/53253586947)
+tested `b9b53690` with the GPU guards, the grip correction and a common
+capture driver ([`d01e8ac3`](https://github.com/build-with-div/div/commit/d01e8ac31e5d23c22bec613242083c96ae54e1da)).
+In each disposable diagnostic worktree
+`tools/qualification/alpha_comparison.py` installed the browser harness
+from the pinned December source before the renderer build. The harness
+diff accompanies the registration diff. The comparator still rejects
+a different browser image, identity or raster configuration.
+Only this diagnostic used the pinned driver. The normal qualification
+runner and the comparison workflow on main are unchanged.
+
+To reproduce that run, use a dedicated Linux checkout with the workflow's
+pinned Chrome, toolchain and Skia flags. Fetch the test revision by its
+full ID. Its tree differs from `b9b53690` only in the three files below.
+Use a fresh checkout for each group, 0 through 6.
+
+```sh
+revision=d01e8ac31e5d23c22bec613242083c96ae54e1da
+git fetch origin "$revision"
+git switch --detach "$revision"
+git diff b9b53690 "$revision" -- crates/div-compositor/src/gpu.rs crates/div-paint/src/resizer.rs tools/qualification/alpha_comparison.py
+python3 tools/qualification/census_lock.py run --wait --write-dir out -- \
+  python3 tools/qualification/alpha_comparison.py --candidate "$revision" --group "$group"
+```
+
+| Revision | Main CSS / 23,728 | Grid / 4,212 | Dialog / 284 | Further from Chrome / 28,224 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 January `37167f8a` | 22,838 | 3,699 | 234 | 0 |
+| main `8be26963` | 22,836 | 3,699 | 234 | 0 |
+| Windows and Linux `1bbfbd1a` | 22,838 | 3,699 | 234 | 0 |
+| Separate corrected macOS code `d01e8ac3` | 22,848 | 3,699 | 234 | 0 |
+
+Each row compares against `ca2dacb8` built and measured in the same run.
+The corrected macOS code improved all 15 changed frames, gaining 11
+exact matches and losing none. Four still differ. The vertical-rl
+case has 14, 20 and 30 differing pixels at 125%, 150% and 200%,
+and `scrollbar-gutter-003` at 200% retains 800. The source is the
+overflow suite's resizable boxes. The count includes all residuals.
+
+Between independent runs Chrome varied on
+`css_overflow/overflow-replaced-element-002-ref`. Relative to main
+the variation affected two frames on `1bbfbd1a` and one on `d01e8ac3`.
+The Div hashes on those frames were identical. This accounts for
+the different exact totals despite unchanged Div frames on
+`1bbfbd1a`. Recheck each run independently with
+`python tools/site/paired_support.py --artifacts out/measurements --candidate <full-sha> --date 2027-01-02 --output out/checked`
+after downloading its seven comparison artifacts.
 
 ## Sources
 
