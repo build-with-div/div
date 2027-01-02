@@ -21,6 +21,16 @@ in all 18 text cases. The median reduction on long strings was
 1,134,191 to 955,810. The list's peak stayed at about 40.4 MB.
 The [record](../2027-01-02-text-scratch.md) includes the scope, tradeoffs and verification.
 
+## Rounded edges inside a partially repainted layer, 2 January 2027
+
+Repainting a rounded corner in an opacity layer can change the
+coverage of two pixels even if the redraw contains the whole curve.
+The software renderer now preserves the tile's top and left and
+copies just the damage. In a local sequence of 4,096 edits and
+scrolls, 87 retained frames differed from full redraws before this
+repair. All 4,096 matched after it.
+The [record](../2027-01-02-layer-replay.md) includes the reproduction, cost and verification.
+
 ## Vertical scrolling across tile edges, 1 January 2027
 
 On a private Windows ARM64 build, software drawing at 4K went
