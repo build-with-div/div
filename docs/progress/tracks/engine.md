@@ -4,6 +4,15 @@ Owner: engine track lead. Plan: `docs/alpha/plan.md`, Workstream A. Each
 entry names the PR, what changed, the verification command and its result.
 Results here are from this branch's tests unless marked otherwise.
 
+## Sharing fonts during inline layout, 2 January 2027
+
+In paired local tests of the implementation before integration,
+2,000 rich rows needed 21.4% fewer allocations and reallocations to
+reach first content. The median first scene took 226.5 ms before and
+203.6 ms after. Peak Rust memory fell from 42.09 to 40.90 MB.
+Live Rust memory at first content stayed at 35.21 MB.
+The [record](../2027-01-02-inline-fonts.md) includes the scope, tradeoffs and verification.
+
 ## Vertical scrolling across tile edges, 1 January 2027
 
 On a private Windows ARM64 build, software drawing at 4K went

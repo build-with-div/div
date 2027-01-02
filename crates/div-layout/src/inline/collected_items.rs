@@ -8,8 +8,8 @@
 //! The memo lives while [`crate::block_layout`] runs. The document is
 //! borrowed immutably for that whole time, and collection and shaping are
 //! functions of the document, the layout context it is seen through, the
-//! block and its children. The same holds for the font metrics of an item's
-//! style, which each line and each nested box asks for.
+//! block and its children. Shaping, line layout and nested boxes can
+//! also ask for the same font in a single pass.
 //!
 //! A pass also makes documents of its own, for the anonymous cell around
 //! text directly in a table row, and contexts that override styles or
@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 use div_dom::NodeId;
 use div_style::ComputedStyle;
-use div_text::FontMetrics;
+use div_text::{Font, FontCollection, FontMetrics};
 
 use super::items_builder::{
     style_to_font_description, FloatPlaceholder, InlineItemsBuilder, InlineItemsData,
@@ -78,9 +78,8 @@ struct Memo {
     recent: HashMap<Key, Rc<CollectedItems>>,
     recent_items: usize,
     older: HashMap<Key, Rc<CollectedItems>>,
-    /// The primary font metrics of item styles, by address. Holding a style
-    /// keeps its address from being reused.
-    metrics: HashMap<*const ComputedStyle, (Arc<ComputedStyle>, FontMetrics)>,
+    fonts: Vec<ResolvedFont>,
+    next_font: usize,
 }
 
 impl Memo {
@@ -97,7 +96,6 @@ impl Memo {
         if self.recent_items >= MAX_ITEMS / 2 {
             self.older = std::mem::take(&mut self.recent);
             self.recent_items = 0;
-            self.metrics.clear();
         }
         self.recent_items += collected.items.items.len() + 1;
         self.recent.insert(key, collected);
@@ -181,28 +179,60 @@ pub(crate) fn collect(
     collected
 }
 
-/// The metrics of the primary font of an inline item's style.
-pub(crate) fn primary_font_metrics(
-    doc: &dyn LayoutDocument,
-    style: &Arc<ComputedStyle>,
-) -> FontMetrics {
-    let address = Arc::as_ptr(style);
+/// The font keeps its collection alive, and the style holds a reference
+/// to its copy-on-write fields. Neither address can be recycled on a hit.
+struct ResolvedFont {
+    style: ComputedStyle,
+    generation: u64,
+    font: Rc<Font>,
+}
+
+/// Resolve once for shared, immutable style fields. Even the same
+/// collection can gain or lose faces between two requests.
+pub(super) fn resolve_font(style: &ComputedStyle, collection: &Arc<FontCollection>) -> Rc<Font> {
+    // A fixed limit keeps a long sequence of unique styles inexpensive.
+    const LIMIT: usize = 16;
+    let generation = collection.generation();
     let known = MEMO.with_borrow(|memo| {
-        let (_, metrics) = memo.as_ref()?.metrics.get(&address)?;
-        Some(*metrics)
+        let entry = memo.as_ref()?.fonts.iter().find(|entry| {
+            std::ptr::eq(&*entry.style, &**style)
+                && Arc::ptr_eq(entry.font.collection(), collection)
+                && entry.generation == generation
+        })?;
+        Some(Rc::clone(&entry.font))
     });
-    if let Some(metrics) = known {
-        return metrics;
+    if let Some(font) = known {
+        return font;
     }
-    let metrics = doc
-        .resolve_font(style_to_font_description(style))
+    let font = Rc::new(Font::new_in_collection(
+        style_to_font_description(style),
+        Arc::clone(collection),
+    ));
+    if generation != u64::MAX {
+        MEMO.with_borrow_mut(|memo| {
+            let Some(memo) = memo else {
+                return;
+            };
+            let entry = ResolvedFont {
+                style: style.clone(),
+                generation,
+                font: Rc::clone(&font),
+            };
+            if memo.fonts.len() < LIMIT {
+                memo.fonts.push(entry);
+            } else {
+                memo.fonts[memo.next_font] = entry;
+                memo.next_font = (memo.next_font + 1) % LIMIT;
+            }
+        });
+    }
+    font
+}
+
+/// The metrics of the primary font of an inline item's style.
+pub(crate) fn primary_font_metrics(doc: &dyn LayoutDocument, style: &ComputedStyle) -> FontMetrics {
+    resolve_font(style, doc.font_collection())
         .font_metrics()
         .copied()
-        .unwrap_or_default();
-    MEMO.with_borrow_mut(|memo| {
-        if let Some(memo) = memo {
-            memo.metrics.insert(address, (Arc::clone(style), metrics));
-        }
-    });
-    metrics
+        .unwrap_or_default()
 }

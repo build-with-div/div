@@ -195,3 +195,79 @@ fn each_anonymous_cell_shows_its_own_text() {
     }
     assert_same(&layout(&doc), &layout_without_caches(&doc), "table");
 }
+
+#[test]
+fn inline_font_reuse_follows_shared_values_and_the_active_collection() {
+    use super::collected_items::{enter, resolve_font};
+    use div_text::FontCollection;
+    use std::rc::Rc;
+
+    let first = FontCollection::system();
+    let other = FontCollection::system();
+    let style = ComputedStyle::default().derive(|style| style.font_size = 13.0);
+    let snapshot = style.clone();
+    let pass = enter();
+    let old = resolve_font(&style, &first);
+    assert!(Rc::ptr_eq(&old, &resolve_font(&snapshot, &first)));
+    let larger = style.derive(|style| style.font_size = 23.0);
+    let changed = resolve_font(&larger, &first);
+    assert_eq!((old.size(), changed.size()), (13.0, 23.0));
+    let separate = resolve_font(&snapshot, &other);
+    assert!(Arc::ptr_eq(separate.collection(), &other));
+    assert!(Rc::ptr_eq(&old, &resolve_font(&snapshot, &first)));
+
+    let retained = Rc::downgrade(&old);
+    drop(old);
+    assert!(retained.upgrade().is_some());
+    drop(pass);
+    assert!(retained.upgrade().is_none());
+}
+
+#[test]
+fn inline_fonts_follow_registration_and_removal_within_a_pass() {
+    use super::collected_items::{enter, resolve_font};
+    use div_text::{FontCollection, FontPaletteBase, FontPaletteValuesDescriptor};
+    use std::rc::Rc;
+
+    let fonts = FontCollection::system();
+    let style = ComputedStyle::default();
+    let _pass = enter();
+    let before = resolve_font(&style, &fonts);
+    let palette = fonts
+        .register_palette_values(FontPaletteValuesDescriptor {
+            name: "--inline-test".into(),
+            family: "Example".into(),
+            base_palette: FontPaletteBase::Normal,
+            overrides: Vec::new(),
+        })
+        .unwrap();
+    let added = resolve_font(&style, &fonts);
+    assert!(!Rc::ptr_eq(&before, &added));
+    assert!(Rc::ptr_eq(&added, &resolve_font(&style, &fonts)));
+    fonts.unregister_palette_values(palette).unwrap();
+    let removed = resolve_font(&style, &fonts);
+    assert!(!Rc::ptr_eq(&added, &removed));
+    assert!(!Rc::ptr_eq(&before, &removed));
+}
+
+#[test]
+fn a_long_run_of_distinct_inline_styles_does_not_hold_all_the_fonts() {
+    use super::collected_items::{enter, resolve_font};
+    use div_text::FontCollection;
+    use std::rc::Rc;
+
+    let fonts = FontCollection::system();
+    let initial = ComputedStyle::default();
+    let _pass = enter();
+    let old = resolve_font(&initial, &fonts);
+    let expected = old.font_metrics().copied();
+    let first = Rc::downgrade(&old);
+    drop(old);
+    for i in 0..64 {
+        let style = initial.derive(|style| style.font_size = (i + 8) as f32);
+        assert_eq!(resolve_font(&style, &fonts).size(), (i + 8) as f32);
+    }
+    assert!(first.upgrade().is_none());
+    let again = resolve_font(&initial, &fonts);
+    assert_eq!(again.font_metrics().copied(), expected);
+}
